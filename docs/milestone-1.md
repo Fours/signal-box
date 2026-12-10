@@ -171,7 +171,11 @@ export interface Plant {
   snapshot(): PlantState;
   placeTrain(train: TrainSpec): void;
   /** The field's view: sensors to read and controls to work. The field actor is its only user. */
-  readonly field: { read(area: AreaId): Indication[]; command(cmd: FieldControl): void };
+  readonly field: {
+    read(area: AreaId): Indication[];
+    command(cmd: FieldControl): void;
+    onTick(listener: (at: number) => void): () => void;
+  };
   stop(): void;
 }
 
@@ -356,8 +360,8 @@ Do these in order. Each one ends with passing tests.
 | T1. The layout format and its checks | Done | f4234c0 |
 | T2. Routes, overlaps, approaches and conflicts | Done | b7883fa |
 | T3. The plant: track, points and signals | Done | cd65769 |
-| T4. The plant: trains, the lineside driver and incidents | Done | |
-| T5. The field | | |
+| T4. The plant: trains, the lineside driver and incidents | Done | f75d259 |
+| T5. The field | Done | |
 | T6. The interlocking: setting routes and clearing signals | | |
 | T7. Release: sectional, overlap and approach locking | | |
 | T8. Recovery and fail-safe defaults | | |
@@ -445,13 +449,14 @@ Do these in order. Each one ends with passing tests.
 
 - `src/field/`: the protocol types
 - `src/plant/field-actor.ts`: `fieldActor(plant)`, subscriptions per area, reports of changes, and full reports each `cycleMs`
+- As built: `src/field/protocol.ts` adds `FieldCommand`, which is a `subscribe` or a `FieldControl`, and `FieldReport`, plus `FieldMsg`, which adds the internal `tick`. The plant's `field` gains `onTick(listener)`, called after every tick once its changes are in the record, and the field actor turns each call into a `tick` message to itself. That's how it reports a change on the tick it happens, without a timer of its own racing the plant's. Full reports run off the plant's ticks too, on the first tick at or after `cycleMs` since each subscriber's last one, so a subscriber's cycle starts when it subscribes, and a plant that stops goes silent for T8's staleness check to catch. A full report on a tick carries that tick's changes, so no change report goes with it. A change report holds only the values that differ from what that subscriber was last told, and none is sent when nothing changed. Subscribers' refs stay out of state: each subscription spawns a forwarder child that holds the ref in its definition, and the state keeps the child's name, the values last reported and when the last full report went. A new subscription for an area stops the old forwarder. A restart forgets every subscriber, who then goes stale, as if the field went quiet. Points, a signal or an area the plant doesn't have is logged as a warning and dropped rather than thrown, since a throw would stop the field actor and every area would go stale over one bad message. The tests check JSON plus refs on every message delivered in a run, through Troupe's opt-in message events, with each ref swapped for a marker before `jsonProblem`. Area separation is tested on a small two-area layout in the test, since every built-in layout is one area.
 
 **Done when** tests cover, on the testkit:
 
-- [ ] A subscriber gets a full report at once, then each change on the tick it happens, then a full report every `cycleMs`.
-- [ ] Each subscriber hears only its own area's objects, and a new subscription for an area replaces the old one.
-- [ ] Commands reach the plant's controls, and a signal that stops being commanded drops to danger after `holdMs`.
-- [ ] Every message through the field is a JSON value plus refs.
+- [x] A subscriber gets a full report at once, then each change on the tick it happens, then a full report every `cycleMs`.
+- [x] Each subscriber hears only its own area's objects, and a new subscription for an area replaces the old one.
+- [x] Commands reach the plant's controls, and a signal that stops being commanded drops to danger after `holdMs`.
+- [x] Every message through the field is a JSON value plus refs.
 
 ### T6. The interlocking: setting routes and clearing signals
 

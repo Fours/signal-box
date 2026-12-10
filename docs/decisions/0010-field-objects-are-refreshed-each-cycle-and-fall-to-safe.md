@@ -29,6 +29,7 @@ Messages across the field are cyclic both ways:
 Proposed. Milestone 1 proves it in T3 (a signal drops to danger after `holdMs`), T5 (cyclic full reports) and T8 (a dead area's signals fall to danger and an approaching train stops, and a section the field stops reporting turns its signal to danger).
 
 - **T3 (2026-12-09):** a signal at proceed drops to danger `holdMs` after its last command, and holds at proceed while the command is repeated each cycle, in `test/plant/signals.test.ts`. Points stay where they lie.
+- **T5 (2026-12-10):** the field actor sends each subscriber a full report when it subscribes and every `cycleMs` after, and each change on the tick it happens, in `test/plant/field-actor.test.ts`. A signal commanded once through the field drops to danger `holdMs` later, and the subscriber is told. Full reports run off the plant's ticks, so a plant that stops goes silent rather than repeating its last report.
 
 ## Consequences
 

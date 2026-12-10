@@ -27,7 +27,7 @@ Safety is judged on the plant's own record of what happened, never on the contro
 Proposed. Milestone 1 proves it:
 
 - **T0 (2026-12-09):** `eslint/fences.js` lets `src/interlocking/` and `src/plant/` import only `src/layout/` and `src/field/`. `test/lint-fences.test.ts` lints planted imports each way and sees them fail, and sees the allowed imports pass.
-- **T5:** the field actor is the only way between them, and its messages are JSON plus refs.
+- **T5 (2026-12-10):** `fieldActor(plant)` in `src/plant/field-actor.ts` is the only way between them: it works the plant's controls on `throw` and `aspect`, and reports each area's indications to its subscriber. `test/plant/field-actor.test.ts` checks every message delivered in a run, to the field actor, its forwarders and the subscribers, is a JSON value once its refs are taken out.
 - **T6 to T8:** every test that runs a train ends by checking the plant's record has no incident.
 
 ## Consequences

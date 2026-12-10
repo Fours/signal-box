@@ -54,6 +54,7 @@ export function createPlant(options: PlantOptions): Plant {
   let state: PlantState = initialState(layout, scheduler.now());
   let inputs: PlantInput[] = [];
   let stopped = false;
+  const listeners = new Set<(at: number) => void>();
 
   const tick = (): void => {
     const next = step(ctx, state, inputs, random, scheduler.now());
@@ -61,6 +62,7 @@ export function createPlant(options: PlantOptions): Plant {
     state = next.state;
     record.push(...next.changes);
     cancel = scheduler.setTimer(tick, tickMs);
+    for (const listener of [...listeners]) listener(state.at);
   };
   let cancel = scheduler.setTimer(tick, tickMs);
 
@@ -115,6 +117,15 @@ export function createPlant(options: PlantOptions): Plant {
         if (control.type === 'throw') known('points', control.points, state.points);
         else known('signal', control.signal, state.signals);
         accept({ ...control, at: scheduler.now() });
+      },
+      onTick(listener) {
+        const own = (at: number): void => {
+          listener(at);
+        };
+        listeners.add(own);
+        return () => {
+          listeners.delete(own);
+        };
       },
     },
     stop() {

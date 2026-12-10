@@ -1,8 +1,9 @@
 // The field's messages: the only way between the plant and the control system (decision 0001).
 // Both sides import these types, and neither imports the other.
-//
-// T3 needs only what the plant reads and is told. T5 adds the messages the field actor carries.
-import type { PointsId, PointsPosition, SectionId, SignalId } from '../layout/index.js';
+// Messages are JSON values plus refs, as Troupe's sharding needs (its decision 0025), so milestone
+// 2 can carry them between nodes unchanged.
+import type { ActorRef } from '@kylewillett/troupe';
+import type { AreaId, PointsId, PointsPosition, SectionId, SignalId } from '../layout/index.js';
 
 /** What a signal's lamp shows: stop, or go on. Milestone 1's signals have two aspects. */
 export type Aspect = 'danger' | 'proceed';
@@ -20,3 +21,30 @@ export type Indication =
 export type FieldControl =
   | { readonly type: 'throw'; readonly points: PointsId; readonly to: PointsPosition }
   | { readonly type: 'aspect'; readonly signal: SignalId; readonly aspect: Aspect };
+
+/** Control to plant: subscribe to an area's indications, or work a control. */
+export type FieldCommand =
+  | {
+      readonly type: 'subscribe';
+      readonly area: AreaId;
+      /** Replaces any earlier subscriber for the area. */
+      readonly replyTo: ActorRef<FieldReport>;
+    }
+  | FieldControl;
+
+/**
+ * Plant to control: an area's indications. A full report has every one of the area's objects; any
+ * other has only those that changed since the last report to this subscriber.
+ */
+export interface FieldReport {
+  readonly type: 'indications';
+  readonly area: AreaId;
+  readonly full: boolean;
+  readonly values: readonly Indication[];
+}
+
+/**
+ * Everything the field actor takes. `tick` is internal, from the plant after each of its ticks,
+ * and exported so the type is complete.
+ */
+export type FieldMsg = FieldCommand | { readonly type: 'tick'; readonly at: number };

@@ -223,6 +223,12 @@ export interface Plant {
     read(area: AreaId): Indication[];
     /** Works a control from the next tick. */
     command(control: FieldControl): void;
+    /**
+     * Calls `listener` after every tick, once its changes are in the record and `read` gives them,
+     * with the tick's time. The field actor's only way to know when to report.
+     * @returns A function that stops the calls.
+     */
+    onTick(listener: (at: number) => void): () => void;
   };
   /** Stops the plant's tick. Nothing changes after it, whatever is commanded. */
   stop(): void;
