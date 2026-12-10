@@ -1,0 +1,61 @@
+// Words for the dev view: the plant's record and the area's refusals.
+import type { PlantRecord, Refusal } from 'signal-box';
+
+export function refusalText(refusal: Refusal): string {
+  switch (refusal.reason) {
+    case 'conflict':
+      return `conflicts with ${refusal.with}`;
+    case 'pointsLocked':
+      return `points ${refusal.points} locked by ${refusal.by}`;
+    case 'pointsOccupied':
+      return `points ${refusal.points} occupied`;
+    case 'pointsUnknown':
+      return `points ${refusal.points} not detected`;
+    case 'unknownRoute':
+      return 'no such route';
+    case 'alreadySet':
+      return 'already set';
+    case 'notSet':
+      return 'not set';
+    case 'recovering':
+      return 'the area is recovering: no full report from the field yet';
+  }
+}
+
+export function recordText(r: PlantRecord): string {
+  switch (r.type) {
+    case 'occupancy':
+      return `${r.section} ${r.occupied ? 'occupied' : 'clear'}`;
+    case 'pointsMoving':
+      return `${r.points} moving to ${r.to} (${(r.throwMs / 1_000).toFixed(1)} s)`;
+    case 'pointsDetected':
+      return `${r.points} detected ${r.position}`;
+    case 'lamp':
+      return `${r.signal} shows ${r.lamp}${r.cause === 'holdExpired' ? ', unrefreshed' : ''}`;
+    case 'trainPlaced':
+      return `train ${r.train} placed on ${r.sections.join(', ')}`;
+    case 'trainEntered':
+      return `train ${r.train} enters ${r.section}`;
+    case 'trainLeft':
+      return `train ${r.train} clears ${r.section}`;
+    case 'trainGone':
+      return `train ${r.train} leaves at ${r.joint}`;
+    case 'incident':
+      return `INCIDENT ${incidentText(r)}`;
+  }
+}
+
+function incidentText(r: Extract<PlantRecord, { type: 'incident' }>): string {
+  switch (r.kind) {
+    case 'collision':
+      return `collision: ${r.trains.join(' and ')} on ${r.sections.join(', ')}`;
+    case 'pointsMovedUnderTrain':
+      return `points ${r.points} moved under a train on ${r.section}`;
+    case 'runThrough':
+      return `train ${r.train} ran through ${r.points}`;
+    case 'derailment':
+      return `train ${r.train} derailed at ${r.points}`;
+    case 'spad':
+      return `train ${r.train} passed ${r.signal} at danger`;
+  }
+}

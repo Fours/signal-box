@@ -50,6 +50,25 @@ describe('the import fences', () => {
   });
 });
 
+describe('the entry fence', () => {
+  it.each([
+    ['dev/runtime.ts', '../src/sim/index.js'],
+    ['examples/outcome/outcome.ts', '../../src/index.ts'],
+    ['scripts/schema.ts', '../src/layout/index.js'],
+  ])('%s may not import %s', async (path, target) => {
+    const found = await problems(path, `import { x } from '${target}';\nexport const y = x;\n`);
+    expect(found).toEqual([expect.stringMatching(/^no-restricted-imports: .*'signal-box'/)]);
+  });
+
+  it.each(['dev/runtime.ts', 'examples/outcome/outcome.ts'])(
+    '%s may import signal-box, Troupe and its own files',
+    async (path) => {
+      const code = `import { a } from 'signal-box';\nimport { b } from '@kylewillett/troupe';\nimport { c } from './text.ts';\nexport const y = [a, b, c];\n`;
+      expect(await problems(path, code)).toEqual([]);
+    },
+  );
+});
+
 describe('the runtime fences', () => {
   it.each(['node:fs', 'fs', 'node:timers/promises'])('src/ may not import %s', async (target) => {
     const found = await problems(

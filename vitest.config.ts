@@ -1,8 +1,13 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  resolve: {
+    // examples/ and dev/ import the app by its own name. Under test that's the source, not dist/.
+    alias: { 'signal-box': fileURLToPath(new URL('./src/index.ts', import.meta.url)) },
+  },
   test: {
-    include: ['test/**/*.test.ts'],
+    include: ['test/**/*.test.ts', 'dev/**/*.test.tsx'],
     passWithNoTests: true,
     coverage: {
       provider: 'v8',

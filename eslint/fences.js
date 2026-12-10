@@ -6,6 +6,8 @@
 // - src/ runs on any runtime, from milestone 3 in a browser's Web Worker, so it uses no Node
 //   built-ins or globals.
 // - src/ reads time and chance only through what it's handed (decision 0003).
+// - dev/, examples/ and scripts/ reach src/ only through the app's own name, `signal-box`, so they
+//   use what it exports and nothing else.
 import { builtinModules } from 'node:module';
 
 /** The folders of src/, and which of them each may import. */
@@ -85,4 +87,20 @@ export const fences = [
     files: [`src/${folder}/**/*.ts`],
     rules: { 'no-restricted-imports': importsFor(folder) },
   })),
+  {
+    files: ['dev/**/*.{ts,tsx}', 'examples/**/*.ts', 'scripts/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)src(/|$)',
+              message: "Import the app as 'signal-box', its public entry, not from src/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];

@@ -21,13 +21,15 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json --noEmit && tsc -p dev/tsconfig.json --noEmit",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "schema": "npm run build --silent && node scripts/schema.ts"
+    "schema": "npm run build --silent && node scripts/schema.ts",
+    "dev": "vite --config dev/vite.config.ts",
+    "example": "npm run build --silent && node examples/outcome/main.ts"
   },
   "dependencies": {
     "@kylewillett/troupe": "^1.6.0",
@@ -36,12 +38,19 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
+    "jsdom": "^31.1.0",
     "prettier": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
     "vitest": "^4.1.12"
   }
 }

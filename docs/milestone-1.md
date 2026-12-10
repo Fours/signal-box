@@ -66,8 +66,8 @@ src/
   interlocking/  the persistent actor per area                               (imports layout, field)
   sim/           wires a plant and its areas onto one scheduler              (imports all of the above)
 layouts/         the built-in layouts, as JSON
-dev/             the rough SVG view, on Vite and React                       (imports sim, layout)
-examples/        npm run example
+dev/             the rough SVG view, on Vite and React                       (imports signal-box)
+examples/        npm run example                                             (imports signal-box)
 ```
 
 - **`interlocking/` can't import `plant/`, and `plant/` can't import `interlocking/`** ([0001](decisions/0001-the-plant-and-the-control-system-are-kept-apart.md)). A lint rule enforces it, and a test proves the rule fails on a planted import.
@@ -366,8 +366,8 @@ Do these in order. Each one ends with passing tests.
 | T5. The field | Done | 1dc528b |
 | T6. The interlocking: setting routes and clearing signals | Done | 9c036ba |
 | T7. Release: sectional, overlap and approach locking | Done | 362bed9 |
-| T8. Recovery and fail-safe defaults | Done | |
-| T9. The dev view, the example and the README | | |
+| T8. Recovery and fail-safe defaults | Done | 8924287 |
+| T9. The dev view, the example and the README | Done | |
 
 ### T0. Scaffold the repo
 
@@ -517,12 +517,14 @@ Do these in order. Each one ends with passing tests.
 - The README: what Signal Box is, how to run the tests, the example and the dev view, and the glossary from the roadmap, grown with what milestone 1 built
 - A CI step that runs the example, with and without `--restart-at`
 
+- As built: `scaledScheduler(base, speed)` keeps its own time continuous across `setSpeed`, moves waiting timers onto the new speed, and never reports a time earlier than a running timer's due time, since a real clock's rounding can fire one a millisecond early. The example runs on Troupe's `createTestKit`, as the outcome test does, and narrates the plant's record and the area's journal in time order, skipping `occupancy` and `indicated`, which the trains' lines and the first full report after each start say better. At 40 s the train is in T9 with S4 clear ahead, so `--restart-at 40s` shows S4 drop to danger and clear again once the field reports. A sweep of restart times from 0 to 90 s, every 300 ms, ends with no incident; one leaves a residual lock, and the example then cancels S1-S4 so approach locking releases it. `dev/`, `examples/` and `scripts/` reach `src/` only as `signal-box`, which lint fences. The dev view also has a button to restart each area. Its smoke test, `dev/App.test.tsx`, drives the view on a `ManualScheduler`.
+
 **Done when:**
 
-- [ ] `npm run example` runs the outcome and exits 0 with no incident, and `--restart-at 40s` does too, with the restart in its log.
-- [ ] `npm run dev` renders each built-in layout, and a smoke test in jsdom renders each without throwing.
-- [ ] Routes set and cancel from the view, and refusals show their reasons.
-- [ ] The README's commands work as written.
+- [x] `npm run example` runs the outcome and exits 0 with no incident, and `--restart-at 40s` does too, with the restart in its log.
+- [x] `npm run dev` renders each built-in layout, and a smoke test in jsdom renders each without throwing.
+- [x] Routes set and cancel from the view, and refusals show their reasons.
+- [x] The README's commands work as written.
 
 ## Definition of done
 

@@ -24,7 +24,9 @@
     "allowJs": true,
     // Scripts import the app by its own name, which runs the build in dist/ (they build first).
     // The editor and typecheck read the source instead, so neither needs a build.
-    "paths": { "signal-box": ["./src/index.ts"] }
+    "paths": { "signal-box": ["./src/index.ts"] },
+    // Node runs examples/ and scripts/ as TypeScript, and needs their own imports to name `.ts`.
+    "rewriteRelativeImportExtensions": true
   },
-  "include": ["src", "test", "scripts", "eslint", "*.config.ts", "*.config.js"]
+  "include": ["src", "test", "scripts", "examples", "eslint", "*.config.ts", "*.config.js"]
 }

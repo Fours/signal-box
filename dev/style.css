@@ -1,0 +1,162 @@
+/* Plain on purpose: the dev view is for checking layouts, not for show. */
+:root {
+  --bg: #16181d;
+  --fg: #d8dae0;
+  --muted: #7d8290;
+  --free: #5b6170;
+  --unknown: #3b3f4a;
+  --locked: #f2f2f2;
+  --cleared: #3ecf6e;
+  --approach: #f0a630;
+  --occupied: #e5484d;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+.app {
+  padding: 12px 16px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+h1 {
+  font-size: 16px;
+  margin: 0 12px 0 0;
+}
+
+h2 {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 12px 0 4px;
+}
+
+.clock {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  color: var(--muted);
+}
+
+main {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 16px;
+}
+
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.at {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.railway {
+  width: 100%;
+  max-height: 60vh;
+}
+
+.railway text {
+  font-size: 0.32px;
+  fill: var(--fg);
+  user-select: none;
+}
+
+.section {
+  fill: none;
+  stroke-width: 0.16;
+  stroke-linecap: round;
+  stroke: var(--free);
+}
+
+.section.unknown {
+  stroke: var(--unknown);
+  stroke-dasharray: 0.3 0.2;
+}
+
+.section.locked {
+  stroke: var(--locked);
+}
+
+.section.cleared {
+  stroke: var(--cleared);
+}
+
+.section.approach-locked {
+  stroke: var(--approach);
+}
+
+.section.occupied {
+  stroke: var(--occupied);
+}
+
+.points line {
+  stroke: var(--fg);
+  stroke-width: 0.08;
+}
+
+.points.moving line {
+  stroke: var(--approach);
+  stroke-dasharray: 0.1 0.1;
+}
+
+.signal {
+  cursor: pointer;
+}
+
+.signal circle {
+  stroke: var(--fg);
+  stroke-width: 0.04;
+  fill: var(--occupied);
+}
+
+.signal.proceed circle {
+  fill: var(--cleared);
+}
+
+.signal.entrance circle,
+.signal.exit circle {
+  stroke: var(--approach);
+  stroke-width: 0.1;
+}
+
+.end {
+  fill: var(--approach);
+  cursor: pointer;
+}
+
+.log ol {
+  max-height: 25vh;
+  overflow-y: auto;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.log .incident {
+  color: var(--occupied);
+  font-weight: bold;
+}
+
+@media (max-width: 800px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+}

@@ -24,3 +24,6 @@ jobs:
       # Enforces the 90% line threshold on src/.
       - run: npm run coverage
       - run: npm run build
+      # The milestone's outcome, narrated, as the README runs it. It exits 1 on any incident.
+      - run: npm run example
+      - run: npm run example -- --restart-at 40s
