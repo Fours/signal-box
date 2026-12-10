@@ -28,6 +28,8 @@ Messages across the field are cyclic both ways:
 
 Proposed. Milestone 1 proves it in T3 (a signal drops to danger after `holdMs`), T5 (cyclic full reports) and T8 (a dead area's signals fall to danger and an approaching train stops, and a section the field stops reporting turns its signal to danger).
 
+- **T3 (2026-12-09):** a signal at proceed drops to danger `holdMs` after its last command, and holds at proceed while the command is repeated each cycle, in `test/plant/signals.test.ts`. Points stay where they lie.
+
 ## Consequences
 
 - Losing the interlocking is safe by construction, before any recovery runs.

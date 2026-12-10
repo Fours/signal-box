@@ -352,8 +352,8 @@ Do these in order. Each one ends with passing tests.
 | --- | --- | --- |
 | T0. Scaffold the repo | Done | 52163e5 |
 | T1. The layout format and its checks | Done | f4234c0 |
-| T2. Routes, overlaps, approaches and conflicts | Done | |
-| T3. The plant: track, points and signals | | |
+| T2. Routes, overlaps, approaches and conflicts | Done | b7883fa |
+| T3. The plant: track, points and signals | Done | |
 | T4. The plant: trains, the lineside driver and incidents | | |
 | T5. The field | | |
 | T6. The interlocking: setting routes and clearing signals | | |
@@ -413,14 +413,15 @@ Do these in order. Each one ends with passing tests.
 
 - `src/plant/`: `createPlant`, the fixed tick on the scheduler, sections, points motors, signal lamps with `holdMs`, the field's `read` and `command`, and the record
 - No trains yet, so occupancy comes from a test helper that occupies a section by hand
+- As built: `src/field/protocol.ts` holds `Indication` and `FieldControl` (a `throw` or an `aspect`), the parts of the field the plant needs, and T5 adds the rest. Each step is a pure function in `src/plant/step.ts`. Commands and hand occupancy are held until the next tick, so every record entry lands on a tick and the same seed and inputs give the same run. A tick runs the motors on, applies the inputs in the order they arrived, reads the track circuits, records points moved under a train, then drops signals left uncommanded for `holdMs`. Everything starts safe: sections clear, points lying normal and detected, signals at danger. A motor's run time is drawn in whole ms, and the points are detected on the first tick at or after it ends. Reversed mid-run, the motor goes back for as long as it has run, with nothing new drawn, and reversed before it has moved, the points stay where they lie. `pointsMovedUnderTrain` is recorded once for each run, throw or reversal, on the first tick the motor runs with its section occupied. A `lamp` entry says whether a command or an expired hold changed it, and `pointsMoving` carries how long the run will take. `occupyByHand(section, occupied)` is on `Plant`, for tests only, as `snapshot()` is, and sets the truth, not a sensor. Unknown ids in `command`, `read` and `occupyByHand` throw a `RangeError` at once.
 
 **Done when** tests cover:
 
-- [ ] Points take a throw time drawn from `throwMs`, are detected in neither position while moving, and in the new one after. The same seed gives the same times.
-- [ ] A command mid-throw reverses the motor from where it is, and a command to the current position does nothing.
-- [ ] A signal shows what it was commanded, and drops to danger after `holdMs` without a command.
-- [ ] Every change appears in the record with its time.
-- [ ] Moving points with their section occupied records `pointsMovedUnderTrain`.
+- [x] Points take a throw time drawn from `throwMs`, are detected in neither position while moving, and in the new one after. The same seed gives the same times.
+- [x] A command mid-throw reverses the motor from where it is, and a command to the current position does nothing.
+- [x] A signal shows what it was commanded, and drops to danger after `holdMs` without a command.
+- [x] Every change appears in the record with its time.
+- [x] Moving points with their section occupied records `pointsMovedUnderTrain`.
 
 ### T4. The plant: trains, the lineside driver and incidents
 

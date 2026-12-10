@@ -26,7 +26,7 @@ The plant steps on a fixed tick from its scheduler, and each step is a function 
 Proposed. Milestone 1 proves it:
 
 - **T0 (2026-12-09):** `eslint/fences.js` bans the time and chance globals above in `src/`, and `test/lint-fences.test.ts` sees each one fail.
-- **T3:** points' throw times come from the random stream, and the same seed gives the same times.
+- **T3 (2026-12-09):** points' throw times are drawn from the plant's random stream, and the same seed gives the same record, in `test/plant/points.test.ts`. The plant steps on a timer from the scheduler it's handed, and each step is a pure function in `src/plant/step.ts`.
 - **T6 to T8:** every interlocking test runs on Troupe's testkit, on virtual time.
 
 ## Consequences
