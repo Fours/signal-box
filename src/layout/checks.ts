@@ -49,7 +49,7 @@ export function checkLayout(spec: LayoutSpec): LayoutProblem[] {
 }
 
 /** The name a problem gives a route listed by hand. */
-export function routeName(route: ListedRoute): string {
+export function routeName(route: Pick<ListedRoute, 'entrance' | 'exit'>): string {
   return `route ${route.entrance}-${route.exit}`;
 }
 

@@ -11,8 +11,10 @@ function load(file: string) {
 }
 
 describe('the built-in layouts', () => {
-  it('include the double junction', () => {
-    expect(files).toContain('double-junction.json');
+  it('include the double junction, the passing loop and the terminus', () => {
+    expect(files).toEqual(
+      expect.arrayContaining(['double-junction.json', 'passing-loop.json', 'terminus.json']),
+    );
   });
 
   it.each(files)('%s loads, and its id matches its file name', (file) => {
@@ -21,14 +23,18 @@ describe('the built-in layouts', () => {
     expect(layout.$schema).toBe('./layout.schema.json');
   });
 
-  it('double-junction.json has the size the spec gives it', () => {
-    const layout = load('double-junction.json');
+  it.each([
+    ['double-junction', { sections: 16, points: 4, crossings: 1, signals: 8, areas: 1 }],
+    ['passing-loop', { sections: 12, points: 2, crossings: 0, signals: 6, areas: 1 }],
+    ['terminus', { sections: 14, points: 5, crossings: 0, signals: 6, areas: 1 }],
+  ])('%s has the size the spec gives it', (name, size) => {
+    const layout = load(`${name}.json`);
     expect({
       sections: layout.sections.length,
       points: layout.points.length,
       crossings: layout.crossings.length,
       signals: layout.signals.length,
       areas: layout.areas.length,
-    }).toEqual({ sections: 16, points: 4, crossings: 1, signals: 8, areas: 1 });
+    }).toEqual(size);
   });
 });

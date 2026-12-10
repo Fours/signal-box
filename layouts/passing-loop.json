@@ -1,0 +1,245 @@
+{
+  "$schema": "./layout.schema.json",
+  "id": "passing-loop",
+  "name": "Passing loop",
+  "description": "A single line with a passing loop in the middle. Trains from each end can be routed into the loop at once, one on each loop line, since their overlaps stay inside the loop. Signals S1 and S2 stand at each end of the loop, so a train waiting at one can meet a train routed out of the loop toward it head-on, the deadlock milestone 2's dispatcher must avoid. Sections run west to east, so up is eastward.",
+  "lineSpeed": 20,
+  "areas": [
+    {
+      "id": "pl",
+      "name": "Passing loop"
+    }
+  ],
+  "joints": [
+    {
+      "id": "J1",
+      "at": [0, 0]
+    },
+    {
+      "id": "J2",
+      "at": [4, 0]
+    },
+    {
+      "id": "J3",
+      "at": [8, 0]
+    },
+    {
+      "id": "J4",
+      "at": [10, 0]
+    },
+    {
+      "id": "J5",
+      "at": [12, 0]
+    },
+    {
+      "id": "J6",
+      "at": [18, 0]
+    },
+    {
+      "id": "J7",
+      "at": [20, 0]
+    },
+    {
+      "id": "J8",
+      "at": [22, 0]
+    },
+    {
+      "id": "J9",
+      "at": [26, 0]
+    },
+    {
+      "id": "J10",
+      "at": [30, 0]
+    },
+    {
+      "id": "J11",
+      "at": [12, 2]
+    },
+    {
+      "id": "J12",
+      "at": [18, 2]
+    }
+  ],
+  "sections": [
+    {
+      "id": "T1",
+      "area": "pl",
+      "ends": ["J1", "J2"],
+      "length": 400,
+      "path": [
+        [0, 0],
+        [4, 0]
+      ]
+    },
+    {
+      "id": "T2",
+      "area": "pl",
+      "ends": ["J2", "J3"],
+      "length": 400,
+      "path": [
+        [4, 0],
+        [8, 0]
+      ]
+    },
+    {
+      "id": "T3",
+      "area": "pl",
+      "ends": ["J3", "J4"],
+      "length": 100,
+      "path": [
+        [8, 0],
+        [10, 0]
+      ]
+    },
+    {
+      "id": "T4",
+      "area": "pl",
+      "ends": ["J4", "J5"],
+      "length": 200,
+      "path": [
+        [10, 0],
+        [12, 0]
+      ]
+    },
+    {
+      "id": "T5",
+      "area": "pl",
+      "ends": ["J5", "J6"],
+      "length": 500,
+      "path": [
+        [12, 0],
+        [18, 0]
+      ]
+    },
+    {
+      "id": "T6",
+      "area": "pl",
+      "ends": ["J6", "J7"],
+      "length": 200,
+      "path": [
+        [18, 0],
+        [20, 0]
+      ]
+    },
+    {
+      "id": "T7",
+      "area": "pl",
+      "ends": ["J7", "J8"],
+      "length": 100,
+      "path": [
+        [20, 0],
+        [22, 0]
+      ]
+    },
+    {
+      "id": "T8",
+      "area": "pl",
+      "ends": ["J8", "J9"],
+      "length": 400,
+      "path": [
+        [22, 0],
+        [26, 0]
+      ]
+    },
+    {
+      "id": "T9",
+      "area": "pl",
+      "ends": ["J9", "J10"],
+      "length": 400,
+      "path": [
+        [26, 0],
+        [30, 0]
+      ]
+    },
+    {
+      "id": "T10",
+      "area": "pl",
+      "ends": ["J4", "J11"],
+      "length": 200,
+      "path": [
+        [10, 0],
+        [12, 2]
+      ]
+    },
+    {
+      "id": "T11",
+      "area": "pl",
+      "ends": ["J11", "J12"],
+      "length": 500,
+      "path": [
+        [12, 2],
+        [18, 2]
+      ]
+    },
+    {
+      "id": "T12",
+      "area": "pl",
+      "ends": ["J12", "J7"],
+      "length": 200,
+      "path": [
+        [18, 2],
+        [20, 0]
+      ]
+    }
+  ],
+  "points": [
+    {
+      "id": "P1",
+      "joint": "J4",
+      "section": "T3",
+      "toe": "T3",
+      "normal": "T4",
+      "reverse": "T10"
+    },
+    {
+      "id": "P2",
+      "joint": "J7",
+      "section": "T7",
+      "toe": "T7",
+      "normal": "T6",
+      "reverse": "T12"
+    }
+  ],
+  "crossings": [],
+  "signals": [
+    {
+      "id": "S1",
+      "section": "T2",
+      "end": "J3",
+      "label": "1"
+    },
+    {
+      "id": "S2",
+      "section": "T8",
+      "end": "J8",
+      "label": "2"
+    },
+    {
+      "id": "S3",
+      "section": "T5",
+      "end": "J6",
+      "label": "3"
+    },
+    {
+      "id": "S4",
+      "section": "T5",
+      "end": "J5",
+      "label": "4"
+    },
+    {
+      "id": "S5",
+      "section": "T11",
+      "end": "J12",
+      "label": "5"
+    },
+    {
+      "id": "S6",
+      "section": "T11",
+      "end": "J11",
+      "label": "6"
+    }
+  ],
+  "routes": [],
+  "overlap": 180,
+  "approach": 400
+}

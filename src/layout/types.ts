@@ -132,8 +132,51 @@ export interface LayoutSpec {
   readonly approach: number;
 }
 
-/**
- * A layout that has passed its schema and its checks. T2 adds the derived routes and the
- * conflict table to it.
- */
-export type Layout = LayoutSpec;
+/** A route's id: `<entrance>-<exit>`, such as `S1-S4`, or `S2-J6` for a route to the end of
+ * the track, with the positions of its facing points added when two routes share that, such as
+ * `S1-S4/P1N`. */
+export type RouteId = string;
+
+/** Which way a train moves along a section: `up` from `ends[0]` to `ends[1]`, `down` back. */
+export type Direction = 'up' | 'down';
+
+/** A section a route or overlap runs over, and the way it runs over it. */
+export interface Step {
+  readonly section: SectionId;
+  readonly direction: Direction;
+}
+
+/** The track past a route's exit signal that must also be clear and locked. */
+export interface Overlap {
+  readonly steps: readonly Step[];
+  /** The position each set of points in the overlap must lie in. */
+  readonly points: PointsPositions;
+}
+
+/** A route from an entrance signal to the next signal ahead, or to the end of the track. */
+export interface Route {
+  readonly id: RouteId;
+  readonly entrance: SignalId;
+  /** The exit signal, or null for a route that runs to the end of the track. */
+  readonly exit: SignalId | null;
+  /** The joint the route ends at: the exit signal's, or the end of the track. */
+  readonly end: JointId;
+  /** The route's sections in order, from the entrance signal to the exit. */
+  readonly steps: readonly Step[];
+  /** The position each set of points on the route must lie in. */
+  readonly points: PointsPositions;
+  /** Null for a route to the end of the track. */
+  readonly overlap: Overlap | null;
+  /** The sections behind the entrance signal where a train may have seen it clear. */
+  readonly approach: readonly SectionId[];
+  /** Whether the route was listed by hand rather than derived. */
+  readonly listed: boolean;
+}
+
+/** A layout that has passed its schema and its checks, with its routes and their conflicts. */
+export interface Layout extends LayoutSpec {
+  /** Every route, derived or listed, in id order. */
+  readonly routeTable: readonly Route[];
+  /** For each route, the routes it conflicts with, in id order. */
+  readonly conflicts: Readonly<Record<RouteId, readonly RouteId[]>>;
+}

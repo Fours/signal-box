@@ -1,6 +1,6 @@
 # 0005. Layouts are data, checked by a schema, with routes derived where possible
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 - **Milestone:** 1
 
@@ -24,9 +24,10 @@ Routes, overlaps and approaches are derived from the track graph when a layout l
 
 ## Evidence
 
-Proposed. Milestone 1's T1 proves the schema and checks, and T2 the derivation and the hand-checked conflict tables for all three built-in layouts.
+Accepted. Milestone 1's T1 proves the schema and checks, and T2 the derivation and the hand-checked conflict tables for all three built-in layouts.
 
 - T1: `src/layout/` checks a layout's shape with Zod and its meaning with the checks in the milestone 1 spec, reporting every problem at once with the object it's about (`test/layout/checks.test.ts`, one case per rule). `layouts/layout.schema.json` is generated from the Zod schema, and a test checks the committed file matches. `layouts/double-junction.json` loads.
+- T2: `src/layout/routes.ts` derives every route, overlap and approach of the double junction, the passing loop and the terminus from their track, and each matches a list written by hand from the drawings in `test/fixtures/routes/`. The conflict table matches the hand-checked pairs in `test/fixtures/conflicts/` both ways, and breaking either fixture fails the test (`test/layout/routes.test.ts`). An overlap through facing points stops derivation with an error naming the route, and listing the route by hand fixes it; a listed route that isn't a real path through the track is rejected. No built-in layout needed a route listed by hand.
 
 ## Consequences
 

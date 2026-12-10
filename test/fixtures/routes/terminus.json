@@ -1,0 +1,116 @@
+[
+  {
+    "id": "S1-S2",
+    "exit": "S2",
+    "end": "J3",
+    "sections": ["T2 up"],
+    "points": {},
+    "overlap": { "sections": ["T3 up"], "points": { "P1": "normal" } },
+    "approach": ["T1"]
+  },
+  {
+    "id": "S2-J6",
+    "exit": null,
+    "end": "J6",
+    "sections": ["T3 up", "T4 up", "T5 up"],
+    "points": { "P1": "normal", "P2": "normal" },
+    "overlap": null,
+    "approach": ["T2", "T1"]
+  },
+  {
+    "id": "S2-J8",
+    "exit": null,
+    "end": "J8",
+    "sections": ["T3 up", "T4 up", "T6 up", "T7 up"],
+    "points": { "P1": "normal", "P2": "reverse", "P3": "normal" },
+    "overlap": null,
+    "approach": ["T2", "T1"]
+  },
+  {
+    "id": "S2-J14",
+    "exit": null,
+    "end": "J14",
+    "sections": ["T3 up", "T4 up", "T6 up", "T8 up", "T12 up", "T13 up"],
+    "points": { "P1": "normal", "P2": "reverse", "P3": "reverse", "P5": "reverse" },
+    "overlap": null,
+    "approach": ["T2", "T1"]
+  },
+  {
+    "id": "S3-J1",
+    "exit": null,
+    "end": "J1",
+    "sections": ["T4 down", "T3 down", "T2 down", "T1 down"],
+    "points": { "P2": "normal", "P1": "normal" },
+    "overlap": null,
+    "approach": ["T5"]
+  },
+  {
+    "id": "S3-S6",
+    "exit": "S6",
+    "end": "J10",
+    "sections": ["T4 down", "T3 down", "T14 down", "T10 down"],
+    "points": { "P2": "normal", "P1": "reverse", "P4": "reverse" },
+    "overlap": { "sections": ["T9 down"], "points": {} },
+    "approach": ["T5"]
+  },
+  {
+    "id": "S4-J1",
+    "exit": null,
+    "end": "J1",
+    "sections": ["T6 down", "T4 down", "T3 down", "T2 down", "T1 down"],
+    "points": { "P3": "normal", "P2": "reverse", "P1": "normal" },
+    "overlap": null,
+    "approach": ["T7"]
+  },
+  {
+    "id": "S4-S6",
+    "exit": "S6",
+    "end": "J10",
+    "sections": ["T6 down", "T4 down", "T3 down", "T14 down", "T10 down"],
+    "points": { "P3": "normal", "P2": "reverse", "P1": "reverse", "P4": "reverse" },
+    "overlap": { "sections": ["T9 down"], "points": {} },
+    "approach": ["T7"]
+  },
+  {
+    "id": "S5-J1",
+    "exit": null,
+    "end": "J1",
+    "sections": ["T12 down", "T8 down", "T6 down", "T4 down", "T3 down", "T2 down", "T1 down"],
+    "points": { "P5": "reverse", "P3": "reverse", "P2": "reverse", "P1": "normal" },
+    "overlap": null,
+    "approach": ["T13"]
+  },
+  {
+    "id": "S5-S6/P5N",
+    "exit": "S6",
+    "end": "J10",
+    "sections": ["T12 down", "T11 down", "T10 down"],
+    "points": { "P5": "normal", "P4": "normal" },
+    "overlap": { "sections": ["T9 down"], "points": {} },
+    "approach": ["T13"]
+  },
+  {
+    "id": "S5-S6/P5R/P1R",
+    "exit": "S6",
+    "end": "J10",
+    "sections": ["T12 down", "T8 down", "T6 down", "T4 down", "T3 down", "T14 down", "T10 down"],
+    "points": {
+      "P5": "reverse",
+      "P3": "reverse",
+      "P2": "reverse",
+      "P1": "reverse",
+      "P4": "reverse"
+    },
+    "overlap": { "sections": ["T9 down"], "points": {} },
+    "approach": ["T13"]
+  },
+  {
+    "id": "S6-J9",
+    "exit": null,
+    "end": "J9",
+    "sections": ["T9 down"],
+    "points": {},
+    "overlap": null,
+    "approach": ["T10", "T11", "T14", "T3"]
+  }
+]

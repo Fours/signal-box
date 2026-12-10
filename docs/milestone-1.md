@@ -132,13 +132,13 @@ The JSON Schema is generated from the Zod schema by `npm run schema`, and a test
 
 Derived when a layout loads, and never stored in the layout unless listed by hand.
 
-- **A route** runs from an entrance signal to the next signal ahead facing the same way, the exit. From the entrance, derivation walks forward through every joint. At facing points it tries both legs, and at trailing points it takes the only way through, setting the points to the leg it came from. Each path that reaches a signal is a route: its sections in order, and the position each set of points must lie in. A path that reaches the end of the track (a buffer stop) with no signal is a route to the buffers, with no overlap.
-- **Route ids** are `<entrance>-<exit>`, such as `S1-S4`. Two routes between the same signals add the positions of their facing points, such as `S1-S4/P1N` and `S1-S4/P1R`.
+- **A route** runs from an entrance signal to the next signal ahead facing the same way, the exit. From the entrance, derivation walks forward through every joint. At facing points it tries both legs, and at trailing points it takes the only way through, setting the points to the leg it came from. Each path that reaches a signal is a route: its sections in order, and the position each set of points must lie in. A path that reaches the end of the track (a buffer stop, or the edge of the layout) with no signal is a route to the buffers, with no overlap.
+- **Route ids** are `<entrance>-<exit>`, such as `S1-S4`, and a route to the buffers is named after the joint it ends at, such as `S2-J6`. Two routes between the same signals add the positions of their facing points, such as `S1-S4/P1N` and `S1-S4/P1R`.
 - **An overlap** runs on past the exit signal for the layout's `overlap` length, in whole sections. If it would run through facing points, derivation stops with an error naming the route, and the layout lists that route's overlap by hand, with the points' position it needs. Trailing points in an overlap are set and locked as for the route.
 - **An approach** runs back from the entrance signal for the layout's `approach` length, in whole sections, along every branch behind it. A train anywhere in it may have seen the signal clear.
 - **Hand-listed routes** give `entrance`, `exit`, `sections` and `points` in full, and optionally `overlap` and `approach`. `points` maps each set of points to its position, as `{ "P1": "reverse" }`. `overlap` is `{ sections, points? }` and `approach` is `{ sections }`, each in full rather than a length. A listed route replaces any derived route with the same id, and a test checks that a listed route is a real path through the track.
 
-**Conflicts.** Two routes conflict if they lock a section in opposite directions, or if they lock the same section in the same direction where neither is the other's overlap. Points need no rule of their own: a points' section is in every route that uses them, so two routes that need them differently already share it.
+**Conflicts.** Two routes conflict if they lock a section in opposite directions, or if they lock the same section in the same direction where neither is the other's overlap. Two routes that run over the two sides of one crossing conflict, whatever their directions, and so do two routes that need a set of points in different positions. The points rule is usually redundant, since a points' section is in every route that uses them, but not when the points lie behind the entrance signal.
 
 - An overlap and a route in the same direction may share sections. That lets the route from the exit signal onward be set while the train approaching it still has its overlap locked, as real interlockings allow.
 - Two overlaps may share a section in the same direction, but not in opposite directions.
@@ -152,7 +152,7 @@ Each is one area in milestone 1. Milestone 2 joins them into the demo network of
 | --- | --- | --- |
 | `double-junction` | A double-track main line with a double-track branch joining it on the flat, so a train leaving for the branch crosses the opposite main line at a diamond, and a trailing crossover between the main lines | 16 sections, 4 points, 1 crossing, 8 signals |
 | `passing-loop` | A single line with a passing loop in the middle and a signal at each end of the loop, so trains from each end can be routed onto the single line at once and meet head-on in the loop's approaches, the deadlock milestone 2's dispatcher must avoid | 12 sections, 2 points, 6 signals |
-| `terminus` | A two-track approach fanning into three platforms ending at buffer stops, with a crossover, so arrivals and departures conflict | 14 sections, 5 points, 10 signals |
+| `terminus` | A two-track approach fanning into three platforms ending at buffer stops, with a crossover, so arrivals and departures conflict | 14 sections, 5 points, 6 signals |
 
 Each layout has a `description` saying what it's for. The dev view shows every one.
 
@@ -351,8 +351,8 @@ Do these in order. Each one ends with passing tests.
 | Task | Status | Commit |
 | --- | --- | --- |
 | T0. Scaffold the repo | Done | 52163e5 |
-| T1. The layout format and its checks | Done | |
-| T2. Routes, overlaps, approaches and conflicts | | |
+| T1. The layout format and its checks | Done | f4234c0 |
+| T2. Routes, overlaps, approaches and conflicts | Done | |
 | T3. The plant: track, points and signals | | |
 | T4. The plant: trains, the lineside driver and incidents | | |
 | T5. The field | | |
@@ -397,16 +397,17 @@ Do these in order. Each one ends with passing tests.
 - `src/layout/routes.ts`: route derivation, ids, overlaps, approaches, hand-listed routes, and the conflict table
 - `layouts/passing-loop.json` and `layouts/terminus.json`
 - `test/fixtures/conflicts/<layout>.json` for all three, written by hand from the drawings, not from the code's output
+- As built: `loadLayout` derives routes once the checks pass, and returns the spec with `routeTable`, every route in id order, and `conflicts`, each route's conflicting routes. Each route's `steps` carry the direction it runs over each section, and its `exit` is null for a route to the buffers, with `end` the joint it stops at. The expected routes are written by hand too, in `test/fixtures/routes/<layout>.json`. A route, overlap or approach that would run into another area is a layout problem naming it, so the test layout's sections are all in one area now; milestone 2 decides how routes meet at a boundary. So is a route that comes back on itself without reaching a signal. Approaches follow every branch behind the entrance, including crossovers against the usual direction, so S8's approach on the double junction takes in T14, T2 and T3. The passing loop's starting signals stand a section short of the points, so the overlaps stay in the loop and trains can enter from each end at once. The terminus needs 6 signals, not 10: a home and an outer on the up line, a starting signal per platform, and one on the down line. Derivation finds every path from a signal, so it also gives departures out on the up line against its usual direction (`S3-J1`, `S4-J1`, `S5-J1`), which the conflict table guards like any other route.
 
 **Done when** tests cover:
 
-- [ ] Each layout's derived routes are exactly the expected list, with their sections, points positions, overlaps and approaches.
-- [ ] Facing points give a route per leg, and trailing points are set to the leg the route comes from.
-- [ ] An overlap through facing points stops derivation with an error naming the route, and a hand-listed overlap fixes it.
-- [ ] A hand-listed route that isn't a real path is rejected.
-- [ ] The conflict table matches the hand-checked fixture for each layout, both ways.
-- [ ] A route and an overlap in the same direction don't conflict, and the same sections in opposite directions do.
-- [ ] Two routes through the two sides of a crossing conflict.
+- [x] Each layout's derived routes are exactly the expected list, with their sections, points positions, overlaps and approaches.
+- [x] Facing points give a route per leg, and trailing points are set to the leg the route comes from.
+- [x] An overlap through facing points stops derivation with an error naming the route, and a hand-listed overlap fixes it.
+- [x] A hand-listed route that isn't a real path is rejected.
+- [x] The conflict table matches the hand-checked fixture for each layout, both ways.
+- [x] A route and an overlap in the same direction don't conflict, and the same sections in opposite directions do.
+- [x] Two routes through the two sides of a crossing conflict.
 
 ### T3. The plant: track, points and signals
 

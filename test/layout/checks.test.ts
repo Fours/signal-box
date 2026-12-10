@@ -259,6 +259,7 @@ const cases: Case[] = [
   [
     'a route ends in another area',
     (l) => {
+      nth(l.sections, 4).area = 'b';
       l.signals.push({ id: 'S4', section: 'L5', end: 'J6', label: '4' });
       nth(l.routes, 0).exit = 'S4';
     },
@@ -268,6 +269,7 @@ const cases: Case[] = [
   [
     "a route's approach is in another area",
     (l) => {
+      nth(l.sections, 4).area = 'b';
       nth(l.routes, 0).approach = { sections: ['L5'] };
     },
     'route S1-S2',

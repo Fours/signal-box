@@ -2,6 +2,7 @@
 // it throws one LayoutError with every problem found.
 import type { z } from 'zod';
 import { checkLayout, type LayoutProblem } from './checks.js';
+import { conflictTable, deriveRoutes } from './routes.js';
 import { layoutSchema } from './schema.js';
 import type { Layout, LayoutSpec } from './types.js';
 
@@ -19,9 +20,10 @@ export class LayoutError extends Error {
 }
 
 /**
- * Checks a parsed layout file and returns it as a Layout, or throws a LayoutError with every
- * problem found. The checks beyond the schema run once its shape is valid, since they can't
- * follow references through a malformed file.
+ * Checks a parsed layout file and returns it as a Layout, with its routes and their conflicts, or
+ * throws a LayoutError with every problem found. The checks beyond the schema run once its shape
+ * is valid, since they can't follow references through a malformed file, and routes are derived
+ * once the checks pass, since they walk the track the checks vouch for.
  */
 export function loadLayout(json: unknown): Layout {
   const parsed = layoutSchema.safeParse(json);
@@ -34,7 +36,13 @@ export function loadLayout(json: unknown): Layout {
   const spec: LayoutSpec = parsed.data;
   const problems = checkLayout(spec);
   if (problems.length > 0) throw new LayoutError(spec.id, problems);
-  return spec;
+  const derived = deriveRoutes(spec);
+  if (derived.problems.length > 0) throw new LayoutError(spec.id, derived.problems);
+  return {
+    ...spec,
+    routeTable: derived.routes,
+    conflicts: conflictTable(spec.crossings, derived.routes),
+  };
 }
 
 /** What each list in a layout calls one of its items. */

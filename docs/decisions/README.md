@@ -24,7 +24,7 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0002](0002-an-interlocking-area-is-the-sharded-entity.md) | An interlocking area is the sharded entity | Proposed | 1 |
 | [0003](0003-every-source-of-time-and-chance-is-injected.md) | Every source of time and chance is injected | Proposed | 1 |
 | [0004](0004-an-app-not-a-library.md) | An app, not a library | Accepted | 1 |
-| [0005](0005-layouts-are-data.md) | Layouts are data, checked by a schema, with routes derived where possible | Proposed | 1 |
+| [0005](0005-layouts-are-data.md) | Layouts are data, checked by a schema, with routes derived where possible | Accepted | 1 |
 | [0006](0006-layouts-are-sized-for-the-signalling.md) | Layouts are sized for the signalling, not for a renderer | Proposed | 1 |
 | [0007](0007-the-panel-shows-the-system-the-3d-view-is-a-close-up.md) | The panel shows the system; the 3D view is a close-up | Proposed | 1 |
 | [0008](0008-the-simulation-runs-in-a-web-worker.md) | The simulation runs in a Web Worker | Proposed | 1 |

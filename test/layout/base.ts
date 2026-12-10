@@ -5,8 +5,9 @@
 //                 ╲ P1
 //                  L3── J4
 //
-// P1's toe is L1. Crossing X1 pairs L3 with L4; the checks don't look at where it's drawn. L5 is
-// in area b, and the rest in area a. Route S1-S2 is listed by hand.
+// P1's toe is L1. Crossing X1 pairs L3 with L4; the checks don't look at where it's drawn. Every
+// section is in area a, and area b is there for tests to move a section into. Route S1-S2 is
+// listed by hand. Its other routes are derived: S1-J4 over P1 reverse, S2-S3, and S3-J6.
 import { loadLayout, LayoutError, type LayoutProblem } from '../../src/layout/index.js';
 
 /** A layout as plain JSON, mutable for tests. */
@@ -68,7 +69,7 @@ export function baseLayout(): LayoutJson {
       section('L2', 'J2', 'J3'),
       section('L3', 'J2', 'J4'),
       section('L4', 'J3', 'J5'),
-      section('L5', 'J5', 'J6', 'b'),
+      section('L5', 'J5', 'J6'),
     ],
     points: [{ id: 'P1', joint: 'J2', section: 'L1', toe: 'L1', normal: 'L2', reverse: 'L3' }],
     crossings: [{ id: 'X1', sections: ['L3', 'L4'], at: [2.5, 0.5] }],
