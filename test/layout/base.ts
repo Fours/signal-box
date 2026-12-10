@@ -13,7 +13,7 @@ import { loadLayout, LayoutError, type LayoutProblem } from '../../src/layout/in
 /** A layout as plain JSON, mutable for tests. */
 export type LayoutJson = Record<string, unknown> & {
   areas: { id: string; name: string }[];
-  joints: { id: string; at: number[] }[];
+  joints: { id: string; at: number[]; buffers?: true }[];
   sections: { id?: string; area: string; ends: string[]; length: number; path: number[][] }[];
   points: {
     id: string;

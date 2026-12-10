@@ -290,6 +290,14 @@ const cases: Case[] = [
     'section L5',
     "can't be reached from section L1",
   ],
+  [
+    'buffers stand where the track goes on',
+    (l) => {
+      l.joints[1] = { id: 'J2', at: [1, 0], buffers: true };
+    },
+    'joint J2',
+    'has buffers but joins 3 sections',
+  ],
 ];
 
 describe('the layout checks', () => {

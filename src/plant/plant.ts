@@ -4,7 +4,8 @@ import type { Scheduler } from '@kylewillett/troupe';
 import type { FieldControl, Indication } from '../field/index.js';
 import type { AreaId, Layout, SectionId } from '../layout/index.js';
 import { initialState, step, stepContext } from './step.js';
-import type { Plant, PlantInput, PlantRecord, PlantState } from './types.js';
+import { placed } from './trains.js';
+import type { Plant, PlantInput, PlantRecord, PlantState, TrainId, TrainSpec } from './types.js';
 
 export interface PlantOptions {
   layout: Layout;
@@ -66,11 +67,40 @@ export function createPlant(options: PlantOptions): Plant {
   const accept = (input: PlantInput): void => {
     if (!stopped) inputs.push(input);
   };
+  const pending = (train: TrainId): boolean =>
+    inputs.some((i) => i.type === 'placeTrain' && i.train.id === train);
 
   return {
     layout,
     record,
     snapshot: () => state,
+    placeTrain(spec) {
+      checkTrain(spec);
+      if (Object.hasOwn(state.trains, spec.id) || pending(spec.id)) {
+        throw new RangeError(`Train ${spec.id} is already in the plant`);
+      }
+      known('section', spec.head.section, state.sections);
+      const length = ctx.track.sections.get(spec.head.section)?.length ?? 0;
+      if (!(spec.head.offset > 0 && spec.head.offset <= length)) {
+        throw new RangeError(
+          `Train ${spec.id}'s head offset must be in (0, ${String(length)}] on ${spec.head.section}, got ${String(spec.head.offset)}`,
+        );
+      }
+      accept({
+        at: scheduler.now(),
+        type: 'placeTrain',
+        train: placed(ctx.track, state.points, spec),
+      });
+    },
+    driveByHand(train, targetSpeed) {
+      if (!Object.hasOwn(state.trains, train) && !pending(train)) {
+        throw new RangeError(`No train ${train} in the plant`);
+      }
+      if (targetSpeed !== null && !(Number.isFinite(targetSpeed) && targetSpeed >= 0)) {
+        throw new RangeError(`A target speed must be at least 0, got ${String(targetSpeed)}`);
+      }
+      accept({ at: scheduler.now(), type: 'driveByHand', train, targetSpeed });
+    },
     occupyByHand(section, occupied) {
       known('section', section, state.sections);
       accept({ at: scheduler.now(), type: 'occupyByHand', section, occupied });
@@ -131,6 +161,26 @@ function indications(state: PlantState, members: AreaMembers): Indication[] {
     values.push({ kind: 'signal', id, lamp: state.signals[id]?.lamp ?? 'danger' });
   }
   return values;
+}
+
+function checkTrain(spec: TrainSpec): void {
+  const rates: [string, number][] = [
+    ['length', spec.length],
+    ['maxSpeed', spec.maxSpeed],
+    ['acceleration', spec.acceleration],
+    ['braking', spec.braking],
+  ];
+  for (const [name, value] of rates) {
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new RangeError(`Train ${spec.id}'s ${name} must be positive, got ${String(value)}`);
+    }
+  }
+  const speed = spec.speed ?? 0;
+  if (!Number.isFinite(speed) || speed < 0 || speed > spec.maxSpeed) {
+    throw new RangeError(
+      `Train ${spec.id}'s speed must be from 0 to its maxSpeed, got ${String(speed)}`,
+    );
+  }
 }
 
 function positive(name: string, value: number): void {

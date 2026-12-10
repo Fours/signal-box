@@ -1,6 +1,8 @@
 // One step of the plant: a pure function of the last state, the inputs that arrived since, and
 // the random stream (decision 0003). The same seed and the same inputs give the same run.
 import type { Layout, PointsPosition, SectionId } from '../layout/index.js';
+import { trackOf, type Track } from './track.js';
+import { contacts, extentOf, moveTrain } from './trains.js';
 import type {
   PlantInput,
   PlantRecord,
@@ -8,13 +10,14 @@ import type {
   PointsState,
   SectionState,
   SignalState,
+  TrainId,
+  TrainState,
 } from './types.js';
 
 /** What a step needs to know about the railway, worked out once when the plant is created. */
 export interface StepContext {
   readonly layout: Layout;
-  /** Each crossed section's partner, which shares its track circuit. */
-  readonly partner: ReadonlyMap<SectionId, SectionId>;
+  readonly track: Track;
   /** The range a points motor's run time is drawn from, in ms. */
   readonly throwMs: readonly [min: number, max: number];
   /** How long a signal holds its lamp without a command before it drops to danger, in ms. */
@@ -26,17 +29,10 @@ export function stepContext(
   throwMs: readonly [number, number],
   holdMs: number,
 ): StepContext {
-  const partner = new Map<SectionId, SectionId>();
-  for (const {
-    sections: [a, b],
-  } of layout.crossings) {
-    partner.set(a, b);
-    partner.set(b, a);
-  }
-  return { layout, partner, throwMs, holdMs };
+  return { layout, track: trackOf(layout), throwMs, holdMs };
 }
 
-/** The railway as it starts: every section clear, points normal, signals at danger. */
+/** The railway as it starts: every section clear, points normal, signals at danger, no trains. */
 export function initialState(layout: Layout, at: number): PlantState {
   return {
     at,
@@ -47,6 +43,8 @@ export function initialState(layout: Layout, at: number): PlantState {
     signals: Object.fromEntries(
       layout.signals.map((s) => [s.id, { lamp: 'danger', commandedAt: null }]),
     ),
+    trains: {},
+    contacts: [],
   };
 }
 
@@ -58,14 +56,18 @@ interface Draft {
   readonly signals: Record<string, SignalState>;
   readonly byHand: Map<SectionId, boolean>;
   sections: Record<string, SectionState>;
+  trains: Record<TrainId, TrainState>;
+  contacts: PlantState['contacts'];
   readonly changes: PlantRecord[];
 }
 
 /**
  * Moves the plant from `state` to time `at`. In order: motors run on and detect points that
- * reach their position, the inputs apply in the order they arrived, track circuits read the new
- * occupancy, points moving with their section occupied are recorded once a run, and signals left
- * uncommanded for `holdMs` drop to danger.
+ * reach their position, trains move over the interval past the lamps as they were, the inputs
+ * apply in the order they arrived, track circuits read the new occupancy, points moving with
+ * their section occupied are recorded once a run, trains newly in contact collide, and signals
+ * left uncommanded for `holdMs` drop to danger. A train placed by an input moves from the next
+ * tick.
  */
 export function step(
   ctx: StepContext,
@@ -81,17 +83,38 @@ export function step(
     signals: { ...state.signals },
     byHand: new Map(Object.entries(state.sections).map(([id, s]) => [id, s.byHand])),
     sections: { ...state.sections },
+    trains: { ...state.trains },
+    contacts: state.contacts,
     changes: [],
   };
   runMotors(draft, at - state.at);
+  moveTrains(draft, at - state.at);
   const [min, max] = ctx.throwMs;
   const draw = (): number => Math.round(min + random() * (max - min));
   for (const input of inputs) apply(draft, input, draw);
   readTrackCircuits(draft);
   recordPointsMovedUnderTrain(draft);
+  recordCollisions(draft);
   expireHolds(draft);
-  const { points, signals, sections, changes } = draft;
-  return { state: { at, sections, points, signals }, changes };
+  const { points, signals, sections, trains, changes } = draft;
+  return { state: { at, sections, points, signals, trains, contacts: draft.contacts }, changes };
+}
+
+/** Moves every train on by `elapsed` ms, past the points as they now lie and the lamps as lit. */
+function moveTrains(draft: Draft, elapsed: number): void {
+  const { ctx } = draft;
+  const around = {
+    track: ctx.track,
+    lineSpeed: ctx.layout.lineSpeed,
+    points: draft.points,
+    signals: draft.signals,
+  };
+  const trains: Record<TrainId, TrainState> = {};
+  for (const [id, train] of Object.entries(draft.trains)) {
+    const moved = moveTrain(around, train, elapsed / 1_000, draft.at, draft.changes);
+    if (moved !== null) trains[id] = moved;
+  }
+  draft.trains = trains;
 }
 
 /** Runs each moving motor on by `elapsed` ms, and detects the points that reach their position. */
@@ -119,6 +142,31 @@ function apply(draft: Draft, input: PlantInput, draw: () => number): void {
     case 'occupyByHand':
       draft.byHand.set(input.section, input.occupied);
       return;
+    case 'placeTrain': {
+      const { train } = input;
+      draft.trains[train.id] = train;
+      draft.changes.push({
+        at,
+        type: 'trainPlaced',
+        train: train.id,
+        headcode: train.headcode,
+        sections: train.steps.map((s) => s.section),
+      });
+      return;
+    }
+    case 'driveByHand': {
+      const train = draft.trains[input.train];
+      // A train that ran off the layout since is beyond anyone's hand.
+      if (train === undefined) return;
+      draft.trains[input.train] = {
+        ...train,
+        driver:
+          input.targetSpeed === null
+            ? { kind: 'lineside' }
+            : { kind: 'byHand', targetSpeed: input.targetSpeed },
+      };
+      return;
+    }
     case 'throw': {
       const current = draft.points[input.points] as PointsState;
       const next = throwPoints(current, input.to, draw);
@@ -157,11 +205,15 @@ function apply(draft: Draft, input: PlantInput, draw: () => number): void {
 function readTrackCircuits(draft: Draft): void {
   const { ctx, byHand, at } = draft;
   const before = draft.sections;
+  const underTrains = new Set<SectionId>();
+  for (const train of Object.values(draft.trains)) {
+    for (const { section } of extentOf(ctx.track, train)) underTrains.add(section);
+  }
+  const anything = (id: SectionId | undefined): boolean =>
+    id !== undefined && (byHand.get(id) === true || underTrains.has(id));
   draft.sections = {};
   for (const { id } of ctx.layout.sections) {
-    const partner = ctx.partner.get(id);
-    const occupied =
-      byHand.get(id) === true || (partner !== undefined && byHand.get(partner) === true);
+    const occupied = anything(id) || anything(ctx.track.partner.get(id));
     draft.sections[id] = { occupied, byHand: byHand.get(id) === true };
     if (occupied !== before[id]?.occupied) {
       draft.changes.push({ at, type: 'occupancy', section: id, occupied });
@@ -184,6 +236,24 @@ function recordPointsMovedUnderTrain(draft: Draft): void {
       section: p.section,
     });
   }
+}
+
+/**
+ * Records a collision for each pair of trains that has come into contact since the last tick,
+ * once, and stops both where they are.
+ */
+function recordCollisions(draft: Draft): void {
+  const before = new Set(draft.contacts.map(([a, b]) => `${a} ${b}`));
+  const now = contacts(draft.ctx.track, Object.values(draft.trains));
+  for (const { trains, sections } of now) {
+    if (before.has(`${trains[0]} ${trains[1]}`)) continue;
+    draft.changes.push({ at: draft.at, type: 'incident', kind: 'collision', trains, sections });
+    for (const id of trains) {
+      const train = draft.trains[id] as TrainState;
+      draft.trains[id] = { ...train, speed: 0, stopped: train.stopped ?? 'collision' };
+    }
+  }
+  draft.contacts = now.map((c) => c.trains);
 }
 
 /** Drops to danger every signal that hasn't been commanded for `holdMs` (decision 0010). */

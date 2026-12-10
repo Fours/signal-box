@@ -28,6 +28,11 @@ export interface Area {
 export interface Joint {
   readonly id: JointId;
   readonly at: Coordinate;
+  /**
+   * A buffer stop at the end of the track. Only on a joint with one section. Any other end of the
+   * track is the edge of the layout, where trains run off.
+   */
+  readonly buffers?: true;
 }
 
 /**

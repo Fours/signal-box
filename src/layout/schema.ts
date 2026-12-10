@@ -31,7 +31,16 @@ const area = z
   .describe('A part of the railway controlled by one interlocking.');
 
 const joint = z
-  .strictObject({ id: id('the joint'), at: coordinate })
+  .strictObject({
+    id: id('the joint'),
+    at: coordinate,
+    buffers: z
+      .literal(true)
+      .exactOptional()
+      .describe(
+        'A buffer stop at the end of the track. Only on a joint with one section. Any other end of the track is the edge of the layout, where trains run off.',
+      ),
+  })
   .describe('Where sections meet. A plain joint joins at most two sections, a points joint three.');
 
 const section = z

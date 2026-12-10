@@ -108,6 +108,7 @@ A layout is a JSON file ([0005](decisions/0005-layouts-are-data.md)). Units are 
 }
 ```
 
+- **Joints** with `"buffers": true` have buffer stops. Every other end of the track is the edge of the layout, where trains run off.
 - **Sections** are edges between joints. A section's direction `up` runs from `ends[0]` to `ends[1]`, and `down` the other way. Each section belongs to one area.
 - **Points** sit at a joint, joining a toe section to a normal and a reverse leg. Each set of points is in exactly one section, usually a short one of its own, and is locked whenever that section is occupied or a route holds it. Every other joint joins at most two sections.
 - **Crossings** pair two sections that cross on the flat, as at a diamond. They share one track circuit, so a train on either occupies both, and a route through either locks both.
@@ -120,6 +121,7 @@ Checks, beyond the schema's shapes, each with a message naming the object and wh
 - every reference resolves, and every id is unique across the layout, whatever kind of object it names, since milestone 1's `indicationsLost` carries bare ids
 - ids are letters, digits and underscores, so a route id such as `S1-S4/P1N` splits back unambiguously, and a layout's id is kebab-case
 - points' toe and legs are three different sections that meet at the points' joint, the points sit in one of the three, a points joint joins exactly those three sections, and a plain joint joins at most two
+- buffers stand only on a joint with one section, at the end of the track
 - every section has a length of at least 50 m, its two ends are different joints, and every path starts and ends at its joints' coordinates
 - a crossing's two sections are different, and neither is in another crossing
 - every signal's section and end are real, and no two signals stand at the same end facing the same way
@@ -353,8 +355,8 @@ Do these in order. Each one ends with passing tests.
 | T0. Scaffold the repo | Done | 52163e5 |
 | T1. The layout format and its checks | Done | f4234c0 |
 | T2. Routes, overlaps, approaches and conflicts | Done | b7883fa |
-| T3. The plant: track, points and signals | Done | |
-| T4. The plant: trains, the lineside driver and incidents | | |
+| T3. The plant: track, points and signals | Done | cd65769 |
+| T4. The plant: trains, the lineside driver and incidents | Done | |
 | T5. The field | | |
 | T6. The interlocking: setting routes and clearing signals | | |
 | T7. Release: sectional, overlap and approach locking | | |
@@ -428,15 +430,16 @@ Do these in order. Each one ends with passing tests.
 - Trains: placement, extent along the track they really ran over, acceleration and braking on each tick, and following the points as they lie
 - The lineside driver, and the fixed-speed test helper
 - Every incident in "The plant"
+- As built: a train is a plain value in the plant's state: the steps it really ran over from tail to head, the head's offset along the last, its speed, its driver, and what stopped it, if anything. `placeTrain(spec)` takes the head as a section, an offset and a direction, and lays the tail back along the points as they lie, throwing a `RangeError` at once if it would run off the track or across points moving or set against it. A placed train appears on the next tick and moves from the one after. A tick now runs the motors, moves the trains over the interval past the lamps as they were, applies the inputs, reads the track circuits from hand occupancy and trains, records points moved under a train, records collisions, then expires holds. Speeds change exactly within a tick, splitting it where a train reaches its target, so braking from v takes v²/2b. Layouts can now mark a joint `"buffers": true`, on the terminus's platform ends: a train stops at buffers, and at any other end of the track it runs off the edge, recording `trainLeft` and `trainGone` once its tail has gone. The record also has `trainPlaced` and `trainEntered`. The lineside driver looks 400 m ahead along the points as they lie, and aims each tick for the braking curve to 20 m short of the first signal at danger or buffers, where it will be at the end of the tick, so it stops within a metre of the mark. Sighting is a real limit: a train that brakes too gently for 400 m runs past. A collision is two trains' extents touching on a section, or both on one crossing. It's recorded once a pair, and both stop for good, as a train that runs through or derails does, with its head at the joint. A SPAD doesn't stop a train. `driveByHand(train, speed | null)` is the fixed-speed test helper, on `Plant` for tests only as `occupyByHand` is, and `null` hands the train back to the driver. Driving into buffers isn't an incident in milestone 1, and milestone 4 may make it one.
 
 **Done when** tests cover:
 
-- [ ] A train accelerates to the lower of line speed and its maximum, and takes the distance its braking rate gives to stop.
-- [ ] Its extent occupies exactly the sections under it, and a long train occupies several. Occupancy changes on the tick the train crosses a joint.
-- [ ] A train follows points as they lie, not as they were commanded.
-- [ ] The lineside driver stops short of a signal at danger, and sets off when it clears.
-- [ ] Each incident is recorded when provoked: two trains driven into one another, points thrown under a train, a train through trailing points set against it, a train onto moving facing points, and a train driven past a red signal.
-- [ ] A train that runs through or derails stops where it is.
+- [x] A train accelerates to the lower of line speed and its maximum, and takes the distance its braking rate gives to stop.
+- [x] Its extent occupies exactly the sections under it, and a long train occupies several. Occupancy changes on the tick the train crosses a joint.
+- [x] A train follows points as they lie, not as they were commanded.
+- [x] The lineside driver stops short of a signal at danger, and sets off when it clears.
+- [x] Each incident is recorded when provoked: two trains driven into one another, points thrown under a train, a train through trailing points set against it, a train onto moving facing points, and a train driven past a red signal.
+- [x] A train that runs through or derails stops where it is.
 
 ### T5. The field
 

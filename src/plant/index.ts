@@ -6,4 +6,5 @@ export {
   DEFAULT_TICK_MS,
   type PlantOptions,
 } from './plant.js';
+export { SIGHTING_DISTANCE, STAND_OFF } from './trains.js';
 export type * from './types.js';

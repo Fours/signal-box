@@ -117,6 +117,7 @@ function checkJoints(index: Index, report: Report): void {
     for (const end of new Set(section.ends))
       joined.set(end, [...(joined.get(end) ?? []), section.id]);
   }
+  checkBuffers(index, joined, report);
   const pointsAt = new Map<JointId, Points>();
   for (const points of index.spec.points) {
     const other = pointsAt.get(points.joint);
@@ -141,6 +142,23 @@ function checkJoints(index: Index, report: Report): void {
           `joins ${others.join(', ')} besides points ${points.id}'s sections`,
         );
       }
+    }
+  }
+}
+
+/** Buffers stand only at the end of the track, on a joint with one section. */
+function checkBuffers(
+  index: Index,
+  joined: ReadonlyMap<JointId, readonly SectionId[]>,
+  report: Report,
+): void {
+  for (const joint of index.spec.joints) {
+    const count = joined.get(joint.id)?.length ?? 0;
+    if (joint.buffers === true && count !== 1) {
+      report(
+        `joint ${joint.id}`,
+        `has buffers but joins ${String(count)} sections, not the one at the end of the track`,
+      );
     }
   }
 }

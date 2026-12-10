@@ -50,6 +50,11 @@
             "minItems": 2,
             "maxItems": 2,
             "description": "A point [x, y] on the schematic grid, for drawing only."
+          },
+          "buffers": {
+            "description": "A buffer stop at the end of the track. Only on a joint with one section. Any other end of the track is the edge of the layout, where trains run off.",
+            "type": "boolean",
+            "const": true
           }
         },
         "required": ["id", "at"],
