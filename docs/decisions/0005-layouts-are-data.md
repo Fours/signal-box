@@ -26,6 +26,8 @@ Routes, overlaps and approaches are derived from the track graph when a layout l
 
 Proposed. Milestone 1's T1 proves the schema and checks, and T2 the derivation and the hand-checked conflict tables for all three built-in layouts.
 
+- T1: `src/layout/` checks a layout's shape with Zod and its meaning with the checks in the milestone 1 spec, reporting every problem at once with the object it's about (`test/layout/checks.test.ts`, one case per rule). `layouts/layout.schema.json` is generated from the Zod schema, and a test checks the committed file matches. `layouts/double-junction.json` loads.
+
 ## Consequences
 
 - A new layout is a JSON file and a conflict fixture, with no code.

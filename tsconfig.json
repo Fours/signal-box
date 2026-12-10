@@ -21,7 +21,10 @@
     "types": ["node"],
     "noEmit": true,
     // The lint config is JavaScript, and the fence test imports it, so TypeScript reads its types.
-    "allowJs": true
+    "allowJs": true,
+    // Scripts import the app by its own name, which runs the build in dist/ (they build first).
+    // The editor and typecheck read the source instead, so neither needs a build.
+    "paths": { "signal-box": ["./src/index.ts"] }
   },
-  "include": ["src", "test", "eslint", "*.config.ts", "*.config.js"]
+  "include": ["src", "test", "scripts", "eslint", "*.config.ts", "*.config.js"]
 }

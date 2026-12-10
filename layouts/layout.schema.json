@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": { "description": "Where editors find this schema.", "type": "string" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "The layout's id, in kebab-case."
+    },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1, "description": "What the layout is for." },
+    "lineSpeed": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The highest speed anywhere on the layout, in metres per second."
+    },
+    "areas": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the area: letters, digits and underscores, unique across the layout."
+          },
+          "name": { "type": "string", "minLength": 1 }
+        },
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "description": "A part of the railway controlled by one interlocking."
+      }
+    },
+    "joints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the joint: letters, digits and underscores, unique across the layout."
+          },
+          "at": {
+            "type": "array",
+            "prefixItems": [{ "type": "number" }, { "type": "number" }],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "A point [x, y] on the schematic grid, for drawing only."
+          }
+        },
+        "required": ["id", "at"],
+        "additionalProperties": false,
+        "description": "Where sections meet. A plain joint joins at most two sections, a points joint three."
+      }
+    },
+    "sections": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the section: letters, digits and underscores, unique across the layout."
+          },
+          "area": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the area it belongs to: letters, digits and underscores, unique across the layout."
+          },
+          "ends": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_]+$",
+                "description": "The id of a joint: letters, digits and underscores, unique across the layout."
+              },
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_]+$",
+                "description": "The id of a joint: letters, digits and underscores, unique across the layout."
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Its two joints. Its direction up runs from the first to the second."
+          },
+          "length": {
+            "type": "number",
+            "minimum": 50,
+            "description": "Its length in metres, at least 50."
+          },
+          "path": {
+            "minItems": 2,
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [{ "type": "number" }, { "type": "number" }],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "A point [x, y] on the schematic grid, for drawing only."
+            },
+            "description": "How to draw it, from its first joint's coordinates to its second's."
+          }
+        },
+        "required": ["id", "area", "ends", "length", "path"],
+        "additionalProperties": false,
+        "description": "A length of track between two joints, with its own track circuit."
+      }
+    },
+    "points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the points: letters, digits and underscores, unique across the layout."
+          },
+          "joint": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the joint they sit at: letters, digits and underscores, unique across the layout."
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the section they sit in, one of toe, normal and reverse: letters, digits and underscores, unique across the layout."
+          },
+          "toe": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the toe section: letters, digits and underscores, unique across the layout."
+          },
+          "normal": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the normal leg: letters, digits and underscores, unique across the layout."
+          },
+          "reverse": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the reverse leg: letters, digits and underscores, unique across the layout."
+          }
+        },
+        "required": ["id", "joint", "section", "toe", "normal", "reverse"],
+        "additionalProperties": false,
+        "description": "A set of points at a joint, joining a toe section to a normal and a reverse leg."
+      }
+    },
+    "crossings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the crossing: letters, digits and underscores, unique across the layout."
+          },
+          "sections": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_]+$",
+                "description": "The id of a section: letters, digits and underscores, unique across the layout."
+              },
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_]+$",
+                "description": "The id of a section: letters, digits and underscores, unique across the layout."
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "at": {
+            "type": "array",
+            "prefixItems": [{ "type": "number" }, { "type": "number" }],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "A point [x, y] on the schematic grid, for drawing only."
+          }
+        },
+        "required": ["id", "sections", "at"],
+        "additionalProperties": false,
+        "description": "Two sections that cross on the flat and share one track circuit, as at a diamond."
+      }
+    },
+    "signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the signal: letters, digits and underscores, unique across the layout."
+          },
+          "section": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the section it stands in: letters, digits and underscores, unique across the layout."
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the joint at the end of the section it stands at: letters, digits and underscores, unique across the layout."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the panel shows beside it."
+          }
+        },
+        "required": ["id", "section", "end", "label"],
+        "additionalProperties": false,
+        "description": "A signal at one end of a section, facing trains that move toward that end."
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entrance": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the entrance signal: letters, digits and underscores, unique across the layout."
+          },
+          "exit": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the exit signal: letters, digits and underscores, unique across the layout."
+          },
+          "sections": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_]+$",
+              "description": "The id of a section: letters, digits and underscores, unique across the layout."
+            },
+            "description": "The route's sections in order, from the entrance signal to the exit."
+          },
+          "points": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_]+$",
+              "description": "The id of a set of points: letters, digits and underscores, unique across the layout."
+            },
+            "additionalProperties": { "type": "string", "enum": ["normal", "reverse"] },
+            "description": "The position each set of points must lie in, by id."
+          },
+          "overlap": {
+            "description": "The overlap past the exit signal, in full.",
+            "type": "object",
+            "properties": {
+              "sections": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_]+$",
+                  "description": "The id of a section: letters, digits and underscores, unique across the layout."
+                }
+              },
+              "points": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_]+$",
+                  "description": "The id of a set of points: letters, digits and underscores, unique across the layout."
+                },
+                "additionalProperties": { "type": "string", "enum": ["normal", "reverse"] },
+                "description": "The position each set of points must lie in, by id."
+              }
+            },
+            "required": ["sections"],
+            "additionalProperties": false
+          },
+          "approach": {
+            "description": "The sections behind the entrance signal that approach locking covers, in full.",
+            "type": "object",
+            "properties": {
+              "sections": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_]+$",
+                  "description": "The id of a section: letters, digits and underscores, unique across the layout."
+                }
+              }
+            },
+            "required": ["sections"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["entrance", "exit", "sections", "points"],
+        "additionalProperties": false,
+        "description": "A route listed by hand, where derivation cannot decide."
+      },
+      "description": "Routes listed by hand. Empty when derivation does everything."
+    },
+    "overlap": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The default length of an overlap, in metres."
+    },
+    "approach": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The default length of approach locking, in metres."
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "description",
+    "lineSpeed",
+    "areas",
+    "joints",
+    "sections",
+    "points",
+    "crossings",
+    "signals",
+    "routes",
+    "overlap",
+    "approach"
+  ],
+  "additionalProperties": false,
+  "description": "A Signal Box layout."
+}

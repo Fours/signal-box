@@ -117,12 +117,13 @@ A layout is a JSON file ([0005](decisions/0005-layouts-are-data.md)). Units are 
 
 Checks, beyond the schema's shapes, each with a message naming the object and what's wrong:
 
-- every reference resolves, and every id is unique within its kind
-- points' toe and legs meet at the points' joint, and a plain joint joins at most two sections
-- every section has a length of at least 50 m, and every path starts and ends at its joints' coordinates
+- every reference resolves, and every id is unique across the layout, whatever kind of object it names, since milestone 1's `indicationsLost` carries bare ids
+- ids are letters, digits and underscores, so a route id such as `S1-S4/P1N` splits back unambiguously, and a layout's id is kebab-case
+- points' toe and legs are three different sections that meet at the points' joint, the points sit in one of the three, a points joint joins exactly those three sections, and a plain joint joins at most two
+- every section has a length of at least 50 m, its two ends are different joints, and every path starts and ends at its joints' coordinates
 - a crossing's two sections are different, and neither is in another crossing
 - every signal's section and end are real, and no two signals stand at the same end facing the same way
-- every route, derived or listed, starts and ends in one area
+- every route, derived or listed, starts and ends in one area, and every section of it, its overlap and its approach is in that area
 - every section is reachable from every other one, so a layout is one railway
 
 The JSON Schema is generated from the Zod schema by `npm run schema`, and a test checks the committed file matches. Layouts in `layouts/` point at it with `$schema`, so editors check them as they're written.
@@ -135,7 +136,7 @@ Derived when a layout loads, and never stored in the layout unless listed by han
 - **Route ids** are `<entrance>-<exit>`, such as `S1-S4`. Two routes between the same signals add the positions of their facing points, such as `S1-S4/P1N` and `S1-S4/P1R`.
 - **An overlap** runs on past the exit signal for the layout's `overlap` length, in whole sections. If it would run through facing points, derivation stops with an error naming the route, and the layout lists that route's overlap by hand, with the points' position it needs. Trailing points in an overlap are set and locked as for the route.
 - **An approach** runs back from the entrance signal for the layout's `approach` length, in whole sections, along every branch behind it. A train anywhere in it may have seen the signal clear.
-- **Hand-listed routes** give `entrance`, `exit`, `sections` and `points` in full, and optionally `overlap` and `approach`. A listed route replaces any derived route with the same id, and a test checks that a listed route is a real path through the track.
+- **Hand-listed routes** give `entrance`, `exit`, `sections` and `points` in full, and optionally `overlap` and `approach`. `points` maps each set of points to its position, as `{ "P1": "reverse" }`. `overlap` is `{ sections, points? }` and `approach` is `{ sections }`, each in full rather than a length. A listed route replaces any derived route with the same id, and a test checks that a listed route is a real path through the track.
 
 **Conflicts.** Two routes conflict if they lock a section in opposite directions, or if they lock the same section in the same direction where neither is the other's overlap. Points need no rule of their own: a points' section is in every route that uses them, so two routes that need them differently already share it.
 
@@ -349,8 +350,8 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T0. Scaffold the repo | Done | |
-| T1. The layout format and its checks | | |
+| T0. Scaffold the repo | Done | 52163e5 |
+| T1. The layout format and its checks | Done | |
 | T2. Routes, overlaps, approaches and conflicts | | |
 | T3. The plant: track, points and signals | | |
 | T4. The plant: trains, the lineside driver and incidents | | |
@@ -382,13 +383,14 @@ Do these in order. Each one ends with passing tests.
 - `src/layout/`: the types, the Zod schema, `loadLayout(json)` returning a `Layout` or throwing `LayoutError` with every problem found, and the checks in "Layouts"
 - `npm run schema`, writing `layouts/layout.schema.json`
 - `layouts/double-junction.json`, the first built-in layout, with its routes derived in T2
+- As built: the types in `types.ts` are written by hand, with doc comments, and a type-level test checks the Zod schema's output matches them exactly. Optional fields use Zod's `exactOptional()`, to agree with `exactOptionalPropertyTypes`. The checks beyond the schema run once the shape is valid, since they can't follow references through a malformed file, so a malformed file reports every shape problem and a well-shaped one every check that fails. Schema problems name their object by id, as the checks do. `npm run schema` builds first and imports the app by its own name, `signal-box`, which `exports` points at `dist/` and `tsconfig.json`'s `paths` at `src/`, as Steadfast does; it formats the file through Prettier's API, and the test compares parsed JSON. The double junction's sections run west to east, so `up` is eastward: the Up main is T1 to T5 with S1 protecting crossover points P3 and junction points P1, the branch leaves at P1 over T9, crossing the Down main's T8 at X1, to S4, the branch comes in over T11 and T12 to P2, and the Down main runs T6 to T16 past S5 to S8, with the crossover T14 between P4 and P3. So `S1-S4` is the branch move that crosses `S5-S6`.
 
 **Done when** tests cover:
 
-- [ ] Every check in "Layouts" rejects a layout that breaks it, with a message naming the object.
-- [ ] A layout with several problems reports them all, not just the first.
-- [ ] The committed JSON Schema matches the Zod schema.
-- [ ] `double-junction.json` loads.
+- [x] Every check in "Layouts" rejects a layout that breaks it, with a message naming the object.
+- [x] A layout with several problems reports them all, not just the first.
+- [x] The committed JSON Schema matches the Zod schema.
+- [x] `double-junction.json` loads.
 
 ### T2. Routes, overlaps, approaches and conflicts
 

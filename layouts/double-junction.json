@@ -1,0 +1,209 @@
+{
+  "$schema": "./layout.schema.json",
+  "id": "double-junction",
+  "name": "Double junction",
+  "description": "A double-track branch joins a double-track main line on the flat, so a train leaving for the branch crosses the opposite main line at a diamond, with a trailing crossover between the main lines. Sections run west to east, so up is eastward.",
+  "lineSpeed": 20,
+  "areas": [{ "id": "dj", "name": "Double junction" }],
+  "joints": [
+    { "id": "J1", "at": [0, 0] },
+    { "id": "J2", "at": [6, 0] },
+    { "id": "J3", "at": [8, 0] },
+    { "id": "J4", "at": [10, 0] },
+    { "id": "J5", "at": [14, 0] },
+    { "id": "J6", "at": [20, 0] },
+    { "id": "J7", "at": [0, 2] },
+    { "id": "J8", "at": [2, 2] },
+    { "id": "J9", "at": [4, 2] },
+    { "id": "J10", "at": [10, 2] },
+    { "id": "J11", "at": [14, 2] },
+    { "id": "J12", "at": [16, 2] },
+    { "id": "J13", "at": [20, 2] },
+    { "id": "J14", "at": [15, 5] },
+    { "id": "J15", "at": [20, 5] },
+    { "id": "J16", "at": [18, 4] },
+    { "id": "J17", "at": [20, 4] }
+  ],
+  "sections": [
+    {
+      "id": "T1",
+      "area": "dj",
+      "ends": ["J1", "J2"],
+      "length": 400,
+      "path": [
+        [0, 0],
+        [6, 0]
+      ]
+    },
+    {
+      "id": "T2",
+      "area": "dj",
+      "ends": ["J2", "J3"],
+      "length": 100,
+      "path": [
+        [6, 0],
+        [8, 0]
+      ]
+    },
+    {
+      "id": "T3",
+      "area": "dj",
+      "ends": ["J3", "J4"],
+      "length": 100,
+      "path": [
+        [8, 0],
+        [10, 0]
+      ]
+    },
+    {
+      "id": "T4",
+      "area": "dj",
+      "ends": ["J4", "J5"],
+      "length": 300,
+      "path": [
+        [10, 0],
+        [14, 0]
+      ]
+    },
+    {
+      "id": "T5",
+      "area": "dj",
+      "ends": ["J5", "J6"],
+      "length": 400,
+      "path": [
+        [14, 0],
+        [20, 0]
+      ]
+    },
+    {
+      "id": "T6",
+      "area": "dj",
+      "ends": ["J12", "J13"],
+      "length": 400,
+      "path": [
+        [16, 2],
+        [20, 2]
+      ]
+    },
+    {
+      "id": "T7",
+      "area": "dj",
+      "ends": ["J11", "J12"],
+      "length": 100,
+      "path": [
+        [14, 2],
+        [16, 2]
+      ]
+    },
+    {
+      "id": "T8",
+      "area": "dj",
+      "ends": ["J10", "J11"],
+      "length": 300,
+      "path": [
+        [10, 2],
+        [14, 2]
+      ]
+    },
+    {
+      "id": "T9",
+      "area": "dj",
+      "ends": ["J4", "J14"],
+      "length": 300,
+      "path": [
+        [10, 0],
+        [15, 5]
+      ]
+    },
+    {
+      "id": "T10",
+      "area": "dj",
+      "ends": ["J14", "J15"],
+      "length": 400,
+      "path": [
+        [15, 5],
+        [20, 5]
+      ]
+    },
+    {
+      "id": "T11",
+      "area": "dj",
+      "ends": ["J16", "J17"],
+      "length": 300,
+      "path": [
+        [18, 4],
+        [20, 4]
+      ]
+    },
+    {
+      "id": "T12",
+      "area": "dj",
+      "ends": ["J12", "J16"],
+      "length": 150,
+      "path": [
+        [16, 2],
+        [18, 4]
+      ]
+    },
+    {
+      "id": "T13",
+      "area": "dj",
+      "ends": ["J9", "J10"],
+      "length": 400,
+      "path": [
+        [4, 2],
+        [10, 2]
+      ]
+    },
+    {
+      "id": "T14",
+      "area": "dj",
+      "ends": ["J9", "J2"],
+      "length": 150,
+      "path": [
+        [4, 2],
+        [6, 0]
+      ]
+    },
+    {
+      "id": "T15",
+      "area": "dj",
+      "ends": ["J8", "J9"],
+      "length": 100,
+      "path": [
+        [2, 2],
+        [4, 2]
+      ]
+    },
+    {
+      "id": "T16",
+      "area": "dj",
+      "ends": ["J7", "J8"],
+      "length": 300,
+      "path": [
+        [0, 2],
+        [2, 2]
+      ]
+    }
+  ],
+  "points": [
+    { "id": "P1", "joint": "J4", "section": "T3", "toe": "T3", "normal": "T4", "reverse": "T9" },
+    { "id": "P2", "joint": "J12", "section": "T7", "toe": "T7", "normal": "T6", "reverse": "T12" },
+    { "id": "P3", "joint": "J2", "section": "T2", "toe": "T2", "normal": "T1", "reverse": "T14" },
+    { "id": "P4", "joint": "J9", "section": "T15", "toe": "T15", "normal": "T13", "reverse": "T14" }
+  ],
+  "crossings": [{ "id": "X1", "sections": ["T8", "T9"], "at": [12, 2] }],
+  "signals": [
+    { "id": "S1", "section": "T1", "end": "J2", "label": "1" },
+    { "id": "S2", "section": "T4", "end": "J5", "label": "2" },
+    { "id": "S3", "section": "T11", "end": "J16", "label": "3" },
+    { "id": "S4", "section": "T9", "end": "J14", "label": "4" },
+    { "id": "S5", "section": "T6", "end": "J12", "label": "5" },
+    { "id": "S6", "section": "T8", "end": "J10", "label": "6" },
+    { "id": "S7", "section": "T13", "end": "J9", "label": "7" },
+    { "id": "S8", "section": "T15", "end": "J8", "label": "8" }
+  ],
+  "routes": [],
+  "overlap": 180,
+  "approach": 400
+}

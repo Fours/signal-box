@@ -10,6 +10,12 @@
     "url": "git+https://github.com/Fours/signal-box.git"
   },
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "engines": {
     "node": ">=26"
   },
@@ -20,10 +26,12 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "schema": "npm run build --silent && node scripts/schema.ts"
   },
   "dependencies": {
-    "@kylewillett/troupe": "^1.6.0"
+    "@kylewillett/troupe": "^1.6.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

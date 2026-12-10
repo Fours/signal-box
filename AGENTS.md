@@ -36,6 +36,7 @@ npm run typecheck   # the editor config, then the build config with no Node or D
 npm test
 npm run coverage    # enforces 90% lines on src/
 npm run build       # tsc → dist/
+npm run schema      # build, then write layouts/layout.schema.json from the Zod schema
 ```
 
 Before you say a task is done, run lint, typecheck, test, coverage and build, and make sure they all pass.
@@ -53,7 +54,7 @@ Before you say a task is done, run lint, typecheck, test, coverage and build, an
 - **Time and chance are injected** ([0003](docs/decisions/0003-every-source-of-time-and-chance-is-injected.md)). Read time through the scheduler the code was handed or `ctx.now()`, schedule through it or actor timers, and draw chance from the random stream it was handed. Never `Date.now()`, `new Date()`, `performance.now()`, `setTimeout`, `setInterval` or `Math.random()` in `src/`.
 - **The interlocking's fold is pure** ([0009](docs/decisions/0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md)). `onEvent` does no I/O and reads no time or chance. What the area should do next, and what it should command, is derived from state.
 - **Fail safe.** Anything the interlocking doesn't know counts as occupied or undetected, and every signal it isn't sure of is at danger ([0010](docs/decisions/0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)).
-- **Layouts are data** ([0005](docs/decisions/0005-layouts-are-data.md)). No layout is built in code. Each is a JSON file in `layouts/`, checked by the schema.
+- **Layouts are data** ([0005](docs/decisions/0005-layouts-are-data.md)). No layout is built in code. Each is a JSON file in `layouts/`, checked by the schema. After changing the Zod schema in `src/layout/schema.ts`, run `npm run schema` and commit the JSON Schema with it.
 - Invalid options throw when they're passed in, never later.
 
 ## Decisions

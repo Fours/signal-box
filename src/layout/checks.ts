@@ -1,0 +1,266 @@
+// The checks a layout's shape can't express. Each one reports every problem it finds, naming the
+// object and what's wrong, so a layout with several problems shows them all at once.
+import type {
+  Coordinate,
+  Crossing,
+  JointId,
+  LayoutSpec,
+  ListedRoute,
+  Points,
+  Section,
+  SectionId,
+  Signal,
+} from './types.js';
+
+/** One thing wrong with a layout: the object, such as `section T3`, and what's wrong with it. */
+export interface LayoutProblem {
+  readonly object: string;
+  readonly message: string;
+}
+
+/** The layout's objects by id. Duplicates keep the first, and are reported by `checkIds`. */
+interface Index {
+  readonly spec: LayoutSpec;
+  readonly areas: ReadonlySet<string>;
+  readonly joints: ReadonlyMap<JointId, Coordinate>;
+  readonly sections: ReadonlyMap<SectionId, Section>;
+  readonly points: ReadonlySet<string>;
+  readonly signals: ReadonlyMap<string, Signal>;
+}
+
+type Report = (object: string, message: string) => void;
+
+/** Every problem with a layout whose shape is already valid. Empty when it passes. */
+export function checkLayout(spec: LayoutSpec): LayoutProblem[] {
+  const problems: LayoutProblem[] = [];
+  const report: Report = (object, message) => {
+    problems.push({ object, message });
+  };
+  const index = indexLayout(spec);
+  checkIds(spec, report);
+  for (const section of spec.sections) checkSection(index, section, report);
+  checkJoints(index, report);
+  for (const points of spec.points) checkPoints(index, points, report);
+  checkCrossings(index, report);
+  checkSignals(index, report);
+  for (const route of spec.routes) checkRoute(index, route, report);
+  checkConnected(index, report);
+  return problems;
+}
+
+/** The name a problem gives a route listed by hand. */
+export function routeName(route: ListedRoute): string {
+  return `route ${route.entrance}-${route.exit}`;
+}
+
+function indexLayout(spec: LayoutSpec): Index {
+  const byId = <T extends { readonly id: string }>(items: readonly T[]) => {
+    const map = new Map<string, T>();
+    for (const item of items) if (!map.has(item.id)) map.set(item.id, item);
+    return map;
+  };
+  return {
+    spec,
+    areas: new Set(spec.areas.map((a) => a.id)),
+    joints: new Map([...byId(spec.joints)].map(([id, joint]) => [id, joint.at])),
+    sections: byId(spec.sections),
+    points: new Set(spec.points.map((p) => p.id)),
+    signals: byId(spec.signals),
+  };
+}
+
+/** Every id is unique across the whole layout, whatever kind of object it names. */
+function checkIds(spec: LayoutSpec, report: Report): void {
+  const kinds: [string, readonly { readonly id: string }[]][] = [
+    ['area', spec.areas],
+    ['joint', spec.joints],
+    ['section', spec.sections],
+    ['points', spec.points],
+    ['crossing', spec.crossings],
+    ['signal', spec.signals],
+  ];
+  const seen = new Map<string, string>();
+  for (const [kind, items] of kinds) {
+    for (const { id } of items) {
+      const first = seen.get(id);
+      if (first === undefined) seen.set(id, kind);
+      else if (first === kind) report(`${kind} ${id}`, 'has the same id as another ' + kind);
+      else report(`${kind} ${id}`, `has the same id as ${first} ${id}`);
+    }
+  }
+}
+
+function checkSection(index: Index, section: Section, report: Report): void {
+  const name = `section ${section.id}`;
+  if (!index.areas.has(section.area)) report(name, `is in area ${section.area}, which isn't there`);
+  const [from, to] = section.ends;
+  if (from === to) report(name, `starts and ends at the same joint, ${from}`);
+  const ends: [JointId, Coordinate | undefined, Coordinate | undefined, string][] = [
+    [from, index.joints.get(from), section.path[0], 'starts'],
+    [to, index.joints.get(to), section.path.at(-1), 'ends'],
+  ];
+  for (const [joint, at, drawn, verb] of ends) {
+    if (at === undefined) report(name, `ends at joint ${joint}, which isn't there`);
+    else if (drawn !== undefined && (drawn[0] !== at[0] || drawn[1] !== at[1])) {
+      report(
+        name,
+        `path ${verb} at [${drawn.join(', ')}], not at joint ${joint} [${at.join(', ')}]`,
+      );
+    }
+  }
+}
+
+/** A plain joint joins at most two sections, and a points joint exactly its points' three. */
+function checkJoints(index: Index, report: Report): void {
+  const joined = new Map<JointId, SectionId[]>();
+  for (const section of index.spec.sections) {
+    for (const end of new Set(section.ends))
+      joined.set(end, [...(joined.get(end) ?? []), section.id]);
+  }
+  const pointsAt = new Map<JointId, Points>();
+  for (const points of index.spec.points) {
+    const other = pointsAt.get(points.joint);
+    if (other === undefined) pointsAt.set(points.joint, points);
+    else report(`points ${points.id}`, `are at joint ${points.joint}, as points ${other.id} are`);
+  }
+  for (const [joint, sections] of joined) {
+    const points = pointsAt.get(joint);
+    const list = sections.join(', ');
+    if (points === undefined && sections.length > 2) {
+      report(
+        `joint ${joint}`,
+        `joins ${String(sections.length)} sections (${list}), but has no points`,
+      );
+    }
+    if (points !== undefined) {
+      const own = new Set([points.toe, points.normal, points.reverse]);
+      const others = sections.filter((s) => !own.has(s));
+      if (others.length > 0) {
+        report(
+          `joint ${joint}`,
+          `joins ${others.join(', ')} besides points ${points.id}'s sections`,
+        );
+      }
+    }
+  }
+}
+
+function checkPoints(index: Index, points: Points, report: Report): void {
+  const name = `points ${points.id}`;
+  if (!index.joints.has(points.joint)) {
+    report(name, `are at joint ${points.joint}, which isn't there`);
+  }
+  const legs: [string, SectionId][] = [
+    ['toe', points.toe],
+    ['normal leg', points.normal],
+    ['reverse leg', points.reverse],
+  ];
+  for (const [leg, id] of legs) {
+    const section = index.sections.get(id);
+    if (section === undefined) report(name, `have ${leg} ${id}, which isn't there`);
+    else if (!section.ends.includes(points.joint)) {
+      report(name, `have ${leg} ${id}, which doesn't meet joint ${points.joint}`);
+    }
+  }
+  if (new Set(legs.map(([, id]) => id)).size < legs.length) {
+    report(name, 'use the same section for more than one of toe, normal and reverse');
+  }
+  if (!legs.some(([, id]) => id === points.section)) {
+    report(name, `are in section ${points.section}, which isn't their toe, normal or reverse leg`);
+  }
+}
+
+function checkCrossings(index: Index, report: Report): void {
+  const crossingOf = new Map<SectionId, Crossing>();
+  for (const crossing of index.spec.crossings) {
+    const name = `crossing ${crossing.id}`;
+    const [a, b] = crossing.sections;
+    if (a === b) report(name, `crosses section ${a} with itself`);
+    for (const id of new Set(crossing.sections)) {
+      if (!index.sections.has(id)) report(name, `crosses section ${id}, which isn't there`);
+      const other = crossingOf.get(id);
+      if (other === undefined) crossingOf.set(id, crossing);
+      else report(name, `crosses section ${id}, which crossing ${other.id} already crosses`);
+    }
+  }
+}
+
+function checkSignals(index: Index, report: Report): void {
+  const standing = new Map<string, Signal>();
+  for (const signal of index.spec.signals) {
+    const name = `signal ${signal.id}`;
+    const section = index.sections.get(signal.section);
+    if (section === undefined) {
+      report(name, `stands in section ${signal.section}, which isn't there`);
+      continue;
+    }
+    if (!section.ends.includes(signal.end)) {
+      report(name, `stands at joint ${signal.end}, which isn't an end of section ${section.id}`);
+      continue;
+    }
+    const place = `${signal.section} ${signal.end}`;
+    const other = standing.get(place);
+    if (other === undefined) standing.set(place, signal);
+    else {
+      report(
+        name,
+        `stands at the ${signal.end} end of section ${signal.section}, facing the same way as signal ${other.id}`,
+      );
+    }
+  }
+}
+
+/** A listed route's references resolve, and it stays inside one area. */
+function checkRoute(index: Index, route: ListedRoute, report: Report): void {
+  const name = routeName(route);
+  const areas = new Map<string, string>();
+  const inArea = (what: string, sectionId: SectionId) => {
+    const section = index.sections.get(sectionId);
+    if (section === undefined) report(name, `${what} section ${sectionId}, which isn't there`);
+    else if (!areas.has(section.area)) areas.set(section.area, `${what} section ${sectionId}`);
+  };
+  for (const [what, signalId] of [
+    ['enters at', route.entrance],
+    ['exits at', route.exit],
+  ] as const) {
+    const signal = index.signals.get(signalId);
+    if (signal === undefined) report(name, `${what} signal ${signalId}, which isn't there`);
+    else inArea(`${what} signal ${signalId} in`, signal.section);
+  }
+  for (const id of route.sections) inArea('runs over', id);
+  for (const id of route.overlap?.sections ?? []) inArea('has in its overlap', id);
+  for (const id of route.approach?.sections ?? []) inArea('has in its approach', id);
+  const positions = [...Object.keys(route.points), ...Object.keys(route.overlap?.points ?? {})];
+  for (const id of positions) {
+    if (!index.points.has(id)) report(name, `sets points ${id}, which aren't there`);
+  }
+  if (areas.size > 1) {
+    const where = [...areas].map(([area, why]) => `area ${area} (${why})`).join(' and ');
+    report(name, `crosses from one area to another: ${where}`);
+  }
+}
+
+/** Every section is reachable from every other one, so a layout is one railway. */
+function checkConnected(index: Index, report: Report): void {
+  const byJoint = new Map<JointId, Section[]>();
+  for (const section of index.spec.sections) {
+    for (const end of section.ends) byJoint.set(end, [...(byJoint.get(end) ?? []), section]);
+  }
+  const [first] = index.spec.sections;
+  if (first === undefined) return;
+  const reached = new Set<SectionId>([first.id]);
+  const queue: Section[] = [first];
+  for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
+    for (const neighbour of next.ends.flatMap((end) => byJoint.get(end) ?? [])) {
+      if (!reached.has(neighbour.id)) {
+        reached.add(neighbour.id);
+        queue.push(neighbour);
+      }
+    }
+  }
+  for (const section of index.spec.sections) {
+    if (!reached.has(section.id)) {
+      report(`section ${section.id}`, `can't be reached from section ${first.id}`);
+    }
+  }
+}
