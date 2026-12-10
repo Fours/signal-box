@@ -253,7 +253,8 @@ export type InterlockingMsg =
   | FieldReport
   | { type: 'cycle' }
   | { type: 'clearSignal'; route: RouteId; setting: number }
-  | { type: 'approachTimedOut'; route: RouteId; setting: number };
+  | { type: 'approachTimedOut'; route: RouteId; setting: number }
+  | { type: 'overlapTimedOut'; route: RouteId; setting: number };
 
 export type RouteReply = { ok: true } | { ok: false; refusal: Refusal };
 export type Refusal =
@@ -324,7 +325,7 @@ export interface RouteLock {
 
 - **Sectional release.** As the train runs through the route, each section is released when it goes clear after the next section ahead became occupied, in that order. A section that goes clear without the next one occupied first, such as a track circuit that flickers, isn't released. When the last section of the route is released, the route is released, with its overlap if that's gone too.
 - **Overlap release.** The overlap stays locked until the train has occupied the route's last section and then 30 s have passed (`overlapReleaseMs`), or the train has entered the next route, whichever is first. Milestone 2 replaces the timer with the train reporting it has stopped.
-- **Cancelling.** A route whose signal never cleared is released at once: `routeCancelled` with `approachLocked: false`, and `routeReleased`, in one append. One whose signal has cleared is released at once only if its approach is known to be clear. Otherwise it's approach locked: its signal returns to danger, and it releases after `approachReleaseMs` (120 s), by a timer that's restarted in full on recovery, since a longer lock is the safe side.
+- **Cancelling.** A route whose signal never cleared is released at once: `routeCancelled` with `approachLocked: false`, and `routeReleased`, in one append. One whose signal has cleared is released at once only if its approach, and every section it still holds, are known to be clear. Otherwise it's approach locked: its signal returns to danger, and it releases after `approachReleaseMs` (120 s), by a timer that's restarted in full on recovery, since a longer lock is the safe side.
 - **Residual locks.** A train that ran through while its area was down leaves sections it never saw released. They stay locked until someone cancels the route, and the cancel then runs approach locking. Nothing releases a lock on a guess.
 
 ### Recovery
@@ -362,8 +363,8 @@ Do these in order. Each one ends with passing tests.
 | T3. The plant: track, points and signals | Done | cd65769 |
 | T4. The plant: trains, the lineside driver and incidents | Done | f75d259 |
 | T5. The field | Done | 1dc528b |
-| T6. The interlocking: setting routes and clearing signals | Done | |
-| T7. Release: sectional, overlap and approach locking | | |
+| T6. The interlocking: setting routes and clearing signals | Done | 9c036ba |
+| T7. Release: sectional, overlap and approach locking | Done | |
 | T8. Recovery and fail-safe defaults | | |
 | T9. The dev view, the example and the README | | |
 
@@ -480,15 +481,16 @@ Do these in order. Each one ends with passing tests.
 
 - Sectional release, overlap release with its timer, cancel with and without approach locking, the approach-locking timer, and route release
 - `test/outcome.test.ts`: the milestone's outcome as one test on the double junction
+- As built: releases are decisions, so they're journaled ([0009](decisions/0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md)), and worked out by pure functions in `src/interlocking/release.ts`. When an `indicated` event changes what the area believes, the actor folds it in, works out the releases from the state before and after, and persists `indicated` and its releases in one append, so the indication that caused each release sits right before it. A section is released when it goes from occupied to clear while the section ahead is occupied: the next one the route locks, or past its last, the first of its overlap. The last section of a route with no overlap, to the end of the track, has nothing ahead and releases when it goes clear, which it can only do once every section before it has released. Sectional release applies only once a route's signal has cleared. "The train has entered the next route" is a route from this route's exit signal, whose signal has cleared, with its first section occupied, so a train that overruns the exit signal at danger leaves the overlap locked. Cancelling a route whose signal has cleared releases it at once only if its approach **and** every section it still holds are known clear, so cancelling a route with a train in it approach locks it, and sectional release carries on behind the train; the spec's rule alone would have released sections ahead of a moving train. Cancelling a route that's approach locked already persists nothing. The protocol gains `overlapTimedOut` beside `approachTimedOut`, each carrying the route's setting. Which timers should be running is derived from state (`timersOf`): approach locking for each route that's `approachLocked`, and an overlap timer for each overlap whose route's last section is occupied or released. After each persist the actor starts the ones that are new, and T8 can start them all on recovery. Each is ignored on arrival if its setting is over or its route has moved on. Points are commanded only while their route still holds their section. `approachReleaseMs` and `overlapReleaseMs` are options on the area, and every ms option must now be a positive whole number, since Troupe's timers take only integers. Conflicts are still checked against the table among routes that are set, so a route partly released behind a train still refuses its conflicts until it's released in full: conservative, and enough for milestone 1.
 
 **Done when** tests cover:
 
-- [ ] Sections release one by one behind a train, in order, and only after the section ahead was seen occupied. A flicker releases nothing.
-- [ ] The overlap releases 30 s after the train occupies the route's last section, or when it enters the next route, whichever is first.
-- [ ] Cancelling a route whose signal never cleared releases it at once. One whose signal cleared releases at once if its approach is clear, and after `approachReleaseMs` if not.
-- [ ] A timer from an earlier setting of a route doesn't release a later one.
-- [ ] The outcome test: set `S1-S4`, watch the points move and lock and the signal clear, refuse a conflicting route, run a train through, watch the sections release, then set the route that was refused. The plant records no incident.
-- [ ] Conflicting routes are never set at the same time, checked after every event of the outcome test against the conflict table.
+- [x] Sections release one by one behind a train, in order, and only after the section ahead was seen occupied. A flicker releases nothing.
+- [x] The overlap releases 30 s after the train occupies the route's last section, or when it enters the next route, whichever is first.
+- [x] Cancelling a route whose signal never cleared releases it at once. One whose signal cleared releases at once if its approach is clear, and after `approachReleaseMs` if not.
+- [x] A timer from an earlier setting of a route doesn't release a later one.
+- [x] The outcome test: set `S1-S4`, watch the points move and lock and the signal clear, refuse a conflicting route, run a train through, watch the sections release, then set the route that was refused. The plant records no incident.
+- [x] Conflicting routes are never set at the same time, checked after every event of the outcome test against the conflict table.
 
 ### T8. Recovery and fail-safe defaults
 

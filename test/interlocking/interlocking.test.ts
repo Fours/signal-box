@@ -171,8 +171,8 @@ describe('a train', () => {
     expect(t.sim.plant.snapshot().trains.A).toMatchObject({ speed: 0 });
     expect(t.sim.plant.snapshot().trains.A?.steps.at(-1)?.section).toBe('T9');
 
-    // Take the train away on the next route: S1-S4's sections all go clear, but S1 stays at
-    // danger, since its setting has cleared once.
+    // Take the train away on the next route: S1-S4 releases behind it, and S1 stays at danger,
+    // since its setting has cleared once.
     expect(await t.set('S4-J15')).toEqual({ ok: true });
     await t.to(180_000);
     expect(t.entries('trainGone')).toMatchObject([{ train: 'A', joint: 'J15' }]);
@@ -180,7 +180,7 @@ describe('a train', () => {
     for (const section of ['T2', 'T3', 'T9', 'T10']) {
       expect(status.sections[section]?.occupied).toBe(false);
     }
-    expect(status.routes['S1-S4']).toEqual({ phase: 'releasing', setting: 1 });
+    expect(status.routes['S1-S4']).toEqual({ phase: 'unset', setting: 1 });
     expect(t.lamps('S1')).toHaveLength(2);
     expect(t.lamp('S1')).toBe('danger');
   });
@@ -363,27 +363,17 @@ describe('status and options', () => {
     expect(isJsonValue(status)).toBe(true);
   });
 
-  it('logs a cancel of a set route, which T7 builds, and changes nothing', async () => {
-    const t = simSetup(kit);
-    await t.to(200);
-    await t.set('S1-S2');
-    const before = await t.events();
-    t.area.tell({ type: 'cancelRoute', route: 'S1-S2' });
-    t.area.tell({ type: 'cancelRoute', route: 'nope' });
-    await kit.settle();
-    expect(await t.events()).toEqual(before);
-    expect(kit.logs.map((l) => l.msg)).toContain('Cancelling a set route is not built yet');
-  });
-
-  it('throws at once for an unknown area or a bad cycleMs', () => {
+  it('throws at once for an unknown area or a bad cycleMs, approachReleaseMs or overlapReleaseMs', () => {
     const layout = builtIn('double-junction');
     const field = kit.probe<FieldCommand>().ref;
     const persistence = inMemoryPersistence();
     expect(() => interlocking({ layout, area: 'nope', field, persistence })).toThrow(RangeError);
-    for (const cycleMs of [0, -1, Number.NaN]) {
-      expect(() => interlocking({ layout, area: 'dj', field, persistence, cycleMs })).toThrow(
-        RangeError,
-      );
+    for (const bad of [0, -1, 1.5, Number.NaN, Infinity]) {
+      for (const option of ['cycleMs', 'approachReleaseMs', 'overlapReleaseMs']) {
+        expect(() =>
+          interlocking({ layout, area: 'dj', field, persistence, [option]: bad }),
+        ).toThrow(RangeError);
+      }
     }
   });
 

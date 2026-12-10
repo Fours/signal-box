@@ -1,0 +1,350 @@
+// Release: sectional release behind a train, overlap release, cancelling with and without approach
+// locking, and timers from a setting that's over. Every run ends with no incident in the plant.
+import { createTestKit, type TestKit } from '@kylewillett/troupe/testkit';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  areaModel,
+  cancelEvents,
+  releasesOf,
+  type InterlockingEvent,
+} from '../../src/interlocking/index.js';
+import { builtIn, train } from '../plant/helpers.js';
+import { plants, simSetup } from './helpers.js';
+
+let kit: TestKit;
+
+beforeEach(() => {
+  kit = createTestKit({ seed: 1 });
+  plants.length = 0;
+});
+
+afterEach(async () => {
+  for (const plant of plants) {
+    expect(plant.record.filter((r) => r.type === 'incident')).toEqual([]);
+  }
+  await kit.shutdown();
+});
+
+const APPROACH_MS = 120_000;
+const OVERLAP_MS = 30_000;
+
+/** Train A on T1, 300 m behind S1, facing up. */
+const trainA = () => train('A', { section: 'T1', offset: 100, direction: 'up' });
+
+/** Each section's occupancy as the journal has it after `upTo` events. */
+function occupancyAfter(events: readonly InterlockingEvent[], upTo: number) {
+  const occupied = new Map<string, boolean>();
+  for (const event of events.slice(0, upTo)) {
+    if (event.type !== 'indicated') continue;
+    for (const v of event.values) if (v.kind === 'section') occupied.set(v.id, v.occupied);
+  }
+  return occupied;
+}
+
+describe('sectional release', () => {
+  it('releases each section behind the train, in order, once the section ahead is occupied', async () => {
+    const t = simSetup(kit);
+    t.plant.placeTrain(trainA());
+    await t.to(200);
+    expect(await t.set('S1-S4')).toEqual({ ok: true });
+    expect(await t.set('S4-J15')).toEqual({ ok: true });
+    await t.to(180_000);
+    expect(t.entries('trainGone')).toMatchObject([{ train: 'A', joint: 'J15' }]);
+
+    const events = await t.events();
+    const releases = events.flatMap((e, i) =>
+      e.type === 'sectionReleased' ? [[e, i] as const] : [],
+    );
+    expect(releases.map(([e]) => [e.route, e.section])).toEqual([
+      ['S1-S4', 'T2'],
+      ['S1-S4', 'T3'],
+      ['S1-S4', 'T9'],
+      ['S4-J15', 'T10'],
+    ]);
+    // Each released as it went clear, with the section ahead occupied: the next of the route, or
+    // past S4, the overlap. S4-J15 runs to the edge of the layout, so T10 has nothing ahead.
+    const ahead: Record<string, string | undefined> = { T2: 'T3', T3: 'T9', T9: 'T10' };
+    for (const [release, i] of releases) {
+      const occupied = occupancyAfter(events, i);
+      expect(occupied.get(release.section)).toBe(false);
+      const next = ahead[release.section];
+      if (next !== undefined) expect(occupied.get(next)).toBe(true);
+      // In the same append as the indication that made it clear.
+      const previous = events.slice(0, i).findLast((e) => e.type === 'indicated');
+      expect(previous?.type === 'indicated' && previous.values).toContainEqual({
+        kind: 'section',
+        id: release.section,
+        occupied: false,
+      });
+    }
+
+    const decisions = (await t.decisions()).filter((e) => e.type !== 'sectionReleased');
+    expect(decisions).toEqual([
+      { type: 'routeSet', route: 'S1-S4', setting: 1 },
+      { type: 'routeSet', route: 'S4-J15', setting: 1 },
+      { type: 'signalCleared', route: 'S4-J15', setting: 1 },
+      { type: 'signalCleared', route: 'S1-S4', setting: 1 },
+      { type: 'overlapReleased', route: 'S1-S4', setting: 1 },
+      { type: 'routeReleased', route: 'S1-S4', setting: 1 },
+      { type: 'routeReleased', route: 'S4-J15', setting: 1 },
+    ]);
+    const status = await t.status();
+    expect(status.routes['S1-S4']).toEqual({ phase: 'unset', setting: 1 });
+    expect(Object.values(status.sections).every((s) => s.lockedBy.length === 0)).toBe(true);
+    expect(status.points.P1).toMatchObject({ lockedBy: [], wanted: null });
+  });
+
+  it('releases nothing for a flicker, nor for a section that was never occupied', async () => {
+    const t = simSetup(kit);
+    await t.to(200);
+    await t.set('S1-S2');
+    await t.to(1_000);
+    expect(t.lamp('S1')).toBe('proceed');
+
+    // T2 flickers with nothing ahead: S1 goes to danger for good, but T2 stays locked.
+    t.plant.occupyByHand('T2', true);
+    await t.to(1_200);
+    t.plant.occupyByHand('T2', false);
+    await t.to(1_400);
+    // T3, ahead, is occupied while T2 is clear: T2 never went clear, so still nothing.
+    t.plant.occupyByHand('T3', true);
+    await t.to(1_600);
+    expect((await t.decisions()).map((e) => e.type)).toEqual(['routeSet', 'signalCleared']);
+    expect((await t.status()).sections.T2?.lockedBy).toEqual(['S1-S2']);
+
+    // T2 is occupied and goes clear while T3 is: that's a train moving on, and T2 releases.
+    t.plant.occupyByHand('T2', true);
+    await t.to(1_800);
+    t.plant.occupyByHand('T2', false);
+    await t.to(2_000);
+    expect((await t.decisions()).slice(2)).toEqual([
+      { type: 'sectionReleased', route: 'S1-S2', setting: 1, section: 'T2' },
+    ]);
+    t.plant.occupyByHand('T3', false);
+    await t.to(2_200);
+    expect((await t.status()).sections.T2?.lockedBy).toEqual([]);
+    expect((await t.status()).sections.T3?.lockedBy).toEqual(['S1-S2']);
+  });
+
+  it('releases nothing in a route whose signal never cleared', () => {
+    const model = areaModel(builtIn('double-junction'), 'dj');
+    const indicate = (values: [string, boolean][]) => ({
+      type: 'indicated' as const,
+      values: values.map(([id, occupied]) => ({ kind: 'section' as const, id, occupied })),
+    });
+    const set = model.onEvent(
+      model.onEvent(
+        model.initial,
+        indicate([
+          ['T2', true],
+          ['T3', true],
+        ]),
+      ),
+      { type: 'routeSet', route: 'S1-S2', setting: 1 },
+    );
+    const after = model.onEvent(set, indicate([['T2', false]]));
+    expect(releasesOf(model, set, after)).toEqual([]);
+  });
+});
+
+describe('overlap release', () => {
+  it('releases the overlap 30 s after the train occupies the route’s last section', async () => {
+    const t = simSetup(kit);
+    t.plant.placeTrain(trainA());
+    await t.to(200);
+    await t.set('S1-S4');
+    await t.to(150_000);
+    // The lineside driver stopped at S4, at danger, in T9.
+    expect(t.plant.snapshot().trains.A).toMatchObject({ speed: 0 });
+
+    const stamped = await t.stamped();
+    const occupiedT9 = stamped.find(
+      ({ event }) =>
+        event.type === 'indicated' &&
+        event.values.some((v) => v.kind === 'section' && v.id === 'T9' && v.occupied),
+    );
+    const released = stamped.find(({ event }) => event.type === 'overlapReleased');
+    expect(released?.event).toEqual({ type: 'overlapReleased', route: 'S1-S4', setting: 1 });
+    expect(released?.at).toBe((occupiedT9?.at ?? 0) + OVERLAP_MS);
+
+    // The train is standing in T9, so the route holds it still, and its conflicts wait.
+    const status = await t.status();
+    expect(status.routes['S1-S4']).toEqual({ phase: 'releasing', setting: 1 });
+    expect(status.sections.T9?.lockedBy).toEqual(['S1-S4']);
+    expect(status.sections.T10?.lockedBy).toEqual([]);
+    expect(await t.set('S3-S6')).toEqual({
+      ok: false,
+      refusal: { reason: 'conflict', with: 'S1-S4' },
+    });
+  });
+
+  it('releases the overlap as soon as the train enters the next route, before its timer', async () => {
+    const t = simSetup(kit);
+    t.plant.placeTrain(trainA());
+    await t.to(200);
+    await t.set('S1-S4');
+    while (!t.entries('trainEntered').some((r) => r.section === 'T9')) {
+      await t.to(kit.scheduler.now() + 500);
+    }
+    const enteredT9 = kit.scheduler.now();
+    expect(await t.set('S4-J15')).toEqual({ ok: true });
+    await t.to(enteredT9 + OVERLAP_MS + 5_000);
+
+    const stamped = await t.stamped();
+    const i = stamped.findIndex(({ event }) => event.type === 'overlapReleased');
+    expect(stamped[i]?.event).toEqual({ type: 'overlapReleased', route: 'S1-S4', setting: 1 });
+    expect(stamped[i]?.at).toBeLessThan(enteredT9 + OVERLAP_MS);
+    // In the same append as T10, S4-J15's first section, going occupied.
+    const cause = stamped[i - 1];
+    expect(cause?.at).toBe(stamped[i]?.at);
+    expect(cause?.event.type === 'indicated' && cause.event.values).toContainEqual({
+      kind: 'section',
+      id: 'T10',
+      occupied: true,
+    });
+    // The overlap's timer from that setting, when it runs out, finds nothing to do.
+    expect(
+      (await t.decisions()).filter((e) => e.type === 'overlapReleased' && e.route === 'S1-S4'),
+    ).toHaveLength(1);
+  });
+});
+
+describe('cancelling', () => {
+  it('releases a route whose signal never cleared at once', async () => {
+    const t = simSetup(kit);
+    t.plant.occupyByHand('T10', true); // S1-S4's overlap, so S1 can't clear
+    t.plant.placeTrain(trainA());
+    await t.to(200);
+    await t.set('S1-S4');
+    await t.to(6_000);
+    expect(await t.cancel('S1-S4')).toEqual({ ok: true });
+    expect((await t.decisions()).slice(1)).toEqual([
+      { type: 'routeCancelled', route: 'S1-S4', setting: 1, approachLocked: false },
+      { type: 'routeReleased', route: 'S1-S4', setting: 1 },
+    ]);
+    expect((await t.status()).routes['S1-S4']).toEqual({ phase: 'unset', setting: 1 });
+    expect(await t.set('S1-S2')).toEqual({ ok: true });
+  });
+
+  it('releases a cleared route at once if its approach and its sections are clear', async () => {
+    const t = simSetup(kit);
+    await t.to(200);
+    await t.set('S1-S2');
+    await t.to(1_000);
+    expect(t.lamp('S1')).toBe('proceed');
+    expect(await t.cancel('S1-S2')).toEqual({ ok: true });
+    await t.to(1_200);
+    expect((await t.decisions()).slice(2)).toEqual([
+      { type: 'routeCancelled', route: 'S1-S2', setting: 1, approachLocked: false },
+      { type: 'routeReleased', route: 'S1-S2', setting: 1 },
+    ]);
+    expect(t.lamp('S1')).toBe('danger');
+  });
+
+  it('approach locks a cleared route with a train approaching, and releases it after approachReleaseMs', async () => {
+    const t = simSetup(kit);
+    t.plant.placeTrain(trainA());
+    await t.to(200);
+    await t.set('S1-S2');
+    await t.to(5_000);
+    expect(t.lamp('S1')).toBe('proceed');
+
+    expect(await t.cancel('S1-S2')).toEqual({ ok: true });
+    const cancelledAt = kit.scheduler.now();
+    // Cancelling again changes nothing.
+    expect(await t.cancel('S1-S2')).toEqual({ ok: true });
+    await t.to(cancelledAt + 1_000);
+    expect((await t.decisions()).slice(2)).toEqual([
+      { type: 'routeCancelled', route: 'S1-S2', setting: 1, approachLocked: true },
+    ]);
+    expect(t.lamp('S1')).toBe('danger');
+    expect(await t.set('S1-S4')).toEqual({
+      ok: false,
+      refusal: { reason: 'conflict', with: 'S1-S2' },
+    });
+
+    await t.to(cancelledAt + APPROACH_MS - 1_000);
+    expect((await t.status()).routes['S1-S2']).toEqual({ phase: 'approachLocked', setting: 1 });
+    // The train stopped at S1, at danger, and never entered the route.
+    expect(t.plant.snapshot().trains.A).toMatchObject({ speed: 0 });
+    expect(t.entries('trainEntered').some((r) => r.section === 'T2')).toBe(false);
+
+    await t.to(cancelledAt + APPROACH_MS + 1_000);
+    const stamped = await t.stamped();
+    expect(stamped.at(-1)).toEqual({
+      event: { type: 'routeReleased', route: 'S1-S2', setting: 1 },
+      at: cancelledAt + APPROACH_MS,
+    });
+    expect(await t.set('S1-S4')).toEqual({ ok: true });
+  });
+
+  it('approach locks a route with the train in it, which then releases behind the train', async () => {
+    const t = simSetup(kit);
+    t.plant.placeTrain(trainA());
+    await t.to(200);
+    await t.set('S1-S4');
+    await t.set('S4-J15');
+    while (!t.entries('trainEntered').some((r) => r.section === 'T3')) {
+      await t.to(kit.scheduler.now() + 500);
+    }
+    // The approach is clear, but the train is in the route: its sections ahead stay locked.
+    expect(await t.cancel('S1-S4')).toEqual({ ok: true });
+    await t.to(kit.scheduler.now() + 60_000);
+    const decisions = (await t.decisions()).filter((e) => 'route' in e && e.route === 'S1-S4');
+    expect(decisions.map((e) => e.type)).toEqual([
+      'routeSet',
+      'signalCleared',
+      'routeCancelled', // with the train's head in T3 and its tail still in T2
+      'sectionReleased',
+      'sectionReleased',
+      'overlapReleased',
+      'sectionReleased',
+      'routeReleased',
+    ]);
+    expect(decisions[2]).toMatchObject({ approachLocked: true });
+  });
+});
+
+describe('timers from an earlier setting', () => {
+  it('release nothing of a later setting', async () => {
+    const t = simSetup(kit);
+    t.plant.placeTrain(trainA());
+    await t.to(200);
+    await t.set('S1-S4');
+    await t.set('S4-J15');
+    while (!t.entries('trainEntered').some((r) => r.section === 'T3')) {
+      await t.to(kit.scheduler.now() + 500);
+    }
+    // Setting 1 is approach locked with the train in it, and its overlap will wait on a timer
+    // once the train occupies T9. The train releases it all first.
+    await t.cancel('S1-S4');
+    const cancelledAt = kit.scheduler.now();
+    await t.to(cancelledAt + 60_000);
+    expect((await t.status()).routes['S1-S4']).toEqual({ phase: 'unset', setting: 1 });
+
+    // Setting 2 is set and clears before either timer of setting 1 runs out.
+    expect(await t.set('S1-S4')).toEqual({ ok: true });
+    await t.to(cancelledAt + APPROACH_MS + 10_000);
+    expect((await t.status()).routes['S1-S4']).toEqual({ phase: 'cleared', setting: 2 });
+    expect((await t.decisions()).slice(-2)).toEqual([
+      { type: 'routeSet', route: 'S1-S4', setting: 2 },
+      { type: 'signalCleared', route: 'S1-S4', setting: 2 },
+    ]);
+
+    // Told by hand, as a late or duplicated timer would be: nothing is persisted.
+    const before = (await t.events()).length;
+    t.area.tell({ type: 'approachTimedOut', route: 'S1-S4', setting: 1 });
+    t.area.tell({ type: 'overlapTimedOut', route: 'S1-S4', setting: 1 });
+    t.area.tell({ type: 'approachTimedOut', route: 'S1-S4', setting: 2 }); // not approach locked
+    t.area.tell({ type: 'overlapTimedOut', route: 'S1-S4', setting: 2 }); // not waiting
+    await kit.settle();
+    expect(await t.events()).toHaveLength(before);
+    expect(t.lamp('S1')).toBe('proceed');
+  });
+
+  it('cancelling persists nothing for a route that is not set', () => {
+    const model = areaModel(builtIn('double-junction'), 'dj');
+    expect(cancelEvents(model, model.initial, 'S1-S4')).toEqual([]);
+    expect(cancelEvents(model, model.initial, 'nope')).toEqual([]);
+  });
+});

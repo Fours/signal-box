@@ -37,7 +37,11 @@ export type InterlockingMsg =
   // the type is complete.
   | FieldReport
   | { readonly type: 'cycle' }
-  | { readonly type: 'clearSignal'; readonly route: RouteId; readonly setting: number };
+  | { readonly type: 'clearSignal'; readonly route: RouteId; readonly setting: number }
+  /** A cancelled route's approach locking has run its time. */
+  | { readonly type: 'approachTimedOut'; readonly route: RouteId; readonly setting: number }
+  /** A route's overlap has waited its time since the train occupied the route's last section. */
+  | { readonly type: 'overlapTimedOut'; readonly route: RouteId; readonly setting: number };
 
 /** What the journal holds: what the area learned, and what it decided. */
 export type InterlockingEvent =
@@ -45,7 +49,27 @@ export type InterlockingEvent =
   | { readonly type: 'indicated'; readonly values: readonly Indication[] }
   | { readonly type: 'routeSet'; readonly route: RouteId; readonly setting: number }
   /** Persisted before the field is told `proceed`, so the journal never lags the lamp. */
-  | { readonly type: 'signalCleared'; readonly route: RouteId; readonly setting: number };
+  | { readonly type: 'signalCleared'; readonly route: RouteId; readonly setting: number }
+  /**
+   * A route was cancelled. Approach locked if a train may have seen its signal clear and may not
+   * have stopped, in which case it's released later, by its timer or behind the train.
+   */
+  | {
+      readonly type: 'routeCancelled';
+      readonly route: RouteId;
+      readonly setting: number;
+      readonly approachLocked: boolean;
+    }
+  /** The front section a route still locks was released behind the train. */
+  | {
+      readonly type: 'sectionReleased';
+      readonly route: RouteId;
+      readonly setting: number;
+      readonly section: SectionId;
+    }
+  | { readonly type: 'overlapReleased'; readonly route: RouteId; readonly setting: number }
+  /** The route holds nothing more, and is no longer set. */
+  | { readonly type: 'routeReleased'; readonly route: RouteId; readonly setting: number };
 
 /** Whether something is on a section, as far as the area knows. */
 export type Occupancy = boolean | 'unknown';
@@ -57,10 +81,12 @@ export interface RouteLock {
   /**
    * `set` until its signal clears, then `cleared` while it shows proceed. As soon as anything the
    * signal relies on stops being true, such as the train occupying the route, it's `releasing`,
-   * and its signal never clears again for this setting.
+   * and its signal never clears again for this setting. A route cancelled after its signal
+   * cleared, while a train may be approaching it or in it, is `approachLocked` until its timer
+   * runs out.
    */
-  readonly phase: 'set' | 'cleared' | 'releasing';
-  /** Sections still locked by this route, in order. */
+  readonly phase: 'set' | 'cleared' | 'approachLocked' | 'releasing';
+  /** Sections still locked by this route, in order. Sectional release removes from the front. */
   readonly locked: readonly SectionId[];
   /** Whether the route's overlap is still locked. */
   readonly overlapLocked: boolean;

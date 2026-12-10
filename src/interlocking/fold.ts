@@ -75,18 +75,8 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
 
   function onEvent(state: AreaState, event: InterlockingEvent): AreaState {
     switch (event.type) {
-      case 'indicated': {
-        const sections = { ...state.sections };
-        const points = { ...state.points };
-        for (const value of event.values) {
-          if (value.kind === 'section' && value.id in sections) {
-            sections[value.id] = { occupied: value.occupied };
-          } else if (value.kind === 'points' && value.id in points) {
-            points[value.id] = { detected: value.detected };
-          }
-        }
-        return releaseCleared({ ...state, sections, points });
-      }
+      case 'indicated':
+        return releaseCleared(indicate(state, event.values));
       case 'routeSet': {
         const route = routes.get(event.route);
         if (route === undefined) return state;
@@ -102,15 +92,56 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
           settings: { ...state.settings, [event.route]: event.setting },
         };
       }
-      case 'signalCleared': {
-        const lock = state.routes[event.route];
-        if (lock?.setting !== event.setting) return state;
-        return {
-          ...state,
-          routes: { ...state.routes, [event.route]: { ...lock, phase: 'cleared' } },
-        };
+      case 'signalCleared':
+        return change(state, event, (lock) => ({ ...lock, phase: 'cleared' }));
+      case 'routeCancelled':
+        // A route released at once has its `routeReleased` next, in the same append.
+        return event.approachLocked
+          ? change(state, event, (lock) => ({ ...lock, phase: 'approachLocked' }))
+          : state;
+      case 'sectionReleased':
+        return change(state, event, (lock) => ({
+          ...lock,
+          locked: lock.locked.filter((s) => s !== event.section),
+        }));
+      case 'overlapReleased':
+        return change(state, event, (lock) => ({ ...lock, overlapLocked: false }));
+      case 'routeReleased':
+        return change(state, event, () => null);
+    }
+  }
+
+  /** What the area believes once it has these indications. */
+  function indicate(state: AreaState, values: readonly Indication[]): AreaState {
+    const sections = { ...state.sections };
+    const points = { ...state.points };
+    for (const value of values) {
+      if (value.kind === 'section' && value.id in sections) {
+        sections[value.id] = { occupied: value.occupied };
+      } else if (value.kind === 'points' && value.id in points) {
+        points[value.id] = { detected: value.detected };
       }
     }
+    return { ...state, sections, points };
+  }
+
+  /**
+   * Changes a route's lock, or with null releases the route, if the event is for the setting
+   * that's set. Otherwise the event is for a setting that's over, and changes nothing.
+   */
+  function change(
+    state: AreaState,
+    event: { readonly route: RouteId; readonly setting: number },
+    to: (lock: RouteLock) => RouteLock | null,
+  ): AreaState {
+    const lock = state.routes[event.route];
+    if (lock?.setting !== event.setting) return state;
+    const changed = to(lock);
+    const kept = Object.entries(state.routes).flatMap(([id, l]): [RouteId, RouteLock][] => {
+      if (id !== event.route) return [[id, l]];
+      return changed === null ? [] : [[id, changed]];
+    });
+    return { ...state, routes: Object.fromEntries(kept) };
   }
 
   /** Moves each cleared route that's no longer clear to `releasing`, for good. */
@@ -140,7 +171,7 @@ export function sectionsHeld(route: Route, lock: RouteLock): readonly SectionId[
 }
 
 /** The routes that are set, in id order, with their locks. */
-function setRoutes(model: AreaModel, state: AreaState): [Route, RouteLock][] {
+export function setRoutes(model: AreaModel, state: AreaState): [Route, RouteLock][] {
   const set: [Route, RouteLock][] = [];
   for (const [id, route] of model.routes) {
     const lock = state.routes[id];
@@ -149,7 +180,8 @@ function setRoutes(model: AreaModel, state: AreaState): [Route, RouteLock][] {
   return set;
 }
 
-function occupancy(state: AreaState, section: SectionId): Occupancy {
+/** Whether a section is occupied, as far as the area knows. Unknown for one it doesn't have. */
+export function occupancy(state: AreaState, section: SectionId): Occupancy {
   return state.sections[section]?.occupied ?? 'unknown';
 }
 
@@ -225,9 +257,10 @@ export function routesToClear(model: AreaModel, state: AreaState): [RouteId, num
 /**
  * What the area commands. A signal shows proceed only while its route is `cleared` and still
  * clear, so it returns to danger as soon as anything it relies on changes. The fold has then
- * moved the route on to `releasing`, so it doesn't clear again for the same setting. A set of points is commanded where its route needs it while it
- * lies there already, or while its section is known to be clear: never moved under what might
- * be a train.
+ * moved the route on to `releasing`, so it doesn't clear again for the same setting. A set of
+ * points is commanded where its route needs it while the route still holds its section, and while
+ * it lies there already or its section is known to be clear: never moved under what might be a
+ * train.
  */
 export function outputsOf(model: AreaModel, state: AreaState): Outputs {
   const aspects: Record<SignalId, Aspect> = Object.fromEntries(
@@ -239,8 +272,10 @@ export function outputsOf(model: AreaModel, state: AreaState): Outputs {
       aspects[route.entrance] = 'proceed';
     }
     const needed = lock.overlapLocked ? pointsNeeded(route) : route.points;
+    const held = sectionsHeld(route, lock);
     for (const [id, position] of Object.entries(needed)) {
       const section = model.points.get(id)?.section ?? '';
+      if (!held.includes(section)) continue; // released behind the train
       const lies = state.points[id]?.detected === position;
       if (lies || occupancy(state, section) === false) points[id] = position;
     }

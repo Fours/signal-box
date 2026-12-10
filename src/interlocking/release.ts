@@ -1,0 +1,173 @@
+// Release: what an area decides to let go of, and when. Every function here is pure, like the fold
+// (decision 0009). The actor persists what they return, beside the indication that caused it, and
+// starts the timers they say should be running.
+import type { Route, RouteId, SectionId } from '../layout/index.js';
+import { occupancy, sectionsHeld, setRoutes, type AreaModel } from './fold.js';
+import type { AreaState, InterlockingEvent, InterlockingMsg, RouteLock } from './protocol.js';
+
+/** A timer the state says should be running, keyed by route. */
+export type ReleaseTimer =
+  | { readonly key: string; readonly msg: Extract<InterlockingMsg, { type: 'approachTimedOut' }> }
+  | { readonly key: string; readonly msg: Extract<InterlockingMsg, { type: 'overlapTimedOut' }> };
+
+/** Whether a train may be on its way into a route: its signal has cleared for this setting. */
+const mayBeInUse = (lock: RouteLock) => lock.phase !== 'set' && lock.phase !== 'cleared';
+
+/**
+ * The releases a change of indications brings about: the events to persist after it, in order.
+ * `before` is the state before the indications, `after` the state with them folded in.
+ *
+ * - **Sectional release.** In a route a train may be in, the front section it still locks is
+ *   released when it goes from occupied to clear while the section ahead is occupied: the next
+ *   one it locks, or past the last, the first of its overlap. A section that goes clear with
+ *   nothing ahead occupied, like a flicker, isn't released. The last section of a route with no
+ *   overlap, which runs to the end of the track, has nothing ahead, and releases when it goes
+ *   clear, which it can only do once every section before it has released behind the train.
+ * - **Overlap release.** A route's overlap is released once the train has entered the next route:
+ *   one from this route's exit signal whose signal has cleared, and whose first section is now
+ *   occupied. A train that overruns the exit signal at danger leaves it locked, as it should.
+ * - **Route release.** A route that holds nothing more is released.
+ *
+ * One change may release several sections in turn, so this runs until nothing more releases.
+ */
+export function releasesOf(
+  model: AreaModel,
+  before: AreaState,
+  after: AreaState,
+): InterlockingEvent[] {
+  const events: InterlockingEvent[] = [];
+  let state = after;
+  for (let next = nextRelease(model, before, state); next !== null;) {
+    events.push(next);
+    state = model.onEvent(state, next);
+    next = nextRelease(model, before, state);
+  }
+  return events;
+}
+
+function nextRelease(
+  model: AreaModel,
+  before: AreaState,
+  state: AreaState,
+): InterlockingEvent | null {
+  for (const [route, lock] of setRoutes(model, state)) {
+    if (!mayBeInUse(lock)) continue;
+    const { setting } = lock;
+    const at = { route: route.id, setting };
+    if (lock.locked.length === 0 && !lock.overlapLocked) return { type: 'routeReleased', ...at };
+
+    const front = lock.locked[0];
+    if (front !== undefined && wentClear(before, state, front)) {
+      const ahead = lock.locked[1] ?? route.overlap?.steps[0]?.section;
+      if (ahead === undefined || occupancy(state, ahead) === true) {
+        return { type: 'sectionReleased', ...at, section: front };
+      }
+    }
+    if (lock.overlapLocked && nextRouteEntered(model, state, route)) {
+      return { type: 'overlapReleased', ...at };
+    }
+  }
+  return null;
+}
+
+const wentClear = (before: AreaState, after: AreaState, section: SectionId) =>
+  occupancy(before, section) === true && occupancy(after, section) === false;
+
+/** Whether a train has entered a route from this route's exit signal, under its proceed. */
+function nextRouteEntered(model: AreaModel, state: AreaState, route: Route): boolean {
+  return setRoutes(model, state).some(
+    ([next, lock]) =>
+      next.entrance === route.exit &&
+      mayBeInUse(lock) &&
+      occupancy(state, next.steps[0]?.section ?? '') === true,
+  );
+}
+
+/**
+ * What cancelling a route that's set persists. A route whose signal never cleared is released at
+ * once. One whose signal has cleared is released at once only if its approach and every section
+ * it still holds are known to be clear: then no train can have seen its signal and still be on
+ * its way. Otherwise it's approach locked, and released by its timer, or behind the train if
+ * that's sooner. Cancelling a route that's approach locked already persists nothing.
+ */
+export function cancelEvents(model: AreaModel, state: AreaState, id: RouteId): InterlockingEvent[] {
+  const route = model.routes.get(id);
+  const lock = state.routes[id];
+  if (route === undefined || lock === undefined || lock.phase === 'approachLocked') return [];
+  const at = { route: id, setting: lock.setting };
+  const clear = (s: SectionId) => occupancy(state, s) === false;
+  const free =
+    lock.phase === 'set' || (route.approach.every(clear) && sectionsHeld(route, lock).every(clear));
+  return free
+    ? [
+        { type: 'routeCancelled', ...at, approachLocked: false },
+        { type: 'routeReleased', ...at },
+      ]
+    : [{ type: 'routeCancelled', ...at, approachLocked: true }];
+}
+
+/** What an approach-locking timer that has run out persists: the route's release, if it's due. */
+export function approachTimedOutEvents(
+  state: AreaState,
+  route: RouteId,
+  setting: number,
+): InterlockingEvent[] {
+  const lock = state.routes[route];
+  if (lock?.setting !== setting || lock.phase !== 'approachLocked') return [];
+  return [{ type: 'routeReleased', route, setting }];
+}
+
+/**
+ * What an overlap timer that has run out persists: the overlap's release, and the route's if
+ * that was all it held, if the overlap is still waiting on that setting's timer.
+ */
+export function overlapTimedOutEvents(
+  model: AreaModel,
+  state: AreaState,
+  route: RouteId,
+  setting: number,
+): InterlockingEvent[] {
+  if (!overlapsWaiting(model, state).some(([r, n]) => r === route && n === setting)) return [];
+  const released: InterlockingEvent = { type: 'overlapReleased', route, setting };
+  const after = model.onEvent(state, released);
+  return [released, ...releasesOf(model, after, after)];
+}
+
+/**
+ * The overlaps waiting on their timer, in route id order: still locked, in a route a train may be
+ * in, whose last section the train has occupied, or has already left behind.
+ */
+export function overlapsWaiting(model: AreaModel, state: AreaState): [RouteId, number][] {
+  return setRoutes(model, state)
+    .filter(([route, lock]) => {
+      const last = route.steps.at(-1)?.section;
+      if (!lock.overlapLocked || !mayBeInUse(lock) || last === undefined) return false;
+      return !lock.locked.includes(last) || occupancy(state, last) === true;
+    })
+    .map(([route, lock]) => [route.id, lock.setting]);
+}
+
+/**
+ * The timers the state says should be running: approach locking for each route that's approach
+ * locked, and an overlap timer for each overlap waiting on one. The actor starts each when it
+ * first appears, and a restart (T8) starts them all, in full.
+ */
+export function timersOf(model: AreaModel, state: AreaState): ReleaseTimer[] {
+  const approach = setRoutes(model, state)
+    .filter(([, lock]) => lock.phase === 'approachLocked')
+    .map(([route, lock]): ReleaseTimer => ({
+      key: `approach:${route.id}`,
+      msg: { type: 'approachTimedOut', route: route.id, setting: lock.setting },
+    }));
+  const overlap = overlapsWaiting(model, state).map(([route, setting]): ReleaseTimer => ({
+    key: `overlap:${route}`,
+    msg: { type: 'overlapTimedOut', route, setting },
+  }));
+  return [...approach, ...overlap];
+}
+
+/** The timers in `after` that aren't in `before`, for the same setting. */
+export function newTimers(model: AreaModel, before: AreaState, after: AreaState): ReleaseTimer[] {
+  const running = new Set(timersOf(model, before).map((t) => `${t.key}#${String(t.msg.setting)}`));
+  return timersOf(model, after).filter((t) => !running.has(`${t.key}#${String(t.msg.setting)}`));
+}

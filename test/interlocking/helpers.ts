@@ -25,7 +25,9 @@ export function simSetup(
   layout: Layout = builtIn('double-junction'),
   options: SimSetupOptions = {},
 ) {
-  const persistence = options.persistence ?? inMemoryPersistence();
+  // Stamped on virtual time, so a test can see when each event was persisted.
+  const persistence =
+    options.persistence ?? inMemoryPersistence({ clock: () => kit.scheduler.now() });
   const sim = createSim({
     layout,
     system: kit.system,
@@ -63,6 +65,15 @@ export function simSetup(
     },
     /** The area's journal, in order. */
     events: () => journalOf(persistence, layout, areaId),
+    /** The area's journal, in order, each event with when it was persisted. */
+    async stamped(): Promise<{ event: InterlockingEvent; at: number }[]> {
+      const stored = await persistence.journal.read(areaStreamId(layout, areaId), 1, 100_000);
+      return stored.map((e) => ({ event: e.event as InterlockingEvent, at: e.timestamp }));
+    },
+    /** The area's decisions, in order: every event but `indicated`. */
+    async decisions(): Promise<InterlockingEvent[]> {
+      return (await journalOf(persistence, layout, areaId)).filter((e) => e.type !== 'indicated');
+    },
     /** The lamp a signal shows in the plant. */
     lamp: (signal: string): Aspect => sim.plant.snapshot().signals[signal]?.lamp ?? 'danger',
     /** The plant's record of one signal's lamp changes. */

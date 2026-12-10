@@ -3,7 +3,11 @@
 import type { ActorRef, ActorSystem, Scheduler } from '@kylewillett/troupe';
 import type { Persistence } from '@kylewillett/troupe/persistence';
 import type { FieldMsg } from '../field/index.js';
-import { interlocking, type InterlockingMsg } from '../interlocking/index.js';
+import {
+  interlocking,
+  type InterlockingMsg,
+  type InterlockingOptions,
+} from '../interlocking/index.js';
 import type { AreaId, Layout } from '../layout/index.js';
 import { createPlant, fieldActor, type Plant, type PlantOptions } from '../plant/index.js';
 
@@ -23,7 +27,10 @@ export interface SimOptions {
   readonly plant?: Omit<PlantOptions, 'layout' | 'scheduler' | 'random'>;
   /** Options for the field actor and the areas. */
   readonly field?: { readonly cycleMs?: number };
-  readonly interlocking?: { readonly cycleMs?: number };
+  readonly interlocking?: Pick<
+    InterlockingOptions,
+    'cycleMs' | 'approachReleaseMs' | 'overlapReleaseMs'
+  >;
 }
 
 export interface Sim {

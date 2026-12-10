@@ -1,6 +1,7 @@
 // The interlocking: one persistent actor per area (decisions 0002 and 0009). It sets routes,
-// locks their sections and points, works the points, and clears signals, learning everything
-// from the field's indications and changing everything through the field's controls (0001).
+// locks their sections and points, works the points, clears signals, and releases what a train
+// has passed, learning everything from the field's indications and changing everything through
+// the field's controls (0001).
 import type { ActorDef, ActorRef } from '@kylewillett/troupe';
 import {
   persistentActor,
@@ -23,6 +24,13 @@ import {
   statusOf,
 } from './fold.js';
 import type { AreaState, InterlockingEvent, InterlockingMsg, RouteReply } from './protocol.js';
+import {
+  approachTimedOutEvents,
+  cancelEvents,
+  newTimers,
+  overlapTimedOutEvents,
+  releasesOf,
+} from './release.js';
 
 export interface InterlockingOptions {
   readonly layout: Layout;
@@ -34,9 +42,24 @@ export interface InterlockingOptions {
   readonly persistence: Persistence;
   /** How often every output is sent again, in ms. Default 500. */
   readonly cycleMs?: number;
+  /** How long a cancelled route stays approach locked, in ms. Default 120,000. */
+  readonly approachReleaseMs?: number;
+  /** How long an overlap stays locked once the train occupies the route's last section, in ms.
+   * Default 30,000. */
+  readonly overlapReleaseMs?: number;
 }
 
 export const DEFAULT_AREA_CYCLE_MS = 500;
+export const DEFAULT_APPROACH_RELEASE_MS = 120_000;
+export const DEFAULT_OVERLAP_RELEASE_MS = 30_000;
+
+/** A whole number of ms above 0, or a RangeError naming the option. */
+function positiveMs(name: string, value: number): number {
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new RangeError(`${name} must be a positive whole number of ms, got ${String(value)}`);
+  }
+  return value;
+}
 
 /** The journal stream of an area: `area-<layout id>-<area id>`. */
 export function areaStreamId(layout: Layout, area: AreaId): string {
@@ -49,17 +72,24 @@ type AreaEffect = Effect<InterlockingEvent, AreaState>;
 /**
  * The persistent actor for one area of a layout. On every start it subscribes to the field and
  * sends every output, then sends them all again every `cycleMs`.
- * @throws RangeError at once if the layout has no such area, or `cycleMs` isn't a positive
- * number.
+ * @throws RangeError at once if the layout has no such area, or `cycleMs`, `approachReleaseMs`
+ * or `overlapReleaseMs` isn't a positive whole number.
  */
 export function interlocking(
   options: InterlockingOptions,
 ): ActorDef<InterlockingMsg, PersistentState<AreaState>> {
   const { layout, area, field, persistence } = options;
-  const cycleMs = options.cycleMs ?? DEFAULT_AREA_CYCLE_MS;
-  if (!Number.isFinite(cycleMs) || cycleMs <= 0) {
-    throw new RangeError(`cycleMs must be a positive number of ms, got ${String(cycleMs)}`);
-  }
+  const cycleMs = positiveMs('cycleMs', options.cycleMs ?? DEFAULT_AREA_CYCLE_MS);
+  const delays = {
+    approachTimedOut: positiveMs(
+      'approachReleaseMs',
+      options.approachReleaseMs ?? DEFAULT_APPROACH_RELEASE_MS,
+    ),
+    overlapTimedOut: positiveMs(
+      'overlapReleaseMs',
+      options.overlapReleaseMs ?? DEFAULT_OVERLAP_RELEASE_MS,
+    ),
+  };
   const model = areaModel(layout, area);
 
   const send = (commands: readonly FieldControl[]): void => {
@@ -67,22 +97,33 @@ export function interlocking(
   };
 
   /**
-   * After a persist: sends the outputs that changed, and asks to clear each signal that now may.
-   * Clearing is a command of its own, so `signalCleared` is journaled before `proceed` is sent.
+   * After a persist: sends the outputs that changed, starts each release timer the state now
+   * calls for, and asks to clear each signal that now may. Clearing is a command of its own, so
+   * `signalCleared` is journaled before `proceed` is sent.
    */
   const afterPersist =
     (before: AreaState, ctx: Ctx) =>
     (state: AreaState): void => {
       send(changedCommands(outputsOf(model, before), outputsOf(model, state)));
+      for (const { key, msg } of newTimers(model, before, state)) {
+        ctx.timers.startSingle(key, msg, delays[msg.type]);
+      }
       for (const [route, setting] of routesToClear(model, state)) {
         ctx.self.tell({ type: 'clearSignal', route, setting });
       }
     };
 
+  /** Persists the events, if there are any, then does what follows a persist. */
+  const decide = (state: AreaState, events: InterlockingEvent[], ctx: Ctx): AreaEffect =>
+    events.length === 0 ? ctx.none() : ctx.persist(...events).thenRun(afterPersist(state, ctx));
+
   const answer = (ctx: Ctx, to: ActorRef<RouteReply> | undefined, reply: RouteReply) =>
     to === undefined ? ctx.none() : ctx.reply(to, reply);
 
-  /** Journals the indications that change what the area believes, and nothing else. */
+  /**
+   * Journals the indications that change what the area believes, and nothing else, with the
+   * releases they bring about in the same append, right after them.
+   */
   const indications = (state: AreaState, report: FieldReport, ctx: Ctx): AreaEffect => {
     if (report.area !== area) {
       ctx.log.warn('Ignored indications for another area', { area: report.area });
@@ -90,7 +131,9 @@ export function interlocking(
     }
     const values = changedIndications(state, report.values);
     if (values.length === 0) return ctx.none();
-    return ctx.persist({ type: 'indicated', values }).thenRun(afterPersist(state, ctx));
+    const indicated: InterlockingEvent = { type: 'indicated', values };
+    const releases = releasesOf(model, state, model.onEvent(state, indicated));
+    return decide(state, [indicated, ...releases], ctx);
   };
 
   return persistentActor<InterlockingMsg, InterlockingEvent, AreaState>({
@@ -115,9 +158,10 @@ export function interlocking(
         case 'cancelRoute': {
           const refusal = refusalToCancel(model, state, cmd.route);
           if (refusal !== null) return answer(ctx, cmd.replyTo, { ok: false, refusal });
-          // Cancelling a route that's set, with approach locking, is T7's.
-          ctx.log.warn('Cancelling a set route is not built yet', { route: cmd.route });
-          return ctx.none();
+          const effect = decide(state, cancelEvents(model, state, cmd.route), ctx);
+          return cmd.replyTo === undefined
+            ? effect
+            : effect.thenReply(cmd.replyTo, (): RouteReply => ({ ok: true }));
         }
         case 'status':
           return ctx.reply(cmd.replyTo, statusOf(model, state));
@@ -136,6 +180,11 @@ export function interlocking(
             .persist({ type: 'signalCleared', route, setting })
             .thenRun(afterPersist(state, ctx));
         }
+        // Each is ignored for a setting that's over, or a route that has moved on.
+        case 'approachTimedOut':
+          return decide(state, approachTimedOutEvents(state, cmd.route, cmd.setting), ctx);
+        case 'overlapTimedOut':
+          return decide(state, overlapTimedOutEvents(model, state, cmd.route, cmd.setting), ctx);
       }
     },
 
