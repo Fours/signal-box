@@ -1,0 +1,89 @@
+// Proves the fences in eslint/fences.js hold, by linting planted code at paths in src/. The planted
+// files never exist on disk: ESLint only uses the path to pick the rules.
+import { ESLint } from 'eslint';
+import tseslint from 'typescript-eslint';
+import { describe, expect, it } from 'vitest';
+import config from '../eslint.config.js';
+import { fences } from '../eslint/fences.js';
+
+const eslint = new ESLint({
+  cwd: new URL('..', import.meta.url).pathname,
+  overrideConfigFile: true,
+  overrideConfig: [{ files: ['**/*.ts'], languageOptions: { parser: tseslint.parser } }, ...fences],
+});
+
+async function problems(path: string, code: string): Promise<string[]> {
+  const [result] = await eslint.lintText(code, { filePath: path });
+  return (result?.messages ?? []).map((m) => `${m.ruleId ?? 'parse'}: ${m.message}`);
+}
+
+describe('the import fences', () => {
+  it.each([
+    ['src/interlocking/area.ts', '../plant/index.js'],
+    ['src/interlocking/deep/area.ts', '../../plant/points.js'],
+    ['src/plant/plant.ts', '../interlocking/area.js'],
+    ['src/layout/layout.ts', '../field/protocol.js'],
+    ['src/layout/layout.ts', '../plant/index.js'],
+    ['src/field/protocol.ts', '../plant/index.js'],
+    ['src/field/protocol.ts', '../interlocking/area.js'],
+    ['src/plant/plant.ts', '../sim/sim.js'],
+  ])('%s may not import %s', async (path, target) => {
+    const found = await problems(path, `import { x } from '${target}';\nexport const y = x;\n`);
+    expect(found).toEqual([
+      expect.stringMatching(/^no-restricted-imports: .* src\/\w+\/ may import only/),
+    ]);
+  });
+
+  it.each([
+    ['src/interlocking/area.ts', '../layout/index.js'],
+    ['src/interlocking/area.ts', '../field/protocol.js'],
+    ['src/plant/plant.ts', '../field/protocol.js'],
+    ['src/plant/plant.ts', './plant-state.js'],
+    ['src/field/protocol.ts', '../layout/index.js'],
+    ['src/sim/sim.ts', '../plant/index.js'],
+    ['src/sim/sim.ts', '../interlocking/area.js'],
+    ['src/layout/layout.ts', './routes.js'],
+    ['src/interlocking/area.ts', '@kylewillett/troupe'],
+  ])('%s may import %s', async (path, target) => {
+    const found = await problems(path, `import { x } from '${target}';\nexport const y = x;\n`);
+    expect(found).toEqual([]);
+  });
+});
+
+describe('the runtime fences', () => {
+  it.each(['node:fs', 'fs', 'node:timers/promises'])('src/ may not import %s', async (target) => {
+    const found = await problems(
+      'src/plant/plant.ts',
+      `import x from '${target}';\nexport const y = x;\n`,
+    );
+    expect(found).toEqual([expect.stringMatching(/^no-restricted-imports: .*Node built-ins/)]);
+  });
+
+  it.each([
+    ['Date.now()', 'no-restricted-properties'],
+    ['new Date()', 'no-restricted-syntax'],
+    ['Date()', 'no-restricted-syntax'],
+    ['performance.now()', 'no-restricted-properties'],
+    ['Math.random()', 'no-restricted-properties'],
+    ['setTimeout(() => 0, 10)', 'no-restricted-globals'],
+    ['setInterval(() => 0, 10)', 'no-restricted-globals'],
+    ['setImmediate(() => 0)', 'no-restricted-globals'],
+    ['queueMicrotask(() => 0)', 'no-restricted-globals'],
+    ['process.env', 'no-restricted-globals'],
+    ['Buffer.from("x")', 'no-restricted-globals'],
+  ])('src/ may not use %s', async (expression, rule) => {
+    const found = await problems('src/interlocking/area.ts', `export const y = ${expression};\n`);
+    expect(found).toEqual([expect.stringMatching(new RegExp(`^${rule}: `))]);
+  });
+
+  it('allows all of it outside src/', async () => {
+    const code = `import fs from 'node:fs';\nexport const y = [fs, Date.now(), Math.random(), setTimeout(() => 0, 1)];\n`;
+    expect(await problems('test/anything.test.ts', code)).toEqual([]);
+  });
+});
+
+describe('the real config', () => {
+  it('includes every fence', () => {
+    for (const fence of fences) expect(config).toContain(fence);
+  });
+});

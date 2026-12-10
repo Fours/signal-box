@@ -1,0 +1,39 @@
+# 0009. The interlocking journals what it knows and what it decided, and forgets what it knows on restart
+
+- **Status:** Proposed
+- **Date:** 2026-12-09
+- **Milestone:** 1
+
+## Context
+
+Each area is a Troupe persistent actor (0002), so its state is the fold of its journal. It must remember its decisions across a restart: which routes it set, whether a signal has shown proceed, what's been released. But its knowledge of the railway goes stale the moment it stops: a train may have moved while it was down. A persistent actor's state changes only through its events, so sensor readings either go in the journal or live outside the state.
+
+## Decision
+
+The area journals both what it learned and what it decided:
+
+- **Indications** (`indicated`), only when they change what the area believes. A cyclic report that changes nothing persists nothing.
+- **Decisions**: a route set, a signal cleared, a route cancelled, a section, overlap or route released.
+- **`started`**, persisted on every recovery, whose fold sets every indication to unknown. So a restarted area remembers its routes, treats every section as occupied and every set of points as undetected, and keeps its signals at danger until fresh indications arrive.
+
+**The journal never lags the lamp:** `signalCleared` is persisted before the field is told `proceed`, so after any crash the area knows whether a train may have seen the signal clear, and applies approach locking.
+
+Outputs, the aspect each signal should show and where each set of points should lie, are derived from state and never journaled.
+
+## Alternatives considered
+
+| Option | Why not |
+| --- | --- |
+| Journal decisions only, and keep indications outside the state | Indications would sit in mutable memory outside Troupe's model, and the timeline milestone 3 scrubs through couldn't show what the area knew when it decided. |
+| Keep the last indications across a restart | The area would act on a railway that may have changed while it was down. That's a wrong-side failure built in. |
+| Journal outputs too | They're a function of state, so journaling them adds nothing but a chance to disagree. |
+
+## Evidence
+
+Proposed. Milestone 1 proves it in T6 (`signalCleared` before `proceed`, unchanged reports persist nothing, a pure fold) and T8 (a restart after every event of the outcome test ends as an uninterrupted run would, with every signal at danger until a full report).
+
+## Consequences
+
+- The journal grows with traffic. Snapshots keep recovery quick, and T8 measures events per train-hour.
+- When each object was last heard, for staleness, isn't journaled. It lives beside the state, and only the verdict, `indicationsLost`, is journaled (the spec's open question 3).
+- Recovery is always conservative: an area never clears a signal on what it knew before it stopped.

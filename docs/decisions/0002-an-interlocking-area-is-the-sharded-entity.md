@@ -1,0 +1,33 @@
+# 0002. An interlocking area is the sharded entity
+
+- **Status:** Proposed
+- **Date:** 2026-12-09
+- **Milestone:** 1
+
+## Context
+
+The interlocking has to be split across Troupe's sharded entities somehow. Setting a route checks and locks many sections and points at once, and that check must be atomic: two routes that conflict must never both be set. Troupe offers one writer per entity and no transactions across entities.
+
+## Decision
+
+An interlocking area is one persistent entity. An area owns its sections, points and signals, and a route never leaves its area, so setting a route is one entity's decision, made in one command. The distributed part is the handoff of trains between areas at their boundaries, from milestone 2. Trains are entities too, one per train, from milestone 2.
+
+This is how real railways divide control: a network is split into areas, each with one interlocking, and neighbouring interlockings exchange messages at their boundaries.
+
+## Alternatives considered
+
+| Option | Why not |
+| --- | --- |
+| One entity per section, or per points and signal | Every route would be a transaction across several entities, which Troupe doesn't offer and would need locking or a saga to fake. The railway doesn't need it. |
+| One entity for the whole network | No sharding to show, and one node failing would stop the whole railway. |
+| One entity per route | Conflicting routes would be different entities, so the check that matters most would cross entities. |
+
+## Evidence
+
+Proposed. Milestone 1 builds the area as one persistent actor, and T6 to T8 prove route setting, locking and recovery within one area. Milestone 2 shards areas across three nodes and hands trains between them.
+
+## Consequences
+
+- Conflicts are checked inside one actor, one message at a time, so they're simple and certain.
+- A layout must place area boundaries where no route crosses them. The layout checks enforce it.
+- An area is the unit of failure: when its node dies, its whole area stops, and its signals fall to danger (0010).

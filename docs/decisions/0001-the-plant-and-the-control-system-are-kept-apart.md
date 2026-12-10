@@ -1,0 +1,37 @@
+# 0001. The plant and the control system are kept apart, and meet only at the field
+
+- **Status:** Proposed
+- **Date:** 2026-12-09
+- **Milestone:** 1
+
+## Context
+
+Signal Box's claim is that no two trains ever meet. That claim means nothing if it's checked against what the interlocking believes, since a bug in the interlocking would corrupt the evidence too. A real interlocking only knows the railway through track circuits and detection, and only changes it through points motors and lamps. Milestone 4 needs to break exactly that link: drop messages, fail sensors, kill the nodes that hold the interlocking while trains keep rolling.
+
+## Decision
+
+The plant is the railway itself: where each train really is, which way the points really lie, what each lamp shows. The control system (the interlocking, and from milestone 2 the trains' on-board computers and the dispatcher) knows only what the plant's sensors report, and changes it only through the plant's controls. The two meet only through the field's messages, in `src/field/`, which both sides import and neither owns. `src/interlocking/` and `src/plant/` never import each other, and a lint rule enforces it.
+
+Safety is judged on the plant's own record of what happened, never on the control system's state.
+
+## Alternatives considered
+
+| Option | Why not |
+| --- | --- |
+| One model of the railway, shared by the interlocking and the simulation | Simpler, but a sensor can't lie and a message can't be lost, so milestones 4 and 5 would have nothing to attack. And an invariant checked against shared state can't catch the interlocking believing something false. |
+| Keep them apart by convention only | Convention erodes: one helpful import of the plant's truth into the interlocking, for a test or a shortcut, and the separation is gone without anyone noticing. A lint rule makes it a failing check. |
+| The interlocking calls the plant's controls directly, as functions | Works in one process, but milestone 2 puts areas on other nodes, and milestone 4 drops and delays what passes between them. Messages work in all three. |
+
+## Evidence
+
+Proposed. Milestone 1 proves it:
+
+- **T0 (2026-12-09):** `eslint/fences.js` lets `src/interlocking/` and `src/plant/` import only `src/layout/` and `src/field/`. `test/lint-fences.test.ts` lints planted imports each way and sees them fail, and sees the allowed imports pass.
+- **T5:** the field actor is the only way between them, and its messages are JSON plus refs.
+- **T6 to T8:** every test that runs a train ends by checking the plant's record has no incident.
+
+## Consequences
+
+- The interlocking can be wrong, and the tests will see it, since they read the truth.
+- Every fact the interlocking acts on crossed the field, so milestone 4 can delay, drop or falsify any of them.
+- There are two views of every object, the truth and the belief, and code must be clear which it's reading. Only tests, the plant's record and the dev view read the truth.

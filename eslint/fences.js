@@ -1,0 +1,88 @@
+// The rules that keep src/ honest, kept apart from the rest of the lint config so
+// test/lint-fences.test.ts can prove them without type information.
+//
+// - The plant and the control system never import each other (decision 0001). Each folder in src/
+//   may import only the folders below it in the spec's "Repo shape".
+// - src/ runs on any runtime, from milestone 3 in a browser's Web Worker, so it uses no Node
+//   built-ins or globals.
+// - src/ reads time and chance only through what it's handed (decision 0003).
+import { builtinModules } from 'node:module';
+
+/** The folders of src/, and which of them each may import. */
+/** @type {Record<string, string[]>} */
+const ALLOWED = {
+  layout: [],
+  field: ['layout'],
+  plant: ['layout', 'field'],
+  interlocking: ['layout', 'field'],
+  sim: ['layout', 'field', 'plant', 'interlocking'],
+};
+
+const FOLDERS = Object.keys(ALLOWED);
+
+const nodeBan = {
+  paths: builtinModules
+    .filter((name) => !name.startsWith('_'))
+    .map((name) => ({ name, message: 'src/ must not import Node built-ins.' })),
+  patterns: [{ group: ['node:*'], message: 'src/ must not import Node built-ins.' }],
+};
+
+/**
+ * One folder's import rule: the Node ban, plus every folder it may not reach.
+ * @param {string} folder
+ * @returns {import('eslint').Linter.RuleEntry}
+ */
+function importsFor(folder) {
+  const banned = FOLDERS.filter(
+    (other) => other !== folder && !(ALLOWED[folder] ?? []).includes(other),
+  );
+  const patterns = [...nodeBan.patterns];
+  if (banned.length > 0) {
+    patterns.push({
+      // Matches a path segment exactly, so `../plant/index.js` is caught and `./plant-state.js`
+      // isn't.
+      regex: `(^|/)(${banned.join('|')})(/|$)`,
+      message: `src/${folder}/ may import only ${(ALLOWED[folder] ?? []).map((f) => `src/${f}/`).join(', ') || 'itself'} (see the milestone 1 spec, "Repo shape").`,
+    });
+  }
+  return ['error', { paths: nodeBan.paths, patterns }];
+}
+
+const time = 'Read time from the injected scheduler (decision 0003).';
+const chance = 'Draw chance from the injected random stream (decision 0003).';
+const schedule = 'Schedule work on the injected scheduler or actor timers (decision 0003).';
+const node = 'src/ must not use Node globals.';
+
+/** @type {import('eslint').Linter.Config[]} */
+export const fences = [
+  {
+    files: ['src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', nodeBan],
+      'no-restricted-globals': [
+        'error',
+        { name: 'process', message: node },
+        { name: 'Buffer', message: node },
+        { name: 'setTimeout', message: schedule },
+        { name: 'setInterval', message: schedule },
+        { name: 'setImmediate', message: schedule },
+        { name: 'queueMicrotask', message: schedule },
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Date', property: 'now', message: time },
+        { object: 'performance', property: 'now', message: time },
+        { object: 'Math', property: 'random', message: chance },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        { selector: "NewExpression[callee.name='Date']", message: time },
+        { selector: "CallExpression[callee.name='Date']", message: time },
+      ],
+    },
+  },
+  ...FOLDERS.map((folder) => ({
+    files: [`src/${folder}/**/*.ts`],
+    rules: { 'no-restricted-imports': importsFor(folder) },
+  })),
+];

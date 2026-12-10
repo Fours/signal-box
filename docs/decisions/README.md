@@ -1,0 +1,32 @@
+# Design decisions
+
+Each file here records one design choice: the choice itself, the alternatives, and the evidence for it. Write them for a reader, not just as notes to yourself. Milestone 7's write-up tells them as one story.
+
+## How to add one
+
+1. Copy `template.md` to `NNNN-short-title.md`, using the next free number.
+2. Set the status:
+   - **Proposed** means it's planned but not proven yet.
+   - **Accepted** means it's backed by evidence or built.
+   - **Superseded by NNNN** means a later record replaced it. Don't delete old records, and don't rewrite their history.
+3. Add a row to the index below.
+4. Put raw benchmark output in `data/`, named after the record, and link it from the Evidence section. Every set of numbers states the machine, the runtime and its version, and the exact command, so it can be rerun.
+
+When you change a decision, update its record in the same commit as the code.
+
+Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../steadfast/docs/decisions/`. Cite them as "Troupe's 0029" when a choice here rests on one there.
+
+## Index
+
+| # | Decision | Status | Milestone |
+| --- | --- | --- | --- |
+| [0001](0001-the-plant-and-the-control-system-are-kept-apart.md) | The plant and the control system are kept apart, and meet only at the field | Proposed | 1 |
+| [0002](0002-an-interlocking-area-is-the-sharded-entity.md) | An interlocking area is the sharded entity | Proposed | 1 |
+| [0003](0003-every-source-of-time-and-chance-is-injected.md) | Every source of time and chance is injected | Proposed | 1 |
+| [0004](0004-an-app-not-a-library.md) | An app, not a library | Accepted | 1 |
+| [0005](0005-layouts-are-data.md) | Layouts are data, checked by a schema, with routes derived where possible | Proposed | 1 |
+| [0006](0006-layouts-are-sized-for-the-signalling.md) | Layouts are sized for the signalling, not for a renderer | Proposed | 1 |
+| [0007](0007-the-panel-shows-the-system-the-3d-view-is-a-close-up.md) | The panel shows the system; the 3D view is a close-up | Proposed | 1 |
+| [0008](0008-the-simulation-runs-in-a-web-worker.md) | The simulation runs in a Web Worker | Proposed | 1 |
+| [0009](0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md) | The interlocking journals what it knows and what it decided, and forgets what it knows on restart | Proposed | 1 |
+| [0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md) | Field objects are refreshed each cycle, and fall to safe when they stop hearing | Proposed | 1 |

@@ -1,0 +1,27 @@
+{
+  // Editor and test config: src, tests and tooling, with Node types for the tests.
+  // tsconfig.build.json builds src/ without Node or DOM types, since src/ runs in a browser's
+  // Web Worker from milestone 3. `npm run typecheck` runs both.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "noEmit": true,
+    // The lint config is JavaScript, and the fence test imports it, so TypeScript reads its types.
+    "allowJs": true
+  },
+  "include": ["src", "test", "eslint", "*.config.ts", "*.config.js"]
+}

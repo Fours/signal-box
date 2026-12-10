@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // No Node or DOM types: src/ may only use what every runtime has, since it runs in Node for
+    // the tests and in a browser's Web Worker from milestone 3.
+    "types": [],
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "sourceMap": false
+  },
+  "include": ["src"]
+}

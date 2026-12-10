@@ -1,0 +1,33 @@
+# 0005. Layouts are data, checked by a schema, with routes derived where possible
+
+- **Status:** Proposed
+- **Date:** 2026-12-09
+- **Milestone:** 1
+
+## Context
+
+Signal Box needs several layouts, each built for a scenario, and milestone 2 joins them into one network. Each must be drawn by the dev view, the panel and, in part, the 3D view, and its routes and conflicts must be right, since every safety check rests on them. Hand-listing every route of every layout is where mistakes hide.
+
+## Decision
+
+A layout is a JSON file in `layouts/`: joints, sections, points, crossings, signals, areas and drawing coordinates. A Zod schema checks its shape, and a JSON Schema generated from it lets editors check it as it's written. Semantic checks go further: references resolve, points' legs meet, routes stay inside one area.
+
+Routes, overlaps and approaches are derived from the track graph when a layout loads. Where derivation can't decide, such as an overlap through facing points, it stops with an error, and the layout lists that route by hand. Each layout's conflicting route pairs are listed by hand in a test fixture, and checked against the derived table both ways.
+
+## Alternatives considered
+
+| Option | Why not |
+| --- | --- |
+| Layouts in TypeScript | Type-checked for free, but a layout becomes code that can do anything, and the panel and the 3D view can't load one without running it. |
+| Every route listed by hand | The way real interlockings are specified, but long and easy to get wrong. Deriving them, and checking the conflicts by hand, puts the human check where it matters most. |
+| Only derived conflicts, no hand-checked list | A bug in derivation would change the conflicts silently, and every invariant would agree with it. |
+
+## Evidence
+
+Proposed. Milestone 1's T1 proves the schema and checks, and T2 the derivation and the hand-checked conflict tables for all three built-in layouts.
+
+## Consequences
+
+- A new layout is a JSON file and a conflict fixture, with no code.
+- Derivation has to handle every built-in layout's shape, and hand-listed routes cover the rest.
+- The format grows only by adding fields, so milestone 2's joined network and milestone 6's 3D view can extend it.

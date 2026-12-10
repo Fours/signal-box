@@ -1,0 +1,61 @@
+# AGENTS.md
+
+Guidance for coding agents working in this repo.
+
+## Project
+
+Signal Box is a railway signalling system on a Troupe cluster (`@kylewillett/troupe`, in `../troupe`). Trains run on a simulated railway, the plant, and the cluster keeps them apart: it sets routes, locks points, clears signals and grants each train permission to move. Rehearsal then attacks it with faults and checks against the plant that no two trains ever meet. It's a portfolio project for product engineer roles, and Troupe's second real user after Steadfast (`../steadfast`).
+
+- An app, not a library ([0004](docs/decisions/0004-an-app-not-a-library.md)): `"private": true`, never published.
+- Full plan: [docs/roadmap.md](docs/roadmap.md)
+- Milestone specs: `docs/milestone-N.md`. **Work only on the current milestone.** Don't build features from later milestones early, but don't block them either.
+- Task status lives in the table at the top of each spec's "Tasks" section. When a task's "Done when" passes, mark it Done there and tick its `- [ ]` boxes in the same commit as the code. Fill in the Commit column with the short hash of the task's commit in the next commit, since a commit can't contain its own hash. When every task is done, update the milestone's row below and tick the spec's "Definition of done".
+
+| # | Milestone | Status |
+| --- | --- | --- |
+| 1 | The interlocking in one process: layouts, the plant, routes, locking and release | In progress — [spec](docs/milestone-1.md) |
+| 2 | Trains, movement authority, the dispatcher, and areas across nodes | |
+| 3 | The signalling panel and the demo site | |
+| 4 | Rehearsal: safety invariants on the plant, railway faults, and the hunt | |
+| 5 | Wrong-side failures and defence in depth | |
+| 6 | A 3D close-up of one area | |
+| 7 | Hardening: a real cluster, mutation testing, and the write-up | |
+
+## Stack
+
+- Node 26 (`.nvmrc`), TypeScript in strict mode, ESM. CI runs Node 26 only: nobody runs an app on another.
+- `@kylewillett/troupe` as a dependency
+- Vitest for tests, ESLint and Prettier
+
+## Commands
+
+```bash
+npm install
+npm run lint        # ESLint, with the fences in eslint/fences.js, then Prettier
+npm run typecheck   # the editor config, then the build config with no Node or DOM types
+npm test
+npm run coverage    # enforces 90% lines on src/
+npm run build       # tsc → dist/
+```
+
+Before you say a task is done, run lint, typecheck, test, coverage and build, and make sure they all pass.
+
+## Working with Troupe
+
+- Troupe lives in `../troupe` and is on npm. Read its README and `docs/decisions/` before designing around how it behaves. Its rules hold here too: state is a plain value, one message at a time per actor, `tell` never throws, and time and chance are injected.
+- If Signal Box needs something Troupe doesn't have, don't work around it here. Write down what's missing in the spec's open questions, and raise it, so it can be added to Troupe properly.
+- Depend on Troupe's public entry points only, never on files under its `src/`.
+
+## Rules that must hold
+
+- **The plant and the control system are kept apart** ([0001](docs/decisions/0001-the-plant-and-the-control-system-are-kept-apart.md)). `src/interlocking/` and `src/plant/` never import each other. They meet only through the field's messages in `src/field/`. Safety is judged on the plant's record, never on what the control system believes. `eslint/fences.js` enforces the imports, and `test/lint-fences.test.ts` proves it.
+- **`src/` runs on any runtime.** No `node:*` imports, no `process` or `Buffer`, and no Node or DOM types in the build, since `src/` runs in a browser's Web Worker from milestone 3.
+- **Time and chance are injected** ([0003](docs/decisions/0003-every-source-of-time-and-chance-is-injected.md)). Read time through the scheduler the code was handed or `ctx.now()`, schedule through it or actor timers, and draw chance from the random stream it was handed. Never `Date.now()`, `new Date()`, `performance.now()`, `setTimeout`, `setInterval` or `Math.random()` in `src/`.
+- **The interlocking's fold is pure** ([0009](docs/decisions/0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md)). `onEvent` does no I/O and reads no time or chance. What the area should do next, and what it should command, is derived from state.
+- **Fail safe.** Anything the interlocking doesn't know counts as occupied or undetected, and every signal it isn't sure of is at danger ([0010](docs/decisions/0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)).
+- **Layouts are data** ([0005](docs/decisions/0005-layouts-are-data.md)). No layout is built in code. Each is a JSON file in `layouts/`, checked by the schema.
+- Invalid options throw when they're passed in, never later.
+
+## Decisions
+
+Record design choices in `docs/decisions/`, as its README says. When a decision changes, update its record in the same commit as the code.

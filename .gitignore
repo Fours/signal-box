@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+*.local
+# Claude Code's local config, such as its preview's launch.json.
+.claude/

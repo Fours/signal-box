@@ -1,0 +1,6 @@
+dist/
+coverage/
+node_modules/
+package-lock.json
+# Hand-formatted docs: keep aligned tables and code-block comments as written.
+*.md

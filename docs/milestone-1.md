@@ -349,7 +349,7 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T0. Scaffold the repo | | |
+| T0. Scaffold the repo | Done | |
 | T1. The layout format and its checks | | |
 | T2. Routes, overlaps, approaches and conflicts | | |
 | T3. The plant: track, points and signals | | |
@@ -362,21 +362,23 @@ Do these in order. Each one ends with passing tests.
 
 ### T0. Scaffold the repo
 
-- `package.json`: `"name": "signal-box"`, `"private": true`, `"type": "module"`, `"engines": { "node": ">=22.18" }`, and `@kylewillett/troupe` `^1.6.0` and `zod` as dependencies
-- `.nvmrc` (26), `.gitignore`, `LICENSE` (MIT), Prettier, and ESLint with the import fences in "Repo shape" and the bans in "Time and chance"
+- `package.json`: `"name": "signal-box"`, `"private": true`, `"type": "module"`, `"engines": { "node": ">=26" }` to match `.nvmrc` ([0004](decisions/0004-an-app-not-a-library.md)), and `@kylewillett/troupe` `^1.6.0` as a dependency. Zod comes in T1, which first uses it.
+- `.nvmrc` (26), `.gitignore`, `LICENSE` (MIT), Prettier, and ESLint with the import fences in "Repo shape" and the bans in "Time and chance", written once in `eslint/fences.js`
 - `tsconfig.json` for the editor, tests and `dev/`, and `tsconfig.build.json` for `src/` with no Node or DOM types
 - Vitest with coverage, a 90% line threshold on `src/`
-- GitHub Actions on Node 26: lint, typecheck, test, coverage, build
+- GitHub Actions on the Node in `.nvmrc` alone: lint, typecheck, test, coverage, build
+- As built: the fence test lints planted code with `eslint/fences.js` as its only config, so it needs no type information, and checks the real config includes every fence. It also checks allowed imports pass, so the rules can't pass by banning everything. `tsconfig.json` has `allowJs` so the test can import the JavaScript lint config. Record 0004 is Accepted already, since T0 is all it needs.
 - `AGENTS.md`, with the project, the milestone table, the commands and the rules that must hold, as Steadfast's does, and `CLAUDE.md` as `@AGENTS.md`
 - `docs/decisions/` with its README, template, and records 0001 to 0010, all Proposed ("Decision records")
 
 **Done when:**
 
-- [ ] `npm run lint && npm run typecheck && npm test && npm run build` passes on an empty suite, locally and in CI.
-- [ ] A test lints planted files and proves the fences hold: `interlocking/` importing `plant/`, `plant/` importing `interlocking/`, and `Date.now()`, `setTimeout` and `Math.random()` in `src/` each fail.
+- [x] `npm run lint && npm run typecheck && npm test && npm run build` passes on an empty suite, locally and in CI.
+- [x] A test lints planted files and proves the fences hold: `interlocking/` importing `plant/`, `plant/` importing `interlocking/`, and `Date.now()`, `setTimeout` and `Math.random()` in `src/` each fail.
 
 ### T1. The layout format and its checks
 
+- `zod` as a dependency
 - `src/layout/`: the types, the Zod schema, `loadLayout(json)` returning a `Layout` or throwing `LayoutError` with every problem found, and the checks in "Layouts"
 - `npm run schema`, writing `layouts/layout.schema.json`
 - `layouts/double-junction.json`, the first built-in layout, with its routes derived in T2
@@ -515,7 +517,7 @@ Do these in order. Each one ends with passing tests.
 
 ## Decision records
 
-This milestone sets up records 0001 to 0010 in `docs/decisions/`, all Proposed, in T0. The first eight are the roadmap's "Decisions to make first". If the design changes during implementation, update the matching record in the same commit.
+This milestone sets up records 0001 to 0010 in `docs/decisions/` in T0, all Proposed but 0004, which T0 proves. The first eight are the roadmap's "Decisions to make first". If the design changes during implementation, update the matching record in the same commit.
 
 | Record | Proved by |
 | --- | --- |

@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          # One Node, the one in .nvmrc. Signal Box is an app, not a library, so nobody runs it on
+          # another (decision 0004), and src/ runs in a browser from milestone 3.
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      # Enforces the 90% line threshold on src/.
+      - run: npm run coverage
+      - run: npm run build
