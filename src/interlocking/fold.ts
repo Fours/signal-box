@@ -75,8 +75,15 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
 
   function onEvent(state: AreaState, event: InterlockingEvent): AreaState {
     switch (event.type) {
+      case 'started':
+        // Forgets what it knew, but keeps every route as it was. A route that had cleared stays
+        // `cleared`: its `signalCleared` is journaled already, so its signal may show proceed
+        // again once fresh indications prove it clear, and approach locking still applies.
+        return { ...state, sections: initial.sections, points: initial.points };
       case 'indicated':
         return releaseCleared(indicate(state, event.values));
+      case 'indicationsLost':
+        return releaseCleared(forget(state, event.ids));
       case 'routeSet': {
         const route = routes.get(event.route);
         if (route === undefined) return state;
@@ -121,6 +128,17 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
       } else if (value.kind === 'points' && value.id in points) {
         points[value.id] = { detected: value.detected };
       }
+    }
+    return { ...state, sections, points };
+  }
+
+  /** What the area believes once these objects are unknown. */
+  function forget(state: AreaState, ids: readonly string[]): AreaState {
+    const sections = { ...state.sections };
+    const points = { ...state.points };
+    for (const id of ids) {
+      if (id in sections) sections[id] = { occupied: 'unknown' };
+      else if (id in points) points[id] = { detected: 'unknown' };
     }
     return { ...state, sections, points };
   }
@@ -359,4 +377,25 @@ export function statusOf(model: AreaModel, state: AreaState): AreaStatus {
       Object.entries(outputs.aspects).map(([id, aspect]) => [id, { aspect }]),
     ),
   };
+}
+
+/**
+ * The objects the area knows about but hasn't heard about for `staleAfterMs`: each section and set
+ * of points it doesn't hold as unknown, last heard at least that long before `now`, or never. In
+ * layout order. Pure: the actor hands it the times, which it keeps outside its state.
+ */
+export function staleObjects(
+  model: AreaModel,
+  state: AreaState,
+  lastHeard: ReadonlyMap<string, number>,
+  now: number,
+  staleAfterMs: number,
+): string[] {
+  const stale = (id: string) => now - (lastHeard.get(id) ?? -Infinity) >= staleAfterMs;
+  return [
+    ...model.sections.filter((id) => state.sections[id]?.occupied !== 'unknown' && stale(id)),
+    ...[...model.points.keys()].filter(
+      (id) => state.points[id]?.detected !== 'unknown' && stale(id),
+    ),
+  ];
 }

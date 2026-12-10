@@ -28,6 +28,8 @@ Proposed. Milestone 1 builds the area as one persistent actor, and T6 to T8 prov
 
 - **T6 (2026-12-10):** the area is one persistent actor, `interlocking(options)` in `src/interlocking/`. Setting a route is one command: it checks the route against every route set in the area and its points, and persists `routeSet` or refuses with a reason, so two conflicting routes are never both set. Tested in `test/interlocking/interlocking.test.ts`.
 
+- **T8 (2026-12-10):** the area recovers on its own from its journal, or from a snapshot and the events after it, on any start, so a node that picks it up after another dies can run it with nothing but the journal and the field. `createSim` can stop, start and restart an area, which milestone 2's node kills stand in for. Tested in `test/interlocking/recovery.test.ts` and `test/outcome-restarts.test.ts`.
+
 ## Consequences
 
 - Conflicts are checked inside one actor, one message at a time, so they're simple and certain.

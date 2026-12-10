@@ -85,10 +85,13 @@ function nextRouteEntered(model: AreaModel, state: AreaState, route: Route): boo
 
 /**
  * What cancelling a route that's set persists. A route whose signal never cleared is released at
- * once. One whose signal has cleared is released at once only if its approach and every section
+ * once. One whose signal shows proceed is released at once only if its approach and every section
  * it still holds are known to be clear: then no train can have seen its signal and still be on
  * its way. Otherwise it's approach locked, and released by its timer, or behind the train if
- * that's sooner. Cancelling a route that's approach locked already persists nothing.
+ * that's sooner. A route that's `releasing` is always approach locked: a train may have entered
+ * it, and if its sections are clear now without the area having seen them release, as after a
+ * train ran through while the area was down, releasing them at once would be a guess.
+ * Cancelling a route that's approach locked already persists nothing.
  */
 export function cancelEvents(model: AreaModel, state: AreaState, id: RouteId): InterlockingEvent[] {
   const route = model.routes.get(id);
@@ -97,7 +100,10 @@ export function cancelEvents(model: AreaModel, state: AreaState, id: RouteId): I
   const at = { route: id, setting: lock.setting };
   const clear = (s: SectionId) => occupancy(state, s) === false;
   const free =
-    lock.phase === 'set' || (route.approach.every(clear) && sectionsHeld(route, lock).every(clear));
+    lock.phase === 'set' ||
+    (lock.phase === 'cleared' &&
+      route.approach.every(clear) &&
+      sectionsHeld(route, lock).every(clear));
   return free
     ? [
         { type: 'routeCancelled', ...at, approachLocked: false },
@@ -150,7 +156,7 @@ export function overlapsWaiting(model: AreaModel, state: AreaState): [RouteId, n
 /**
  * The timers the state says should be running: approach locking for each route that's approach
  * locked, and an overlap timer for each overlap waiting on one. The actor starts each when it
- * first appears, and a restart (T8) starts them all, in full.
+ * first appears, and a restart starts them all, in full.
  */
 export function timersOf(model: AreaModel, state: AreaState): ReleaseTimer[] {
   const approach = setRoutes(model, state)

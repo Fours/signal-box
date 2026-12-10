@@ -1,6 +1,6 @@
 # 0009. The interlocking journals what it knows and what it decided, and forgets what it knows on restart
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 - **Milestone:** 1
 
@@ -14,7 +14,7 @@ The area journals both what it learned and what it decided:
 
 - **Indications** (`indicated`), only when they change what the area believes. A cyclic report that changes nothing persists nothing.
 - **Decisions**: a route set, a signal cleared, a route cancelled, a section, overlap or route released.
-- **`started`**, persisted on every recovery, whose fold sets every indication to unknown. So a restarted area remembers its routes, treats every section as occupied and every set of points as undetected, and keeps its signals at danger until fresh indications arrive.
+- **`started`**, persisted on every recovery, whose fold sets every indication to unknown. So a restarted area remembers its routes, treats every section as occupied and every set of points as undetected, and keeps its signals at danger until fresh indications arrive. It refuses to set a route until the field's first full report. A route whose signal had cleared stays cleared across the restart: its `signalCleared` is journaled already, so its signal may show proceed again once fresh indications prove the route clear, and cancelling it still applies approach locking.
 
 **The journal never lags the lamp:** `signalCleared` is persisted before the field is told `proceed`, so after any crash the area knows whether a train may have seen the signal clear, and applies approach locking.
 
@@ -30,13 +30,16 @@ Outputs, the aspect each signal should show and where each set of points should 
 
 ## Evidence
 
-Proposed. Milestone 1 proves it in T6 (`signalCleared` before `proceed`, unchanged reports persist nothing, a pure fold) and T8 (a restart after every event of the outcome test ends as an uninterrupted run would, with every signal at danger until a full report).
+Accepted. Milestone 1 proved it in T6 (`signalCleared` before `proceed`, unchanged reports persist nothing, a pure fold), T7 (releases journaled as decisions) and T8 (a restart after every event of the outcome test ends as an uninterrupted run would, with every signal at danger until a full report).
 
 - **T6 (2026-12-10):** in `test/interlocking/interlocking.test.ts`. A relay between the area and the field, and a journal that logs each append once it's written, show `signalCleared` persisted before the field is told `proceed`. Twenty full reports that change nothing persist nothing. Folding a train's run twice gives equal states, and every prefix folds to a JSON value. Outputs are derived from state alone: after each persist the area sends what differs between the state before and after. A cleared route that stops being clear moves to `releasing` in the fold, so the signal can't clear twice for one setting.
 - **T7 (2026-12-10):** in `test/interlocking/release.test.ts` and `test/outcome.test.ts`. Releases are decisions, journaled in the same append as the indication that caused them, right after it, and worked out by pure functions of the state before and after. Timers are never journaled: which should be running is derived from state, and each carries the route's setting, so one from an earlier setting finds nothing to do.
 
+- **T8 (2026-12-10):** in `test/outcome-restarts.test.ts` and `test/interlocking/recovery.test.ts`. The outcome runs once, then once for each of its 29 events, restarting the area on the same journal right after that event. Every run ends as the first did, with no incident, and every start commands every signal to danger and none to proceed before the field's first full report reaches it. A restart during approach locking holds the route for the full `approachReleaseMs` from the restart. A route a train ran through while the area was down keeps its locks until it's cancelled, then approach locks, since nothing releases a lock on a guess. A snapshot equals the fold of the events before it, and an area recovered from one reports the same routes and locks as one that replays every event. Troupe's `onSignal` can't persist, so `started` is persisted by a `start` message the area tells itself on `recoveryCompleted`. Messages that waited in the mailbox during recovery run before it, so until `started` is persisted the area refuses `setRoute`, puts `cancelRoute` back in its mailbox, and ignores the rest: they'd act on what it knew before.
+
 ## Consequences
 
-- The journal grows with traffic. Snapshots keep recovery quick, and T8 measures events per train-hour.
-- When each object was last heard, for staleness, isn't journaled. It lives beside the state, and only the verdict, `indicationsLost`, is journaled (the spec's open question 3).
+- The journal grows with traffic: 29 events for the outcome's one train over two routes, so roughly 15 per train per route. Snapshots every 500 events keep recovery to at most 500 events replayed (the spec's open question 5).
+- When each object was last heard, for staleness, and whether a full report has arrived since the start, aren't journaled. They live beside the state, per run, and only the verdict, `indicationsLost`, is journaled (the spec's open question 3). Troupe has nowhere better for them yet, and Signal Box has asked it for one.
+- A train that runs right through a cleared route while its area is down, before the area saw it enter, leaves the route cleared and clear, so its signal shows proceed again after the restart. That's on the safe side: the route is still locked, its points detected and its sections clear.
 - Recovery is always conservative: an area never clears a signal on what it knew before it stopped.

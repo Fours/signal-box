@@ -50,3 +50,53 @@ describe('createSim', () => {
     );
   });
 });
+
+describe('stopping and starting areas', () => {
+  it('stops an area, starts it again on the same journal, and restarts it in one call', async () => {
+    const layout = builtIn('double-junction');
+    const sim = createSim({ layout, ...options() });
+    const stopped: string[] = [];
+    kit.system.events.subscribe((e) => {
+      if (e.type === 'stopped' && e.path === '/user/area-dj') stopped.push(e.path); // not the field's forwarders
+    });
+    await kit.advance(200);
+    const first = sim.areas.dj;
+
+    expect(() => sim.startArea('dj')).toThrow(/dj is running/);
+    sim.stopArea('dj');
+    sim.stopArea('dj'); // stopping already: does nothing
+    expect(() => sim.startArea('dj')).toThrow(/dj is stopping/);
+    await kit.settle();
+    expect(stopped).toEqual(['/user/area-dj']);
+    sim.stopArea('dj'); // stopped: does nothing
+
+    const second = sim.startArea('dj');
+    expect(sim.areas.dj).toBe(second);
+    expect(second).not.toBe(first);
+
+    // From running, it starts again once stopped.
+    sim.restartArea('dj');
+    await kit.settle();
+    expect(stopped).toHaveLength(2);
+    expect(sim.areas.dj).not.toBe(second);
+
+    // From stopping, likewise; from stopped, at once.
+    sim.stopArea('dj');
+    sim.restartArea('dj');
+    await kit.settle();
+    expect(stopped).toHaveLength(3);
+    sim.stopArea('dj');
+    await kit.settle();
+    sim.restartArea('dj');
+    await kit.advance(200);
+    const reply = sim.areas.dj?.ask<AreaStatus>((replyTo) => ({ type: 'status', replyTo }));
+    await kit.settle();
+    expect((await reply)?.sections.T1?.occupied).toBe(false);
+
+    for (const call of [sim.stopArea, sim.startArea, sim.restartArea]) {
+      expect(() => {
+        call('nope');
+      }).toThrow(RangeError);
+    }
+  });
+});

@@ -38,28 +38,31 @@ export function simSetup(
   });
   plants.push(sim.plant);
   const areaId = layout.areas[0]?.id ?? '';
-  const area = sim.areas[areaId] as ActorRef<InterlockingMsg>;
+  /** The area's current run, which changes when it starts again. */
+  const area = () => sim.areas[areaId] as ActorRef<InterlockingMsg>;
   return {
     sim,
     plant: sim.plant,
     persistence,
-    area,
+    get area() {
+      return area();
+    },
     /** Moves virtual time to `ms`, running every tick, timer and message on the way. */
     async to(ms: number): Promise<void> {
       await kit.advance(ms - kit.scheduler.now());
     },
     async set(route: string): Promise<RouteReply> {
-      const reply = area.ask<RouteReply>((replyTo) => ({ type: 'setRoute', route, replyTo }));
+      const reply = area().ask<RouteReply>((replyTo) => ({ type: 'setRoute', route, replyTo }));
       await kit.settle();
       return reply;
     },
     async cancel(route: string): Promise<RouteReply> {
-      const reply = area.ask<RouteReply>((replyTo) => ({ type: 'cancelRoute', route, replyTo }));
+      const reply = area().ask<RouteReply>((replyTo) => ({ type: 'cancelRoute', route, replyTo }));
       await kit.settle();
       return reply;
     },
     async status(): Promise<AreaStatus> {
-      const reply = area.ask<AreaStatus>((replyTo) => ({ type: 'status', replyTo }));
+      const reply = area().ask<AreaStatus>((replyTo) => ({ type: 'status', replyTo }));
       await kit.settle();
       return reply;
     },
@@ -70,9 +73,14 @@ export function simSetup(
       const stored = await persistence.journal.read(areaStreamId(layout, areaId), 1, 100_000);
       return stored.map((e) => ({ event: e.event as InterlockingEvent, at: e.timestamp }));
     },
-    /** The area's decisions, in order: every event but `indicated`. */
+    /**
+     * The area's decisions, in order: every event but what it learned or forgot, `indicated`,
+     * `indicationsLost` and `started`.
+     */
     async decisions(): Promise<InterlockingEvent[]> {
-      return (await journalOf(persistence, layout, areaId)).filter((e) => e.type !== 'indicated');
+      return (await journalOf(persistence, layout, areaId)).filter(
+        (e) => e.type !== 'indicated' && e.type !== 'indicationsLost' && e.type !== 'started',
+      );
     },
     /** The lamp a signal shows in the plant. */
     lamp: (signal: string): Aspect => sim.plant.snapshot().signals[signal]?.lamp ?? 'danger',

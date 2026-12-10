@@ -28,5 +28,5 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0006](0006-layouts-are-sized-for-the-signalling.md) | Layouts are sized for the signalling, not for a renderer | Proposed | 1 |
 | [0007](0007-the-panel-shows-the-system-the-3d-view-is-a-close-up.md) | The panel shows the system; the 3D view is a close-up | Proposed | 1 |
 | [0008](0008-the-simulation-runs-in-a-web-worker.md) | The simulation runs in a Web Worker | Proposed | 1 |
-| [0009](0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md) | The interlocking journals what it knows and what it decided, and forgets what it knows on restart | Proposed | 1 |
-| [0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md) | Field objects are refreshed each cycle, and fall to safe when they stop hearing | Proposed | 1 |
+| [0009](0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md) | The interlocking journals what it knows and what it decided, and forgets what it knows on restart | Accepted | 1 |
+| [0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md) | Field objects are refreshed each cycle, and fall to safe when they stop hearing | Accepted | 1 |

@@ -4,7 +4,7 @@ import { actor, isJsonValue, type ActorRef } from '@kylewillett/troupe';
 import { inMemoryPersistence, type Persistence } from '@kylewillett/troupe/persistence';
 import { createTestKit, seededRandom, type TestKit } from '@kylewillett/troupe/testkit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { FieldCommand, FieldReport } from '../../src/field/index.js';
+import type { FieldCommand, FieldReport, Indication } from '../../src/field/index.js';
 import {
   areaModel,
   interlocking,
@@ -40,9 +40,7 @@ describe('setting a route', () => {
     await t.to(200);
 
     expect(await t.set('S1-S4')).toEqual({ ok: true });
-    expect((await t.events()).filter((e) => e.type !== 'indicated')).toEqual([
-      { type: 'routeSet', route: 'S1-S4', setting: 1 },
-    ]);
+    expect(await t.decisions()).toEqual([{ type: 'routeSet', route: 'S1-S4', setting: 1 }]);
     await t.to(6_000);
     const [moving] = t.entries('pointsMoving');
     const [detected] = t.entries('pointsDetected');
@@ -59,7 +57,7 @@ describe('setting a route', () => {
     expect(cleared?.at).toBeGreaterThan(detected?.at ?? Infinity);
     const freed = t.entries('occupancy').find((r) => r.section === 'T10' && !r.occupied);
     expect(cleared?.at).toBeGreaterThan(freed?.at ?? Infinity);
-    expect((await t.events()).filter((e) => e.type !== 'indicated')).toEqual([
+    expect(await t.decisions()).toEqual([
       { type: 'routeSet', route: 'S1-S4', setting: 1 },
       { type: 'signalCleared', route: 'S1-S4', setting: 1 },
     ]);
@@ -125,7 +123,7 @@ describe('setting a route', () => {
     area.tell({ type: 'setRoute', route: 'S1-S2' });
     await kit.advance(2_000);
 
-    const decisions = log.filter((l) => !l.endsWith('indicated'));
+    const decisions = log.filter((l) => !l.endsWith('indicated') && !l.endsWith('started'));
     expect(decisions.slice(0, 3)).toEqual([
       'persisted routeSet',
       'persisted signalCleared',
@@ -227,18 +225,39 @@ describe('refusals', () => {
       'area-dj',
     );
     await kit.settle();
-    const reply = area.ask<RouteReply>((replyTo) => ({
-      type: 'setRoute',
-      route: 'S1-S4',
-      replyTo,
-    }));
-    await kit.settle();
-    expect(await reply).toEqual(refused({ reason: 'pointsUnknown', points: 'P3' }));
-    expect(await journalOf(persistence, layout, 'dj')).toEqual([]);
+    const setS1S4 = async () => {
+      const reply = area.ask<RouteReply>((replyTo) => ({
+        type: 'setRoute',
+        route: 'S1-S4',
+        replyTo,
+      }));
+      await kit.settle();
+      return reply;
+    };
+    // No full report yet, so nothing about the railway is known.
+    expect(await setS1S4()).toEqual(refused({ reason: 'recovering' }));
     // It subscribed, and commanded every signal to danger, and nothing else.
     expect(silent.messages().map((m) => m.type)).toEqual([
       'subscribe',
       ...Array<string>(8).fill('aspect'),
+    ]);
+
+    // A full report by hand, with every section clear and every set of points normal, but
+    // nothing about T2 or the points in it, P3.
+    const values: Indication[] = [
+      ...layout.sections
+        .filter((s) => s.id !== 'T2')
+        .map((s): Indication => ({ kind: 'section', id: s.id, occupied: false })),
+      ...layout.points
+        .filter((p) => p.id !== 'P3')
+        .map((p): Indication => ({ kind: 'points', id: p.id, detected: 'normal' })),
+    ];
+    area.tell({ type: 'indications', area: 'dj', full: true, values });
+    await kit.settle();
+    expect(await setS1S4()).toEqual(refused({ reason: 'pointsUnknown', points: 'P3' }));
+    expect((await journalOf(persistence, layout, 'dj')).map((e) => e.type)).toEqual([
+      'started',
+      'indicated',
     ]);
   });
 
@@ -267,15 +286,14 @@ describe('indications', () => {
     const t = simSetup(kit);
     await t.to(200);
     const first = await t.events();
-    expect(first).toHaveLength(1);
-    expect(first[0]?.type).toBe('indicated');
+    expect(first.map((e) => e.type)).toEqual(['started', 'indicated']);
 
     await t.to(10_000); // 20 full reports
-    expect(await t.events()).toHaveLength(1);
+    expect(await t.events()).toHaveLength(2);
 
     t.plant.occupyByHand('T1', true);
     await t.to(10_500);
-    expect((await t.events()).slice(1)).toEqual([
+    expect((await t.events()).slice(2)).toEqual([
       { type: 'indicated', values: [{ kind: 'section', id: 'T1', occupied: true }] },
     ]);
   });

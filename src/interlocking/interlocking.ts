@@ -21,15 +21,23 @@ import {
   refusalToCancel,
   refusalToSet,
   routesToClear,
+  staleObjects,
   statusOf,
 } from './fold.js';
-import type { AreaState, InterlockingEvent, InterlockingMsg, RouteReply } from './protocol.js';
+import type {
+  AreaState,
+  InterlockingEvent,
+  InterlockingMsg,
+  Refusal,
+  RouteReply,
+} from './protocol.js';
 import {
   approachTimedOutEvents,
   cancelEvents,
   newTimers,
   overlapTimedOutEvents,
   releasesOf,
+  timersOf,
 } from './release.js';
 
 export interface InterlockingOptions {
@@ -47,19 +55,44 @@ export interface InterlockingOptions {
   /** How long an overlap stays locked once the train occupies the route's last section, in ms.
    * Default 30,000. */
   readonly overlapReleaseMs?: number;
+  /** How long an object may go unheard before the area treats it as unknown, in ms. Default
+   * 2,000, four of the field's cycles. */
+  readonly staleAfterMs?: number;
+  /** How many events between snapshots, when `persistence` has a snapshot store. Default 500. */
+  readonly snapshotEvery?: number;
 }
 
 export const DEFAULT_AREA_CYCLE_MS = 500;
 export const DEFAULT_APPROACH_RELEASE_MS = 120_000;
 export const DEFAULT_OVERLAP_RELEASE_MS = 30_000;
+export const DEFAULT_STALE_AFTER_MS = 2_000;
+export const DEFAULT_SNAPSHOT_EVERY = 500;
 
-/** A whole number of ms above 0, or a RangeError naming the option. */
-function positiveMs(name: string, value: number): number {
+/** The version of `AreaState`'s shape in snapshots. Bump it whenever that shape changes. */
+export const AREA_SNAPSHOT_VERSION = 1;
+
+const STARTED: InterlockingEvent = { type: 'started' };
+
+/**
+ * What one run of an area knows that its journal doesn't, and a restart forgets: whether it has
+ * persisted `started` yet, whether it has had a full report since, and when it last heard about
+ * each object. Not part of the state, since it isn't the fold of any event (the spec's open
+ * question 3). It's reset on every `recoveryCompleted`.
+ */
+interface Run {
+  started: boolean;
+  reported: boolean;
+  readonly heard: Map<string, number>;
+}
+
+/** A whole number above 0, or a RangeError naming the option. */
+function positive(name: string, value: number, unit = ' of ms'): number {
   if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new RangeError(`${name} must be a positive whole number of ms, got ${String(value)}`);
+    throw new RangeError(`${name} must be a positive whole number${unit}, got ${String(value)}`);
   }
   return value;
 }
+const positiveMs = (name: string, value: number) => positive(name, value);
 
 /** The journal stream of an area: `area-<layout id>-<area id>`. */
 export function areaStreamId(layout: Layout, area: AreaId): string {
@@ -70,10 +103,14 @@ type Ctx = PersistentContext<InterlockingMsg, InterlockingEvent, AreaState>;
 type AreaEffect = Effect<InterlockingEvent, AreaState>;
 
 /**
- * The persistent actor for one area of a layout. On every start it subscribes to the field and
- * sends every output, then sends them all again every `cycleMs`.
- * @throws RangeError at once if the layout has no such area, or `cycleMs`, `approachReleaseMs`
- * or `overlapReleaseMs` isn't a positive whole number.
+ * The persistent actor for one area of a layout. On every start, once it has replayed its journal,
+ * it persists `started`, so it treats every section as occupied and every set of points as
+ * undetected; commands every signal to danger; restarts its release timers in full; and subscribes
+ * to the field. It refuses to set a route until the field's first full report, and sends every
+ * output again every `cycleMs`. An object it hasn't heard about for `staleAfterMs` becomes
+ * unknown.
+ * @throws RangeError at once if the layout has no such area, or any ms option or `snapshotEvery`
+ * isn't a positive whole number.
  */
 export function interlocking(
   options: InterlockingOptions,
@@ -90,7 +127,21 @@ export function interlocking(
       options.overlapReleaseMs ?? DEFAULT_OVERLAP_RELEASE_MS,
     ),
   };
+  const staleAfterMs = positiveMs('staleAfterMs', options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS);
+  const snapshotEvery = positive(
+    'snapshotEvery',
+    options.snapshotEvery ?? DEFAULT_SNAPSHOT_EVERY,
+    ' of events',
+  );
   const model = areaModel(layout, area);
+
+  // Each run, by the actor's path. Set on `recoveryCompleted`, before any command runs.
+  const runs = new Map<string, Run>();
+  const runOf = (ctx: Ctx): Run => {
+    const run = runs.get(ctx.self.path);
+    if (run === undefined) throw new Error(`${ctx.self.path} has no run: recovery didn't complete`);
+    return run;
+  };
 
   const send = (commands: readonly FieldControl[]): void => {
     for (const command of commands) field.tell(command);
@@ -129,6 +180,10 @@ export function interlocking(
       ctx.log.warn('Ignored indications for another area', { area: report.area });
       return ctx.none();
     }
+    const run = runOf(ctx);
+    const now = ctx.now();
+    for (const value of report.values) run.heard.set(value.id, now);
+    if (report.full) run.reported = true;
     const values = changedIndications(state, report.values);
     if (values.length === 0) return ctx.none();
     const indicated: InterlockingEvent = { type: 'indicated', values };
@@ -136,41 +191,91 @@ export function interlocking(
     return decide(state, [indicated, ...releases], ctx);
   };
 
+  type Msg<T extends InterlockingMsg['type']> = Extract<InterlockingMsg, { type: T }>;
+
+  /** Ok after the effect, if anyone asked. */
+  const ok = (effect: AreaEffect, to: ActorRef<RouteReply> | undefined): AreaEffect =>
+    to === undefined ? effect : effect.thenReply(to, (): RouteReply => ({ ok: true }));
+
+  /** Sets a route, or refuses with the first reason found. Refused until a full report. */
+  const setRoute = (state: AreaState, cmd: Msg<'setRoute'>, run: Run, ctx: Ctx): AreaEffect => {
+    const refusal: Refusal | null = run.reported
+      ? refusalToSet(model, state, cmd.route)
+      : { reason: 'recovering' };
+    if (refusal !== null) return answer(ctx, cmd.replyTo, { ok: false, refusal });
+    const setting = (state.settings[cmd.route] ?? 0) + 1;
+    const effect = ctx
+      .persist({ type: 'routeSet', route: cmd.route, setting })
+      .thenRun(afterPersist(state, ctx));
+    return ok(effect, cmd.replyTo);
+  };
+
+  const cancelRoute = (state: AreaState, cmd: Msg<'cancelRoute'>, ctx: Ctx): AreaEffect => {
+    const refusal = refusalToCancel(model, state, cmd.route);
+    if (refusal !== null) return answer(ctx, cmd.replyTo, { ok: false, refusal });
+    return ok(decide(state, cancelEvents(model, state, cmd.route), ctx), cmd.replyTo);
+  };
+
+  /** Each cycle: journals what has gone stale, then sends every output. */
+  const cycle = (state: AreaState, run: Run, ctx: Ctx): AreaEffect => {
+    const ids = staleObjects(model, state, run.heard, ctx.now(), staleAfterMs);
+    const lost: InterlockingEvent[] = ids.length === 0 ? [] : [{ type: 'indicationsLost', ids }];
+    return decide(state, lost, ctx).thenRun((s) => {
+      send(commandsOf(outputsOf(model, s)));
+    });
+  };
+
+  /**
+   * What waited in the mailbox while the journal replayed, and then `start`. The state still holds
+   * what the area knew before it stopped, so nothing here may act on it.
+   */
+  const beforeStart = (state: AreaState, cmd: InterlockingMsg, run: Run, ctx: Ctx): AreaEffect => {
+    switch (cmd.type) {
+      case 'start': {
+        run.started = true;
+        const fresh = model.onEvent(state, STARTED);
+        return ctx.persist(STARTED).thenRun(afterPersist(fresh, ctx));
+      }
+      case 'setRoute':
+        return answer(ctx, cmd.replyTo, { ok: false, refusal: { reason: 'recovering' } });
+      case 'cancelRoute':
+        // Always succeeds on a route that's set, so it waits until `started` is persisted.
+        ctx.self.tell(cmd);
+        return ctx.none();
+      case 'status':
+        return ctx.reply(cmd.replyTo, statusOf(model, model.onEvent(state, STARTED)));
+      default:
+        // Indications for the run before, and its timers and `clearSignal`s: what they'd act on
+        // is forgotten, and whatever is still due follows from state again.
+        return ctx.none();
+    }
+  };
+
   return persistentActor<InterlockingMsg, InterlockingEvent, AreaState>({
     id: areaStreamId(layout, area),
     persistence,
     initial: model.initial,
     onEvent: model.onEvent,
+    ...(persistence.snapshots === undefined
+      ? {}
+      : { snapshots: { every: snapshotEvery, version: AREA_SNAPSHOT_VERSION } }),
 
     onCommand(state, cmd, ctx): AreaEffect {
+      const run = runOf(ctx);
+      if (!run.started) return beforeStart(state, cmd, run, ctx);
       switch (cmd.type) {
-        case 'setRoute': {
-          const refusal = refusalToSet(model, state, cmd.route);
-          if (refusal !== null) return answer(ctx, cmd.replyTo, { ok: false, refusal });
-          const setting = (state.settings[cmd.route] ?? 0) + 1;
-          const effect = ctx
-            .persist({ type: 'routeSet', route: cmd.route, setting })
-            .thenRun(afterPersist(state, ctx));
-          return cmd.replyTo === undefined
-            ? effect
-            : effect.thenReply(cmd.replyTo, (): RouteReply => ({ ok: true }));
-        }
-        case 'cancelRoute': {
-          const refusal = refusalToCancel(model, state, cmd.route);
-          if (refusal !== null) return answer(ctx, cmd.replyTo, { ok: false, refusal });
-          const effect = decide(state, cancelEvents(model, state, cmd.route), ctx);
-          return cmd.replyTo === undefined
-            ? effect
-            : effect.thenReply(cmd.replyTo, (): RouteReply => ({ ok: true }));
-        }
+        case 'start':
+          return ctx.none();
+        case 'setRoute':
+          return setRoute(state, cmd, run, ctx);
+        case 'cancelRoute':
+          return cancelRoute(state, cmd, ctx);
         case 'status':
           return ctx.reply(cmd.replyTo, statusOf(model, state));
         case 'indications':
           return indications(state, cmd, ctx);
         case 'cycle':
-          return ctx.none().thenRun((s) => {
-            send(commandsOf(outputsOf(model, s)));
-          });
+          return cycle(state, run, ctx);
         case 'clearSignal': {
           const { route, setting } = cmd;
           // Ignored for a setting that's over, a route that has cleared, or one no longer clear.
@@ -189,10 +294,23 @@ export function interlocking(
     },
 
     onSignal(state, signal, ctx) {
+      if (signal.type === 'postStop') {
+        runs.delete(ctx.self.path);
+        return;
+      }
       if (signal.type !== 'recoveryCompleted') return;
+      runs.set(ctx.self.path, { started: false, reported: false, heard: new Map() });
+      // Told first, so `started` is persisted before the field's first report arrives.
+      ctx.self.tell({ type: 'start' });
       field.tell({ type: 'subscribe', area, replyTo: ctx.self });
       ctx.timers.startPeriodic('cycle', { type: 'cycle' }, cycleMs);
-      send(commandsOf(outputsOf(model, state)));
+      // As `started` will leave it: every signal at danger, and no points worked until their
+      // section and detection are known again. Release timers start again in full.
+      const fresh = model.onEvent(state, STARTED);
+      for (const { key, msg } of timersOf(model, fresh)) {
+        ctx.timers.startSingle(key, msg, delays[msg.type]);
+      }
+      send(commandsOf(outputsOf(model, fresh)));
     },
   });
 }

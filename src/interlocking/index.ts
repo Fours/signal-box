@@ -6,15 +6,19 @@ export {
   pointsNeeded,
   refusalToSet,
   routeIsClear,
+  staleObjects,
   statusOf,
   type AreaModel,
   type Outputs,
 } from './fold.js';
 export {
+  AREA_SNAPSHOT_VERSION,
   areaStreamId,
   DEFAULT_APPROACH_RELEASE_MS,
   DEFAULT_AREA_CYCLE_MS,
   DEFAULT_OVERLAP_RELEASE_MS,
+  DEFAULT_SNAPSHOT_EVERY,
+  DEFAULT_STALE_AFTER_MS,
   interlocking,
   type InterlockingOptions,
 } from './interlocking.js';

@@ -251,6 +251,7 @@ export type InterlockingMsg =
   | { type: 'status'; replyTo: ActorRef<AreaStatus> }
   // Internal: from the field, from its own timers, and from itself. Exported so the type is complete.
   | FieldReport
+  | { type: 'start' }
   | { type: 'cycle' }
   | { type: 'clearSignal'; route: RouteId; setting: number }
   | { type: 'approachTimedOut'; route: RouteId; setting: number }
@@ -325,17 +326,17 @@ export interface RouteLock {
 
 - **Sectional release.** As the train runs through the route, each section is released when it goes clear after the next section ahead became occupied, in that order. A section that goes clear without the next one occupied first, such as a track circuit that flickers, isn't released. When the last section of the route is released, the route is released, with its overlap if that's gone too.
 - **Overlap release.** The overlap stays locked until the train has occupied the route's last section and then 30 s have passed (`overlapReleaseMs`), or the train has entered the next route, whichever is first. Milestone 2 replaces the timer with the train reporting it has stopped.
-- **Cancelling.** A route whose signal never cleared is released at once: `routeCancelled` with `approachLocked: false`, and `routeReleased`, in one append. One whose signal has cleared is released at once only if its approach, and every section it still holds, are known to be clear. Otherwise it's approach locked: its signal returns to danger, and it releases after `approachReleaseMs` (120 s), by a timer that's restarted in full on recovery, since a longer lock is the safe side.
+- **Cancelling.** A route whose signal never cleared is released at once: `routeCancelled` with `approachLocked: false`, and `routeReleased`, in one append. One whose signal shows proceed is released at once only if its approach, and every section it still holds, are known to be clear. One a train may have entered, `releasing`, is never released at once, since its sections may be clear only because the area didn't see them release. Otherwise it's approach locked: its signal returns to danger, and it releases after `approachReleaseMs` (120 s), by a timer that's restarted in full on recovery, since a longer lock is the safe side.
 - **Residual locks.** A train that ran through while its area was down leaves sections it never saw released. They stay locked until someone cancels the route, and the cancel then runs approach locking. Nothing releases a lock on a guess.
 
 ### Recovery
 
 On every start, the area replays its journal, then on `recoveryCompleted`:
 
-1. Persists `started`, so every indication is unknown.
+1. Persists `started`, so every indication is unknown. Routes are kept as they were, and a route whose signal had cleared may clear again once fresh indications prove it clear, since its `signalCleared` is journaled already.
 2. Subscribes to the field for its area. The field's reply is a full report.
 3. Starts its cycle timer, and restarts the approach-locking timer, in full, for each route that's approach locked, and the overlap timer for each overlap waiting on one.
-4. Commands every signal to danger, and every locked set of points to the position its route needs.
+4. Commands every signal to danger. Locked points are commanded once the full report shows where they lie, by the usual rule: never moved while their section isn't known clear.
 
 Commands that arrive during recovery wait in the mailbox, as Troupe's persistent actors always do. A `setRoute` that arrives before the first full report is refused with `recovering`, since nothing about the railway is known yet.
 
@@ -364,8 +365,8 @@ Do these in order. Each one ends with passing tests.
 | T4. The plant: trains, the lineside driver and incidents | Done | f75d259 |
 | T5. The field | Done | 1dc528b |
 | T6. The interlocking: setting routes and clearing signals | Done | 9c036ba |
-| T7. Release: sectional, overlap and approach locking | Done | |
-| T8. Recovery and fail-safe defaults | | |
+| T7. Release: sectional, overlap and approach locking | Done | 362bed9 |
+| T8. Recovery and fail-safe defaults | Done | |
 | T9. The dev view, the example and the README | | |
 
 ### T0. Scaffold the repo
@@ -498,14 +499,16 @@ Do these in order. Each one ends with passing tests.
 - Stale indications and `indicationsLost`
 - Snapshots
 
+- As built: `started` can't be persisted from `onSignal`, which Troupe runs for side effects only, so on `recoveryCompleted` the area tells itself `start`, then subscribes to the field, starts its cycle, restarts every timer `timersOf` gives for the state as `started` will leave it, and commands every signal to danger. Messages that waited in the mailbox during recovery run before `start`, on a state that still holds what the area knew before it stopped, so until `started` is persisted it refuses `setRoute` with `recovering`, tells `cancelRoute` to itself again so it runs after, answers `status` as `started` will leave it, and ignores the rest: indications for its last run, and its old timers and `clearSignal`s, whatever is still due follows from state again. Each run keeps, beside its state, whether `started` is persisted, whether a full report has come since, and when each object was last heard (open question 3). `setRoute` is refused with `recovering` until that first full report. On each cycle, sections and points the area knows but hasn't heard about for `staleAfterMs` are journaled in `indicationsLost` and become unknown, and the fold moves a cleared route they affect to `releasing`, so its signal doesn't clear again for that setting. Unknowns never release anything, since sectional release needs a section seen to go from occupied to clear. Cancelling a route that's `releasing` now always approach locks it: that's what keeps a route a train ran through while its area was down locked until its timer runs out. Snapshots are taken every `snapshotEvery` events (500) when the persistence has a snapshot store, at `AREA_SNAPSHOT_VERSION` 1. `createSim` gains `stopArea`, `startArea` and `restartArea`, which waits for the area to stop before spawning it again on the same journal, and `sim.areas` always holds each area's current run. Restarting after every event of the outcome takes 29 runs and about a second.
+
 **Done when** tests cover:
 
-- [ ] Restarting the area after every event of the outcome test, on the same journal, ends with the same routes released and the train at the same place, and the plant records no incident. Every restart sends every signal to danger, and a signal clears again only after a full report.
-- [ ] A restart during approach locking holds the route for the full `approachReleaseMs` from the restart.
-- [ ] A section the field stops reporting becomes unknown after `staleAfterMs`, and the signal it protects returns to danger.
-- [ ] An area that dies leaves its signals to drop to danger on their own after `holdMs`, and a train approaching them stops.
-- [ ] A route a train ran through while its area was down stays locked until cancelled, then releases after approach locking.
-- [ ] Recovery from a snapshot gives the same state as recovery from every event.
+- [x] Restarting the area after every event of the outcome test, on the same journal, ends with the same routes released and the train at the same place, and the plant records no incident. Every restart sends every signal to danger, and a signal clears again only after a full report.
+- [x] A restart during approach locking holds the route for the full `approachReleaseMs` from the restart.
+- [x] A section the field stops reporting becomes unknown after `staleAfterMs`, and the signal it protects returns to danger.
+- [x] An area that dies leaves its signals to drop to danger on their own after `holdMs`, and a train approaching them stops.
+- [x] A route a train ran through while its area was down stays locked until cancelled, then releases after approach locking.
+- [x] Recovery from a snapshot gives the same state as recovery from every event.
 
 ### T9. The dev view, the example and the README
 
@@ -557,6 +560,10 @@ This milestone sets up records 0001 to 0010 in `docs/decisions/` in T0, all Prop
 3. **Where staleness lives.** A persistent actor's state changes only through its events, and journaling `seenAt` for every indication each cycle would fill the journal with nothing. The design keeps the last-heard times in a plain `Map` the actor closes over, outside its state, and journals only the verdict, `indicationsLost`. That's safe, since a restart forgets the map and `started` makes everything unknown anyway. But it's mutable state outside Troupe's model, and T6 should check that Troupe offers nothing better, such as volatile state beside a persistent actor's. If it would be a clean addition, raise it with Troupe rather than working around it here.
 
    **T6 (2026-12-10):** checked Troupe 1.6. A persistent actor has nothing beside its journaled state: `PersistentState` is `{ seq, state }`, and `PersistentActorDef` has no volatile part. T6 needs none, since every output is derived from state. T8's last-heard map is the first need, and `recovering` (no full report yet since starting) the second. Both are per-incarnation knowledge that a restart should forget, which would be a clean Troupe addition, such as volatile state that `onCommand` reads and a restart resets. Raise it with Troupe when T8 builds staleness.
+
+   **T8 (2026-12-10):** built as a `Run` per actor path, kept in a `Map` the definition closes over and reset on every `recoveryCompleted`: whether `started` is persisted, whether a full report has come, and when each object was last heard. A third need turned up: `onSignal` can't persist, so `started` needs a message the area tells itself, and the area must ignore what waited in its mailbox until that runs. Raised in Troupe's roadmap as an ask from Signal Box: per-run state for a persistent actor, beside its journaled state, that a restart resets.
 4. **The plant as an actor or not.** The design makes the plant plain code on the scheduler, fronted by the field actor. Milestone 4 needs the plant to keep running while nodes die (roadmap, "Asks of Troupe"), and plain code on the simulation's scheduler may be the easiest way to get that. Revisit in milestone 4's spec, not here.
 5. **Journal size.** `indicated` grows with traffic: roughly two events per train per section, plus points and lamps. T8 should measure events per train-hour on the outcome, to check that snapshots every 500 keep recovery quick at milestone 2's 6 to 12 trains.
+
+   **T8 (2026-12-10):** the outcome journals 29 events for one train over two routes, with a third route set, so about 15 per train per route. An area that sees 12 trains an hour over two routes each journals about 360 events an hour, so it snapshots about every 80 minutes, and a restart replays at most 500 events on its snapshot. Settled for milestone 1, and milestone 2 can measure it again on the demo network.
 6. **Timings.** `approachReleaseMs` (120 s), `overlapReleaseMs` (30 s), `staleAfterMs` (2 s), `holdMs` (2 s) and the field's 500 ms cycle are plausible, not sourced. They're options on the area and the plant, so milestone 4's hunt can vary them, and the README should say they aren't any real railway's.

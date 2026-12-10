@@ -20,7 +20,9 @@ export type Refusal =
   | { readonly reason: 'conflict'; readonly with: RouteId }
   | { readonly reason: 'pointsLocked'; readonly points: PointsId; readonly by: RouteId }
   | { readonly reason: 'pointsOccupied'; readonly points: PointsId }
-  | { readonly reason: 'pointsUnknown'; readonly points: PointsId };
+  | { readonly reason: 'pointsUnknown'; readonly points: PointsId }
+  /** The area has restarted and hasn't had a full report from the field yet. */
+  | { readonly reason: 'recovering' };
 
 export type RouteReply = { readonly ok: true } | { readonly ok: false; readonly refusal: Refusal };
 
@@ -36,6 +38,8 @@ export type InterlockingMsg =
   // Internal: from the field, from the area's own timer, and from the area itself. Exported so
   // the type is complete.
   | FieldReport
+  /** Told to itself on every start: persist `started`, and forget what it knew. */
+  | { readonly type: 'start' }
   | { readonly type: 'cycle' }
   | { readonly type: 'clearSignal'; readonly route: RouteId; readonly setting: number }
   /** A cancelled route's approach locking has run its time. */
@@ -45,8 +49,15 @@ export type InterlockingMsg =
 
 /** What the journal holds: what the area learned, and what it decided. */
 export type InterlockingEvent =
+  /**
+   * The area started, after replaying its journal. Every section and set of points becomes
+   * unknown, so nothing it knew before counts until the field reports it again. Routes are kept.
+   */
+  | { readonly type: 'started' }
   /** The indications that differ from what the area believed. */
   | { readonly type: 'indicated'; readonly values: readonly Indication[] }
+  /** Objects the area hasn't heard about for `staleAfterMs`, which become unknown. */
+  | { readonly type: 'indicationsLost'; readonly ids: readonly ObjectId[] }
   | { readonly type: 'routeSet'; readonly route: RouteId; readonly setting: number }
   /** Persisted before the field is told `proceed`, so the journal never lags the lamp. */
   | { readonly type: 'signalCleared'; readonly route: RouteId; readonly setting: number }
@@ -70,6 +81,12 @@ export type InterlockingEvent =
   | { readonly type: 'overlapReleased'; readonly route: RouteId; readonly setting: number }
   /** The route holds nothing more, and is no longer set. */
   | { readonly type: 'routeReleased'; readonly route: RouteId; readonly setting: number };
+
+/**
+ * The id of a section or a set of points: an object whose indication the area keeps in its state.
+ * Ids are unique across a layout, whatever they name, so a bare id is enough.
+ */
+export type ObjectId = string;
 
 /** Whether something is on a section, as far as the area knows. */
 export type Occupancy = boolean | 'unknown';

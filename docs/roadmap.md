@@ -162,6 +162,7 @@ Signal Box may need things Troupe doesn't do yet. Raise each in Troupe's roadmap
 - **A plant that faults don't touch.** The railway isn't a node: killing a node shouldn't stop the trains, which keep rolling until their brakes act. Rehearsal's scenario has nodes and clients, and the plant may need a third kind, stepped on simulation time and never killed or partitioned. Find out in milestone 4's spec whether a client can carry it.
 - **A public way to tell which node owns an entity**, already asked by Steadfast, so a test can kill the node that holds a given area.
 - **A cluster singleton**, for the dispatcher. One sharded entity with a fixed ID may be enough.
+- **Per-run state beside a persistent actor's journaled state**, which a restart resets: raised in Troupe's roadmap in milestone 1, T8. An area keeps when it last heard each object and whether it has had a full report since it started, in a map outside Troupe's model, and persists `started` through a message it tells itself, since `onSignal` can't persist.
 
 ## Open questions
 
