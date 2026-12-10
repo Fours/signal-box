@@ -1,0 +1,327 @@
+// An area's model: its part of the layout, its fold, and everything derived from its state. All of
+// it is pure (decision 0009): the fold reads no time or chance and does no I/O, and what the area
+// should command is a function of its state alone.
+import type { Aspect, FieldControl, Indication } from '../field/index.js';
+import type {
+  AreaId,
+  Layout,
+  Points,
+  PointsId,
+  PointsPosition,
+  PointsPositions,
+  Route,
+  RouteId,
+  SectionId,
+  SignalId,
+} from '../layout/index.js';
+import type {
+  AreaState,
+  AreaStatus,
+  InterlockingEvent,
+  Occupancy,
+  Refusal,
+  RouteLock,
+} from './protocol.js';
+
+/** One area's part of a layout, its state before any event, and its fold. */
+export interface AreaModel {
+  readonly layout: Layout;
+  readonly area: AreaId;
+  /** The area's routes, in id order. */
+  readonly routes: ReadonlyMap<RouteId, Route>;
+  /** The area's sections, points and signals, in layout order. */
+  readonly sections: readonly SectionId[];
+  readonly points: ReadonlyMap<PointsId, Points>;
+  readonly signals: readonly SignalId[];
+  /** The state before any event: every section and set of points unknown, no route set. */
+  readonly initial: AreaState;
+  /** Folds one event into the state. Pure. */
+  readonly onEvent: (state: AreaState, event: InterlockingEvent) => AreaState;
+}
+
+/** What the area commands, derived from its state. */
+export interface Outputs {
+  /** The aspect for every signal of the area. */
+  readonly aspects: Readonly<Record<SignalId, Aspect>>;
+  /** Where each locked set of points must lie, for those the area may work now. */
+  readonly points: Readonly<Record<PointsId, PointsPosition>>;
+}
+
+/**
+ * The model of one area of a layout.
+ * @throws RangeError at once if the layout has no such area.
+ */
+export function areaModel(layout: Layout, area: AreaId): AreaModel {
+  if (!layout.areas.some((a) => a.id === area)) {
+    throw new RangeError(`Layout ${layout.id} has no area ${area}`);
+  }
+  const sectionArea = new Map(layout.sections.map((s) => [s.id, s.area]));
+  const inArea = (section: SectionId) => sectionArea.get(section) === area;
+  const signalSection = new Map(layout.signals.map((s) => [s.id, s.section]));
+  const sections = layout.sections.filter((s) => s.area === area).map((s) => s.id);
+  const points = new Map(layout.points.filter((p) => inArea(p.section)).map((p) => [p.id, p]));
+  const signals = layout.signals.filter((s) => inArea(s.section)).map((s) => s.id);
+  const routes = new Map(
+    layout.routeTable
+      .filter((r) => inArea(signalSection.get(r.entrance) ?? ''))
+      .map((r) => [r.id, r]),
+  );
+  const initial: AreaState = {
+    sections: Object.fromEntries(sections.map((id) => [id, { occupied: 'unknown' }])),
+    points: Object.fromEntries([...points.keys()].map((id) => [id, { detected: 'unknown' }])),
+    routes: {},
+    settings: {},
+  };
+
+  function onEvent(state: AreaState, event: InterlockingEvent): AreaState {
+    switch (event.type) {
+      case 'indicated': {
+        const sections = { ...state.sections };
+        const points = { ...state.points };
+        for (const value of event.values) {
+          if (value.kind === 'section' && value.id in sections) {
+            sections[value.id] = { occupied: value.occupied };
+          } else if (value.kind === 'points' && value.id in points) {
+            points[value.id] = { detected: value.detected };
+          }
+        }
+        return releaseCleared({ ...state, sections, points });
+      }
+      case 'routeSet': {
+        const route = routes.get(event.route);
+        if (route === undefined) return state;
+        const lock: RouteLock = {
+          setting: event.setting,
+          phase: 'set',
+          locked: route.steps.map((s) => s.section),
+          overlapLocked: route.overlap !== null,
+        };
+        return {
+          ...state,
+          routes: { ...state.routes, [event.route]: lock },
+          settings: { ...state.settings, [event.route]: event.setting },
+        };
+      }
+      case 'signalCleared': {
+        const lock = state.routes[event.route];
+        if (lock?.setting !== event.setting) return state;
+        return {
+          ...state,
+          routes: { ...state.routes, [event.route]: { ...lock, phase: 'cleared' } },
+        };
+      }
+    }
+  }
+
+  /** Moves each cleared route that's no longer clear to `releasing`, for good. */
+  function releaseCleared(state: AreaState): AreaState {
+    let routesNow = state.routes;
+    for (const [id, lock] of Object.entries(state.routes)) {
+      const route = routes.get(id);
+      if (lock.phase === 'cleared' && route !== undefined && !routeIsClear(state, route)) {
+        routesNow = { ...routesNow, [id]: { ...lock, phase: 'releasing' } };
+      }
+    }
+    return routesNow === state.routes ? state : { ...state, routes: routesNow };
+  }
+
+  return { layout, area, routes, sections, points, signals, initial, onEvent };
+}
+
+/** The position each set of points must lie in for a route and its overlap. */
+export function pointsNeeded(route: Route): PointsPositions {
+  return { ...route.points, ...route.overlap?.points };
+}
+
+/** The sections a route that's set still holds: its locked sections, and its overlap's. */
+export function sectionsHeld(route: Route, lock: RouteLock): readonly SectionId[] {
+  const overlap = lock.overlapLocked ? (route.overlap?.steps ?? []).map((s) => s.section) : [];
+  return [...lock.locked, ...overlap];
+}
+
+/** The routes that are set, in id order, with their locks. */
+function setRoutes(model: AreaModel, state: AreaState): [Route, RouteLock][] {
+  const set: [Route, RouteLock][] = [];
+  for (const [id, route] of model.routes) {
+    const lock = state.routes[id];
+    if (lock !== undefined) set.push([route, lock]);
+  }
+  return set;
+}
+
+function occupancy(state: AreaState, section: SectionId): Occupancy {
+  return state.sections[section]?.occupied ?? 'unknown';
+}
+
+/**
+ * Why `setRoute` must refuse a route, or null if it may be set. Checks in the protocol's order,
+ * and gives the first reason found. A set of points the route needs, and that isn't detected
+ * where it needs it, must move: it's locked if a route that doesn't need it there holds its
+ * section, and it can't move if its section is occupied, or not known to be clear.
+ */
+export function refusalToSet(model: AreaModel, state: AreaState, id: RouteId): Refusal | null {
+  const route = model.routes.get(id);
+  if (route === undefined) return { reason: 'unknownRoute' };
+  if (state.routes[id] !== undefined) return { reason: 'alreadySet' };
+  const conflicting = (model.layout.conflicts[id] ?? []).find((r) => state.routes[r] !== undefined);
+  if (conflicting !== undefined) return { reason: 'conflict', with: conflicting };
+
+  const toMove = Object.entries(pointsNeeded(route)).flatMap(([pointsId, position]) => {
+    const points = model.points.get(pointsId);
+    const detected = state.points[pointsId]?.detected ?? 'unknown';
+    return points === undefined || detected === position ? [] : [{ points, position }];
+  });
+  const set = setRoutes(model, state);
+  for (const { points, position } of toMove) {
+    const holder = set.find(
+      ([other, lock]) =>
+        sectionsHeld(other, lock).includes(points.section) &&
+        pointsNeeded(other)[points.id] !== position,
+    );
+    if (holder !== undefined) {
+      return { reason: 'pointsLocked', points: points.id, by: holder[0].id };
+    }
+  }
+  for (const { points } of toMove) {
+    if (occupancy(state, points.section) === true) {
+      return { reason: 'pointsOccupied', points: points.id };
+    }
+  }
+  for (const { points } of toMove) {
+    if (occupancy(state, points.section) === 'unknown') {
+      return { reason: 'pointsUnknown', points: points.id };
+    }
+  }
+  return null;
+}
+
+/** Why `cancelRoute` must refuse a route, or null if it's set. */
+export function refusalToCancel(model: AreaModel, state: AreaState, id: RouteId): Refusal | null {
+  if (!model.routes.has(id)) return { reason: 'unknownRoute' };
+  if (state.routes[id] === undefined) return { reason: 'notSet' };
+  return null;
+}
+
+/**
+ * Whether a route's signal may show proceed: every set of points the route and its overlap need
+ * is detected where it should be, and every section of both is known to be clear. Anything
+ * unknown counts as occupied. Says nothing of the route's phase.
+ */
+export function routeIsClear(state: AreaState, route: Route): boolean {
+  const pointsReady = Object.entries(pointsNeeded(route)).every(
+    ([id, position]) => state.points[id]?.detected === position,
+  );
+  const sections = [...route.steps, ...(route.overlap?.steps ?? [])].map((s) => s.section);
+  return pointsReady && sections.every((s) => occupancy(state, s) === false);
+}
+
+/** The routes whose signal may clear now: set, not yet cleared, and clear. In id order. */
+export function routesToClear(model: AreaModel, state: AreaState): [RouteId, number][] {
+  return setRoutes(model, state)
+    .filter(([route, lock]) => lock.phase === 'set' && routeIsClear(state, route))
+    .map(([route, lock]) => [route.id, lock.setting]);
+}
+
+/**
+ * What the area commands. A signal shows proceed only while its route is `cleared` and still
+ * clear, so it returns to danger as soon as anything it relies on changes. The fold has then
+ * moved the route on to `releasing`, so it doesn't clear again for the same setting. A set of points is commanded where its route needs it while it
+ * lies there already, or while its section is known to be clear: never moved under what might
+ * be a train.
+ */
+export function outputsOf(model: AreaModel, state: AreaState): Outputs {
+  const aspects: Record<SignalId, Aspect> = Object.fromEntries(
+    model.signals.map((s) => [s, 'danger']),
+  );
+  const points: Record<PointsId, PointsPosition> = {};
+  for (const [route, lock] of setRoutes(model, state)) {
+    if (lock.phase === 'cleared' && routeIsClear(state, route)) {
+      aspects[route.entrance] = 'proceed';
+    }
+    const needed = lock.overlapLocked ? pointsNeeded(route) : route.points;
+    for (const [id, position] of Object.entries(needed)) {
+      const section = model.points.get(id)?.section ?? '';
+      const lies = state.points[id]?.detected === position;
+      if (lies || occupancy(state, section) === false) points[id] = position;
+    }
+  }
+  return { aspects, points };
+}
+
+/** Every command for a set of outputs: each signal's aspect, then each set of points. */
+export function commandsOf(outputs: Outputs): FieldControl[] {
+  return [
+    ...Object.entries(outputs.aspects).map(([signal, aspect]): FieldControl => ({
+      type: 'aspect',
+      signal,
+      aspect,
+    })),
+    ...Object.entries(outputs.points).map(([points, to]): FieldControl => ({
+      type: 'throw',
+      points,
+      to,
+    })),
+  ];
+}
+
+/** The commands in `after` that differ from `before`. */
+export function changedCommands(before: Outputs, after: Outputs): FieldControl[] {
+  return commandsOf(after).filter((c) =>
+    c.type === 'aspect' ? before.aspects[c.signal] !== c.aspect : before.points[c.points] !== c.to,
+  );
+}
+
+/**
+ * The indications that differ from what the area believes, in the order given. Lamps aren't
+ * part of what it believes in milestone 1, and objects of other areas are ignored.
+ */
+export function changedIndications(state: AreaState, values: readonly Indication[]): Indication[] {
+  return values.filter((value) => {
+    switch (value.kind) {
+      case 'section': {
+        const known = state.sections[value.id];
+        return known !== undefined && known.occupied !== value.occupied;
+      }
+      case 'points': {
+        const known = state.points[value.id];
+        return known !== undefined && known.detected !== value.detected;
+      }
+      case 'signal':
+        return false;
+    }
+  });
+}
+
+/** The area as `status` reports it. */
+export function statusOf(model: AreaModel, state: AreaState): AreaStatus {
+  const set = setRoutes(model, state);
+  const holders = (section: SectionId) =>
+    set.filter(([route, lock]) => sectionsHeld(route, lock).includes(section)).map(([r]) => r.id);
+  const outputs = outputsOf(model, state);
+  return {
+    area: model.area,
+    routes: Object.fromEntries(
+      [...model.routes.keys()].map((id) => {
+        const lock = state.routes[id];
+        return [id, { phase: lock?.phase ?? 'unset', setting: state.settings[id] ?? 0 }];
+      }),
+    ),
+    sections: Object.fromEntries(
+      model.sections.map((id) => [id, { occupied: occupancy(state, id), lockedBy: holders(id) }]),
+    ),
+    points: Object.fromEntries(
+      [...model.points.values()].map((p) => {
+        const lockedBy = holders(p.section);
+        const wanted =
+          set
+            .filter(([route]) => lockedBy.includes(route.id))
+            .map(([route]) => pointsNeeded(route)[p.id])
+            .find((position) => position !== undefined) ?? null;
+        return [p.id, { detected: state.points[p.id]?.detected ?? 'unknown', lockedBy, wanted }];
+      }),
+    ),
+    signals: Object.fromEntries(
+      Object.entries(outputs.aspects).map(([id, aspect]) => [id, { aspect }]),
+    ),
+  };
+}

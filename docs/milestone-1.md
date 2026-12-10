@@ -361,8 +361,8 @@ Do these in order. Each one ends with passing tests.
 | T2. Routes, overlaps, approaches and conflicts | Done | b7883fa |
 | T3. The plant: track, points and signals | Done | cd65769 |
 | T4. The plant: trains, the lineside driver and incidents | Done | f75d259 |
-| T5. The field | Done | |
-| T6. The interlocking: setting routes and clearing signals | | |
+| T5. The field | Done | 1dc528b |
+| T6. The interlocking: setting routes and clearing signals | Done | |
 | T7. Release: sectional, overlap and approach locking | | |
 | T8. Recovery and fail-safe defaults | | |
 | T9. The dev view, the example and the README | | |
@@ -461,19 +461,20 @@ Do these in order. Each one ends with passing tests.
 ### T6. The interlocking: setting routes and clearing signals
 
 - `src/interlocking/`: `interlocking(options)`, the protocol, events, state and fold, route checks and refusals, points commands, signal clearing through `clearSignal`, the cycle, and `status`
-- `src/sim/`: `createSim({ layout, scheduler, random, persistence })`, which makes a plant, a field actor and an area per layout area, on one system
+- `src/sim/`: `createSim({ layout, system, scheduler, random, persistence })`, which makes a plant, a field actor and an area per layout area, on one system
 - Setting and clearing only. T7 adds release, so a route stays set until the test ends.
+- As built: `src/interlocking/fold.ts` holds the area's model and everything pure: `areaModel(layout, area)` gives the area's routes, sections, points and signals, its initial state (everything `unknown`) and `onEvent`. Beside it are the refusal checks, `routeIsClear`, the outputs derived from state, and `status`. `interlocking.ts` is the persistent actor, on stream `area-<layout id>-<area id>`. On `recoveryCompleted` it subscribes to the field with its own ref, starts its `cycle` timer (`cycleMs`, 500 ms) and sends every output. After each persist it sends only the outputs that differ between the state before and after, worked out from the two states, so nothing about what it sent lives outside them. Each cycle sends them all. Conflicts are checked against the layout's conflict table, among the routes that are set. The table already holds every set of points a route and its overlap need, so `pointsLocked` arises only where a route holds a points' section without needing the points, such as an overlap that ends on it. No built-in layout has one, so its test uses a small layout in the test. Points that aren't detected where the route needs them must move: `pointsOccupied` if their section is occupied, `pointsUnknown` if it isn't known to be clear. Points are only ever commanded while they lie where they're wanted, or while their section is known clear. Once a cleared route stops being clear, by the train or by anything else, the fold moves it to `releasing`, so its signal returns to danger and never clears again for that setting. T7's sectional release starts from that phase. Lamp indications aren't part of the state, so they're never journaled. Left for later: `recovering` and `started` are T8's, as is everything about restarts, so in T6 a restarted area keeps its last indications. Cancelling a route that's set is T7's: T6 gives `cancelRoute`'s refusals, and logs a cancel of a set route and does nothing. `createSim` takes the system, since the test kit drives only its own, and milestone 3's worker will pass its own.
 
 **Done when** tests cover:
 
-- [ ] Setting a route persists `routeSet`, commands its points, and clears its signal only once the points are detected and every section of the route and overlap is clear.
-- [ ] `signalCleared` is in the journal before the field sees `proceed`.
-- [ ] The signal returns to danger as soon as the train occupies the route's first section, and doesn't clear again for the same setting.
-- [ ] Each refusal in the protocol is given in the case that causes it, and a refused route persists nothing.
-- [ ] A route can be set over an occupied section that has no points to move, and its signal stays at danger until the section is clear.
-- [ ] A cyclic report that changes nothing persists nothing.
-- [ ] `onEvent` is pure: folding the same events twice gives equal states, and every prefix folds to a JSON value.
-- [ ] No test that runs a train ends with an incident in the plant's record.
+- [x] Setting a route persists `routeSet`, commands its points, and clears its signal only once the points are detected and every section of the route and overlap is clear.
+- [x] `signalCleared` is in the journal before the field sees `proceed`.
+- [x] The signal returns to danger as soon as the train occupies the route's first section, and doesn't clear again for the same setting.
+- [x] Each refusal in the protocol is given in the case that causes it, and a refused route persists nothing. (`recovering` is T8's.)
+- [x] A route can be set over an occupied section that has no points to move, and its signal stays at danger until the section is clear.
+- [x] A cyclic report that changes nothing persists nothing.
+- [x] `onEvent` is pure: folding the same events twice gives equal states, and every prefix folds to a JSON value.
+- [x] No test that runs a train ends with an incident in the plant's record.
 
 ### T7. Release: sectional, overlap and approach locking
 
@@ -552,6 +553,8 @@ This milestone sets up records 0001 to 0010 in `docs/decisions/` in T0, all Prop
 
 2. **How much signalling to model.** Milestone 1 has two-aspect signals (danger and proceed), main routes only, and no flank protection. That's enough for every invariant in milestone 4. Multi-aspect signals matter little once milestone 2 puts authority in the cab (roadmap open question 2), and shunt or call-on routes would add permissive moves that weaken `noCollision`. Flank protection is the likeliest to come back, if a layout needs it to make a conflict recognisable.
 3. **Where staleness lives.** A persistent actor's state changes only through its events, and journaling `seenAt` for every indication each cycle would fill the journal with nothing. The design keeps the last-heard times in a plain `Map` the actor closes over, outside its state, and journals only the verdict, `indicationsLost`. That's safe, since a restart forgets the map and `started` makes everything unknown anyway. But it's mutable state outside Troupe's model, and T6 should check that Troupe offers nothing better, such as volatile state beside a persistent actor's. If it would be a clean addition, raise it with Troupe rather than working around it here.
+
+   **T6 (2026-12-10):** checked Troupe 1.6. A persistent actor has nothing beside its journaled state: `PersistentState` is `{ seq, state }`, and `PersistentActorDef` has no volatile part. T6 needs none, since every output is derived from state. T8's last-heard map is the first need, and `recovering` (no full report yet since starting) the second. Both are per-incarnation knowledge that a restart should forget, which would be a clean Troupe addition, such as volatile state that `onCommand` reads and a restart resets. Raise it with Troupe when T8 builds staleness.
 4. **The plant as an actor or not.** The design makes the plant plain code on the scheduler, fronted by the field actor. Milestone 4 needs the plant to keep running while nodes die (roadmap, "Asks of Troupe"), and plain code on the simulation's scheduler may be the easiest way to get that. Revisit in milestone 4's spec, not here.
 5. **Journal size.** `indicated` grows with traffic: roughly two events per train per section, plus points and lamps. T8 should measure events per train-hour on the outcome, to check that snapshots every 500 keep recovery quick at milestone 2's 6 to 12 trains.
 6. **Timings.** `approachReleaseMs` (120 s), `overlapReleaseMs` (30 s), `staleAfterMs` (2 s), `holdMs` (2 s) and the field's 500 ms cycle are plausible, not sourced. They're options on the area and the plant, so milestone 4's hunt can vary them, and the README should say they aren't any real railway's.

@@ -1,0 +1,136 @@
+// A sim on the test kit, for the interlocking's tests: the plant, the field and the areas on the
+// kit's system and scheduler, with an in-memory journal.
+import type { ActorRef } from '@kylewillett/troupe';
+import { inMemoryPersistence, type Persistence } from '@kylewillett/troupe/persistence';
+import { seededRandom, type TestKit } from '@kylewillett/troupe/testkit';
+import {
+  areaStreamId,
+  type AreaStatus,
+  type InterlockingEvent,
+  type InterlockingMsg,
+  type RouteReply,
+} from '../../src/interlocking/index.js';
+import { loadLayout, type Layout } from '../../src/layout/index.js';
+import type { Aspect } from '../../src/field/index.js';
+import { createSim, type Sim, type SimOptions } from '../../src/sim/index.js';
+import { builtIn } from '../plant/helpers.js';
+
+export type SimSetupOptions = Partial<Omit<SimOptions, 'layout' | 'system' | 'scheduler'>>;
+
+/** Every plant a test made, so the suite can check none recorded an incident. */
+export const plants: Sim['plant'][] = [];
+
+export function simSetup(
+  kit: TestKit,
+  layout: Layout = builtIn('double-junction'),
+  options: SimSetupOptions = {},
+) {
+  const persistence = options.persistence ?? inMemoryPersistence();
+  const sim = createSim({
+    layout,
+    system: kit.system,
+    scheduler: kit.scheduler,
+    random: seededRandom(1),
+    ...options,
+    persistence,
+  });
+  plants.push(sim.plant);
+  const areaId = layout.areas[0]?.id ?? '';
+  const area = sim.areas[areaId] as ActorRef<InterlockingMsg>;
+  return {
+    sim,
+    plant: sim.plant,
+    persistence,
+    area,
+    /** Moves virtual time to `ms`, running every tick, timer and message on the way. */
+    async to(ms: number): Promise<void> {
+      await kit.advance(ms - kit.scheduler.now());
+    },
+    async set(route: string): Promise<RouteReply> {
+      const reply = area.ask<RouteReply>((replyTo) => ({ type: 'setRoute', route, replyTo }));
+      await kit.settle();
+      return reply;
+    },
+    async cancel(route: string): Promise<RouteReply> {
+      const reply = area.ask<RouteReply>((replyTo) => ({ type: 'cancelRoute', route, replyTo }));
+      await kit.settle();
+      return reply;
+    },
+    async status(): Promise<AreaStatus> {
+      const reply = area.ask<AreaStatus>((replyTo) => ({ type: 'status', replyTo }));
+      await kit.settle();
+      return reply;
+    },
+    /** The area's journal, in order. */
+    events: () => journalOf(persistence, layout, areaId),
+    /** The lamp a signal shows in the plant. */
+    lamp: (signal: string): Aspect => sim.plant.snapshot().signals[signal]?.lamp ?? 'danger',
+    /** The plant's record of one signal's lamp changes. */
+    lamps: (signal: string) =>
+      sim.plant.record.filter(
+        (r): r is Extract<typeof r, { type: 'lamp' }> => r.type === 'lamp' && r.signal === signal,
+      ),
+    /** The plant's record entries of one type. */
+    entries: <T extends string>(type: T) =>
+      sim.plant.record.filter((r): r is Extract<typeof r, { type: T }> => r.type === type),
+  };
+}
+
+export async function journalOf(
+  persistence: Persistence,
+  layout: Layout,
+  area: string,
+): Promise<InterlockingEvent[]> {
+  const stored = await persistence.journal.read(areaStreamId(layout, area), 1, 100_000);
+  return stored.map((e) => e.event as InterlockingEvent);
+}
+
+/**
+ * A short line whose route S1-S2 has an overlap ending in the section of points P1, without
+ * reaching them, so the overlap holds P1 though the route doesn't set it:
+ *
+ *   J1 ──A1──S1▸ J2 ──A2──S2▸ J3 ──A3── J4 ──A4── J5
+ *                                  P1 ╲
+ *                                      A5── J6
+ */
+export function overlapOverPoints(): Layout {
+  const at: Record<string, [number, number]> = {
+    J1: [0, 0],
+    J2: [1, 0],
+    J3: [2, 0],
+    J4: [3, 0],
+    J5: [4, 0],
+    J6: [4, 1],
+  };
+  const section = (id: string, from: string, to: string) => ({
+    id,
+    area: 'a',
+    ends: [from, to],
+    length: 100,
+    path: [at[from], at[to]],
+  });
+  return loadLayout({
+    id: 'overlap-over-points',
+    name: 'Overlap over points',
+    description: 'An overlap that ends in the section of a set of points, for pointsLocked.',
+    lineSpeed: 20,
+    areas: [{ id: 'a', name: 'A' }],
+    joints: Object.entries(at).map(([id, xy]) => ({ id, at: xy })),
+    sections: [
+      section('A1', 'J1', 'J2'),
+      section('A2', 'J2', 'J3'),
+      section('A3', 'J3', 'J4'),
+      section('A4', 'J4', 'J5'),
+      section('A5', 'J4', 'J6'),
+    ],
+    points: [{ id: 'P1', joint: 'J4', section: 'A3', toe: 'A3', normal: 'A4', reverse: 'A5' }],
+    crossings: [],
+    signals: [
+      { id: 'S1', section: 'A1', end: 'J2', label: '1' },
+      { id: 'S2', section: 'A2', end: 'J3', label: '2' },
+    ],
+    routes: [],
+    overlap: 100,
+    approach: 200,
+  });
+}

@@ -32,6 +32,8 @@ Outputs, the aspect each signal should show and where each set of points should 
 
 Proposed. Milestone 1 proves it in T6 (`signalCleared` before `proceed`, unchanged reports persist nothing, a pure fold) and T8 (a restart after every event of the outcome test ends as an uninterrupted run would, with every signal at danger until a full report).
 
+- **T6 (2026-12-10):** in `test/interlocking/interlocking.test.ts`. A relay between the area and the field, and a journal that logs each append once it's written, show `signalCleared` persisted before the field is told `proceed`. Twenty full reports that change nothing persist nothing. Folding a train's run twice gives equal states, and every prefix folds to a JSON value. Outputs are derived from state alone: after each persist the area sends what differs between the state before and after. A cleared route that stops being clear moves to `releasing` in the fold, so the signal can't clear twice for one setting.
+
 ## Consequences
 
 - The journal grows with traffic. Snapshots keep recovery quick, and T8 measures events per train-hour.
