@@ -232,6 +232,10 @@ it('keeps the train in the area it leaves until its tail has left, and not after
   // West answers its next report with `left`, and it stops reporting there: it holds only east's.
   await t.to(tailLeft + 6_000);
   expect((await t.trainStatus('A')).held.map((h) => h.area)).toEqual(['east']);
+  // West keeps no report of a train it has let go, so if the train comes back much later, west
+  // never answers that old report: the train would date its authority from it, already over.
+  expect((await t.status('west')).reports).toEqual({});
+  expect(Object.keys((await t.status('east')).reports)).toEqual(['A']);
   await t.until(() => t.gone('A'));
   await t.noSharedEnds();
 });

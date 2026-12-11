@@ -1,0 +1,58 @@
+# 0014. The dispatcher is one sharded entity with a fixed id, and avoids deadlock by claiming single-line stretches
+
+- **Status:** Proposed
+- **Date:** 2026-12-11
+- **Milestone:** 2
+
+## Context
+
+Trains need routes set in front of them, in the order the timetable says, across three areas. Each area knows only its own track, so whatever sets routes must see the whole railway. It must also keep two trains from facing each other on the single line, where each would wait for the other for ever. Nothing about that is unsafe, so the interlocking won't stop it. Troupe has no cluster singleton (roadmap, "Asks of Troupe"), and the dispatcher must survive its node dying as an area does.
+
+## Decision
+
+**One persistent entity, of type `dispatcher`, with the fixed id `main`,** stands in for a singleton. In T8, in one process, it's a persistent actor whose journal is `dispatcher-<timetable id>`. T9 makes it a sharded type on the cluster, with no change to what it journals. It has no power the signaller won't have in milestone 3: it asks areas to set routes, and tells a train to change ends. It never commands the plant.
+
+**It polls, and decides from what the areas say.** Every `pollMs` (1 s) it asks each area for its status, piping each answer to itself on its own, with a timeout. An area that doesn't answer counts as down for that poll: its sections count as occupied, and nobody it knows has ended a working. Once every area has answered or timed out, a pure `decide` takes the statuses and the dispatcher's state, and returns events to journal, routes to ask for and trains to turn round. Trains go in timetable order of their current working, so the earliest-due asks first. A refused route is asked for again on the next poll, and that is holding.
+
+**It journals its decisions, not the railway.** It journals each working started and ended, each call it saw a train stand at and when, each departure from a call, and each claim made and released. It never journals where trains are or which routes are set. A restarted dispatcher learns that again from the areas on its first poll, and its journal tells it what it had already promised. A call's dwell runs from the journaled time, so a restart doesn't restart it.
+
+**Calls are seen on the train's report.** An area's status includes each known train's last report: its head and speed. A train calls at a signal once it reports standing still on the signal's berth section, facing it. Changing ends at a buffer stop is a call there, of no dwell unless the timetable gives one.
+
+**Deadlock is avoided by claims.** A single-line stretch is claimed for one train, together with a place to stand beyond it: the last section of the first route that runs past the stretch. The dispatcher asks for no route onto a stretch until it holds that claim. It claims only a stretch no other train holds, and a place no other train holds. A train that starts standing at a signal claims the section it stands on. A stretch is let go once it's clear and its train is past it or on to its next working. A place is let go once it's clear and its train is past it on the working it's on now.
+
+The interlocking knows nothing of claims. A dispatcher that gets them wrong can deadlock the railway, but can't make it unsafe, which is what milestone 4's liveness invariants are for.
+
+## Alternatives considered
+
+| Option | Why not |
+| --- | --- |
+| A dispatcher per area | Each sees only its own track, so none can tell that two trains are heading onto the single line from either end. They'd need a protocol of their own to agree, which is a singleton by another name. |
+| Wait for Troupe to add singletons | It blocks milestone 2 on Troupe. A fixed id gives the same placement, at the cost of a failover as slow as any entity's (milestone 2's open question 4). |
+| Direction-of-traffic locking in the interlocking | The real railway's answer, and it makes deadlock impossible for any signaller. But it moves a liveness rule into the safety system, and milestone 4 wants a dispatcher that can get it wrong, so the hunt has a liveness failure to find (open question 9). |
+| Journal where trains are, or which routes are set | It would go stale at once, and the areas are the truth anyway. A restarted dispatcher that trusted it would act on a railway that has moved on. |
+| Claim a stretch without a place beyond it | A train can run through the stretch and then stand on it, waiting for its next route. That holds the stretch, and the train from the other end, until it moves, and two trains can still meet face to face at the loop's points. |
+| One ask of every area, through `Promise.all` | The test kit's `settle` can't see an ask that only times out as time passes, so an area that never answers hangs the test. Piping each ask on its own keeps every wait on the scheduler. |
+
+## Evidence
+
+Proposed. T8 runs it in one process. T9 runs it on three nodes, as a sharded entity, through node failures.
+
+- **T8 (2026-12-11):** `src/dispatcher/` and `src/timetable/`, on the demo network, measured on an Apple M5 Pro with Node 26.12.1 (`npx vitest run test/dispatcher`).
+  - **The whole hour.** `timetables/network-hour.json` has 8 trains and 12 workings. It runs to its end at 3,395 s of virtual time, in about 2 s of wall time, with 112 dispatcher events. The checks, all made on the plant's record (`test/dispatcher/dispatcher.test.ts`):
+    - Every call is kept for at least its dwell, less one tick.
+    - Every train that starts standing waits for its time.
+    - Two trains cross at the loop.
+    - Four turn round at the terminus.
+    - No train faces another on a stretch.
+    - The plant records no incident.
+  - **The diamond.** Two trains whose routes cross there are taken in timetable order, both ways round. The second stands at its signal while the first is on the diamond, and the second's route is set only after the first's is released.
+  - **Deadlock.** `crossing.json` sends one train up the single line while another comes down. With `singleLines` removed from the layout, the two meet face to face at the loop's east points and stand there for good. With claims, the down train waits in its platform until the up train has passed, and both workings end by 900 s.
+  - **Restarts.** Restarted every minute of network-hour, and once each at minutes 9, 17, 34 and 52, the dispatcher keeps the same calls and ends every working no more than 15 s later than with no restart, with no claim doubled (`test/dispatcher/restarts.test.ts`). In practice no working ended later at all. Each restart falls at a different moment within the poll, so some lose asks in flight.
+  - **What the tests found.** The restart runs found that an area kept the report of a train it had let go. When that train came back to the area a quarter of an hour later, the area answered its old report, and the train dated its new authority from it, already expired. Areas now forget a train's report when they let it go. The whole hour also found a deadlock at the loop, described under Consequences.
+
+## Consequences
+
+- The dispatcher can be stopped at any moment and loses nothing the areas don't know. The cost is a poll or two of asks thrown away.
+- Claims are coarse. A train holds a whole stretch, and the place beyond it, from its first route onto the stretch until it is clear of both, so the single line carries one train at a time even where two following trains could share it. That's enough for an hour's timetable, and milestone 3's signaller can do better by hand.
+- The areas' status grew each train's last report, so the dispatcher reads positions the train reported, not positions on the plant. A train that misreports its position could keep the dispatcher from seeing a call, which milestone 5's odometry faults may find.
+- The hour found a deadlock the claims don't cover. With conflicts at route level, a train standing on the loop kept its route set, which blocked the opposing train's route into the other loop line. The interlocking now releases any route whose train stands alone in its last section with the overlap gone ([0011](0011-movement-authority-is-a-lease.md)).

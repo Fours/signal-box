@@ -319,8 +319,8 @@ Do these in order. Each one ends with passing tests.
 | T4. The plant: cabs, odometry and the radio | Done | bbe41e8 |
 | T5. Movement authority in the area | Done | fc8e83f |
 | T6. The on-board computer | Done | 7ed3539 |
-| T7. Handoff between areas | Done | |
-| T8. Timetables and the dispatcher | | |
+| T7. Handoff between areas | Done | bcc1b22 |
+| T8. Timetables and the dispatcher | Done | |
 | T9. The timetable on three nodes | | |
 | T10. The dev view, the example and the README | | |
 
@@ -436,11 +436,21 @@ Holding authority from two areas is built and unit tested here. T7 runs a train 
 
 **Done when** tests cover, on the demo network in one process:
 
-- [ ] Every check rejects a timetable that breaks it, with a message naming the working, and the committed JSON Schema matches the Zod schema.
-- [ ] The whole timetable runs to its end, every train calls where it should for at least its dwell, and the plant records no incident.
-- [ ] Two trains whose routes conflict are taken in timetable order, and the second waits at its signal.
-- [ ] No single-line stretch is ever claimed for two trains, or held by trains facing both ways, checked after every event. A timetable that would deadlock without claims runs to its end with them.
-- [ ] A dispatcher restarted at any minute of the run ends the timetable the same way, a little later at most.
+- [x] Every check rejects a timetable that breaks it, with a message naming the working, and the committed JSON Schema matches the Zod schema.
+- [x] The whole timetable runs to its end, every train calls where it should for at least its dwell, and the plant records no incident.
+- [x] Two trains whose routes conflict are taken in timetable order, and the second waits at its signal.
+- [x] No single-line stretch is ever claimed for two trains, or held by trains facing both ways, checked after every event. A timetable that would deadlock without claims runs to its end with them.
+- [x] A dispatcher restarted at any minute of the run ends the timetable the same way, a little later at most.
+
+T8 settled or changed, beyond the list above:
+
+- In T8 the dispatcher is a plain persistent actor, spawned by the sim as `dispatcher`, with the journal `dispatcher-<timetable id>`. T9 makes it the sharded type `dispatcher`, with the id `main`.
+- An area's status includes each known train's last report, its head and speed. The dispatcher sees calls from it, as a train standing on the berth section facing the signal.
+- A train that starts standing at a signal claims the section it stands on, and a claimed stretch comes with the place beyond it, the end of the first route past the stretch ([0014](decisions/0014-the-dispatcher-is-one-entity-with-a-fixed-id.md)).
+- A train's later workings must each be formed by the one before, so no train leaves the railway and comes back.
+- **The interlocking releases more.** A train standing alone in its route's last section, with the overlap gone, lets the whole route go, not only at buffers. Without this, the hour deadlocked at the loop: a train standing on the main line kept its route set, which conflicted with the opposing train's route into the loop line ([0011](decisions/0011-movement-authority-is-a-lease.md)).
+- **An area forgets a train's report when it lets the train go.** The restart test found a train coming back to an area a quarter of an hour later. The area answered its old report, and the train dated its new authority from it, already expired. The handoff test now checks for this.
+- Open question 13 is settled: the sim places entering trains standing.
 
 ### T9. The timetable on three nodes
 
@@ -505,4 +515,4 @@ Updates: 0001 (the computer is control, the cab and radio are plant), 0002 (shar
 10. **Timings.** Authority's `ttlMs` (60 s), `renewMs` (5 s) and `marginMs` (5 s), `cabHoldMs` (2 s), `radioLatencyMs` (100 ms), `fringeTimeoutMs` (2 s) and the dispatcher's `pollMs` (1 s) are plausible, not sourced, like milestone 1's. They're options, so milestone 4's hunt can vary them. The margin allows clocks to drift apart by up to about 8% over `ttlMs`, far more than real clocks do, and less than milestone 4 should test. A live computer, which stands `holdMs` before its deadline, is safe to about 12% (T6).
 11. **Per-run state.** The area now keeps each train's last report beside its state, per run, as well as milestone 1's last-heard times. That's more weight on the ask already raised in Troupe's roadmap, and worth adding to it.
 12. **Releasing a boundary route's overlap sooner.** Milestone 1 releases an overlap as soon as the train enters the next route under its proceed, and only falls back on the timer for a train that stopped or overran. At a boundary the next route is the neighbour's, so T3 uses the timer alone, which holds the neighbour's track for `overlapReleaseMs` after every crossing. T5's `trainStopped` shortens it for a stopped train. T7 should decide whether the neighbour says, in its answer, which of its routes from the boundary signal a train has entered, so the overlap can go as soon as milestone 1 would let it. **Settled in T7: the timer stays** ([0013](decisions/0013-areas-meet-at-the-fringe.md)). The answer could arrive late, after the boundary route had cleared again for the following train, and release that train's overlap. Making it safe would mean tying the answer to one train, which needs more handoff state than it's worth, since the timer only costs capacity. The area behind lets the train go without waiting for the overlap, so it doesn't hold the train for the timer either.
-13. **Trains that enter at the edge.** A cab train is placed held with nothing on its display, so one placed moving records `authorityOverrun` on its first tick. T8's `starts.enters` must place trains standing, or let `placeTrain` take the authority the cab starts with, from the area that registered the train before it was placed.
+13. **Trains that enter at the edge.** A cab train is placed held with nothing on its display, so one placed moving records `authorityOverrun` on its first tick. T8's `starts.enters` must place trains standing, or let `placeTrain` take the authority the cab starts with, from the area that registered the train before it was placed. **Settled in T8: trains are placed standing.** Each is placed 20 m short of the first signal, on the edge section, once no train is on that section. Its computer then registers it at that signal as at any berth. The timetable checks that the train fits.

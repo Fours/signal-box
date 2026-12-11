@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../timetables/timetable.schema.json",
+  "id": "crossing",
+  "layout": "network",
+  "description": "Two trains that both use the loop's main line from opposite ends, so without single-line claims they meet head-on at the loop and wait for each other for ever.",
+  "trains": [
+    { "id": "up", "length": 120, "maxSpeed": 25, "acceleration": 0.6, "braking": 0.7 },
+    { "id": "down", "length": 120, "maxSpeed": 25, "acceleration": 0.6, "braking": 0.7 }
+  ],
+  "workings": [
+    {
+      "headcode": "1U01",
+      "train": "up",
+      "starts": { "enters": "J_J1", "at": 0 },
+      "routes": ["J_S1-J_S2", "J_S2-L_S7", "L_S7-L_S1", "L_S1-L_S3", "L_S3-T_S7", "T_S7-T_J6"],
+      "calls": [
+        { "signal": "L_S3", "dwell": 30 },
+        { "signal": "T_S3", "dwell": 60 }
+      ],
+      "forms": "2U01"
+    },
+    {
+      "headcode": "2U01",
+      "train": "up",
+      "starts": { "standsAt": "T_S3", "at": 0 },
+      "routes": ["T_S3-L_S8", "L_S8-L_S2", "L_S2-L_S6", "L_S6-J_S10", "J_S10-J_S8", "J_S8-J_J7"],
+      "calls": []
+    },
+    {
+      "headcode": "2D01",
+      "train": "down",
+      "starts": { "standsAt": "T_S4", "at": 60 },
+      "routes": ["T_S4-L_S8", "L_S8-L_S2", "L_S2-L_S4", "L_S4-J_S10", "J_S10-J_S8", "J_S8-J_J7"],
+      "calls": []
+    }
+  ]
+}

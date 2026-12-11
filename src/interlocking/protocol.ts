@@ -9,6 +9,7 @@ import type {
   FieldReport,
   Indication,
   RadioUplink,
+  TrainHead,
   TrainId,
 } from '../field/index.js';
 import type {
@@ -369,4 +370,17 @@ export interface AreaStatus {
   readonly fringeHeld: Readonly<Record<RouteId, number>>;
   /** Each train the area knows, and its authority. */
   readonly trains: Readonly<Record<TrainId, TrainAuthority>>;
+  /**
+   * Each train's last report to this run of the area: where it was and how fast it was going. Per
+   * run, not journaled, so empty after a restart until each train reports again.
+   */
+  readonly reports: Readonly<Record<TrainId, TrainReport>>;
+}
+
+/** Where a train last said it was, as an area's status gives it. */
+export interface TrainReport {
+  readonly head: TrainHead;
+  readonly speed: number;
+  /** The report's sequence number: a later report has a higher one. */
+  readonly seq: number;
 }

@@ -15,11 +15,13 @@ import { builtinModules } from 'node:module';
 /** @type {Record<string, string[]>} */
 const ALLOWED = {
   layout: [],
+  timetable: ['layout'],
   field: ['layout'],
   plant: ['layout', 'field'],
   interlocking: ['layout', 'field'],
   train: ['layout', 'field'],
-  sim: ['layout', 'field', 'plant', 'interlocking', 'train'],
+  dispatcher: ['layout', 'timetable', 'interlocking'],
+  sim: ['layout', 'timetable', 'field', 'plant', 'interlocking', 'train', 'dispatcher'],
 };
 
 const FOLDERS = Object.keys(ALLOWED);

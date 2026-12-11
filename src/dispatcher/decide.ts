@@ -1,0 +1,339 @@
+// What the dispatcher decides on each poll, from what the areas say and what it has journaled
+// (the spec's "The dispatcher"). Pure: the actor gathers the areas' statuses, and persists and
+// sends what this returns.
+import type { AreaStatus, Occupancy, TrainReport } from '../interlocking/index.js';
+import type { AreaId, RouteId, SectionId, SignalId, SingleLine, Step } from '../layout/index.js';
+import {
+  signalBerth,
+  type Call,
+  type Headcode,
+  type TimetablePlan,
+  type TimetableTrainId,
+  type WorkingPlan,
+} from '../timetable/index.js';
+import { onDispatcherEvent } from './fold.js';
+import type { Claim, DispatcherEvent, DispatcherState } from './protocol.js';
+
+/** Where an area's authority for a train ends. */
+export type AuthorityEnd = AreaStatus['trains'][string]['end'];
+
+/** What the areas said on one poll, read the way the dispatcher needs it. */
+export interface View {
+  /** Whether every area answered. */
+  readonly complete: boolean;
+  /** Where each area that knows the train has its authority end. */
+  ends(train: TimetableTrainId): readonly AuthorityEnd[];
+  /** The train's latest report to any area, if one has heard from it this run. */
+  report(train: TimetableTrainId): TrainReport | undefined;
+  /** Whether any area knows the train. */
+  known(train: TimetableTrainId): boolean;
+  /** Whether a section is occupied, as its own area believes, or unknown if it didn't answer. */
+  occupied(section: SectionId): Occupancy;
+  /** A route's phase in its area, `unset` if it isn't set, or undefined if the area didn't answer. */
+  routePhase(route: RouteId): string | undefined;
+}
+
+/** The areas' statuses, for one poll. */
+export function viewOf(plan: TimetablePlan, statuses: readonly (AreaStatus | null)[]): View {
+  const answered = statuses.filter((s): s is AreaStatus => s !== null);
+  const byArea = new Map(answered.map((s) => [s.area, s]));
+  const sectionArea = new Map(plan.layout.sections.map((s) => [s.id, s.area]));
+  const routeArea = new Map(
+    plan.layout.routeTable.map((r) => [r.id, plan.layout.signalAreas[r.entrance] as AreaId]),
+  );
+  return {
+    complete: plan.layout.areas.every((a) => byArea.has(a.id)),
+    ends: (train) =>
+      answered.flatMap((s) => (s.trains[train] === undefined ? [] : [s.trains[train].end])),
+    report(train) {
+      let latest: TrainReport | undefined;
+      for (const s of answered) {
+        const r = s.reports[train];
+        if (r !== undefined && (latest === undefined || r.seq > latest.seq)) latest = r;
+      }
+      return latest;
+    },
+    known: (train) => answered.some((s) => s.trains[train] !== undefined),
+    occupied(section) {
+      const area = sectionArea.get(section);
+      return (
+        (area === undefined ? undefined : byArea.get(area)?.sections[section]?.occupied) ??
+        'unknown'
+      );
+    },
+    routePhase(route) {
+      const area = routeArea.get(route);
+      return area === undefined ? undefined : byArea.get(area)?.routes[route]?.phase;
+    },
+  };
+}
+
+/** A route to ask an area to set, for a working. */
+export interface RouteAsk {
+  readonly working: Headcode;
+  readonly route: RouteId;
+  readonly area: AreaId;
+}
+
+/** What one poll decides: events to journal, then routes to ask for and trains to turn round. */
+export interface Decision {
+  readonly events: readonly DispatcherEvent[];
+  readonly asks: readonly RouteAsk[];
+  readonly changeEnds: readonly { readonly train: TimetableTrainId; readonly berth: SignalId }[];
+}
+
+const endsAt = (end: AuthorityEnd, signal: SignalId): boolean =>
+  ('signal' in end && end.signal === signal) || ('boundary' in end && end.boundary === signal);
+
+/**
+ * How far through its routes a working's train has authority: `i` when it ends at the signal its
+ * `i`th route starts at, the number of routes when it runs to the last one's end, or -1.
+ */
+export function reachOf(working: WorkingPlan, ends: readonly AuthorityEnd[]): number {
+  if (ends.some((e) => 'joint' in e && e.joint === working.end)) return working.routes.length;
+  for (let i = working.routes.length - 1; i >= 0; i -= 1) {
+    const signal = working.signals[i] as SignalId;
+    if (ends.some((e) => endsAt(e, signal))) return i;
+  }
+  return -1;
+}
+
+/** Where along a working's path the head is, or -1 if it isn't on it. */
+export function headIndex(working: WorkingPlan, report: TrainReport | undefined): number {
+  if (report === undefined) return -1;
+  return working.path.findIndex(
+    (s) => s.section === report.head.section && s.direction === report.head.direction,
+  );
+}
+
+/** The last place along a working's path where it runs over any of the sections. */
+function lastIndexOf(working: WorkingPlan, sections: ReadonlySet<SectionId>): number {
+  for (let i = working.path.length - 1; i >= 0; i -= 1) {
+    if (sections.has((working.path[i] as Step).section)) return i;
+  }
+  return -1;
+}
+
+/**
+ * Where a train stops beyond a stretch: the last section of the first route, from the `k`th on,
+ * that runs past the stretch's last section on the working's path.
+ */
+export function placeBeyond(working: WorkingPlan, k: number, line: SingleLine): SectionId {
+  const last = lastIndexOf(working, new Set(line.sections));
+  let end = 0;
+  for (const [j, route] of working.routes.entries()) {
+    end += route.steps.length;
+    if (j >= k && end - 1 > last) return (route.steps.at(-1) as Step).section;
+  }
+  return (working.path.at(-1) as Step).section;
+}
+
+/** Whether the train stands still facing along `step`, on its section, as it last reported. */
+const standing = (report: TrainReport | undefined, step: Step | undefined): boolean =>
+  report !== undefined &&
+  step !== undefined &&
+  report.speed === 0 &&
+  report.head.section === step.section &&
+  report.head.direction === step.direction;
+
+/** The working a train is on: its first that hasn't ended, or undefined once all have. */
+export function currentWorking(
+  plan: TimetablePlan,
+  state: DispatcherState,
+  train: TimetableTrainId,
+): Headcode | undefined {
+  return plan.chains.get(train)?.find((h) => state.workings[h]?.phase !== 'ended');
+}
+
+/** One poll as it's decided: what's known, and what's been decided so far. */
+interface Poll {
+  readonly plan: TimetablePlan;
+  readonly view: View;
+  readonly now: number;
+  readonly pending: ReadonlySet<RouteId>;
+  /** The state, with every event decided so far folded in. */
+  state: DispatcherState;
+  readonly events: DispatcherEvent[];
+  readonly asks: RouteAsk[];
+  readonly changeEnds: { train: TimetableTrainId; berth: SignalId }[];
+}
+
+/** Decides an event: journals it, and folds it into what the rest of the poll sees. */
+function add(poll: Poll, event: DispatcherEvent): void {
+  poll.events.push(event);
+  poll.state = onDispatcherEvent(poll.state, event);
+}
+
+const workingOf = (poll: Poll, h: Headcode): WorkingPlan =>
+  poll.plan.workings.get(h) as WorkingPlan;
+
+/**
+ * Whether the train has passed the sections: it's on a later working than the claim's, when
+ * `later` says that's enough, or its head is beyond them on the working it's on now.
+ */
+function passed(poll: Poll, claim: Claim, sections: readonly SectionId[], later: boolean): boolean {
+  const current = currentWorking(poll.plan, poll.state, claim.train);
+  if (current === undefined || (later && current !== claim.working)) return true;
+  const w = workingOf(poll, current);
+  const last = lastIndexOf(w, new Set(sections));
+  return last < 0 || headIndex(w, poll.view.report(claim.train)) > last;
+}
+
+/**
+ * Lets go of claims: a stretch once it's clear and its train is past it, or on to its next
+ * working; a place once it's clear and its train is past it on the working it's on now, which may
+ * run back over it.
+ */
+function releaseClaims(poll: Poll): void {
+  const clear = (sections: readonly SectionId[]) =>
+    sections.every((section) => poll.view.occupied(section) === false);
+  for (const line of poll.plan.singleLines) {
+    const claim = poll.state.stretches[line.id];
+    if (claim !== undefined && clear(line.sections) && passed(poll, claim, line.sections, true)) {
+      add(poll, { type: 'stretchReleased', stretch: line.id });
+    }
+  }
+  for (const [place, claim] of Object.entries(poll.state.places)) {
+    if (clear([place]) && passed(poll, claim, [place], false)) {
+      add(poll, { type: 'placeReleased', place });
+    }
+  }
+}
+
+/** Claims each stretch the working's `k`th route runs onto, with the place beyond, if it can. */
+function claimStretches(poll: Poll, train: TimetableTrainId, h: Headcode, k: number): boolean {
+  const w = workingOf(poll, h);
+  const route = w.routes[k] as WorkingPlan['routes'][number];
+  for (const line of poll.plan.singleLines) {
+    if (!route.steps.some((st) => line.sections.includes(st.section))) continue;
+    const holder = poll.state.stretches[line.id];
+    if (holder?.train === train && holder.working === h) continue;
+    if (holder !== undefined) return false;
+    const place = placeBeyond(w, k, line);
+    const placed = poll.state.places[place];
+    if (placed !== undefined && placed.train !== train) return false;
+    add(poll, { type: 'claimed', train, working: h, stretch: line.id, place });
+  }
+  return true;
+}
+
+/**
+ * A working not yet started: its train's first working, standing at a signal, claims the place it
+ * stands; it starts once the train has authority to its first signal.
+ */
+function startWorking(poll: Poll, train: TimetableTrainId, h: Headcode): void {
+  const w = workingOf(poll, h);
+  const { starts } = w.working;
+  if (w.formedBy === null && 'standsAt' in starts) {
+    const berth = signalBerth(poll.plan.layout, starts.standsAt) as Step;
+    if (poll.state.places[berth.section] === undefined) {
+      add(poll, { type: 'claimed', train, working: h, stretch: null, place: berth.section });
+    }
+  }
+  if (poll.view.ends(train).some((e) => endsAt(e, w.signals[0] as SignalId))) {
+    add(poll, { type: 'workingStarted', working: h });
+  }
+}
+
+/**
+ * Whether the working has ended: one that forms another, once the train has authority from the
+ * signal that one starts at; one that leaves, once every area has let its train go.
+ */
+function hasEnded(poll: Poll, train: TimetableTrainId, w: WorkingPlan): boolean {
+  if (w.forms !== null) {
+    const berth = workingOf(poll, w.forms).signals[0] as SignalId;
+    return poll.view.ends(train).some((e) => endsAt(e, berth));
+  }
+  return poll.view.complete && !poll.view.known(train);
+}
+
+/**
+ * Whether the train may leave a signal, given its call there, if any: once the call is seen, its
+ * dwell is over, and it's no earlier than the call's `notBefore`. Journals the call when the train
+ * is seen standing at `step`.
+ */
+function callKept(
+  poll: Poll,
+  h: Headcode,
+  call: Call | undefined,
+  step: Step | undefined,
+): boolean {
+  if (call === undefined) return true;
+  const { signal } = call;
+  const seen = poll.state.workings[h]?.calls[signal];
+  if (seen?.departed === true) return true;
+  if (seen === undefined) {
+    const report = poll.view.report(workingOf(poll, h).train);
+    if (standing(report, step)) add(poll, { type: 'called', working: h, signal, at: poll.now });
+    return false;
+  }
+  return poll.now >= seen.at + call.dwell * 1000 && poll.now >= (call.notBefore ?? 0) * 1000;
+}
+
+/**
+ * At the buffer stop, where the working's routes end: it calls there, then the train changes ends
+ * to the signal the working it forms starts at.
+ */
+function turnRound(poll: Poll, train: TimetableTrainId, h: Headcode, w: WorkingPlan): void {
+  if (w.forms === null) return;
+  const berth = workingOf(poll, w.forms).signals[0] as SignalId;
+  // A turnround is a call, of no dwell unless the timetable gives one.
+  const call = w.calls.get(berth) ?? { signal: berth, dwell: 0 };
+  if (callKept(poll, h, call, w.path.at(-1))) poll.changeEnds.push({ train, berth });
+}
+
+/** Takes one train a step on along its working: ends, turns or calls, claims and asks. */
+function advance(poll: Poll, train: TimetableTrainId, h: Headcode): void {
+  const w = workingOf(poll, h);
+  if (poll.state.workings[h] === undefined) {
+    startWorking(poll, train, h);
+    return;
+  }
+  if (hasEnded(poll, train, w)) {
+    add(poll, { type: 'workingEnded', working: h });
+    return;
+  }
+  const k = reachOf(w, poll.view.ends(train));
+  if (k < 0) return;
+  if (k === w.routes.length) {
+    turnRound(poll, train, h, w);
+    return;
+  }
+  if (k === 0 && poll.now < w.dueMs) return;
+  const signal = w.signals[k] as SignalId;
+  if (!callKept(poll, h, w.calls.get(signal), signalBerth(poll.plan.layout, signal))) return;
+  const route = w.routes[k] as WorkingPlan['routes'][number];
+  if (poll.view.routePhase(route.id) !== 'unset' || poll.pending.has(route.id)) return;
+  if (!claimStretches(poll, train, h, k)) return;
+  poll.asks.push({
+    working: h,
+    route: route.id,
+    area: poll.plan.layout.signalAreas[signal] as AreaId,
+  });
+}
+
+/**
+ * Decides one poll: releases claims the train has passed, then, for each train in timetable order,
+ * starts and ends its working, records its calls, claims single lines, and asks for its next route,
+ * or tells it to change ends. `now` is in ms from the start of the run; `pending` holds the routes
+ * asked for and not yet answered.
+ */
+export function decide(
+  plan: TimetablePlan,
+  state: DispatcherState,
+  view: View,
+  now: number,
+  pending: ReadonlySet<RouteId>,
+): Decision {
+  const poll: Poll = { plan, view, now, pending, state, events: [], asks: [], changeEnds: [] };
+  releaseClaims(poll);
+  const trains = [...plan.chains.keys()]
+    .map((train) => ({ train, current: currentWorking(plan, poll.state, train) }))
+    .filter((t): t is { train: string; current: Headcode } => t.current !== undefined)
+    .sort((a, b) => {
+      const [x, y] = [workingOf(poll, a.current), workingOf(poll, b.current)];
+      return x.dueMs - y.dueMs || x.index - y.index;
+    });
+  for (const { train, current } of trains) advance(poll, train, current);
+  return { events: poll.events, asks: poll.asks, changeEnds: poll.changeEnds };
+}

@@ -300,7 +300,8 @@ export interface Plant {
     command(control: FieldControl): void;
     /**
      * Calls `listener` after every tick, once its changes are in the record and `read` gives them,
-     * with the tick's time. The field actor's only way to know when to report.
+     * with the tick's time. The field actor's only way to know when to report, and the sim's to
+     * place trains as they enter.
      * @returns A function that stops the calls.
      */
     onTick(listener: (at: number) => void): () => void;

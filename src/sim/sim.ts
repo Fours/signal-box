@@ -2,6 +2,12 @@
 // scheduler. The only place the plant and the control system are wired together (decision 0001).
 import { actor, type ActorRef, type ActorSystem, type Scheduler } from '@kylewillett/troupe';
 import type { Persistence } from '@kylewillett/troupe/persistence';
+import {
+  dispatcher,
+  type ChangeEnds,
+  type DispatcherMsg,
+  type DispatcherOptions,
+} from '../dispatcher/index.js';
 import type { CabMsg, FieldMsg, RadioMsg, TrainId } from '../field/index.js';
 import {
   interlocking,
@@ -20,12 +26,14 @@ import {
   type PlantOptions,
   type RadioActorOptions,
 } from '../plant/index.js';
+import type { TimetablePlan } from '../timetable/index.js';
 import {
   trainComputer,
   trainTimings,
   type TrainComputerOptions,
   type TrainMsg,
 } from '../train/index.js';
+import { placeTimetabledTrains } from './entering.js';
 
 export interface SimOptions {
   readonly layout: Layout;
@@ -60,6 +68,14 @@ export interface SimOptions {
    * Options for each train's computer. Its `holdMs` is the plant's cab hold plus two of its ticks.
    */
   readonly train?: Pick<TrainComputerOptions, 'cycleMs' | 'renewMs' | 'marginMs'>;
+  /**
+   * A timetable to run, as `loadTimetable` gives it. With one, the sim places each train as its
+   * first working starts, wakes its computer, and spawns the dispatcher, on the same journal as
+   * the areas.
+   */
+  readonly timetable?: TimetablePlan;
+  /** Options for the dispatcher. */
+  readonly dispatcher?: Pick<DispatcherOptions, 'pollMs' | 'statusTimeoutMs' | 'routeTimeoutMs'>;
 }
 
 /** Where a train's computer runs. */
@@ -115,6 +131,118 @@ export interface Sim {
   readonly startTrain: (train: TrainId, options?: StartTrainOptions) => ActorRef<TrainMsg>;
   /** Stops a train's computer, as if its node died. Its cab falls to safe once it goes quiet. */
   readonly stopTrain: (train: TrainId) => void;
+  /**
+   * The dispatcher, spawned as `dispatcher` when the sim has a timetable: reached through
+   * `to-dispatcher`, which passes each message on to its current run, and drops it while it's
+   * stopped. Null without a timetable.
+   */
+  readonly dispatcher: ActorRef<DispatcherMsg> | null;
+  /**
+   * Stops the dispatcher, as if its node died, as `stopArea` does an area.
+   * @throws Error if the sim has no timetable.
+   */
+  readonly stopDispatcher: () => void;
+  /**
+   * Starts a stopped dispatcher again, on the same journal.
+   * @throws Error if the sim has no timetable, or the dispatcher is running or still stopping.
+   */
+  readonly startDispatcher: () => void;
+  /**
+   * Stops the dispatcher, and starts it again as soon as it has stopped.
+   * @throws Error if the sim has no timetable.
+   */
+  readonly restartDispatcher: () => void;
+}
+
+type Phase = 'running' | 'stopping' | 'restarting' | 'stopped';
+
+/** The dispatcher as the sim runs it: stopped and started as its node would be. */
+interface DispatcherLife {
+  /** A stable way to reach it, whichever run is current: its ref changes on every start. */
+  readonly ref: ActorRef<DispatcherMsg>;
+  readonly phase: () => Phase;
+  readonly start: () => void;
+  readonly stop: () => void;
+  readonly restart: () => void;
+  /** Hears that an actor has stopped, and starts the dispatcher again if it was restarting. */
+  readonly stopped: (path: string) => void;
+}
+
+/**
+ * Checks the options for trains, radios and cabs, so invalid ones throw before anything is
+ * spawned, and returns how long a computer may go without hearing its cab, in ms.
+ */
+function checkOptions(plant: Plant, options: SimOptions): number {
+  const holdMs =
+    (options.plant?.cabs?.holdMs ?? DEFAULT_CAB_HOLD_MS) +
+    2 * (options.plant?.tickMs ?? DEFAULT_TICK_MS);
+  trainTimings({ ...options.train, holdMs });
+  radioActor(plant, '', options.radio ?? {});
+  cabActor(plant, '', options.field ?? {});
+  return holdMs;
+}
+
+/** Spawns `to-dispatcher` to reach the dispatcher; the dispatcher itself waits for `start`. */
+function dispatcherLife(system: ActorSystem, options: DispatcherOptions): DispatcherLife {
+  const def = dispatcher(options);
+  let current: ActorRef<DispatcherMsg> | undefined;
+  let phase: Phase = 'stopped';
+  const start = () => {
+    current = system.spawn(def, 'dispatcher');
+    phase = 'running';
+  };
+  const stop = () => {
+    if (phase !== 'running' || current === undefined) return;
+    phase = 'stopping';
+    system.stop(current);
+  };
+  const ref = system.spawn(
+    actor<DispatcherMsg, null>({
+      initial: null,
+      receive(state, msg) {
+        if (phase === 'running') current?.tell(msg);
+        return state;
+      },
+    }),
+    'to-dispatcher',
+  );
+  return {
+    ref,
+    phase: () => phase,
+    start,
+    stop,
+    restart() {
+      if (phase === 'stopped') start();
+      else if (phase === 'running') {
+        stop();
+        phase = 'restarting';
+      } else if (phase === 'stopping') phase = 'restarting';
+    },
+    stopped(path) {
+      if (current?.path !== path) return;
+      const was = phase;
+      phase = 'stopped';
+      if (was === 'restarting') start();
+    },
+  };
+}
+
+/** Spawns `to-train-<id>`, which passes the dispatcher's word on to the train's current computer. */
+function toTrain(
+  system: ActorSystem,
+  trains: Readonly<Record<TrainId, ActorRef<TrainMsg>>>,
+  train: TrainId,
+): ActorRef<ChangeEnds> {
+  return system.spawn(
+    actor<ChangeEnds, null>({
+      initial: null,
+      receive(state, msg) {
+        trains[train]?.tell(msg);
+        return state;
+      },
+    }),
+    `to-train-${train}`,
+  );
 }
 
 /**
@@ -124,14 +252,13 @@ export interface Sim {
  */
 export function createSim(options: SimOptions): Sim {
   const { layout, system, scheduler, random, persistence } = options;
+  if (options.timetable !== undefined && options.timetable.layout.id !== layout.id) {
+    throw new RangeError(
+      `The timetable runs on layout ${options.timetable.layout.id}, not ${layout.id}`,
+    );
+  }
   const plant = createPlant({ ...options.plant, layout, scheduler, random });
-  // Checked here, so invalid options throw before anything is spawned.
-  const holdMs =
-    (options.plant?.cabs?.holdMs ?? DEFAULT_CAB_HOLD_MS) +
-    2 * (options.plant?.tickMs ?? DEFAULT_TICK_MS);
-  trainTimings({ ...options.train, holdMs });
-  radioActor(plant, '', options.radio ?? {});
-  cabActor(plant, '', options.field ?? {});
+  const holdMs = checkOptions(plant, options);
   const areas: Record<AreaId, ActorRef<InterlockingMsg>> = {};
   // Each area's state between runs: running, stopping (and whether to start once stopped), or
   // stopped.
@@ -225,6 +352,25 @@ export function createSim(options: SimOptions): Sim {
   };
   for (const area of defs.keys()) spawn(area);
 
+  // The dispatcher, when there's a timetable, and the trains as it reaches them.
+  const plan = options.timetable;
+  const dispatching =
+    plan === undefined
+      ? undefined
+      : dispatcherLife(system, {
+          ...options.dispatcher,
+          plan,
+          persistence,
+          areas: forwarders,
+          trains: Object.fromEntries(
+            [...plan.trains.keys()].map((train) => [train, toTrain(system, trains, train)]),
+          ),
+        });
+  const lifeOfDispatcher = (): DispatcherLife => {
+    if (dispatching === undefined) throw new Error('The sim has no timetable to dispatch');
+    return dispatching;
+  };
+
   system.events.subscribe((event) => {
     if (event.type !== 'stopped') return;
     for (const [area, ref] of Object.entries(areas)) {
@@ -233,7 +379,15 @@ export function createSim(options: SimOptions): Sim {
       phase.set(area, 'stopped');
       if (was === 'restarting') spawn(area);
     }
+    dispatching?.stopped(event.path);
   });
+
+  if (dispatching !== undefined && plan !== undefined) {
+    dispatching.start();
+    placeTimetabledTrains(plant, plan, (train) => {
+      startTrain(train);
+    });
+  }
 
   const stopArea = (area: AreaId): void => {
     known(area);
@@ -258,6 +412,20 @@ export function createSim(options: SimOptions): Sim {
     trains,
     startTrain,
     stopTrain,
+    dispatcher: dispatching?.ref ?? null,
+    stopDispatcher() {
+      lifeOfDispatcher().stop();
+    },
+    startDispatcher() {
+      const life = lifeOfDispatcher();
+      if (life.phase() !== 'stopped') {
+        throw new Error(`The dispatcher is ${life.phase()}, not stopped`);
+      }
+      life.start();
+    },
+    restartDispatcher() {
+      lifeOfDispatcher().restart();
+    },
     restartArea(area) {
       known(area);
       const now = phase.get(area);

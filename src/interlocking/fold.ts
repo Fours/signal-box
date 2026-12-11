@@ -512,7 +512,7 @@ export function changedIndications(state: AreaState, values: readonly Indication
 }
 
 /** The area as `status` reports it, but for the node it runs on, which only the actor knows. */
-export function statusOf(model: AreaModel, state: AreaState): Omit<AreaStatus, 'node'> {
+export function statusOf(model: AreaModel, state: AreaState): Omit<AreaStatus, 'node' | 'reports'> {
   const set = setRoutes(model, state);
   const holders = (section: SectionId) =>
     set.filter(([route, lock]) => sectionsHeld(route, lock).includes(section)).map(([r]) => r.id);

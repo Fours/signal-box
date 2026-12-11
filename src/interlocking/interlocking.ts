@@ -143,10 +143,14 @@ interface Run {
    * it knows counts as renewed when the run starts, since it can't know when it last did.
    */
   readonly renewed: Map<TrainId, number>;
-  /** Each train's last report: where it was, and its radio, to tell it of a new authority. */
+  /**
+   * Each known train's last report: where it was, and its radio, to tell it of a new authority.
+   * Forgotten once the area lets the train go, so a train that comes back long after is never
+   * answered as if it had just sent that old report.
+   */
   readonly reports: Map<
     TrainId,
-    { seq: number; head: TrainHead; replyTo: ActorRef<RadioDownlink> }
+    { seq: number; head: TrainHead; speed: number; replyTo: ActorRef<RadioDownlink> }
   >;
   /** Trains the area forgot this run, and why, for the answer to their next report. */
   readonly gone: Map<TrainId, 'left' | 'lapsed'>;
@@ -267,7 +271,13 @@ export function interlocking(
   const model = areaModel(layout, area);
   const neighbours = neighboursOf(model, options.neighbours ?? {});
   const node = options.node ?? null;
-  const status = (state: AreaState): AreaStatus => ({ ...statusOf(model, state), node });
+  const status = (state: AreaState, run: Run): AreaStatus => ({
+    ...statusOf(model, state),
+    node,
+    reports: Object.fromEntries(
+      [...run.reports].map(([train, { seq, head, speed }]) => [train, { head, speed, seq }]),
+    ),
+  });
 
   // Each run, by the actor's path. Set on `recoveryCompleted`, before any command runs.
   const runs = new Map<string, Run>();
@@ -403,6 +413,9 @@ export function interlocking(
       for (const event of all) {
         if (event.type === 'trainLeft') run.gone.set(event.train, 'left');
         if (event.type === 'authorityLapsed') run.gone.set(event.train, 'lapsed');
+        if (event.type === 'trainLeft' || event.type === 'authorityLapsed') {
+          run.reports.delete(event.train);
+        }
       }
       afterPersist(state, ctx, quiet)(s);
     });
@@ -432,7 +445,12 @@ export function interlocking(
       known && !alive.has(msg.train)
         ? lapseEvents(model, state, msg.train, alive, run.overdue)
         : reportEvents(model, state, msg, alive, run.overdue);
-    run.reports.set(msg.train, { seq: msg.seq, head: msg.head, replyTo: msg.replyTo });
+    run.reports.set(msg.train, {
+      seq: msg.seq,
+      head: msg.head,
+      speed: msg.speed,
+      replyTo: msg.replyTo,
+    });
     const answer = (s: AreaState): void => {
       const reply = downlinkOf(
         model,
@@ -443,6 +461,8 @@ export function interlocking(
         isAccepted(s, run, msg.train),
       );
       if (reply.type === 'authority') renew(msg.train, run, ctx);
+      // A train the area doesn't know leaves no report behind.
+      else run.reports.delete(msg.train);
       msg.replyTo.tell(reply);
     };
     if (events.length === 0) {
@@ -748,7 +768,7 @@ export function interlocking(
         ctx.self.tell(cmd);
         return ctx.none();
       case 'status':
-        return ctx.reply(cmd.replyTo, status(model.onEvent(state, STARTED)));
+        return ctx.reply(cmd.replyTo, status(model.onEvent(state, STARTED), run));
       default:
         // Indications for the run before, and its timers and `clearSignal`s: what they'd act on
         // is forgotten, and whatever is still due follows from state again. A neighbour's wants
@@ -777,7 +797,7 @@ export function interlocking(
         case 'cancelRoute':
           return cancelRoute(state, cmd, run, ctx);
         case 'status':
-          return ctx.reply(cmd.replyTo, status(state));
+          return ctx.reply(cmd.replyTo, status(state, run));
         case 'indications':
           return indications(state, cmd, ctx);
         case 'cycle':

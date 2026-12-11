@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": { "description": "Where editors find this schema.", "type": "string" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "The timetable's id, in kebab-case."
+    },
+    "layout": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The id of the layout it runs on."
+    },
+    "description": {
+      "description": "What the timetable is for.",
+      "type": "string",
+      "minLength": 1
+    },
+    "trains": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the train, unique in the timetable: letters, digits and underscores."
+          },
+          "length": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Its length in metres."
+          },
+          "maxSpeed": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Its highest speed, in m/s."
+          },
+          "acceleration": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Its acceleration, in m/s²."
+          },
+          "braking": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Its service braking rate, in m/s²."
+          }
+        },
+        "required": ["id", "length", "maxSpeed", "acceleration", "braking"],
+        "additionalProperties": false,
+        "description": "A train the timetable runs."
+      }
+    },
+    "workings": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "headcode": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the working, unique in the timetable, such as 1T01: letters, digits and underscores."
+          },
+          "train": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the train that runs it: letters, digits and underscores."
+          },
+          "starts": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "enters": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_]+$",
+                    "description": "The id of the joint at the edge of the layout it enters at: letters, digits and underscores."
+                  },
+                  "at": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "When the sim places it on the edge section, in seconds from the start."
+                  }
+                },
+                "required": ["enters", "at"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "standsAt": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_]+$",
+                    "description": "The id of the signal it stands at, which its first route starts at: letters, digits and underscores."
+                  },
+                  "at": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "When its first route may be set, in seconds from the start."
+                  }
+                },
+                "required": ["standsAt", "at"],
+                "additionalProperties": false
+              }
+            ],
+            "description": "How the working starts: entering at an edge, or standing at a signal."
+          },
+          "routes": {
+            "minItems": 1,
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "description": "The routes it runs over, in order, by id, each from where the one before ends."
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "signal": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_]+$",
+                  "description": "The id of the signal it stops at: letters, digits and underscores."
+                },
+                "dwell": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "How long it stands there at least, in seconds."
+                },
+                "notBefore": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "When it may leave at the earliest, in seconds from the start."
+                }
+              },
+              "required": ["signal", "dwell"],
+              "additionalProperties": false,
+              "description": "A stop at a signal."
+            },
+            "description": "Where it stops, and for how long."
+          },
+          "forms": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the working it forms once it has changed ends at the buffer stop it runs to: letters, digits and underscores."
+          }
+        },
+        "required": ["headcode", "train", "starts", "routes", "calls"],
+        "additionalProperties": false,
+        "description": "One train's journey through the layout."
+      }
+    }
+  },
+  "required": ["id", "layout", "trains", "workings"],
+  "additionalProperties": false,
+  "description": "A Signal Box timetable."
+}

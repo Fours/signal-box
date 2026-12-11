@@ -31,6 +31,17 @@ describe('the import fences', () => {
     ['src/train/computer.ts', '../plant/index.js'],
     ['src/interlocking/area.ts', '../train/index.js'],
     ['src/plant/plant.ts', '../train/computer.js'],
+    ['src/timetable/load.ts', '../interlocking/index.js'],
+    ['src/timetable/load.ts', '../field/index.js'],
+    ['src/layout/load.ts', '../timetable/index.js'],
+    ['src/dispatcher/dispatcher.ts', '../plant/index.js'],
+    ['src/dispatcher/dispatcher.ts', '../train/index.js'],
+    ['src/dispatcher/dispatcher.ts', '../field/index.js'],
+    ['src/dispatcher/dispatcher.ts', '../sim/index.js'],
+    ['src/interlocking/area.ts', '../dispatcher/index.js'],
+    ['src/train/computer.ts', '../dispatcher/index.js'],
+    ['src/plant/plant.ts', '../dispatcher/index.js'],
+    ['src/plant/plant.ts', '../timetable/index.js'],
   ])('%s may not import %s', async (path, target) => {
     const found = await problems(path, `import { x } from '${target}';\nexport const y = x;\n`);
     expect(found).toEqual([
@@ -51,6 +62,12 @@ describe('the import fences', () => {
     ['src/train/computer.ts', '../layout/index.js'],
     ['src/layout/layout.ts', './routes.js'],
     ['src/interlocking/area.ts', '@kylewillett/troupe'],
+    ['src/timetable/load.ts', '../layout/index.js'],
+    ['src/dispatcher/dispatcher.ts', '../layout/index.js'],
+    ['src/dispatcher/dispatcher.ts', '../timetable/index.js'],
+    ['src/dispatcher/dispatcher.ts', '../interlocking/index.js'],
+    ['src/sim/sim.ts', '../timetable/index.js'],
+    ['src/sim/sim.ts', '../dispatcher/index.js'],
   ])('%s may import %s', async (path, target) => {
     const found = await problems(path, `import { x } from '${target}';\nexport const y = x;\n`);
     expect(found).toEqual([]);

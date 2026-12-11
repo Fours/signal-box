@@ -33,4 +33,5 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0011](0011-movement-authority-is-a-lease.md) | Movement authority is a lease the area grants and the train holds, and lineside signals are for trains driven by sight | Proposed | 2 |
 | [0012](0012-a-trains-computer-keeps-nothing.md) | A train's computer keeps nothing: the area knows what it may do, and the plant where it is | Proposed | 2 |
 | [0013](0013-areas-meet-at-the-fringe.md) | Areas meet at the fringe: each reads its neighbours' boundary sections, and locks overlaps in a neighbour by its consent | Proposed | 2 |
+| [0014](0014-the-dispatcher-is-one-entity-with-a-fixed-id.md) | The dispatcher is one sharded entity with a fixed id, and avoids deadlock by claiming single-line stretches | Proposed | 2 |
 | [0015](0015-the-plant-is-a-cluster-member-of-its-own.md) | The plant is a cluster member of its own, hosting the field, the cabs and the radio, and nothing of the control system | Proposed | 2 |

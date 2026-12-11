@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../timetables/timetable.schema.json",
+  "id": "diamond",
+  "layout": "network",
+  "description": "Two trains whose routes cross at the junction's diamond, due within one poll of each other.",
+  "trains": [
+    { "id": "b1", "length": 80, "maxSpeed": 25, "acceleration": 0.8, "braking": 0.8 },
+    { "id": "b2", "length": 80, "maxSpeed": 25, "acceleration": 0.8, "braking": 0.8 }
+  ],
+  "workings": [
+    {
+      "headcode": "1B01",
+      "train": "b1",
+      "starts": { "standsAt": "J_S1", "at": 30.6 },
+      "routes": ["J_S1-J_S4", "J_S4-J_J15"],
+      "calls": []
+    },
+    {
+      "headcode": "2B01",
+      "train": "b2",
+      "starts": { "standsAt": "J_S3", "at": 30.2 },
+      "routes": ["J_S3-J_S6", "J_S6-J_S7", "J_S7-J_S8", "J_S8-J_J7"],
+      "calls": []
+    }
+  ]
+}
