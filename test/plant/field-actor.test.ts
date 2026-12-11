@@ -49,7 +49,7 @@ function setup(
   layout: Layout = builtIn('double-junction'),
   options: Partial<Omit<PlantOptions, 'layout' | 'scheduler' | 'random'>> & FieldActorOptions = {},
 ): Setup {
-  const { cycleMs, ...plantOptions } = options;
+  const { cycleMs, area, ...plantOptions } = options;
   const plant = createPlant({
     layout,
     scheduler: kit.scheduler,
@@ -57,7 +57,10 @@ function setup(
     ...plantOptions,
   });
   const field = kit.system.spawn(
-    fieldActor(plant, cycleMs === undefined ? {} : { cycleMs }),
+    fieldActor(plant, {
+      ...(cycleMs === undefined ? {} : { cycleMs }),
+      ...(area === undefined ? {} : { area }),
+    }),
     'field',
   );
   const to = async (ms: number): Promise<void> => {
@@ -355,6 +358,30 @@ describe('the field actor', () => {
     expect(kit.events.some((e) => e.type === 'failed')).toBe(false);
     expect(p.messages().map((r) => r.area)).toEqual(['dj', 'dj']);
     expect(t.plant.snapshot().signals['S2']?.lamp).toBe('proceed');
+  });
+
+  it('serves one area when given one, and drops subscriptions to the others', async () => {
+    const t = setup(twoAreas(), { area: 'a' });
+    const a = probe('a');
+    const b = probe('b');
+    t.field.tell({ type: 'subscribe', area: 'b', replyTo: b.ref });
+    t.field.tell({ type: 'subscribe', area: 'a', replyTo: a.ref });
+    await t.to(1_000);
+    expect(kit.logs.filter((l) => l.level === 'warn').map((l) => l.msg)).toEqual([
+      'Dropped a subscription to another area',
+    ]);
+    expect(b.messages()).toEqual([]);
+    expect(new Set(a.messages().map((r) => r.area))).toEqual(new Set(['a']));
+  });
+
+  it('rejects an area the plant does not have at once', () => {
+    const plant = createPlant({
+      layout: builtIn('double-junction'),
+      scheduler: kit.scheduler,
+      random: seededRandom(1),
+    });
+    expect(() => fieldActor(plant, { area: 'nowhere' })).toThrow(RangeError);
+    plant.stop();
   });
 
   it('stops hearing the plant once it stops', async () => {

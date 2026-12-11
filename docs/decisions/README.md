@@ -30,3 +30,4 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0008](0008-the-simulation-runs-in-a-web-worker.md) | The simulation runs in a Web Worker | Proposed | 1 |
 | [0009](0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md) | The interlocking journals what it knows and what it decided, and forgets what it knows on restart | Accepted | 1 |
 | [0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md) | Field objects are refreshed each cycle, and fall to safe when they stop hearing | Accepted | 1 |
+| [0015](0015-the-plant-is-a-cluster-member-of-its-own.md) | The plant is a cluster member of its own, hosting the field, the cabs and the radio, and nothing of the control system | Proposed | 2 |

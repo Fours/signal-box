@@ -1,0 +1,40 @@
+# 0015. The plant is a cluster member of its own, hosting the field, the cabs and the radio, and nothing of the control system
+
+- **Status:** Proposed
+- **Date:** 2026-12-11
+- **Milestone:** 2
+
+## Context
+
+Milestone 2 runs the control system on three nodes of a Troupe cluster, and kills them. The plant has to be reachable from every node, by whichever node runs an area or a train at the moment, and it must outlive every kill, since it's the railway itself: a dead node loses its interlocking, not its track. Troupe's refs only cross between cluster members, so whatever fronts the plant has to be on a member, or reached through one. And the plant and the control system must stay apart ([0001](0001-the-plant-and-the-control-system-are-kept-apart.md)), so no control system entity may share a home with it by accident.
+
+## Decision
+
+The plant gets a member of its own, `plant`, beside the three nodes. It hosts the entity types that front the plant, and nothing else:
+
+- **`field`**, one entity per area, the area's id, made by `fieldActor(plant, { area })`, which serves that one area. From milestone 2's T4, `cab` and `radio`, one of each per train.
+- **`area`** with `host: false`, only to reach the areas: each area subscribes to its field with its own entity ref, and an entity ref decodes only on a member that has initialised its type (Troupe's 0030).
+
+The nodes, `node-1` to `node-3`, host `area` with `remember: true`, so a killed node's areas start on the others as soon as their shards do, and initialise `field` with `host: false` to reach it. Every member shares one scheduler, one in-memory network, one shard store and one journal. `createNetwork` in `src/sim/` builds them, and is the only place beside `createSim` where the plant and the control system are wired together. The plant's member is the first seed and is never killed. A node is killed as `kill -9` would kill it: its connections drop, and it loses the journal and the shard store at once, through a gate, so its leases run out rather than being released.
+
+## Alternatives considered
+
+| Option | Why not |
+| --- | --- |
+| The plant's actors on every node, each node fronting the plant for its own areas | Killing a node would kill part of the railway's field with it, and the plant's actors would live beside the control system's, inviting the coupling 0001 forbids |
+| The plant's actors on one of the three nodes | Killing that node would take the field with it, so no test could kill every node in turn, and an area could never fail over without its field failing too |
+| The plant outside the cluster, as a client | Troupe has no client that isn't a member, so refs from the plant couldn't reach the areas. This is the ask in the roadmap, "a plant that faults don't touch", for milestone 4 |
+| Plain refs to the field, captured when the system starts | They break when the field's home changes. Entity refs reach it wherever it lives, and in a cluster it's sharded like everything else |
+
+## Evidence
+
+Proposed. T1 builds the plant's member and the three nodes with milestone 1's areas and field, and T9 adds the trains' cabs and radios and runs the timetable on them.
+
+- **T1 (2026-12-11):** `test/sim/network.test.ts` runs milestone 1's outcome on the double junction, with its area on one of three nodes and its field on the plant's member. Every message to a field or an area crosses between members, and each is a JSON value plus refs. Killing the node that holds the area drops its signals to danger within `holdMs`, the lineside driver stops its train short of S1, and the area recovers on another node from the shared journal, clears S1 again, and the train runs on with no incident. A killed node started again rejoins, and the cluster is three nodes and the plant once more.
+
+## Consequences
+
+- The plant's member counts towards the cluster's majority, holds leases for its shards, and could in principle be partitioned or downed like any member. Nothing faults it in milestone 2. Milestone 4 must decide whether Rehearsal can carry it as a client, or whether Troupe needs a third kind of participant (milestone 2's open question 1).
+- Every member that reaches an entity type must initialise it with an entity definition, even with `host: false`, and the plant's member must know `area` only to decode the areas' refs (open question 2).
+- Status says which node an area runs on, from the name each node passes into the definitions it makes, since Troupe has no public way to ask (open question 3).
+- The loop that drives every member on one manual scheduler lives in `src/sim/`, and is handed a real event-loop turn, since `src/` names no timers of its own ([0003](0003-every-source-of-time-and-chance-is-injected.md)).

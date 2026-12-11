@@ -10,6 +10,11 @@ import type { Plant } from './types.js';
 export interface FieldActorOptions {
   /** How often each subscriber gets a full report, in ms of the plant's time. Default 500. */
   cycleMs?: number;
+  /**
+   * The one area this field actor serves, as each area's `field` entity in a cluster does. A
+   * subscription to any other is logged and dropped. Default: every area of the plant.
+   */
+  area?: AreaId;
 }
 
 export const DEFAULT_CYCLE_MS = 500;
@@ -35,7 +40,8 @@ export interface FieldActorState {
  * area the plant doesn't have is logged and dropped, since a throw would stop the field and leave
  * every area to go stale. A restart forgets its subscribers, which then go stale too, as they
  * would if the field went quiet.
- * @throws RangeError at once if `cycleMs` isn't a positive number.
+ * @throws RangeError at once if `cycleMs` isn't a positive number, or `area` isn't one of the
+ * plant's.
  */
 export function fieldActor(
   plant: Plant,
@@ -46,6 +52,10 @@ export function fieldActor(
     throw new RangeError(`cycleMs must be a positive number of ms, got ${String(cycleMs)}`);
   }
   const areas = new Set(plant.layout.areas.map((a) => a.id));
+  const only = options.area;
+  if (only !== undefined && !areas.has(only)) {
+    throw new RangeError(`Layout ${plant.layout.id} has no area ${only}`);
+  }
   const points = new Set(plant.layout.points.map((p) => p.id));
   const signals = new Set(plant.layout.signals.map((s) => s.id));
   // Each spawned field actor's way to stop hearing the plant's ticks, keyed by its ref, which a
@@ -74,6 +84,10 @@ export function fieldActor(
           const { area, replyTo } = msg;
           if (!areas.has(area)) {
             ctx.log.warn('Dropped a subscription to an unknown area', { area });
+            return state;
+          }
+          if (only !== undefined && area !== only) {
+            ctx.log.warn('Dropped a subscription to another area', { area, serves: only });
             return state;
           }
           const old = state.subscriptions[area];

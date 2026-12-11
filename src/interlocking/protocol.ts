@@ -124,6 +124,8 @@ export interface AreaState {
 /** An area as `status` reports it, for the dev view and milestone 3's panel. */
 export interface AreaStatus {
   readonly area: AreaId;
+  /** The node the area runs on, as its options name it, or null if they don't. */
+  readonly node: string | null;
   /** Every route of the area, set or not. */
   readonly routes: Readonly<
     Record<RouteId, { readonly phase: RouteLock['phase'] | 'unset'; readonly setting: number }>

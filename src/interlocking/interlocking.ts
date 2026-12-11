@@ -26,6 +26,7 @@ import {
 } from './fold.js';
 import type {
   AreaState,
+  AreaStatus,
   InterlockingEvent,
   InterlockingMsg,
   Refusal,
@@ -48,6 +49,13 @@ export interface InterlockingOptions {
   readonly field: ActorRef<FieldCommand>;
   /** Where the area's journal is kept. */
   readonly persistence: Persistence;
+  /**
+   * How the field reaches this area: in a cluster, its entity ref, which reaches it on whichever
+   * node it lives. Default: the run's own ref.
+   */
+  readonly ref?: ActorRef<FieldReport>;
+  /** The name of the node the area runs on, for its status. Default none. */
+  readonly node?: string;
   /** How often every output is sent again, in ms. Default 500. */
   readonly cycleMs?: number;
   /** How long a cancelled route stays approach locked, in ms. Default 120,000. */
@@ -134,6 +142,8 @@ export function interlocking(
     ' of events',
   );
   const model = areaModel(layout, area);
+  const node = options.node ?? null;
+  const status = (state: AreaState): AreaStatus => ({ ...statusOf(model, state), node });
 
   // Each run, by the actor's path. Set on `recoveryCompleted`, before any command runs.
   const runs = new Map<string, Run>();
@@ -243,7 +253,7 @@ export function interlocking(
         ctx.self.tell(cmd);
         return ctx.none();
       case 'status':
-        return ctx.reply(cmd.replyTo, statusOf(model, model.onEvent(state, STARTED)));
+        return ctx.reply(cmd.replyTo, status(model.onEvent(state, STARTED)));
       default:
         // Indications for the run before, and its timers and `clearSignal`s: what they'd act on
         // is forgotten, and whatever is still due follows from state again.
@@ -271,7 +281,7 @@ export function interlocking(
         case 'cancelRoute':
           return cancelRoute(state, cmd, ctx);
         case 'status':
-          return ctx.reply(cmd.replyTo, statusOf(model, state));
+          return ctx.reply(cmd.replyTo, status(state));
         case 'indications':
           return indications(state, cmd, ctx);
         case 'cycle':
@@ -302,7 +312,7 @@ export function interlocking(
       runs.set(ctx.self.path, { started: false, reported: false, heard: new Map() });
       // Told first, so `started` is persisted before the field's first report arrives.
       ctx.self.tell({ type: 'start' });
-      field.tell({ type: 'subscribe', area, replyTo: ctx.self });
+      field.tell({ type: 'subscribe', area, replyTo: options.ref ?? ctx.self });
       ctx.timers.startPeriodic('cycle', { type: 'cycle' }, cycleMs);
       // As `started` will leave it: every signal at danger, and no points worked until their
       // section and detection are known again. Release timers start again in full.

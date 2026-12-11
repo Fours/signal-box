@@ -294,7 +294,7 @@ It journals its decisions only: each working started, each call it has seen the 
 - **Which node holds what.** Each node passes its own name into the entity definitions it makes, and an area's or a train's status says which node it's on. Troupe has no public way to ask (open question 3).
 - **Membership and leases** a tenth of Troupe's defaults in tests, as Steadfast's tests use, and Troupe's defaults in the dev view.
 - **Killing a node** is `kill -9`: its system is terminated with no leave, and it loses the shared journal and shard store at once, through a gate, as a dead process would. `startNode` starts it again on a fresh system, and it rejoins.
-- **One process, one scheduler.** The tests and the example run every system on one `ManualScheduler`, with a loop that drains them all, as Troupe's `ManualScheduler` TSDoc gives it and Steadfast's tests do. It lives in `src/sim/`, beside `createNetwork`, since milestone 3's worker runs the same thing.
+- **One process, one scheduler.** The tests and the example run every system on one `ManualScheduler`, with a loop that drains them all, as Troupe's `ManualScheduler` TSDoc gives it and Steadfast's tests do. It lives in `src/sim/`, beside `createNetwork`, since milestone 3's worker runs the same thing. It's handed one real turn of the event loop, `turn`, since `src/` names no timers of its own: `setImmediate` in Node, and the worker's own in milestone 3.
 
 `createSim` from milestone 1 stays for one area on one system, and the interlocking's own tests keep using it.
 
@@ -304,7 +304,7 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T1. Three nodes: milestone 1's railway, sharded | | |
+| T1. Three nodes: milestone 1's railway, sharded | Done | |
 | T2. Areas that meet, and the demo network | | |
 | T3. Fringe locks | | |
 | T4. The plant: cabs, odometry and the radio | | |
@@ -325,10 +325,10 @@ Before anything new, prove the plumbing: milestone 1's areas and field as sharde
 
 **Done when** tests cover:
 
-- [ ] Milestone 1's outcome runs on the double junction with its area on a cluster of three nodes, and the plant records no incident.
-- [ ] Every message between nodes is a JSON value plus refs, checked as T5 of milestone 1 checks the field's.
-- [ ] Killing the node that holds the area drops its signals to danger within `holdMs`, a train approaching them stops short, the area recovers on another node from its journal, and the train carries on once its route clears again.
-- [ ] A killed node started again rejoins, and the cluster is three nodes once more.
+- [x] Milestone 1's outcome runs on the double junction with its area on a cluster of three nodes, and the plant records no incident.
+- [x] Every message between nodes is a JSON value plus refs, checked as T5 of milestone 1 checks the field's.
+- [x] Killing the node that holds the area drops its signals to danger within `holdMs`, a train approaching them stops short, the area recovers on another node from its journal, and the train carries on once its route clears again.
+- [x] A killed node started again rejoins, and the cluster is three nodes once more.
 
 ### T2. Areas that meet, and the demo network
 
@@ -481,7 +481,7 @@ Updates: 0001 (the computer is control, the cab and radio are plant), 0002 (shar
 ## Open questions
 
 1. **Where the plant lives in a cluster.** The plant needs a system to host the field, the cabs and the radio, and Troupe's refs only cross between cluster members, so this milestone makes it a member that hosts only plant types. It counts towards the majority, holds leases for its shards, and could in principle be partitioned or downed. That's fine while nothing faults it, but it's the roadmap's "a plant that faults don't touch" ask, and milestone 4's spec must decide whether Rehearsal can carry it as a client, or whether Troupe needs a third kind of participant.
-2. **`host: false` still needs an entity.** A control node initialises `field`, `cab` and `radio` only to reach them, but `sharding.init` requires `entity` anyway, so the sim passes the real definition, which is never used. Small, and worth raising with Troupe if it's still awkward after T1: an `init` for routing only that takes no `entity`.
+2. **`host: false` still needs an entity.** A control node initialises `field`, `cab` and `radio` only to reach them, but `sharding.init` requires `entity` anyway, so the sim passes the real definition, which is never used. Small, and worth raising with Troupe if it's still awkward after T1: an `init` for routing only that takes no `entity`. T1 found the plant's member needs the same for `area`: each area subscribes to its field with its own entity ref, and an entity ref decodes only on a member that has initialised its type (Troupe's 0030), so the plant's member initialises `area` with `host: false` too.
 3. **Which node holds an entity.** Troupe has no public way to ask, which Steadfast has asked for (`ownerOf`). Status reporting the node name, from the definition's closure, is enough for the tests and the dev view, and is app-level rather than a workaround. If Troupe adds `ownerOf`, use it in the tests and drop the closure.
 4. **A cluster singleton for the dispatcher.** A sharded entity with a fixed id works, at the cost of a failover as slow as any entity's, during which trains run on routes already set and wait at the end of them. If that pause looks wrong on the demo site, raise singletons with Troupe in milestone 3.
 5. **Lamps and milestone 4's invariants.** With cab trains, a lamp can drop to danger in front of a train that holds authority past it, when its area goes quiet, and that's safe. So milestone 4's `noSpad` applies to trains driven by sight only, and `noAuthorityPastDanger` should be judged against what the interlocking last commanded, which the plant's record says (`lamp` entries carry their cause), not against a lamp that dropped on its own. Restate both in milestone 4's spec.
