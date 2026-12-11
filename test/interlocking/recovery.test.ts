@@ -6,6 +6,7 @@ import { inMemoryPersistence } from '@kylewillett/troupe/persistence';
 import { createTestKit, seededRandom, type TestKit } from '@kylewillett/troupe/testkit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  AREA_SNAPSHOT_VERSION,
   areaModel,
   areaStreamId,
   interlocking,
@@ -273,7 +274,7 @@ describe('snapshots', () => {
     const events = await t.events();
     const snapshot = await t.persistence.snapshots?.load(areaStreamId(t.sim.layout, 'dj'));
     expect(snapshot?.seq).toBeGreaterThan(3);
-    expect(snapshot?.version).toBe(1);
+    expect(snapshot?.version).toBe(AREA_SNAPSHOT_VERSION);
     const fold = (from: AreaState, list: readonly InterlockingEvent[]) =>
       list.reduce((state, event) => model.onEvent(state, event), from);
     const seq = snapshot?.seq ?? 0;

@@ -19,6 +19,10 @@ export function refusalText(refusal: Refusal): string {
       return 'not set';
     case 'recovering':
       return 'the area is recovering: no full report from the field yet';
+    case 'fringeConflict':
+      return `the neighbour won't lock its overlap: it conflicts with ${refusal.with}`;
+    case 'neighbourUnavailable':
+      return 'set, but the neighbour has not locked its overlap yet';
   }
 }
 

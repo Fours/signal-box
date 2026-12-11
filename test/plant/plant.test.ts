@@ -72,8 +72,10 @@ describe('the plant', () => {
     expect(read[20]).toEqual({ kind: 'signal', id: 'S1', lamp: 'danger' });
   });
 
-  it('reads only the objects in the area asked for, with each signal in the area it faces into', () => {
+  it('reads only the objects in the area asked for, with each signal in the area it faces into, and its fringe', () => {
     // Split at J3: S2 stands at the end of L2, in area a, but faces into L4, so area b has it.
+    // Area a's route from S1 has its overlap in L4, so a reads L4 too, after its own sections, and
+    // b's route from S2 has its approach in L1 and L2, so b reads them.
     const json = baseLayout();
     for (const s of json.sections) if (s.id === 'L4' || s.id === 'L5') s.area = 'b';
     const layout = loadLayout(json);
@@ -83,8 +85,22 @@ describe('the plant', () => {
       random: seededRandom(1),
     });
     const ids = (area: string) => plant.field.read(area).map((i) => `${i.kind} ${i.id}`);
-    expect(ids('a')).toEqual(['section L1', 'section L2', 'section L3', 'points P1', 'signal S1']);
-    expect(ids('b')).toEqual(['section L4', 'section L5', 'signal S2', 'signal S3']);
+    expect(ids('a')).toEqual([
+      'section L1',
+      'section L2',
+      'section L3',
+      'section L4',
+      'points P1',
+      'signal S1',
+    ]);
+    expect(ids('b')).toEqual([
+      'section L4',
+      'section L5',
+      'section L1',
+      'section L2',
+      'signal S2',
+      'signal S3',
+    ]);
   });
 
   it('steps every tickMs', () => {

@@ -96,8 +96,9 @@ Milestone 1's layouts are one area each, and its checks forbid a route, an overl
 3. A lock the neighbour holds and the wanting area no longer lists is released, and journaled `fringeReleased`. So a lost message, or either area restarting, ends with both agreeing again within a cycle or two.
 4. While it holds a fringe lock, an area refuses a `setRoute` that conflicts with it, with `{ reason: 'conflict', with: <the boundary route> }`.
 5. A boundary route whose overlap is refused is released at once, and the `setRoute` that set it is answered with `{ reason: 'fringeConflict', with }`. One whose neighbour doesn't answer stays set with its signal at danger, and `setRoute` answers `{ ok: true }` only once the lock is granted, or `neighbourUnavailable` after `fringeTimeoutMs` (2,000 ms), leaving the route set for the caller to cancel.
+6. The wanting area journals what the neighbour's answers tell it, as `fringeHeld`, only when that changes what it believes, and `started` forgets it, as it forgets indications ([0009](decisions/0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md)). A boundary route's signal shows proceed only while its overlap is known to be held, so outputs stay a function of state. Not knowing sends the signal to danger but doesn't move the route to `releasing`, so a cleared boundary route clears again after a restart once the neighbour answers. A refusal is journaled as `fringeRefused`, followed by `routeReleased` for a route whose signal never cleared. One that had cleared keeps its locks, since a train may be on its way.
 
-The overlap's release follows milestone 1's rules, on fringe occupancy, and then the wanting area stops listing it.
+The overlap's release follows milestone 1's rules, on fringe occupancy, and then the wanting area stops listing it. A boundary route's overlap is released by its timer, since whether the next route has cleared, which milestone 1 releases it on sooner, is the neighbour's knowledge (open question 12).
 
 ### The demo network
 
@@ -199,6 +200,8 @@ The area journals what it decided about trains, and only that ([0009](decisions/
 | { type: 'trainLeft'; train: TrainId }
 | { type: 'fringeLocked'; route: RouteId; setting: number; by: AreaId }
 | { type: 'fringeReleased'; route: RouteId; setting: number; by: AreaId }
+| { type: 'fringeHeld'; by: AreaId; routes: readonly { route: RouteId; setting: number }[] }
+| { type: 'fringeRefused'; route: RouteId; setting: number; with: RouteId }
 ```
 
 - **The journal never lags the authority.** An authority that reaches further is journaled before it's sent, as `signalCleared` is before the lamp shows proceed. So after any restart, the area knows how far every train may think it can go.
@@ -305,8 +308,8 @@ Do these in order. Each one ends with passing tests.
 | Task | Status | Commit |
 | --- | --- | --- |
 | T1. Three nodes: milestone 1's railway, sharded | Done | e5e5aca |
-| T2. Areas that meet, and the demo network | Done | |
-| T3. Fringe locks | | |
+| T2. Areas that meet, and the demo network | Done | 12de1f0 |
+| T3. Fringe locks | Done | |
 | T4. The plant: cabs, odometry and the radio | | |
 | T5. Movement authority in the area | | |
 | T6. The on-board computer | | |
@@ -351,10 +354,10 @@ Before anything new, prove the plumbing: milestone 1's areas and field as sharde
 
 **Done when** tests cover, on the two-area test layout in one process:
 
-- [ ] A boundary route's signal clears only once the neighbour has locked its overlap, and its overlap releases by milestone 1's rules on fringe occupancy.
-- [ ] The neighbour refuses a route that conflicts with a fringe lock it holds, and refuses a fringe lock that conflicts with a route it has set.
-- [ ] A lost `fringeWanted` or reply, and a restart of either area at any event, end with both areas agreeing on every lock within two cycles.
-- [ ] No test that runs a train ends with an incident.
+- [x] A boundary route's signal clears only once the neighbour has locked its overlap, and its overlap releases by milestone 1's rules on fringe occupancy.
+- [x] The neighbour refuses a route that conflicts with a fringe lock it holds, and refuses a fringe lock that conflicts with a route it has set.
+- [x] A lost `fringeWanted` or reply, and a restart of either area at any event, end with both areas agreeing on every lock within two cycles.
+- [x] No test that runs a train ends with an incident.
 
 ### T4. The plant: cabs, odometry and the radio
 
@@ -491,3 +494,4 @@ Updates: 0001 (the computer is control, the cab and radio are plant), 0002 (shar
 9. **Deadlock in the interlocking.** Real single lines have direction-of-traffic locking in the interlocking, so no signaller can deadlock them. This milestone leaves it to the dispatcher, as the roadmap says, so a dispatcher bug shows up as a liveness failure in milestone 4 rather than being made impossible. Revisit if milestone 3's signaller, setting routes by hand, deadlocks the loop too easily.
 10. **Timings.** Authority's `ttlMs` (60 s), `renewMs` (5 s) and `marginMs` (5 s), `cabHoldMs` (2 s), `radioLatencyMs` (100 ms), `fringeTimeoutMs` (2 s) and the dispatcher's `pollMs` (1 s) are plausible, not sourced, like milestone 1's. They're options, so milestone 4's hunt can vary them. The margin allows clocks to drift apart by up to about 8% over `ttlMs`, far more than real clocks do, and less than milestone 4 should test.
 11. **Per-run state.** The area now keeps each train's last report beside its state, per run, as well as milestone 1's last-heard times. That's more weight on the ask already raised in Troupe's roadmap, and worth adding to it.
+12. **Releasing a boundary route's overlap sooner.** Milestone 1 releases an overlap as soon as the train enters the next route under its proceed, and only falls back on the timer for a train that stopped or overran. At a boundary the next route is the neighbour's, so T3 uses the timer alone, which holds the neighbour's track for `overlapReleaseMs` after every crossing. T5's `trainStopped` shortens it for a stopped train. T7 should decide whether the neighbour says, in its answer, which of its routes from the boundary signal a train has entered, so the overlap can go as soon as milestone 1 would let it.

@@ -1,6 +1,6 @@
 // The simulation: a plant, its field actor, and an interlocking per area, on one system and one
 // scheduler. The only place the plant and the control system are wired together (decision 0001).
-import type { ActorRef, ActorSystem, Scheduler } from '@kylewillett/troupe';
+import { actor, type ActorRef, type ActorSystem, type Scheduler } from '@kylewillett/troupe';
 import type { Persistence } from '@kylewillett/troupe/persistence';
 import type { FieldMsg } from '../field/index.js';
 import {
@@ -29,7 +29,12 @@ export interface SimOptions {
   readonly field?: { readonly cycleMs?: number };
   readonly interlocking?: Pick<
     InterlockingOptions,
-    'cycleMs' | 'approachReleaseMs' | 'overlapReleaseMs' | 'staleAfterMs' | 'snapshotEvery'
+    | 'cycleMs'
+    | 'approachReleaseMs'
+    | 'overlapReleaseMs'
+    | 'staleAfterMs'
+    | 'snapshotEvery'
+    | 'fringeTimeoutMs'
   >;
 }
 
@@ -40,7 +45,8 @@ export interface Sim {
   readonly field: ActorRef<FieldMsg>;
   /**
    * Each area's interlocking, spawned as `area-<area id>`: its current run, replaced each time the
-   * area starts again.
+   * area starts again. Its neighbours reach it through `to-<area id>`, which passes each message
+   * on to whichever run is current, and drops it while the area is stopped.
    */
   readonly areas: Readonly<Record<AreaId, ActorRef<InterlockingMsg>>>;
   /**
@@ -64,24 +70,47 @@ export interface Sim {
 }
 
 /**
- * Makes a plant, spawns its field actor, and spawns an interlocking for every area of the layout.
+ * Makes a plant, spawns its field actor, and spawns an interlocking for every area of the layout,
+ * each with its neighbours.
  * @throws RangeError for invalid plant, field or interlocking options.
  */
 export function createSim(options: SimOptions): Sim {
   const { layout, system, scheduler, random, persistence } = options;
   const plant = createPlant({ ...options.plant, layout, scheduler, random });
-  const field = system.spawn(fieldActor(plant, options.field ?? {}), 'field');
-  // Checked once, here, so invalid options throw before anything is spawned.
-  const defs = new Map(
-    layout.areas.map((area) => [
-      area.id,
-      interlocking({ ...options.interlocking, layout, area: area.id, field, persistence }),
-    ]),
-  );
   const areas: Record<AreaId, ActorRef<InterlockingMsg>> = {};
   // Each area's state between runs: running, stopping (and whether to start once stopped), or
   // stopped.
   const phase = new Map<AreaId, 'running' | 'stopping' | 'restarting' | 'stopped'>();
+  const everyArea = (to: (area: AreaId) => ActorRef<InterlockingMsg>) =>
+    Object.fromEntries(layout.areas.map((a) => [a.id, to(a.id)]));
+  const field = system.spawn(fieldActor(plant, options.field ?? {}), 'field');
+  // A stable way to reach each area, whichever run is current: its refs change on every start.
+  const forwarders = everyArea((area) =>
+    system.spawn(
+      actor<InterlockingMsg, null>({
+        initial: null,
+        receive(state, msg) {
+          if (phase.get(area) === 'running') areas[area]?.tell(msg);
+          return state;
+        },
+      }),
+      `to-${area}`,
+    ),
+  );
+  // Checked once, here, so invalid options throw before any area is spawned.
+  const defs = new Map(
+    layout.areas.map((area) => [
+      area.id,
+      interlocking({
+        ...options.interlocking,
+        layout,
+        area: area.id,
+        field,
+        persistence,
+        neighbours: forwarders,
+      }),
+    ]),
+  );
 
   const known = (area: AreaId) => {
     if (!defs.has(area)) throw new RangeError(`Layout ${layout.id} has no area ${area}`);

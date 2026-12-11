@@ -70,7 +70,12 @@ export interface NetworkOptions {
   /** Options for the areas. */
   readonly interlocking?: Pick<
     InterlockingOptions,
-    'cycleMs' | 'approachReleaseMs' | 'overlapReleaseMs' | 'staleAfterMs' | 'snapshotEvery'
+    | 'cycleMs'
+    | 'approachReleaseMs'
+    | 'overlapReleaseMs'
+    | 'staleAfterMs'
+    | 'snapshotEvery'
+    | 'fringeTimeoutMs'
   >;
 }
 
@@ -175,9 +180,19 @@ export function createNetwork(options: NetworkOptions): Network {
   const areaOptions = options.interlocking ?? {};
   // Checked once, here, so invalid options throw before anything starts.
   fieldActor(plant, fieldOptions);
-  const placeholder = { tell: () => undefined } as unknown as ActorRef<FieldMsg>;
+  const placeholder = <M>() => ({ tell: () => undefined }) as unknown as ActorRef<M>;
+  /** Each area of the layout, reached through `to`. */
+  const everyArea = (to: (area: AreaId) => ActorRef<InterlockingMsg>) =>
+    Object.fromEntries(layout.areas.map((a) => [a.id, to(a.id)]));
   for (const area of layout.areas) {
-    interlocking({ ...areaOptions, layout, area: area.id, field: placeholder, persistence });
+    interlocking({
+      ...areaOptions,
+      layout,
+      area: area.id,
+      field: placeholder<FieldMsg>(),
+      persistence,
+      neighbours: everyArea(() => placeholder<InterlockingMsg>()),
+    });
   }
 
   const network = inMemoryNetwork({ scheduler, latencyMs: options.latencyMs ?? 1 });
@@ -225,6 +240,7 @@ export function createNetwork(options: NetworkOptions): Network {
           area,
           field: (fields as EntityType<FieldMsg>).ref(area),
           ref: areas.ref(area),
+          neighbours: everyArea((n) => areas.ref(n)),
           node,
           persistence: gatedPersistence,
         }),

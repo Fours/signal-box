@@ -11,7 +11,7 @@ import {
   type PersistentState,
 } from '@kylewillett/troupe/persistence';
 import type { FieldCommand, FieldControl, FieldReport } from '../field/index.js';
-import type { AreaId, Layout } from '../layout/index.js';
+import type { AreaId, Layout, RouteId } from '../layout/index.js';
 import {
   areaModel,
   changedCommands,
@@ -23,7 +23,9 @@ import {
   routesToClear,
   staleObjects,
   statusOf,
+  type AreaModel,
 } from './fold.js';
+import { answerEvents, answerWanted, fringeWanted, sameWanted } from './fringe.js';
 import type {
   AreaState,
   AreaStatus,
@@ -54,6 +56,12 @@ export interface InterlockingOptions {
    * node it lives. Default: the run's own ref.
    */
   readonly ref?: ActorRef<FieldReport>;
+  /**
+   * Each neighbour this area meets through an overlap, either way: how it reaches it to ask for
+   * fringe locks and to answer. In a cluster, its entity ref. Captured here, as `field` is.
+   * Default none, which only a layout of one area allows.
+   */
+  readonly neighbours?: Readonly<Record<AreaId, ActorRef<InterlockingMsg>>>;
   /** The name of the node the area runs on, for its status. Default none. */
   readonly node?: string;
   /** How often every output is sent again, in ms. Default 500. */
@@ -68,6 +76,11 @@ export interface InterlockingOptions {
   readonly staleAfterMs?: number;
   /** How many events between snapshots, when `persistence` has a snapshot store. Default 500. */
   readonly snapshotEvery?: number;
+  /**
+   * How long `setRoute` waits for a neighbour to lock a boundary route's overlap before it answers
+   * `neighbourUnavailable`, in ms. Default 2,000.
+   */
+  readonly fringeTimeoutMs?: number;
 }
 
 export const DEFAULT_AREA_CYCLE_MS = 500;
@@ -75,9 +88,10 @@ export const DEFAULT_APPROACH_RELEASE_MS = 120_000;
 export const DEFAULT_OVERLAP_RELEASE_MS = 30_000;
 export const DEFAULT_STALE_AFTER_MS = 2_000;
 export const DEFAULT_SNAPSHOT_EVERY = 500;
+export const DEFAULT_FRINGE_TIMEOUT_MS = 2_000;
 
 /** The version of `AreaState`'s shape in snapshots. Bump it whenever that shape changes. */
-export const AREA_SNAPSHOT_VERSION = 1;
+export const AREA_SNAPSHOT_VERSION = 2;
 
 const STARTED: InterlockingEvent = { type: 'started' };
 
@@ -91,6 +105,8 @@ interface Run {
   started: boolean;
   reported: boolean;
   readonly heard: Map<string, number>;
+  /** Each `setRoute` of a boundary route waiting for its neighbour, by route. */
+  readonly waiting: Map<RouteId, { setting: number; replyTo: ActorRef<RouteReply> }>;
 }
 
 /** A whole number above 0, or a RangeError naming the option. */
@@ -101,6 +117,18 @@ function positive(name: string, value: number, unit = ' of ms'): number {
   return value;
 }
 const positiveMs = (name: string, value: number) => positive(name, value);
+
+/** The neighbours' refs, or a RangeError naming the first the area meets and has no ref for. */
+function neighboursOf(
+  model: AreaModel,
+  given: Readonly<Record<AreaId, ActorRef<InterlockingMsg>>>,
+): ReadonlyMap<AreaId, ActorRef<InterlockingMsg>> {
+  const missing = model.neighbours.find((n) => given[n] === undefined);
+  if (missing !== undefined) {
+    throw new RangeError(`Area ${model.area} meets ${missing}, but neighbours has no ref for it`);
+  }
+  return new Map(model.neighbours.map((n) => [n, given[n] as ActorRef<InterlockingMsg>]));
+}
 
 /** The journal stream of an area: `area-<layout id>-<area id>`. */
 export function areaStreamId(layout: Layout, area: AreaId): string {
@@ -116,9 +144,10 @@ type AreaEffect = Effect<InterlockingEvent, AreaState>;
  * undetected; commands every signal to danger; restarts its release timers in full; and subscribes
  * to the field. It refuses to set a route until the field's first full report, and sends every
  * output again every `cycleMs`. An object it hasn't heard about for `staleAfterMs` becomes
- * unknown.
- * @throws RangeError at once if the layout has no such area, or any ms option or `snapshotEvery`
- * isn't a positive whole number.
+ * unknown. Every cycle, and whenever it changes, it tells each neighbour the overlaps it wants
+ * locked there, and answers each neighbour's own wants (decision 0013).
+ * @throws RangeError at once if the layout has no such area, `neighbours` lacks one it meets, or
+ * any ms option or `snapshotEvery` isn't a positive whole number.
  */
 export function interlocking(
   options: InterlockingOptions,
@@ -141,7 +170,12 @@ export function interlocking(
     options.snapshotEvery ?? DEFAULT_SNAPSHOT_EVERY,
     ' of events',
   );
+  const fringeTimeoutMs = positiveMs(
+    'fringeTimeoutMs',
+    options.fringeTimeoutMs ?? DEFAULT_FRINGE_TIMEOUT_MS,
+  );
   const model = areaModel(layout, area);
+  const neighbours = neighboursOf(model, options.neighbours ?? {});
   const node = options.node ?? null;
   const status = (state: AreaState): AreaStatus => ({ ...statusOf(model, state), node });
 
@@ -157,6 +191,35 @@ export function interlocking(
     for (const command of commands) field.tell(command);
   };
 
+  /** Tells each neighbour what this area wants it to lock. */
+  const want = (state: AreaState): void => {
+    for (const [to, routes] of fringeWanted(model, state)) {
+      neighbours.get(to)?.tell({ type: 'fringeWanted', from: area, routes });
+    }
+  };
+
+  /** Answers each waiting `setRoute` that the state now settles: held, or released. */
+  const settle = (state: AreaState, run: Run, refusals: ReadonlyMap<RouteId, RouteId>): void => {
+    for (const [route, { setting, replyTo }] of run.waiting) {
+      let reply: RouteReply | null = null;
+      if (state.fringeHeld[route] === setting) reply = { ok: true };
+      else if (state.routes[route]?.setting !== setting) {
+        const by = refusals.get(route);
+        reply = {
+          ok: false,
+          refusal:
+            by === undefined
+              ? { reason: 'neighbourUnavailable' }
+              : { reason: 'fringeConflict', with: by },
+        };
+      }
+      if (reply !== null) {
+        run.waiting.delete(route);
+        replyTo.tell(reply);
+      }
+    }
+  };
+
   /**
    * After a persist: sends the outputs that changed, starts each release timer the state now
    * calls for, and asks to clear each signal that now may. Clearing is a command of its own, so
@@ -166,6 +229,7 @@ export function interlocking(
     (before: AreaState, ctx: Ctx) =>
     (state: AreaState): void => {
       send(changedCommands(outputsOf(model, before), outputsOf(model, state)));
+      if (!sameWanted(fringeWanted(model, before), fringeWanted(model, state))) want(state);
       for (const { key, msg } of newTimers(model, before, state)) {
         ctx.timers.startSingle(key, msg, delays[msg.type]);
       }
@@ -207,17 +271,80 @@ export function interlocking(
   const ok = (effect: AreaEffect, to: ActorRef<RouteReply> | undefined): AreaEffect =>
     to === undefined ? effect : effect.thenReply(to, (): RouteReply => ({ ok: true }));
 
-  /** Sets a route, or refuses with the first reason found. Refused until a full report. */
+  /**
+   * Sets a route, or refuses with the first reason found. Refused until a full report. A boundary
+   * route is answered once its neighbour locks its overlap, or refuses to, or `fringeTimeoutMs`
+   * has passed.
+   */
   const setRoute = (state: AreaState, cmd: Msg<'setRoute'>, run: Run, ctx: Ctx): AreaEffect => {
     const refusal: Refusal | null = run.reported
       ? refusalToSet(model, state, cmd.route)
       : { reason: 'recovering' };
     if (refusal !== null) return answer(ctx, cmd.replyTo, { ok: false, refusal });
-    const setting = (state.settings[cmd.route] ?? 0) + 1;
+    const { route } = cmd;
+    const setting = (state.settings[route] ?? 0) + 1;
     const effect = ctx
-      .persist({ type: 'routeSet', route: cmd.route, setting })
+      .persist({ type: 'routeSet', route, setting })
       .thenRun(afterPersist(state, ctx));
-    return ok(effect, cmd.replyTo);
+    if (!model.boundary.has(route)) return ok(effect, cmd.replyTo);
+    const { replyTo } = cmd;
+    return effect.thenRun(() => {
+      if (replyTo !== undefined) run.waiting.set(route, { setting, replyTo });
+      ctx.timers.startSingle(
+        `fringe:${route}`,
+        { type: 'fringeTimedOut', route, setting },
+        fringeTimeoutMs,
+      );
+    });
+  };
+
+  /** A neighbour's wants: locks and releases persisted, then the answer. */
+  const wanted = (state: AreaState, cmd: Msg<'fringeWanted'>, ctx: Ctx): AreaEffect => {
+    const neighbour = neighbours.get(cmd.from);
+    if (neighbour === undefined) {
+      ctx.log.warn("Ignored fringe wants from an area this one doesn't meet", { from: cmd.from });
+      return ctx.none();
+    }
+    const result = answerWanted(model, state, cmd.from, cmd.routes);
+    if (result.ignored.length > 0) {
+      ctx.log.warn("Ignored wants for routes that aren't boundary routes into this area", {
+        from: cmd.from,
+        routes: result.ignored,
+      });
+    }
+    const reply = () => {
+      neighbour.tell({
+        type: 'fringeAnswer',
+        from: area,
+        locked: result.locked,
+        refused: result.refused,
+      });
+    };
+    if (result.events.length === 0) {
+      reply();
+      return ctx.none();
+    }
+    // Persisted before the answer, so the journal never lags what the neighbour believes.
+    return decide(state, result.events, ctx).thenRun(reply);
+  };
+
+  /** A neighbour's answer: what it holds and what it refused, then each waiting reply. */
+  const answered = (state: AreaState, cmd: Msg<'fringeAnswer'>, run: Run, ctx: Ctx): AreaEffect => {
+    const events = answerEvents(model, state, cmd.from, cmd.locked, cmd.refused);
+    const refusals = new Map(cmd.refused.map((r) => [r.route, r.with]));
+    return decide(state, events, ctx).thenRun((s) => {
+      settle(s, run, refusals);
+    });
+  };
+
+  /** A boundary route whose neighbour hasn't answered: `neighbourUnavailable`, if still waiting. */
+  const timedOut = (cmd: Msg<'fringeTimedOut'>, run: Run, ctx: Ctx): AreaEffect => {
+    const waiting = run.waiting.get(cmd.route);
+    if (waiting?.setting === cmd.setting) {
+      run.waiting.delete(cmd.route);
+      waiting.replyTo.tell({ ok: false, refusal: { reason: 'neighbourUnavailable' } });
+    }
+    return ctx.none();
   };
 
   const cancelRoute = (state: AreaState, cmd: Msg<'cancelRoute'>, ctx: Ctx): AreaEffect => {
@@ -232,6 +359,7 @@ export function interlocking(
     const lost: InterlockingEvent[] = ids.length === 0 ? [] : [{ type: 'indicationsLost', ids }];
     return decide(state, lost, ctx).thenRun((s) => {
       send(commandsOf(outputsOf(model, s)));
+      want(s);
     });
   };
 
@@ -244,7 +372,10 @@ export function interlocking(
       case 'start': {
         run.started = true;
         const fresh = model.onEvent(state, STARTED);
-        return ctx.persist(STARTED).thenRun(afterPersist(fresh, ctx));
+        return ctx.persist(STARTED).thenRun((s) => {
+          afterPersist(fresh, ctx)(s);
+          want(s);
+        });
       }
       case 'setRoute':
         return answer(ctx, cmd.replyTo, { ok: false, refusal: { reason: 'recovering' } });
@@ -256,7 +387,8 @@ export function interlocking(
         return ctx.reply(cmd.replyTo, status(model.onEvent(state, STARTED)));
       default:
         // Indications for the run before, and its timers and `clearSignal`s: what they'd act on
-        // is forgotten, and whatever is still due follows from state again.
+        // is forgotten, and whatever is still due follows from state again. A neighbour's wants
+        // and answers come again within a cycle.
         return ctx.none();
     }
   };
@@ -300,6 +432,12 @@ export function interlocking(
           return decide(state, approachTimedOutEvents(state, cmd.route, cmd.setting), ctx);
         case 'overlapTimedOut':
           return decide(state, overlapTimedOutEvents(model, state, cmd.route, cmd.setting), ctx);
+        case 'fringeWanted':
+          return wanted(state, cmd, ctx);
+        case 'fringeAnswer':
+          return answered(state, cmd, run, ctx);
+        case 'fringeTimedOut':
+          return timedOut(cmd, run, ctx);
       }
     },
 
@@ -309,7 +447,12 @@ export function interlocking(
         return;
       }
       if (signal.type !== 'recoveryCompleted') return;
-      runs.set(ctx.self.path, { started: false, reported: false, heard: new Map() });
+      runs.set(ctx.self.path, {
+        started: false,
+        reported: false,
+        heard: new Map(),
+        waiting: new Map(),
+      });
       // Told first, so `started` is persisted before the field's first report arrives.
       ctx.self.tell({ type: 'start' });
       field.tell({ type: 'subscribe', area, replyTo: options.ref ?? ctx.self });

@@ -1,5 +1,6 @@
 // A sim on the test kit, for the interlocking's tests: the plant, the field and the areas on the
 // kit's system and scheduler, with an in-memory journal.
+import { readFileSync } from 'node:fs';
 import type { ActorRef } from '@kylewillett/troupe';
 import { inMemoryPersistence, type Persistence } from '@kylewillett/troupe/persistence';
 import { seededRandom, type TestKit } from '@kylewillett/troupe/testkit';
@@ -152,4 +153,78 @@ export function overlapOverPoints(): Layout {
     overlap: 100,
     approach: 200,
   });
+}
+
+/** The two-area test layout: west and east on one straight line, meeting at J4. */
+export function twoAreas(): Layout {
+  const file = new URL('../fixtures/layouts/two-areas.json', import.meta.url);
+  return loadLayout(JSON.parse(readFileSync(file, 'utf8')));
+}
+
+/** A sim on the two-area layout, with a way to ask each area, and to wait for late replies. */
+export function twoAreaSetup(kit: TestKit, options: SimSetupOptions = {}) {
+  const t = simSetup(kit, twoAreas(), options);
+  const area = (id: string) => t.sim.areas[id] as ActorRef<InterlockingMsg>;
+
+  /** Moves time on 100 ms at a time until the promise settles, for up to `maxMs`. */
+  async function waitFor<R>(promise: Promise<R>, maxMs = 10_000): Promise<R> {
+    const state = { done: false };
+    const settled = promise.finally(() => {
+      state.done = true;
+    });
+    await kit.settle();
+    const limit = kit.scheduler.now() + maxMs;
+    while (!state.done) {
+      if (kit.scheduler.now() >= limit) throw new Error(`No reply within ${String(maxMs)} ms`);
+      await t.to(kit.scheduler.now() + 100);
+    }
+    return settled;
+  }
+
+  return {
+    ...t,
+    area,
+    /** Sets a route in an area, and waits for the reply, which a boundary route may delay. */
+    set: (id: string, route: string, maxMs?: number): Promise<RouteReply> =>
+      waitFor(
+        area(id).ask<RouteReply>((replyTo) => ({ type: 'setRoute', route, replyTo })),
+        maxMs,
+      ),
+    async cancel(id: string, route: string): Promise<RouteReply> {
+      const reply = area(id).ask<RouteReply>((replyTo) => ({
+        type: 'cancelRoute',
+        route,
+        replyTo,
+      }));
+      await kit.settle();
+      return reply;
+    },
+    async status(id: string): Promise<AreaStatus> {
+      const reply = area(id).ask<AreaStatus>((replyTo) => ({ type: 'status', replyTo }));
+      await kit.settle();
+      return reply;
+    },
+    /** An area's journal, in order. */
+    journal: (id: string) => journalOf(t.persistence, t.sim.layout, id),
+    /**
+     * Whether the two areas agree on every fringe lock: what each holds for the other is what the
+     * other believes it holds.
+     */
+    async agree(): Promise<boolean> {
+      const [west, east] = [await this.status('west'), await this.status('east')];
+      return agreeing(west, east) && agreeing(east, west);
+    },
+    waitFor,
+  };
+}
+
+/** Whether what `holder` holds for `wanter` is what `wanter` believes it holds. */
+export function agreeing(holder: AreaStatus, wanter: AreaStatus): boolean {
+  const held = Object.entries(holder.fringeLocks)
+    .filter(([, lock]) => lock.by === wanter.area)
+    .map(([route, lock]) => [route, lock.setting]);
+  return (
+    JSON.stringify(Object.fromEntries(held.sort())) ===
+    JSON.stringify(Object.fromEntries(Object.entries(wanter.fringeHeld).sort()))
+  );
 }

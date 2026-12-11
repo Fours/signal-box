@@ -31,6 +31,17 @@ export interface AreaModel {
   readonly routes: ReadonlyMap<RouteId, Route>;
   /** The area's sections, points and signals, in layout order. */
   readonly sections: readonly SectionId[];
+  /** The area's fringe: its neighbours' sections it reads, in layout order (decision 0013). */
+  readonly fringe: readonly SectionId[];
+  /**
+   * The area's boundary routes, whose overlap runs into a neighbour, each with that neighbour.
+   * The neighbour must lock the overlap before the route's signal may clear.
+   */
+  readonly boundary: ReadonlyMap<RouteId, AreaId>;
+  /** Neighbours' boundary routes whose overlap runs into this area, each with its own area. */
+  readonly incoming: ReadonlyMap<RouteId, AreaId>;
+  /** The areas this one meets through an overlap either way, in layout order. */
+  readonly neighbours: readonly AreaId[];
   readonly points: ReadonlyMap<PointsId, Points>;
   readonly signals: readonly SignalId[];
   /** The state before any event: every section and set of points unknown, no route set. */
@@ -63,11 +74,36 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
   const points = new Map(layout.points.filter((p) => inArea(p.section)).map((p) => [p.id, p]));
   const signals = layout.signals.filter((s) => ours(s.id)).map((s) => s.id);
   const routes = new Map(layout.routeTable.filter((r) => ours(r.entrance)).map((r) => [r.id, r]));
+  const fringe = layout.fringes[area] ?? [];
+  // Where each route's overlap runs out of its own area, the area it runs into. The checks keep
+  // an overlap to one boundary, so the first section outside is enough.
+  const overlapInto = new Map(
+    layout.routeTable.flatMap((r): [RouteId, AreaId][] => {
+      const own = layout.signalAreas[r.entrance];
+      const into = (r.overlap?.steps ?? [])
+        .map((s) => sectionArea.get(s.section))
+        .find((a) => a !== undefined && a !== own);
+      return own === undefined || into === undefined ? [] : [[r.id, into]];
+    }),
+  );
+  const boundary = new Map([...overlapInto].filter(([id]) => routes.has(id)));
+  const incoming = new Map(
+    [...overlapInto].flatMap(([id, into]): [RouteId, AreaId][] => {
+      const from = layout.signalAreas[layout.routeTable.find((r) => r.id === id)?.entrance ?? ''];
+      return into === area && from !== undefined ? [[id, from]] : [];
+    }),
+  );
+  const meets = new Set([...boundary.values(), ...incoming.values()]);
+  const neighbours = layout.areas.map((a) => a.id).filter((a) => meets.has(a));
   const initial: AreaState = {
-    sections: Object.fromEntries(sections.map((id) => [id, { occupied: 'unknown' }])),
+    sections: Object.fromEntries(
+      [...sections, ...fringe].map((id) => [id, { occupied: 'unknown' }]),
+    ),
     points: Object.fromEntries([...points.keys()].map((id) => [id, { detected: 'unknown' }])),
     routes: {},
     settings: {},
+    fringeLocks: {},
+    fringeHeld: {},
   };
 
   function onEvent(state: AreaState, event: InterlockingEvent): AreaState {
@@ -75,8 +111,10 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
       case 'started':
         // Forgets what it knew, but keeps every route as it was. A route that had cleared stays
         // `cleared`: its `signalCleared` is journaled already, so its signal may show proceed
-        // again once fresh indications prove it clear, and approach locking still applies.
-        return { ...state, sections: initial.sections, points: initial.points };
+        // again once fresh indications prove it clear, and approach locking still applies. What
+        // the neighbours hold is forgotten too, until they say again. The locks it holds for
+        // them are decisions, and kept.
+        return { ...state, sections: initial.sections, points: initial.points, fringeHeld: {} };
       case 'indicated':
         return releaseCleared(indicate(state, event.values));
       case 'indicationsLost':
@@ -112,6 +150,48 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
         return change(state, event, (lock) => ({ ...lock, overlapLocked: false }));
       case 'routeReleased':
         return change(state, event, () => null);
+      default:
+        return onFringe(state, event);
+    }
+  }
+
+  /** Folds one of the fringe's events (decision 0013). */
+  function onFringe(
+    state: AreaState,
+    event: Extract<
+      InterlockingEvent,
+      { type: 'fringeLocked' | 'fringeReleased' | 'fringeHeld' | 'fringeRefused' }
+    >,
+  ): AreaState {
+    switch (event.type) {
+      case 'fringeLocked':
+        return {
+          ...state,
+          fringeLocks: {
+            ...state.fringeLocks,
+            [event.route]: { setting: event.setting, by: event.by },
+          },
+        };
+      case 'fringeReleased': {
+        const lock = state.fringeLocks[event.route];
+        if (lock?.setting !== event.setting || lock.by !== event.by) return state;
+        return { ...state, fringeLocks: without(state.fringeLocks, event.route) };
+      }
+      case 'fringeHeld': {
+        const kept = Object.entries(state.fringeHeld).filter(
+          ([id]) => boundary.get(id) !== event.by,
+        );
+        const told = event.routes
+          .filter((r) => boundary.get(r.route) === event.by)
+          .map((r): [RouteId, number] => [r.route, r.setting]);
+        return { ...state, fringeHeld: Object.fromEntries([...kept, ...told]) };
+      }
+      case 'fringeRefused':
+        // The route's signal goes to danger until the neighbour holds the lock again. One that
+        // never cleared is released by the `routeReleased` that follows.
+        return state.fringeHeld[event.route] === event.setting
+          ? { ...state, fringeHeld: without(state.fringeHeld, event.route) }
+          : state;
     }
   }
 
@@ -171,7 +251,34 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
     return routesNow === state.routes ? state : { ...state, routes: routesNow };
   }
 
-  return { layout, area, routes, sections, points, signals, initial, onEvent };
+  return {
+    layout,
+    area,
+    routes,
+    sections,
+    fringe,
+    boundary,
+    incoming,
+    neighbours,
+    points,
+    signals,
+    initial,
+    onEvent,
+  };
+}
+
+/** A record without one key. */
+function without<T>(record: Readonly<Record<string, T>>, key: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
+}
+
+/**
+ * Whether a route's overlap is locked wherever it needs to be: always, for a route whose overlap
+ * stays in its own area, and for a boundary route, once the neighbour is known to hold it for this
+ * setting (decision 0013). Anything not known counts as not held.
+ */
+export function overlapHeld(model: AreaModel, state: AreaState, id: RouteId, setting: number) {
+  return !model.boundary.has(id) || state.fringeHeld[id] === setting;
 }
 
 /** The position each set of points must lie in for a route and its overlap. */
@@ -210,7 +317,10 @@ export function refusalToSet(model: AreaModel, state: AreaState, id: RouteId): R
   const route = model.routes.get(id);
   if (route === undefined) return { reason: 'unknownRoute' };
   if (state.routes[id] !== undefined) return { reason: 'alreadySet' };
-  const conflicting = (model.layout.conflicts[id] ?? []).find((r) => state.routes[r] !== undefined);
+  // A route set here, or a neighbour's route whose overlap this area holds locked for it.
+  const conflicting = (model.layout.conflicts[id] ?? []).find(
+    (r) => state.routes[r] !== undefined || state.fringeLocks[r] !== undefined,
+  );
   if (conflicting !== undefined) return { reason: 'conflict', with: conflicting };
 
   const toMove = Object.entries(pointsNeeded(route)).flatMap(([pointsId, position]) => {
@@ -262,16 +372,25 @@ export function routeIsClear(state: AreaState, route: Route): boolean {
   return pointsReady && sections.every((s) => occupancy(state, s) === false);
 }
 
-/** The routes whose signal may clear now: set, not yet cleared, and clear. In id order. */
+/**
+ * The routes whose signal may clear now: set, not yet cleared, clear, and with their overlap held
+ * by the neighbour if it runs into one. In id order.
+ */
 export function routesToClear(model: AreaModel, state: AreaState): [RouteId, number][] {
   return setRoutes(model, state)
-    .filter(([route, lock]) => lock.phase === 'set' && routeIsClear(state, route))
+    .filter(
+      ([route, lock]) =>
+        lock.phase === 'set' &&
+        routeIsClear(state, route) &&
+        overlapHeld(model, state, route.id, lock.setting),
+    )
     .map(([route, lock]) => [route.id, lock.setting]);
 }
 
 /**
  * What the area commands. A signal shows proceed only while its route is `cleared` and still
- * clear, so it returns to danger as soon as anything it relies on changes. The fold has then
+ * clear, and a boundary route's overlap is known to be held by the neighbour, so it returns to
+ * danger as soon as anything it relies on changes or isn't known. The fold has then
  * moved the route on to `releasing`, so it doesn't clear again for the same setting. A set of
  * points is commanded where its route needs it while the route still holds its section, and while
  * it lies there already or its section is known to be clear: never moved under what might be a
@@ -283,7 +402,11 @@ export function outputsOf(model: AreaModel, state: AreaState): Outputs {
   );
   const points: Record<PointsId, PointsPosition> = {};
   for (const [route, lock] of setRoutes(model, state)) {
-    if (lock.phase === 'cleared' && routeIsClear(state, route)) {
+    if (
+      lock.phase === 'cleared' &&
+      routeIsClear(state, route) &&
+      overlapHeld(model, state, route.id, lock.setting)
+    ) {
       aspects[route.entrance] = 'proceed';
     }
     const needed = lock.overlapLocked ? pointsNeeded(route) : route.points;
@@ -373,12 +496,15 @@ export function statusOf(model: AreaModel, state: AreaState): Omit<AreaStatus, '
     signals: Object.fromEntries(
       Object.entries(outputs.aspects).map(([id, aspect]) => [id, { aspect }]),
     ),
+    fringe: Object.fromEntries(model.fringe.map((id) => [id, { occupied: occupancy(state, id) }])),
+    fringeLocks: state.fringeLocks,
+    fringeHeld: state.fringeHeld,
   };
 }
 
 /**
- * The objects the area knows about but hasn't heard about for `staleAfterMs`: each section and set
- * of points it doesn't hold as unknown, last heard at least that long before `now`, or never. In
+ * The objects the area knows about but hasn't heard about for `staleAfterMs`: each section, fringe
+ * section and set of points it doesn't hold as unknown, last heard at least that long before `now`, or never. In
  * layout order. Pure: the actor hands it the times, which it keeps outside its state.
  */
 export function staleObjects(
@@ -390,7 +516,9 @@ export function staleObjects(
 ): string[] {
   const stale = (id: string) => now - (lastHeard.get(id) ?? -Infinity) >= staleAfterMs;
   return [
-    ...model.sections.filter((id) => state.sections[id]?.occupied !== 'unknown' && stale(id)),
+    ...[...model.sections, ...model.fringe].filter(
+      (id) => state.sections[id]?.occupied !== 'unknown' && stale(id),
+    ),
     ...[...model.points.keys()].filter(
       (id) => state.points[id]?.detected !== 'unknown' && stale(id),
     ),

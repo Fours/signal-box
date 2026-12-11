@@ -22,7 +22,23 @@ export type Refusal =
   | { readonly reason: 'pointsOccupied'; readonly points: PointsId }
   | { readonly reason: 'pointsUnknown'; readonly points: PointsId }
   /** The area has restarted and hasn't had a full report from the field yet. */
-  | { readonly reason: 'recovering' };
+  | { readonly reason: 'recovering' }
+  /**
+   * The neighbour refused to lock a boundary route's overlap, since it conflicts with a route
+   * there or a lock it holds for another area. The route has been released.
+   */
+  | { readonly reason: 'fringeConflict'; readonly with: RouteId }
+  /**
+   * The neighbour didn't answer within `fringeTimeoutMs`. The route stays set, with its signal at
+   * danger, until the neighbour locks its overlap or the caller cancels it.
+   */
+  | { readonly reason: 'neighbourUnavailable' };
+
+/** A setting of a route: which route, and which time it was set. */
+export interface RouteSetting {
+  readonly route: RouteId;
+  readonly setting: number;
+}
 
 export type RouteReply = { readonly ok: true } | { readonly ok: false; readonly refusal: Refusal };
 
@@ -35,6 +51,25 @@ export type InterlockingMsg =
       readonly replyTo?: ActorRef<RouteReply>;
     }
   | { readonly type: 'status'; readonly replyTo: ActorRef<AreaStatus> }
+  /**
+   * From a neighbour, every cycle: the overlaps of its boundary routes it wants locked here. A lock
+   * held for it that it no longer lists is released (decision 0013).
+   */
+  | {
+      readonly type: 'fringeWanted';
+      readonly from: AreaId;
+      readonly routes: readonly RouteSetting[];
+    }
+  /**
+   * From a neighbour, in answer to `fringeWanted`: every lock it holds for this area, and each it
+   * refused, with the route it conflicts with.
+   */
+  | {
+      readonly type: 'fringeAnswer';
+      readonly from: AreaId;
+      readonly locked: readonly RouteSetting[];
+      readonly refused: readonly (RouteSetting & { readonly with: RouteId })[];
+    }
   // Internal: from the field, from the area's own timer, and from the area itself. Exported so
   // the type is complete.
   | FieldReport
@@ -45,7 +80,9 @@ export type InterlockingMsg =
   /** A cancelled route's approach locking has run its time. */
   | { readonly type: 'approachTimedOut'; readonly route: RouteId; readonly setting: number }
   /** A route's overlap has waited its time since the train occupied the route's last section. */
-  | { readonly type: 'overlapTimedOut'; readonly route: RouteId; readonly setting: number };
+  | { readonly type: 'overlapTimedOut'; readonly route: RouteId; readonly setting: number }
+  /** A boundary route's neighbour hasn't answered for `fringeTimeoutMs` since it was set. */
+  | { readonly type: 'fringeTimedOut'; readonly route: RouteId; readonly setting: number };
 
 /** What the journal holds: what the area learned, and what it decided. */
 export type InterlockingEvent =
@@ -80,7 +117,40 @@ export type InterlockingEvent =
     }
   | { readonly type: 'overlapReleased'; readonly route: RouteId; readonly setting: number }
   /** The route holds nothing more, and is no longer set. */
-  | { readonly type: 'routeReleased'; readonly route: RouteId; readonly setting: number };
+  | { readonly type: 'routeReleased'; readonly route: RouteId; readonly setting: number }
+  /**
+   * This area locked a neighbour's boundary route's overlap for it, by its consent (decision
+   * 0013). It refuses any route that conflicts with it until it's released.
+   */
+  | {
+      readonly type: 'fringeLocked';
+      readonly route: RouteId;
+      readonly setting: number;
+      readonly by: AreaId;
+    }
+  /** The neighbour no longer wants the lock, so this area let it go. */
+  | {
+      readonly type: 'fringeReleased';
+      readonly route: RouteId;
+      readonly setting: number;
+      readonly by: AreaId;
+    }
+  /**
+   * What this area learned from a neighbour's answer: which of its boundary routes' overlaps the
+   * neighbour holds locked. Knowledge, like an indication: journaled only when it changes what the
+   * area believes, and forgotten by `started`.
+   */
+  | { readonly type: 'fringeHeld'; readonly by: AreaId; readonly routes: readonly RouteSetting[] }
+  /**
+   * The neighbour refused to lock a boundary route's overlap. A route whose signal never cleared
+   * has its `routeReleased` next, in the same append.
+   */
+  | {
+      readonly type: 'fringeRefused';
+      readonly route: RouteId;
+      readonly setting: number;
+      readonly with: RouteId;
+    };
 
 /**
  * The id of a section or a set of points: an object whose indication the area keeps in its state.
@@ -119,6 +189,20 @@ export interface AreaState {
   readonly routes: Readonly<Record<RouteId, RouteLock>>;
   /** How many times each route has been set. */
   readonly settings: Readonly<Record<RouteId, number>>;
+  /** The locks this area holds on neighbours' boundary routes' overlaps, by route. */
+  readonly fringeLocks: Readonly<Record<RouteId, FringeLock>>;
+  /**
+   * This area's boundary routes whose overlap the neighbour is known to hold locked, and for which
+   * setting. Forgotten by `started`, until the neighbour says again.
+   */
+  readonly fringeHeld: Readonly<Record<RouteId, number>>;
+}
+
+/** A lock an area holds in its own track on a neighbour's boundary route's overlap. */
+export interface FringeLock {
+  readonly setting: number;
+  /** The neighbour whose route it is. */
+  readonly by: AreaId;
 }
 
 /** An area as `status` reports it, for the dev view and milestone 3's panel. */
@@ -147,4 +231,10 @@ export interface AreaStatus {
   >;
   /** The aspect the area commands each signal to show. */
   readonly signals: Readonly<Record<SignalId, { readonly aspect: Aspect }>>;
+  /** What the area believes of each fringe section, the neighbours' track it reads. */
+  readonly fringe: Readonly<Record<SectionId, { readonly occupied: Occupancy }>>;
+  /** The locks the area holds for its neighbours, by route. */
+  readonly fringeLocks: Readonly<Record<RouteId, FringeLock>>;
+  /** The area's boundary routes whose overlap the neighbour is known to hold, by route. */
+  readonly fringeHeld: Readonly<Record<RouteId, number>>;
 }

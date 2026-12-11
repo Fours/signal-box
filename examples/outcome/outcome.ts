@@ -242,6 +242,14 @@ function areaLine(event: InterlockingEvent, before: AreaState, starts: number): 
       return `route ${event.route} releases its overlap`;
     case 'routeReleased':
       return `route ${event.route} released: it holds nothing more`;
+    case 'fringeLocked':
+      return `locks ${event.by}'s overlap for route ${event.route}`;
+    case 'fringeReleased':
+      return `releases ${event.by}'s overlap for route ${event.route}`;
+    case 'fringeHeld':
+      return `hears ${event.by} holds the overlaps of ${event.routes.map((r) => r.route).join(', ') || 'none'}`;
+    case 'fringeRefused':
+      return `route ${event.route}'s overlap refused: it conflicts with ${event.with}`;
   }
 }
 
