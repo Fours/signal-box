@@ -78,7 +78,12 @@ async function fire(selector: string, type: 'click' | 'contextmenu'): Promise<vo
 const text = () => container.textContent;
 
 it('renders each built-in layout', async () => {
-  expect(layouts.map((l) => l.id).sort()).toEqual(['double-junction', 'passing-loop', 'terminus']);
+  expect(layouts.map((l) => l.id).sort()).toEqual([
+    'double-junction',
+    'network',
+    'passing-loop',
+    'terminus',
+  ]);
   for (const layout of layouts) {
     await act(async () => {
       const select = find('select[aria-label="Layout"]') as HTMLSelectElement;

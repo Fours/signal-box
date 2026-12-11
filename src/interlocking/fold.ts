@@ -57,15 +57,12 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
   }
   const sectionArea = new Map(layout.sections.map((s) => [s.id, s.area]));
   const inArea = (section: SectionId) => sectionArea.get(section) === area;
-  const signalSection = new Map(layout.signals.map((s) => [s.id, s.section]));
+  // A signal, and the routes from it, belong to the area it faces into (decision 0013).
+  const ours = (signal: SignalId) => layout.signalAreas[signal] === area;
   const sections = layout.sections.filter((s) => s.area === area).map((s) => s.id);
   const points = new Map(layout.points.filter((p) => inArea(p.section)).map((p) => [p.id, p]));
-  const signals = layout.signals.filter((s) => inArea(s.section)).map((s) => s.id);
-  const routes = new Map(
-    layout.routeTable
-      .filter((r) => inArea(signalSection.get(r.entrance) ?? ''))
-      .map((r) => [r.id, r]),
-  );
+  const signals = layout.signals.filter((s) => ours(s.id)).map((s) => s.id);
+  const routes = new Map(layout.routeTable.filter((r) => ours(r.entrance)).map((r) => [r.id, r]));
   const initial: AreaState = {
     sections: Object.fromEntries(sections.map((id) => [id, { occupied: 'unknown' }])),
     points: Object.fromEntries([...points.keys()].map((id) => [id, { detected: 'unknown' }])),

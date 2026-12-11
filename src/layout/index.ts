@@ -1,4 +1,5 @@
 // The layout format: types, schema, checks and loading (decision 0005).
+export { areaOfSignal, fringes, sectionsBeyond, signalAreas } from './areas.js';
 export { checkLayout, type LayoutProblem } from './checks.js';
 export { layoutJsonSchema } from './json-schema.js';
 export { LayoutError, loadLayout } from './load.js';

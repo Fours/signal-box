@@ -1,0 +1,5 @@
+{
+  "junction": ["L_T13", "L_T14", "L_T15", "L_T1"],
+  "single": ["J_T5", "J_T6", "T_T15", "T_T16"],
+  "terminus": ["L_T9"]
+}

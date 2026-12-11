@@ -83,6 +83,12 @@ describe('loadLayout', () => {
       'routes[0]',
       'exit:',
     ],
+    [
+      'a single-line stretch with no sections',
+      (l: ReturnType<typeof baseLayout>) => (l.singleLines = [{ id: 'SL1', sections: [] }]),
+      'single line SL1',
+      'sections: must have at least one section',
+    ],
   ] as const)('names the object for %s', (_what, breakIt, object, message) => {
     const layout = baseLayout();
     (breakIt as (l: ReturnType<typeof baseLayout>) => unknown)(layout);

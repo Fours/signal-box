@@ -1,0 +1,453 @@
+[
+  {
+    "id": "J_S1-J_S2",
+    "exit": "J_S2",
+    "end": "J_J5",
+    "sections": ["J_T2 up", "J_T3 up", "J_T4 up"],
+    "points": { "J_P3": "normal", "J_P1": "normal" },
+    "overlap": { "sections": ["J_T5 up"], "points": {} },
+    "approach": ["J_T1"]
+  },
+  {
+    "id": "J_S1-J_S4",
+    "exit": "J_S4",
+    "end": "J_J14",
+    "sections": ["J_T2 up", "J_T3 up", "J_T9 up"],
+    "points": { "J_P3": "normal", "J_P1": "reverse" },
+    "overlap": { "sections": ["J_T10 up"], "points": {} },
+    "approach": ["J_T1"]
+  },
+  {
+    "id": "J_S2-L_S7",
+    "exit": "L_S7",
+    "end": "J_J6",
+    "sections": ["J_T5 up"],
+    "points": {},
+    "overlap": { "sections": ["L_T13 up"], "points": {} },
+    "approach": ["J_T4", "J_T3"]
+  },
+  {
+    "id": "J_S3-J_S6",
+    "exit": "J_S6",
+    "end": "J_J10",
+    "sections": ["J_T12 down", "J_T7 down", "J_T8 down"],
+    "points": { "J_P2": "reverse" },
+    "overlap": { "sections": ["J_T13 down"], "points": {} },
+    "approach": ["J_T11"]
+  },
+  {
+    "id": "J_S4-J_J15",
+    "exit": null,
+    "end": "J_J15",
+    "sections": ["J_T10 up"],
+    "points": {},
+    "overlap": null,
+    "approach": ["J_T9", "J_T3"]
+  },
+  {
+    "id": "J_S5-J_S6",
+    "exit": "J_S6",
+    "end": "J_J10",
+    "sections": ["J_T7 down", "J_T8 down"],
+    "points": { "J_P2": "normal" },
+    "overlap": { "sections": ["J_T13 down"], "points": {} },
+    "approach": ["J_T6"]
+  },
+  {
+    "id": "J_S6-J_S7",
+    "exit": "J_S7",
+    "end": "J_J9",
+    "sections": ["J_T13 down"],
+    "points": {},
+    "overlap": { "sections": ["J_T15 down", "J_T16 down"], "points": { "J_P4": "normal" } },
+    "approach": ["J_T8", "J_T7"]
+  },
+  {
+    "id": "J_S7-J_S8",
+    "exit": "J_S8",
+    "end": "J_J8",
+    "sections": ["J_T15 down"],
+    "points": { "J_P4": "normal" },
+    "overlap": { "sections": ["J_T16 down"], "points": {} },
+    "approach": ["J_T13"]
+  },
+  {
+    "id": "J_S8-J_J7",
+    "exit": null,
+    "end": "J_J7",
+    "sections": ["J_T16 down"],
+    "points": {},
+    "overlap": null,
+    "approach": ["J_T15", "J_T13", "J_T14", "J_T2", "J_T3"]
+  },
+  {
+    "id": "J_S9-J_S5",
+    "exit": "J_S5",
+    "end": "J_J12",
+    "sections": ["J_T6 down"],
+    "points": {},
+    "overlap": { "sections": ["J_T7 down", "J_T8 down"], "points": { "J_P2": "normal" } },
+    "approach": ["L_T14", "L_T15", "L_T1"]
+  },
+  {
+    "id": "J_S10-J_J1",
+    "exit": null,
+    "end": "J_J1",
+    "sections": ["J_T5 down", "J_T4 down", "J_T3 down", "J_T2 down", "J_T1 down"],
+    "points": { "J_P1": "normal", "J_P3": "normal" },
+    "overlap": null,
+    "approach": ["L_T13", "L_T15", "L_T1"]
+  },
+  {
+    "id": "J_S10-J_S8",
+    "exit": "J_S8",
+    "end": "J_J8",
+    "sections": ["J_T5 down", "J_T4 down", "J_T3 down", "J_T2 down", "J_T14 down", "J_T15 down"],
+    "points": { "J_P1": "normal", "J_P3": "reverse", "J_P4": "reverse" },
+    "overlap": { "sections": ["J_T16 down"], "points": {} },
+    "approach": ["L_T13", "L_T15", "L_T1"]
+  },
+  {
+    "id": "L_S1-L_S3",
+    "exit": "L_S3",
+    "end": "L_J6",
+    "sections": ["L_T3 up", "L_T4 up", "L_T5 up"],
+    "points": { "L_P1": "normal" },
+    "overlap": { "sections": ["L_T6 up"], "points": {} },
+    "approach": ["L_T2"]
+  },
+  {
+    "id": "L_S1-L_S5",
+    "exit": "L_S5",
+    "end": "L_J12",
+    "sections": ["L_T3 up", "L_T10 up", "L_T11 up"],
+    "points": { "L_P1": "reverse" },
+    "overlap": { "sections": ["L_T12 up"], "points": {} },
+    "approach": ["L_T2"]
+  },
+  {
+    "id": "L_S2-L_S4",
+    "exit": "L_S4",
+    "end": "L_J5",
+    "sections": ["L_T7 down", "L_T6 down", "L_T5 down"],
+    "points": { "L_P2": "normal" },
+    "overlap": { "sections": ["L_T4 down"], "points": {} },
+    "approach": ["L_T8"]
+  },
+  {
+    "id": "L_S2-L_S6",
+    "exit": "L_S6",
+    "end": "L_J11",
+    "sections": ["L_T7 down", "L_T12 down", "L_T11 down"],
+    "points": { "L_P2": "reverse" },
+    "overlap": { "sections": ["L_T10 down"], "points": {} },
+    "approach": ["L_T8"]
+  },
+  {
+    "id": "L_S3-T_S7",
+    "exit": "T_S7",
+    "end": "L_J10",
+    "sections": ["L_T6 up", "L_T7 up", "L_T8 up", "L_T9 up"],
+    "points": { "L_P2": "normal" },
+    "overlap": { "sections": ["T_T15 up"], "points": {} },
+    "approach": ["L_T5"]
+  },
+  {
+    "id": "L_S4-J_S9",
+    "exit": "J_S9",
+    "end": "J_J13",
+    "sections": ["L_T4 down", "L_T3 down", "L_T2 down", "L_T1 down", "L_T15 down", "L_T14 down"],
+    "points": { "L_P1": "normal", "L_P3": "normal" },
+    "overlap": { "sections": ["J_T6 down"], "points": {} },
+    "approach": ["L_T5"]
+  },
+  {
+    "id": "L_S4-J_S10",
+    "exit": "J_S10",
+    "end": "J_J6",
+    "sections": ["L_T4 down", "L_T3 down", "L_T2 down", "L_T1 down", "L_T15 down", "L_T13 down"],
+    "points": { "L_P1": "normal", "L_P3": "reverse" },
+    "overlap": { "sections": ["J_T5 down"], "points": {} },
+    "approach": ["L_T5"]
+  },
+  {
+    "id": "L_S5-T_S7",
+    "exit": "T_S7",
+    "end": "L_J10",
+    "sections": ["L_T12 up", "L_T7 up", "L_T8 up", "L_T9 up"],
+    "points": { "L_P2": "reverse" },
+    "overlap": { "sections": ["T_T15 up"], "points": {} },
+    "approach": ["L_T11"]
+  },
+  {
+    "id": "L_S6-J_S9",
+    "exit": "J_S9",
+    "end": "J_J13",
+    "sections": ["L_T10 down", "L_T3 down", "L_T2 down", "L_T1 down", "L_T15 down", "L_T14 down"],
+    "points": { "L_P1": "reverse", "L_P3": "normal" },
+    "overlap": { "sections": ["J_T6 down"], "points": {} },
+    "approach": ["L_T11"]
+  },
+  {
+    "id": "L_S6-J_S10",
+    "exit": "J_S10",
+    "end": "J_J6",
+    "sections": ["L_T10 down", "L_T3 down", "L_T2 down", "L_T1 down", "L_T15 down", "L_T13 down"],
+    "points": { "L_P1": "reverse", "L_P3": "reverse" },
+    "overlap": { "sections": ["J_T5 down"], "points": {} },
+    "approach": ["L_T11"]
+  },
+  {
+    "id": "L_S7-L_S1",
+    "exit": "L_S1",
+    "end": "L_J3",
+    "sections": ["L_T13 up", "L_T15 up", "L_T1 up", "L_T2 up"],
+    "points": { "L_P3": "reverse" },
+    "overlap": { "sections": ["L_T3 up", "L_T4 up"], "points": { "L_P1": "normal" } },
+    "approach": ["J_T5"]
+  },
+  {
+    "id": "L_S8-L_S2",
+    "exit": "L_S2",
+    "end": "L_J8",
+    "sections": ["L_T9 down", "L_T8 down"],
+    "points": {},
+    "overlap": { "sections": ["L_T7 down", "L_T6 down"], "points": { "L_P2": "normal" } },
+    "approach": ["T_T15", "T_T16"]
+  },
+  {
+    "id": "T_S1-T_S2",
+    "exit": "T_S2",
+    "end": "T_J3",
+    "sections": ["T_T2 up"],
+    "points": {},
+    "overlap": { "sections": ["T_T3 up"], "points": { "T_P1": "normal" } },
+    "approach": ["T_T1"]
+  },
+  {
+    "id": "T_S2-T_J6",
+    "exit": null,
+    "end": "T_J6",
+    "sections": ["T_T3 up", "T_T4 up", "T_T5 up"],
+    "points": { "T_P1": "normal", "T_P2": "normal" },
+    "overlap": null,
+    "approach": ["T_T2", "T_T1"]
+  },
+  {
+    "id": "T_S2-T_J8",
+    "exit": null,
+    "end": "T_J8",
+    "sections": ["T_T3 up", "T_T4 up", "T_T6 up", "T_T7 up"],
+    "points": { "T_P1": "normal", "T_P2": "reverse", "T_P3": "normal" },
+    "overlap": null,
+    "approach": ["T_T2", "T_T1"]
+  },
+  {
+    "id": "T_S2-T_J14",
+    "exit": null,
+    "end": "T_J14",
+    "sections": ["T_T3 up", "T_T4 up", "T_T6 up", "T_T8 up", "T_T12 up", "T_T13 up"],
+    "points": { "T_P1": "normal", "T_P2": "reverse", "T_P3": "reverse", "T_P5": "reverse" },
+    "overlap": null,
+    "approach": ["T_T2", "T_T1"]
+  },
+  {
+    "id": "T_S3-L_S8",
+    "exit": "L_S8",
+    "end": "L_J10",
+    "sections": ["T_T4 down", "T_T3 down", "T_T2 down", "T_T1 down", "T_T16 down", "T_T15 down"],
+    "points": { "T_P2": "normal", "T_P1": "normal", "T_P6": "normal" },
+    "overlap": { "sections": ["L_T9 down"], "points": {} },
+    "approach": ["T_T5"]
+  },
+  {
+    "id": "T_S3-T_S6",
+    "exit": "T_S6",
+    "end": "T_J10",
+    "sections": ["T_T4 down", "T_T3 down", "T_T14 down", "T_T10 down"],
+    "points": { "T_P2": "normal", "T_P1": "reverse", "T_P4": "reverse" },
+    "overlap": { "sections": ["T_T9 down"], "points": {} },
+    "approach": ["T_T5"]
+  },
+  {
+    "id": "T_S4-L_S8",
+    "exit": "L_S8",
+    "end": "L_J10",
+    "sections": [
+      "T_T6 down",
+      "T_T4 down",
+      "T_T3 down",
+      "T_T2 down",
+      "T_T1 down",
+      "T_T16 down",
+      "T_T15 down"
+    ],
+    "points": { "T_P3": "normal", "T_P2": "reverse", "T_P1": "normal", "T_P6": "normal" },
+    "overlap": { "sections": ["L_T9 down"], "points": {} },
+    "approach": ["T_T7"]
+  },
+  {
+    "id": "T_S4-T_S6",
+    "exit": "T_S6",
+    "end": "T_J10",
+    "sections": ["T_T6 down", "T_T4 down", "T_T3 down", "T_T14 down", "T_T10 down"],
+    "points": { "T_P3": "normal", "T_P2": "reverse", "T_P1": "reverse", "T_P4": "reverse" },
+    "overlap": { "sections": ["T_T9 down"], "points": {} },
+    "approach": ["T_T7"]
+  },
+  {
+    "id": "T_S5-L_S8",
+    "exit": "L_S8",
+    "end": "L_J10",
+    "sections": [
+      "T_T12 down",
+      "T_T8 down",
+      "T_T6 down",
+      "T_T4 down",
+      "T_T3 down",
+      "T_T2 down",
+      "T_T1 down",
+      "T_T16 down",
+      "T_T15 down"
+    ],
+    "points": {
+      "T_P5": "reverse",
+      "T_P3": "reverse",
+      "T_P2": "reverse",
+      "T_P1": "normal",
+      "T_P6": "normal"
+    },
+    "overlap": { "sections": ["L_T9 down"], "points": {} },
+    "approach": ["T_T13"]
+  },
+  {
+    "id": "T_S5-T_S6/T_P5N",
+    "exit": "T_S6",
+    "end": "T_J10",
+    "sections": ["T_T12 down", "T_T11 down", "T_T10 down"],
+    "points": { "T_P5": "normal", "T_P4": "normal" },
+    "overlap": { "sections": ["T_T9 down"], "points": {} },
+    "approach": ["T_T13"]
+  },
+  {
+    "id": "T_S5-T_S6/T_P5R/T_P1R",
+    "exit": "T_S6",
+    "end": "T_J10",
+    "sections": [
+      "T_T12 down",
+      "T_T8 down",
+      "T_T6 down",
+      "T_T4 down",
+      "T_T3 down",
+      "T_T14 down",
+      "T_T10 down"
+    ],
+    "points": {
+      "T_P5": "reverse",
+      "T_P3": "reverse",
+      "T_P2": "reverse",
+      "T_P1": "reverse",
+      "T_P4": "reverse"
+    },
+    "overlap": { "sections": ["T_T9 down"], "points": {} },
+    "approach": ["T_T13"]
+  },
+  {
+    "id": "T_S6-L_S8",
+    "exit": "L_S8",
+    "end": "L_J10",
+    "sections": ["T_T9 down", "T_T16 down", "T_T15 down"],
+    "points": { "T_P6": "reverse" },
+    "overlap": { "sections": ["L_T9 down"], "points": {} },
+    "approach": ["T_T10", "T_T11", "T_T14", "T_T3"]
+  },
+  {
+    "id": "T_S7-T_J6",
+    "exit": null,
+    "end": "T_J6",
+    "sections": [
+      "T_T15 up",
+      "T_T16 up",
+      "T_T9 up",
+      "T_T10 up",
+      "T_T14 up",
+      "T_T3 up",
+      "T_T4 up",
+      "T_T5 up"
+    ],
+    "points": { "T_P6": "reverse", "T_P4": "reverse", "T_P1": "reverse", "T_P2": "normal" },
+    "overlap": null,
+    "approach": ["L_T9"]
+  },
+  {
+    "id": "T_S7-T_J8",
+    "exit": null,
+    "end": "T_J8",
+    "sections": [
+      "T_T15 up",
+      "T_T16 up",
+      "T_T9 up",
+      "T_T10 up",
+      "T_T14 up",
+      "T_T3 up",
+      "T_T4 up",
+      "T_T6 up",
+      "T_T7 up"
+    ],
+    "points": {
+      "T_P6": "reverse",
+      "T_P4": "reverse",
+      "T_P1": "reverse",
+      "T_P2": "reverse",
+      "T_P3": "normal"
+    },
+    "overlap": null,
+    "approach": ["L_T9"]
+  },
+  {
+    "id": "T_S7-T_J14/T_P6R/T_P4N",
+    "exit": null,
+    "end": "T_J14",
+    "sections": ["T_T15 up", "T_T16 up", "T_T9 up", "T_T10 up", "T_T11 up", "T_T12 up", "T_T13 up"],
+    "points": { "T_P6": "reverse", "T_P4": "normal", "T_P5": "normal" },
+    "overlap": null,
+    "approach": ["L_T9"]
+  },
+  {
+    "id": "T_S7-T_J14/T_P6R/T_P4R/T_P2R/T_P3R",
+    "exit": null,
+    "end": "T_J14",
+    "sections": [
+      "T_T15 up",
+      "T_T16 up",
+      "T_T9 up",
+      "T_T10 up",
+      "T_T14 up",
+      "T_T3 up",
+      "T_T4 up",
+      "T_T6 up",
+      "T_T8 up",
+      "T_T12 up",
+      "T_T13 up"
+    ],
+    "points": {
+      "T_P6": "reverse",
+      "T_P4": "reverse",
+      "T_P1": "reverse",
+      "T_P2": "reverse",
+      "T_P3": "reverse",
+      "T_P5": "reverse"
+    },
+    "overlap": null,
+    "approach": ["L_T9"]
+  },
+  {
+    "id": "T_S7-T_S1",
+    "exit": "T_S1",
+    "end": "T_J2",
+    "sections": ["T_T15 up", "T_T16 up", "T_T1 up"],
+    "points": { "T_P6": "normal" },
+    "overlap": { "sections": ["T_T2 up"], "points": {} },
+    "approach": ["L_T9"]
+  }
+]

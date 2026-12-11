@@ -1,11 +1,16 @@
 // Routes, overlaps, approaches and the conflict table, derived from the track graph when a layout
 // loads (decision 0005), with routes listed by hand where derivation can't decide.
 //
+// A route stays inside its entrance signal's area. Its approach may run back into a neighbour, and
+// its overlap on into one, but an overlap that does may hold no points (decision 0013).
+//
 // A train in a section moves toward one of its ends. At a plain joint it runs on into the one
 // other section there, if any. At points it runs from the toe onto either leg (facing), or from a
 // leg onto the toe (trailing), which needs the points lying toward the leg it came from.
+import { signalAreas } from './areas.js';
 import { routeName, type LayoutProblem } from './checks.js';
 import type {
+  AreaId,
   Crossing,
   Direction,
   JointId,
@@ -33,6 +38,8 @@ interface Graph {
   readonly pointsAt: ReadonlyMap<JointId, Points>;
   /** Signals by where they stand, as `<section>@<joint>`. */
   readonly signalAt: ReadonlyMap<string, Signal>;
+  /** The area each signal belongs to, the one it faces into. */
+  readonly signalArea: Readonly<Record<string, AreaId>>;
 }
 
 /** A way on into the next section, and the points it runs through, if any. */
@@ -84,7 +91,7 @@ export function deriveRoutes(spec: LayoutSpec): { routes: Route[]; problems: Lay
       steps: path.steps,
       points: path.points,
       overlap: overlapOf(graph, id, path, report),
-      approach: path.listed?.approach?.sections ?? deriveApproach(graph, path.entrance, report),
+      approach: path.listed?.approach?.sections ?? deriveApproach(graph, path.entrance),
       listed: path.listed !== undefined,
     };
   });
@@ -173,6 +180,7 @@ function indexGraph(spec: LayoutSpec): Graph {
     byJoint,
     pointsAt: new Map(spec.points.map((p) => [p.joint, p])),
     signalAt: new Map(spec.signals.map((s) => [`${s.section}@${s.end}`, s])),
+    signalArea: signalAreas(spec),
   };
 }
 
@@ -223,6 +231,10 @@ function sectionOf(graph: Graph, signal: Signal): Section {
   return section;
 }
 
+function areaOf(graph: Graph, signal: Signal): AreaId {
+  return graph.signalArea[signal.id] ?? sectionOf(graph, signal).area;
+}
+
 /** A path so far, as a route is walked out from its entrance. */
 interface Walk {
   readonly steps: readonly Step[];
@@ -248,6 +260,7 @@ function extend(walk: Walk, move: Move, joint: JointId): Walk {
  */
 function derivePaths(graph: Graph, entrance: Signal, report: Report): Path[] {
   const start = sectionOf(graph, entrance);
+  const area = areaOf(graph, entrance);
   const paths: Path[] = [];
   const object = `signal ${entrance.id}`;
   const walkOn = (from: Section, joint: JointId, walk: Walk) => {
@@ -257,8 +270,11 @@ function derivePaths(graph: Graph, entrance: Signal, report: Report): Path[] {
     }
     for (const move of moves) {
       const next = move.section;
-      if (next.area !== start.area) {
-        report(object, `has a route into area ${next.area}, over section ${next.id}`);
+      if (next.area !== area) {
+        report(
+          object,
+          `has a route that leaves its area ${area} for area ${next.area}, over section ${next.id}, without reaching a signal`,
+        );
       } else if (walk.steps.some((s) => s.section === next.id)) {
         report(
           object,
@@ -374,8 +390,36 @@ function overlapOf(graph: Graph, id: RouteId, path: Path, report: Report): Overl
   const exit = path.exit;
   if (exit === null) return null;
   const listed = path.listed?.overlap;
-  if (listed !== undefined) return listedOverlap(graph, path, exit, listed, report);
-  return deriveOverlap(graph, id, sectionOf(graph, exit), path.end, report);
+  const overlap =
+    listed === undefined
+      ? deriveOverlap(graph, id, sectionOf(graph, exit), path.end, report)
+      : listedOverlap(graph, path, exit, listed, report);
+  if (overlap === null) return null;
+  return plainAcrossBoundary(graph, id, areaOf(graph, path.entrance), overlap, report);
+}
+
+/**
+ * An overlap that runs into another area, as a boundary route's does, holds no points: the
+ * neighbour locks it by consent, and boundaries go on plain line. Reports it and drops the
+ * overlap if not.
+ */
+function plainAcrossBoundary(
+  graph: Graph,
+  id: RouteId,
+  area: AreaId,
+  overlap: Overlap,
+  report: Report,
+): Overlap | null {
+  const into = overlap.steps
+    .map((step) => graph.sections.get(step.section)?.area)
+    .find((other) => other !== undefined && other !== area);
+  const points = Object.keys(overlap.points);
+  if (into === undefined || points.length === 0) return overlap;
+  report(
+    `route ${id}`,
+    `has an overlap into area ${into} that holds points ${points.join(', ')}, but an overlap across a boundary must be on plain line`,
+  );
+  return null;
 }
 
 function listedOverlap(
@@ -425,13 +469,6 @@ function deriveOverlap(
       );
       return null;
     }
-    if (move.section.area !== exitSection.area) {
-      report(
-        `route ${id}`,
-        `has an overlap into area ${move.section.area}, over section ${move.section.id}`,
-      );
-      return null;
-    }
     if (walk.steps.some((s) => s.section === move.section.id)) break;
     walk = extend(walk, move, joint);
     [from, joint, length] = [
@@ -447,9 +484,10 @@ function deriveOverlap(
  * Whole sections back from the entrance signal, along every branch behind it, until each branch
  * reaches the layout's approach length. Nearest first, the normal leg before the reverse.
  */
-function deriveApproach(graph: Graph, entrance: Signal, report: Report): SectionId[] {
+function deriveApproach(graph: Graph, entrance: Signal): SectionId[] {
   const start = sectionOf(graph, entrance);
   const approach: SectionId[] = [];
+  // Runs back across boundaries as it needs: a neighbour's sections are this area's fringe.
   const walkBack = (
     section: Section,
     back: JointId,
@@ -459,12 +497,7 @@ function deriveApproach(graph: Graph, entrance: Signal, report: Report): Section
     if (!approach.includes(section.id)) approach.push(section.id);
     if (length >= graph.spec.approach) return;
     for (const { section: next } of movesFrom(graph, section, back)) {
-      if (next.area !== start.area) {
-        report(
-          `signal ${entrance.id}`,
-          `has an approach into area ${next.area}, over section ${next.id}`,
-        );
-      } else if (!seen.includes(next.id)) {
+      if (!seen.includes(next.id)) {
         walkBack(next, otherEnd(next, back), length + next.length, [...seen, next.id]);
       }
     }

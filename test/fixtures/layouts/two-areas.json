@@ -1,0 +1,176 @@
+{
+  "$schema": "../../../layouts/layout.schema.json",
+  "id": "two-areas",
+  "name": "Two areas",
+  "description": "A test layout: a straight line used both ways, three sections in area west and three in area east, meeting at J4 with signals both ways at every joint. E_S1 stands at the end of W3 facing into east, and W_S2 at the end of E1 facing into west, so W_S3-E_S1 and E_S4-W_S2 are boundary routes whose overlaps are locked in the neighbour. Sections run west to east, so up is eastward.",
+  "lineSpeed": 20,
+  "areas": [
+    {
+      "id": "west",
+      "name": "West"
+    },
+    {
+      "id": "east",
+      "name": "East"
+    }
+  ],
+  "joints": [
+    {
+      "id": "J1",
+      "at": [0, 0]
+    },
+    {
+      "id": "J2",
+      "at": [3, 0]
+    },
+    {
+      "id": "J3",
+      "at": [6, 0]
+    },
+    {
+      "id": "J4",
+      "at": [9, 0]
+    },
+    {
+      "id": "J5",
+      "at": [12, 0]
+    },
+    {
+      "id": "J6",
+      "at": [15, 0]
+    },
+    {
+      "id": "J7",
+      "at": [18, 0]
+    }
+  ],
+  "sections": [
+    {
+      "id": "W1",
+      "area": "west",
+      "ends": ["J1", "J2"],
+      "length": 300,
+      "path": [
+        [0, 0],
+        [3, 0]
+      ]
+    },
+    {
+      "id": "W2",
+      "area": "west",
+      "ends": ["J2", "J3"],
+      "length": 300,
+      "path": [
+        [3, 0],
+        [6, 0]
+      ]
+    },
+    {
+      "id": "W3",
+      "area": "west",
+      "ends": ["J3", "J4"],
+      "length": 300,
+      "path": [
+        [6, 0],
+        [9, 0]
+      ]
+    },
+    {
+      "id": "E1",
+      "area": "east",
+      "ends": ["J4", "J5"],
+      "length": 300,
+      "path": [
+        [9, 0],
+        [12, 0]
+      ]
+    },
+    {
+      "id": "E2",
+      "area": "east",
+      "ends": ["J5", "J6"],
+      "length": 300,
+      "path": [
+        [12, 0],
+        [15, 0]
+      ]
+    },
+    {
+      "id": "E3",
+      "area": "east",
+      "ends": ["J6", "J7"],
+      "length": 300,
+      "path": [
+        [15, 0],
+        [18, 0]
+      ]
+    }
+  ],
+  "points": [],
+  "crossings": [],
+  "signals": [
+    {
+      "id": "W_S1",
+      "section": "W1",
+      "end": "J2",
+      "label": "W1"
+    },
+    {
+      "id": "W_S3",
+      "section": "W2",
+      "end": "J3",
+      "label": "W3"
+    },
+    {
+      "id": "E_S1",
+      "section": "W3",
+      "end": "J4",
+      "label": "E1"
+    },
+    {
+      "id": "E_S3",
+      "section": "E1",
+      "end": "J5",
+      "label": "E3"
+    },
+    {
+      "id": "E_S5",
+      "section": "E2",
+      "end": "J6",
+      "label": "E5"
+    },
+    {
+      "id": "E_S2",
+      "section": "E3",
+      "end": "J6",
+      "label": "E2"
+    },
+    {
+      "id": "E_S4",
+      "section": "E2",
+      "end": "J5",
+      "label": "E4"
+    },
+    {
+      "id": "W_S2",
+      "section": "E1",
+      "end": "J4",
+      "label": "W2"
+    },
+    {
+      "id": "W_S4",
+      "section": "W3",
+      "end": "J3",
+      "label": "W4"
+    },
+    {
+      "id": "W_S6",
+      "section": "W2",
+      "end": "J2",
+      "label": "W6"
+    }
+  ],
+  "routes": [],
+  "overlap": 180,
+  "approach": 400
+}

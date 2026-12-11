@@ -232,7 +232,7 @@
         },
         "required": ["id", "section", "end", "label"],
         "additionalProperties": false,
-        "description": "A signal at one end of a section, facing trains that move toward that end."
+        "description": "A signal at one end of a section, facing trains that move toward that end. It belongs to the area it faces into."
       }
     },
     "routes": {
@@ -318,6 +318,33 @@
         "description": "A route listed by hand, where derivation cannot decide."
       },
       "description": "Routes listed by hand. Empty when derivation does everything."
+    },
+    "singleLines": {
+      "description": "The single-line stretches, listed by hand.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of the single-line stretch: letters, digits and underscores, unique across the layout."
+          },
+          "sections": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_]+$",
+              "description": "The id of a section: letters, digits and underscores, unique across the layout."
+            },
+            "description": "Its sections in order, each following on from the one before."
+          }
+        },
+        "required": ["id", "sections"],
+        "additionalProperties": false,
+        "description": "A run of track that trains use in both directions with nowhere to pass, which the dispatcher claims for one train at a time."
+      }
     },
     "overlap": {
       "type": "number",

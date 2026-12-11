@@ -25,6 +25,8 @@ Milestone 1's built-in layouts are a double junction, a passing loop and a termi
 
 Proposed. Milestone 1 builds the three layouts at this size. Milestone 2 joins them into the demo network, and proves this when the network shows every behaviour above with 6 to 12 trains.
 
+- **Milestone 2's T2 (2026-12-11):** the demo network, `layouts/network.json`, is 47 sections in three areas, with 25 signals and 41 routes: a double junction, a single line with a passing loop and two single-line stretches, and a terminus, joined at two boundaries. Its trains come in T8.
+
 ## Consequences
 
 - Rehearsal's runs stay quick enough for a hunt of a million seeds.

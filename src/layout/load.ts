@@ -1,6 +1,7 @@
 // Loading a layout: its shape first, then the checks a shape can't express. Either it loads, or
 // it throws one LayoutError with every problem found.
 import type { z } from 'zod';
+import { fringes, signalAreas } from './areas.js';
 import { checkLayout, type LayoutProblem } from './checks.js';
 import { conflictTable, deriveRoutes } from './routes.js';
 import { layoutSchema } from './schema.js';
@@ -38,10 +39,13 @@ export function loadLayout(json: unknown): Layout {
   if (problems.length > 0) throw new LayoutError(spec.id, problems);
   const derived = deriveRoutes(spec);
   if (derived.problems.length > 0) throw new LayoutError(spec.id, derived.problems);
+  const areas = signalAreas(spec);
   return {
     ...spec,
     routeTable: derived.routes,
     conflicts: conflictTable(spec.crossings, derived.routes),
+    signalAreas: areas,
+    fringes: fringes(spec, areas, derived.routes),
   };
 }
 
@@ -53,6 +57,7 @@ const KINDS: Readonly<Record<string, string>> = {
   points: 'points',
   crossings: 'crossing',
   signals: 'signal',
+  singleLines: 'single line',
 };
 
 /** Names the object a schema issue is about by its id where it has one, as the checks do. */

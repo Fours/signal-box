@@ -1,5 +1,6 @@
 // The checks a layout's shape can't express. Each one reports every problem it finds, naming the
 // object and what's wrong, so a layout with several problems shows them all at once.
+import { areaOfSignal, sectionsBeyond } from './areas.js';
 import type {
   Coordinate,
   Crossing,
@@ -10,6 +11,7 @@ import type {
   Section,
   SectionId,
   Signal,
+  SingleLine,
 } from './types.js';
 
 /** One thing wrong with a layout: the object, such as `section T3`, and what's wrong with it. */
@@ -44,6 +46,7 @@ export function checkLayout(spec: LayoutSpec): LayoutProblem[] {
   checkCrossings(index, report);
   checkSignals(index, report);
   for (const route of spec.routes) checkRoute(index, route, report);
+  checkSingleLines(index, report);
   checkConnected(index, report);
   return problems;
 }
@@ -78,6 +81,7 @@ function checkIds(spec: LayoutSpec, report: Report): void {
     ['points', spec.points],
     ['crossing', spec.crossings],
     ['signal', spec.signals],
+    ['single line', spec.singleLines ?? []],
   ];
   const seen = new Map<string, string>();
   for (const [kind, items] of kinds) {
@@ -186,6 +190,13 @@ function checkPoints(index: Index, points: Points, report: Report): void {
   if (!legs.some(([, id]) => id === points.section)) {
     report(name, `are in section ${points.section}, which isn't their toe, normal or reverse leg`);
   }
+  const areas = new Set(legs.flatMap(([, id]) => index.sections.get(id)?.area ?? []));
+  if (areas.size > 1) {
+    report(
+      name,
+      `join sections in areas ${[...areas].join(' and ')}, but a boundary must be on plain line`,
+    );
+  }
 }
 
 function checkCrossings(index: Index, report: Report): void {
@@ -228,14 +239,16 @@ function checkSignals(index: Index, report: Report): void {
   }
 }
 
-/** A listed route's references resolve, and it stays inside one area. */
+/**
+ * A listed route's references resolve, and its sections stay inside its entrance signal's area.
+ * Its exit signal, approach and overlap may be in a neighbour.
+ */
 function checkRoute(index: Index, route: ListedRoute, report: Report): void {
   const name = routeName(route);
-  const areas = new Map<string, string>();
-  const inArea = (what: string, sectionId: SectionId) => {
-    const section = index.sections.get(sectionId);
-    if (section === undefined) report(name, `${what} section ${sectionId}, which isn't there`);
-    else if (!areas.has(section.area)) areas.set(section.area, `${what} section ${sectionId}`);
+  const exists = (what: string, id: SectionId) => {
+    const section = index.sections.get(id);
+    if (section === undefined) report(name, `${what} section ${id}, which isn't there`);
+    return section;
   };
   for (const [what, signalId] of [
     ['enters at', route.entrance],
@@ -243,18 +256,69 @@ function checkRoute(index: Index, route: ListedRoute, report: Report): void {
   ] as const) {
     const signal = index.signals.get(signalId);
     if (signal === undefined) report(name, `${what} signal ${signalId}, which isn't there`);
-    else inArea(`${what} signal ${signalId} in`, signal.section);
+    else exists(`${what} signal ${signalId} in`, signal.section);
   }
-  for (const id of route.sections) inArea('runs over', id);
-  for (const id of route.overlap?.sections ?? []) inArea('has in its overlap', id);
-  for (const id of route.approach?.sections ?? []) inArea('has in its approach', id);
+  for (const id of route.sections) exists('runs over', id);
+  checkRouteArea(index, route, report);
+  for (const id of route.overlap?.sections ?? []) exists('has in its overlap', id);
+  for (const id of route.approach?.sections ?? []) exists('has in its approach', id);
   const positions = [...Object.keys(route.points), ...Object.keys(route.overlap?.points ?? {})];
   for (const id of positions) {
     if (!index.points.has(id)) report(name, `sets points ${id}, which aren't there`);
   }
-  if (areas.size > 1) {
-    const where = [...areas].map(([area, why]) => `area ${area} (${why})`).join(' and ');
-    report(name, `crosses from one area to another: ${where}`);
+}
+
+/** A listed route's sections are all in its entrance signal's area. */
+function checkRouteArea(index: Index, route: ListedRoute, report: Report): void {
+  const entrance = index.signals.get(route.entrance);
+  const area = entrance === undefined ? undefined : areaOfSignal(index.spec, entrance);
+  if (area === undefined) return;
+  for (const id of route.sections) {
+    const section = index.sections.get(id);
+    if (section !== undefined && section.area !== area) {
+      report(
+        routeName(route),
+        `runs over section ${id} in area ${section.area}, outside its entrance signal ${route.entrance}'s area ${area}`,
+      );
+    }
+  }
+}
+
+/**
+ * Each single-line stretch is a run of track: its sections are there, each follows on from the
+ * one before as a train could run, none comes twice, and no two stretches share a section.
+ */
+function checkSingleLines(index: Index, report: Report): void {
+  const claimed = new Map<SectionId, string>();
+  for (const line of index.spec.singleLines ?? []) {
+    const name = `single line ${line.id}`;
+    for (const id of line.sections) {
+      const other = claimed.get(id);
+      if (!index.sections.has(id)) report(name, `has section ${id}, which isn't there`);
+      else if (other === line.id) report(name, `has section ${id} twice`);
+      else if (other !== undefined) {
+        report(name, `has section ${id}, which single line ${other} has too`);
+      } else claimed.set(id, line.id);
+    }
+    checkRun(index, line, name, report);
+  }
+}
+
+/** Each section of a stretch follows on from the one before, through the far end of it. */
+function checkRun(index: Index, line: SingleLine, name: string, report: Report): void {
+  let entered: JointId | undefined;
+  for (const [i, id] of line.sections.slice(0, -1).entries()) {
+    const next = line.sections[i + 1];
+    const section = index.sections.get(id);
+    if (next === undefined || section === undefined || !index.sections.has(next)) return;
+    const joint = section.ends.find(
+      (end) => end !== entered && sectionsBeyond(index.spec, id, end).includes(next),
+    );
+    if (joint === undefined) {
+      report(name, `has section ${next} after section ${id}, which it doesn't follow on from`);
+      return;
+    }
+    entered = joint;
   }
 }
 

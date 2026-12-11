@@ -10,7 +10,7 @@ Signal Box needs several layouts, each built for a scenario, and milestone 2 joi
 
 ## Decision
 
-A layout is a JSON file in `layouts/`: joints, sections, points, crossings, signals, areas and drawing coordinates. A Zod schema checks its shape, and a JSON Schema generated from it lets editors check it as it's written. Semantic checks go further: references resolve, points' legs meet, routes stay inside one area.
+A layout is a JSON file in `layouts/`: joints, sections, points, crossings, signals, areas and drawing coordinates. A Zod schema checks its shape, and a JSON Schema generated from it lets editors check it as it's written. Semantic checks go further: references resolve, points' legs meet, routes stay inside their entrance signal's area ([0013](0013-areas-meet-at-the-fringe.md)).
 
 Routes, overlaps and approaches are derived from the track graph when a layout loads. Where derivation can't decide, such as an overlap through facing points, it stops with an error, and the layout lists that route by hand. Each layout's conflicting route pairs are listed by hand in a test fixture, and checked against the derived table both ways.
 
@@ -28,6 +28,7 @@ Accepted. Milestone 1's T1 proves the schema and checks, and T2 the derivation a
 
 - T1: `src/layout/` checks a layout's shape with Zod and its meaning with the checks in the milestone 1 spec, reporting every problem at once with the object it's about (`test/layout/checks.test.ts`, one case per rule). `layouts/layout.schema.json` is generated from the Zod schema, and a test checks the committed file matches. `layouts/double-junction.json` loads.
 - T2: `src/layout/routes.ts` derives every route, overlap and approach of the double junction, the passing loop and the terminus from their track, and each matches a list written by hand from the drawings in `test/fixtures/routes/`. The conflict table matches the hand-checked pairs in `test/fixtures/conflicts/` both ways, and breaking either fixture fails the test (`test/layout/routes.test.ts`). An overlap through facing points stops derivation with an error naming the route, and listing the route by hand fixes it; a listed route that isn't a real path through the track is rejected. No built-in layout needed a route listed by hand.
+- Milestone 2's T2: `layouts/network.json` joins the three built-in layouts into one railway of 47 sections in three areas, with optional `singleLines` listed by hand, since derivation can't tell a single line from a siding. Two of its routes, `L_S7-L_S1` and `L_S8-L_S2`, are listed by hand, since their overlaps run into the loop through facing points. Its routes, fringes and conflicts match lists written by hand, both ways (`test/layout/routes.test.ts`), and the format grew only by an optional field.
 
 ## Consequences
 

@@ -142,7 +142,10 @@ interface AreaMembers {
   readonly signals: readonly string[];
 }
 
-/** Each area's sections, and the points and signals that stand in them, in layout order. */
+/**
+ * Each area's sections, the points that stand in them, and the signals it commands, which are
+ * those that face into it (decision 0013), in layout order.
+ */
 function areaMembers(layout: Layout): ReadonlyMap<AreaId, AreaMembers> {
   const areaOf = new Map(layout.sections.map((s) => [s.id, s.area]));
   const inArea = (area: AreaId) => (item: { section: SectionId }) =>
@@ -153,7 +156,7 @@ function areaMembers(layout: Layout): ReadonlyMap<AreaId, AreaMembers> {
       {
         sections: layout.sections.filter((s) => s.area === id).map((s) => s.id),
         points: layout.points.filter(inArea(id)).map((p) => p.id),
-        signals: layout.signals.filter(inArea(id)).map((s) => s.id),
+        signals: layout.signals.filter((s) => layout.signalAreas[s.id] === id).map((s) => s.id),
       },
     ]),
   );

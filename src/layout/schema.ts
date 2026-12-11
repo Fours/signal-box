@@ -87,7 +87,9 @@ const signal = z
     end: id('the joint at the end of the section it stands at'),
     label: z.string().min(1).describe('What the panel shows beside it.'),
   })
-  .describe('A signal at one end of a section, facing trains that move toward that end.');
+  .describe(
+    'A signal at one end of a section, facing trains that move toward that end. It belongs to the area it faces into.',
+  );
 
 const route = z
   .strictObject({
@@ -108,6 +110,18 @@ const route = z
       .describe('The sections behind the entrance signal that approach locking covers, in full.'),
   })
   .describe('A route listed by hand, where derivation cannot decide.');
+
+const singleLine = z
+  .strictObject({
+    id: id('the single-line stretch'),
+    sections: z
+      .array(id('a section'))
+      .min(1, { error: 'must have at least one section' })
+      .describe('Its sections in order, each following on from the one before.'),
+  })
+  .describe(
+    'A run of track that trains use in both directions with nowhere to pass, which the dispatcher claims for one train at a time.',
+  );
 
 const distance = (what: string) => z.number().positive().describe(what);
 
@@ -130,6 +144,10 @@ export const layoutSchema = z
     routes: z
       .array(route)
       .describe('Routes listed by hand. Empty when derivation does everything.'),
+    singleLines: z
+      .array(singleLine)
+      .exactOptional()
+      .describe('The single-line stretches, listed by hand.'),
     overlap: distance('The default length of an overlap, in metres.'),
     approach: distance('The default length of approach locking, in metres.'),
   })

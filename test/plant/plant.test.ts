@@ -1,7 +1,7 @@
 // The plant as a whole: its options, its tick, reading by area, unknown ids, and stopping.
 import { ManualScheduler, seededRandom } from '@kylewillett/troupe/testkit';
 import { describe, expect, it } from 'vitest';
-import { loadLayout, type Layout } from '../../src/layout/index.js';
+import { loadLayout } from '../../src/layout/index.js';
 import {
   createPlant,
   DEFAULT_HOLD_MS,
@@ -72,30 +72,19 @@ describe('the plant', () => {
     expect(read[20]).toEqual({ kind: 'signal', id: 'S1', lamp: 'danger' });
   });
 
-  it('reads only the objects in the area asked for', () => {
-    // The plant doesn't look at routes, so a layout split after loading is enough here.
-    const base = loadLayout(baseLayout());
-    const layout: Layout = {
-      ...base,
-      sections: base.sections.map((s) =>
-        s.id === 'L4' || s.id === 'L5' ? { ...s, area: 'b' } : s,
-      ),
-    };
+  it('reads only the objects in the area asked for, with each signal in the area it faces into', () => {
+    // Split at J3: S2 stands at the end of L2, in area a, but faces into L4, so area b has it.
+    const json = baseLayout();
+    for (const s of json.sections) if (s.id === 'L4' || s.id === 'L5') s.area = 'b';
+    const layout = loadLayout(json);
     const plant = createPlant({
       layout,
       scheduler: new ManualScheduler(),
       random: seededRandom(1),
     });
     const ids = (area: string) => plant.field.read(area).map((i) => `${i.kind} ${i.id}`);
-    expect(ids('a')).toEqual([
-      'section L1',
-      'section L2',
-      'section L3',
-      'points P1',
-      'signal S1',
-      'signal S2',
-    ]);
-    expect(ids('b')).toEqual(['section L4', 'section L5', 'signal S3']);
+    expect(ids('a')).toEqual(['section L1', 'section L2', 'section L3', 'points P1', 'signal S1']);
+    expect(ids('b')).toEqual(['section L4', 'section L5', 'signal S2', 'signal S3']);
   });
 
   it('steps every tickMs', () => {

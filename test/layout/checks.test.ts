@@ -255,25 +255,92 @@ const cases: Case[] = [
     'stands at the J2 end of section L1, facing the same way as signal S1',
   ],
 
-  // Every route starts and ends in one area.
+  // A route's sections stay in its entrance signal's area, and boundaries are on plain line.
   [
-    'a route ends in another area',
+    "a listed route's sections leave its area",
     (l) => {
+      // S1 faces into area a. L4 is in area b, past S2, which faces into it.
+      nth(l.sections, 3).area = 'b';
       nth(l.sections, 4).area = 'b';
-      l.signals.push({ id: 'S4', section: 'L5', end: 'J6', label: '4' });
-      nth(l.routes, 0).exit = 'S4';
+      l.routes.push({
+        entrance: 'S1',
+        exit: 'S3',
+        sections: ['L2', 'L4'],
+        points: { P1: 'normal' },
+      });
     },
-    'route S1-S4',
-    'crosses from one area to another: area a (enters at signal S1 in section L1) and area b (exits at signal S4 in section L5)',
+    'route S1-S3',
+    "runs over section L4 in area b, outside its entrance signal S1's area a",
   ],
   [
-    "a route's approach is in another area",
+    'points join sections in two areas',
     (l) => {
-      nth(l.sections, 4).area = 'b';
-      nth(l.routes, 0).approach = { sections: ['L5'] };
+      nth(l.sections, 2).area = 'b';
     },
-    'route S1-S2',
-    'area b (has in its approach section L5)',
+    'points P1',
+    'join sections in areas a and b, but a boundary must be on plain line',
+  ],
+
+  // Each single-line stretch is a run of track, and no two share a section.
+  [
+    "a single-line stretch's section isn't there",
+    (l) => {
+      l.singleLines = [{ id: 'SL1', sections: ['L1', 'L9'] }];
+    },
+    'single line SL1',
+    "has section L9, which isn't there",
+  ],
+  [
+    'a single-line stretch has a section twice',
+    (l) => {
+      l.singleLines = [{ id: 'SL1', sections: ['L2', 'L4', 'L2'] }];
+    },
+    'single line SL1',
+    'has section L2 twice',
+  ],
+  [
+    'two single-line stretches share a section',
+    (l) => {
+      l.singleLines = [
+        { id: 'SL1', sections: ['L2', 'L4'] },
+        { id: 'SL2', sections: ['L4', 'L5'] },
+      ];
+    },
+    'single line SL2',
+    'has section L4, which single line SL1 has too',
+  ],
+  [
+    "a single-line stretch's sections don't meet",
+    (l) => {
+      l.singleLines = [{ id: 'SL1', sections: ['L1', 'L2', 'L5'] }];
+    },
+    'single line SL1',
+    "has section L5 after section L2, which it doesn't follow on from",
+  ],
+  [
+    'a single-line stretch runs from one leg of points to the other',
+    (l) => {
+      l.singleLines = [{ id: 'SL1', sections: ['L2', 'L3'] }];
+    },
+    'single line SL1',
+    "has section L3 after section L2, which it doesn't follow on from",
+  ],
+  [
+    'a single-line stretch turns back the way it came',
+    (l) => {
+      // L2 then L1 runs west through J2, and L3 doesn't follow on from L1 at J1.
+      l.singleLines = [{ id: 'SL1', sections: ['L4', 'L2', 'L1', 'L3'] }];
+    },
+    'single line SL1',
+    "has section L3 after section L1, which it doesn't follow on from",
+  ],
+  [
+    "a single-line stretch's id is another object's",
+    (l) => {
+      l.singleLines = [{ id: 'L1', sections: ['L1'] }];
+    },
+    'single line L1',
+    'has the same id as section L1',
   ],
 
   // Every section is reachable from every other one.
@@ -303,6 +370,12 @@ const cases: Case[] = [
 describe('the layout checks', () => {
   it('pass the base layout', () => {
     expect(problemsOf(baseLayout())).toEqual([]);
+  });
+
+  it('pass a single-line stretch that runs through trailing points', () => {
+    const layout = baseLayout();
+    layout.singleLines = [{ id: 'SL1', sections: ['L5', 'L4', 'L2', 'L1'] }];
+    expect(problemsOf(layout)).toEqual([]);
   });
 
   it.each(cases)('reject a layout where %s', (_rule, breakIt, object, message) => {

@@ -33,5 +33,5 @@ Accepted. Milestone 1 built the area as one persistent actor, and T6 to T8 prove
 ## Consequences
 
 - Conflicts are checked inside one actor, one message at a time, so they're simple and certain.
-- A layout must place area boundaries where no route crosses them. The layout checks enforce it.
+- A layout must place area boundaries where no route crosses them. The layout checks enforce it. Approaches and overlaps may cross, and areas meet at the fringe ([0013](0013-areas-meet-at-the-fringe.md)).
 - An area is the unit of failure: when its node dies, its whole area stops, and its signals fall to danger (0010).

@@ -33,6 +33,7 @@ export type LayoutJson = Record<string, unknown> & {
     overlap?: { sections: string[]; points?: Record<string, string> };
     approach?: { sections: string[] };
   }[];
+  singleLines?: { id: string; sections: string[] }[];
 };
 
 const at: Record<string, number[]> = {

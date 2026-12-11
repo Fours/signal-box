@@ -11,6 +11,7 @@ export type SectionId = string;
 export type PointsId = string;
 export type CrossingId = string;
 export type SignalId = string;
+export type SingleLineId = string;
 
 /** A point on the schematic grid, for drawing. */
 export type Coordinate = readonly [x: number, y: number];
@@ -75,7 +76,8 @@ export interface Crossing {
 
 /**
  * A signal at one end of a section, facing trains that move toward that end. It protects the
- * track beyond it.
+ * track beyond it, and belongs to the area that track is in, which commands it (decision 0013).
+ * A boundary signal stands at the end of one area's section, facing into the next area.
  */
 export interface Signal {
   readonly id: SignalId;
@@ -113,6 +115,17 @@ export interface ListedRoute {
   readonly approach?: ListedApproach;
 }
 
+/**
+ * A run of track that trains use in both directions with nowhere to pass, such as the single
+ * line between two loops. The dispatcher claims one for a train before routing it on. Listed by
+ * hand, since derivation can't tell a single line from a siding. It may cross a boundary.
+ */
+export interface SingleLine {
+  readonly id: SingleLineId;
+  /** Its sections in order, each following on from the one before. */
+  readonly sections: readonly SectionId[];
+}
+
 /** A layout file, as written. */
 export interface LayoutSpec {
   /** Where editors find the JSON Schema, usually `./layout.schema.json`. */
@@ -131,6 +144,8 @@ export interface LayoutSpec {
   readonly signals: readonly Signal[];
   /** Routes listed by hand. Empty when derivation does everything. */
   readonly routes: readonly ListedRoute[];
+  /** The single-line stretches, if the layout has any. */
+  readonly singleLines?: readonly SingleLine[];
   /** The default length of an overlap, in metres. */
   readonly overlap: number;
   /** The default length of approach locking, in metres. */
@@ -184,4 +199,14 @@ export interface Layout extends LayoutSpec {
   readonly routeTable: readonly Route[];
   /** For each route, the routes it conflicts with, in id order. */
   readonly conflicts: Readonly<Record<RouteId, readonly RouteId[]>>;
+  /**
+   * The area each signal belongs to: the area of the track it faces into, or of its own section
+   * at the end of the track. A route belongs to its entrance signal's area.
+   */
+  readonly signalAreas: Readonly<Record<SignalId, AreaId>>;
+  /**
+   * Each area's fringe: the sections of its neighbours that its routes' approaches and overlaps
+   * run over, in layout order. The area reads them, and never commands anything in them.
+   */
+  readonly fringes: Readonly<Record<AreaId, readonly SectionId[]>>;
 }

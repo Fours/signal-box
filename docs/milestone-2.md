@@ -304,8 +304,8 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T1. Three nodes: milestone 1's railway, sharded | Done | |
-| T2. Areas that meet, and the demo network | | |
+| T1. Three nodes: milestone 1's railway, sharded | Done | e5e5aca |
+| T2. Areas that meet, and the demo network | Done | |
 | T3. Fringe locks | | |
 | T4. The plant: cabs, odometry and the radio | | |
 | T5. Movement authority in the area | | |
@@ -338,10 +338,10 @@ Before anything new, prove the plumbing: milestone 1's areas and field as sharde
 
 **Done when** tests cover:
 
-- [ ] Every new check rejects a layout that breaks it, with a message naming the object: a route whose sections leave its area, an overlap with points that crosses a boundary, a single-line stretch that isn't a run of track.
-- [ ] The built-in layouts still load, with the same routes and conflicts.
-- [ ] The network loads, and its derived routes, fringes and conflicts match its fixtures, both ways.
-- [ ] A boundary route and a route in the neighbour that meets its overlap head-on conflict.
+- [x] Every new check rejects a layout that breaks it, with a message naming the object: a route whose sections leave its area, an overlap with points that crosses a boundary, a single-line stretch that isn't a run of track.
+- [x] The built-in layouts still load, with the same routes and conflicts.
+- [x] The network loads, and its derived routes, fringes and conflicts match its fixtures, both ways.
+- [x] A boundary route and a route in the neighbour that meets its overlap head-on conflict.
 
 ### T3. Fringe locks
 

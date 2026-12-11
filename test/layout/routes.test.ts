@@ -11,7 +11,16 @@ import {
 } from '../../src/layout/index.js';
 import { baseLayout, nth, problemsOf, type LayoutJson } from './base.js';
 
-const LAYOUTS = ['double-junction', 'passing-loop', 'terminus'];
+const LAYOUTS = ['double-junction', 'passing-loop', 'terminus', 'network'];
+
+/** The routes each layout lists by hand. */
+const LISTED: Readonly<Record<string, readonly string[]>> = {
+  network: ['L_S7-L_S1', 'L_S8-L_S2'],
+};
+
+function twoAreas(): Layout {
+  return loadLayout(readJson('../fixtures/layouts/two-areas.json'));
+}
 
 function readJson(path: string): unknown {
   return JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
@@ -56,7 +65,7 @@ describe('derived routes', () => {
     expect(layout.routeTable.map(written)).toEqual(readJson(`../fixtures/routes/${name}.json`));
     for (const r of layout.routeTable) {
       expect(r.entrance).toBe(r.id.split('-')[0]);
-      expect(r.listed).toBe(false);
+      expect(r.listed).toBe((LISTED[name] ?? []).includes(r.id));
     }
   });
 
@@ -254,23 +263,99 @@ describe('routes listed by hand', () => {
 });
 
 describe('areas', () => {
-  it('stop a route or overlap that runs into another area, naming it', () => {
+  it('put each signal in the area it faces into', () => {
+    const net = builtIn('network');
+    // Boundary signals stand in one area's section and face into the next.
+    expect(net.signalAreas).toMatchObject({
+      L_S7: 'single',
+      J_S9: 'junction',
+      J_S10: 'junction',
+      T_S7: 'terminus',
+      L_S8: 'single',
+      J_S2: 'junction',
+    });
+    expect(net.signals.find((s) => s.id === 'L_S7')?.section).toBe('J_T5');
+    // At the end of the track, a signal is in its own section's area.
+    expect(builtIn('double-junction').signalAreas.S8).toBe('dj');
+  });
+
+  it("keep a route in its entrance signal's area, ending it at a boundary signal", () => {
+    const net = builtIn('network');
+    const sectionArea = new Map(net.sections.map((s) => [s.id, s.area]));
+    for (const r of net.routeTable) {
+      const area = net.signalAreas[r.entrance];
+      for (const step of r.steps) expect(sectionArea.get(step.section)).toBe(area);
+    }
+    expect(route(net, 'J_S2-L_S7')).toMatchObject({ steps: [{ section: 'J_T5' }] });
+  });
+
+  it('stop a route that leaves its area without reaching a signal, naming it', () => {
     const layout = baseLayout();
     nth(layout.sections, 4).area = 'b';
+    layout.signals.pop();
     expect(problemsOf(layout)).toEqual([
-      { object: 'signal S3', message: 'has a route into area b, over section L5' },
-      { object: 'route S2-S3', message: 'has an overlap into area b, over section L5' },
+      {
+        object: 'signal S2',
+        message:
+          'has a route that leaves its area a for area b, over section L5, without reaching a signal',
+      },
     ]);
   });
 
-  it('stop an approach that runs back into another area', () => {
-    const layout = withS0();
-    nth(layout.sections, 0).area = 'b';
-    layout.signals.pop();
-    delete nth(layout.routes, 0).approach;
-    expect(problemsOf(layout)).toEqual([
-      { object: 'signal S1', message: 'has an approach into area b, over section L0' },
+  it('let an overlap run on into a neighbour, and an approach back into one', () => {
+    const layout = baseLayout();
+    nth(layout.sections, 4).area = 'b';
+    // S3 faces into L5, so it's area b's, and so is S3-J6. S2-S3 stays area a's.
+    const split = loadLayout(layout);
+    expect(split.signalAreas).toEqual({ S1: 'a', S2: 'a', S3: 'b' });
+    expect(route(split, 'S2-S3').overlap?.steps).toEqual([{ section: 'L5', direction: 'up' }]);
+    expect(route(split, 'S3-J6').approach).toEqual(['L4', 'L2']);
+    expect(split.fringes).toEqual({ a: ['L5'], b: ['L2', 'L4'] });
+  });
+
+  it('stop a derived overlap with points that crosses a boundary', () => {
+    // Shortened, L_T13 no longer holds J_S2-L_S7's overlap, which runs on through L_P3.
+    const json = readJson('../../layouts/network.json') as LayoutJson;
+    const t13 = json.sections.find((s) => s.id === 'L_T13');
+    if (t13 === undefined) throw new Error('No L_T13');
+    t13.length = 100;
+    expect(problemsOf(json)).toContainEqual({
+      object: 'route J_S2-L_S7',
+      message:
+        'has an overlap into area single that holds points L_P3, but an overlap across a boundary must be on plain line',
+    });
+  });
+
+  it('stop a listed overlap with points that crosses a boundary', () => {
+    const json = readJson('../../layouts/network.json') as LayoutJson;
+    json.routes.push({
+      entrance: 'J_S2',
+      exit: 'L_S7',
+      sections: ['J_T5'],
+      points: {},
+      overlap: { sections: ['L_T13', 'L_T15'], points: { L_P3: 'reverse' } },
+    });
+    expect(problemsOf(json)).toEqual([
+      {
+        object: 'route J_S2-L_S7',
+        message:
+          'has an overlap into area single that holds points L_P3, but an overlap across a boundary must be on plain line',
+      },
     ]);
+  });
+});
+
+describe('fringes', () => {
+  it("match the network's hand-written list", () => {
+    expect(builtIn('network').fringes).toEqual(readJson('../fixtures/fringes/network.json'));
+  });
+
+  it('are empty where an area meets no other', () => {
+    expect(builtIn('terminus').fringes).toEqual({ tm: [] });
+  });
+
+  it("are the neighbour's sections each area's approaches and overlaps run over", () => {
+    expect(twoAreas().fringes).toEqual({ west: ['E1', 'E2'], east: ['W2', 'W3'] });
   });
 });
 
@@ -355,6 +440,32 @@ describe('the conflict table', () => {
       expect(others).not.toContain(a);
       for (const b of others) expect(conflicts[b]).toContain(a);
     }
+  });
+
+  describe('across a boundary', () => {
+    it("counts a boundary route and a neighbour's route that meets its overlap head-on", () => {
+      const net = builtIn('network');
+      // J_S2-L_S7's overlap runs up L_T13, which L_S4-J_S10 runs down, wrong road.
+      expect(route(net, 'J_S2-L_S7').overlap?.steps).toEqual([
+        { section: 'L_T13', direction: 'up' },
+      ]);
+      expect(net.conflicts['J_S2-L_S7']).toContain('L_S4-J_S10');
+      const two = twoAreas();
+      expect(routesConflict([], route(two, 'W_S3-E_S1'), route(two, 'E_S4-W_S2'))).toBe(true);
+    });
+
+    it('counts two overlaps that meet head-on', () => {
+      const two = twoAreas();
+      // W_S3-E_S1's overlap runs up E1, and E_S2-E_S4's down it.
+      expect(routesConflict([], route(two, 'W_S3-E_S1'), route(two, 'E_S2-E_S4'))).toBe(true);
+    });
+
+    it("doesn't count a boundary route's overlap and the neighbour's route on from its exit", () => {
+      const two = twoAreas();
+      expect(routesConflict([], route(two, 'W_S3-E_S1'), route(two, 'E_S1-E_S3'))).toBe(false);
+      const net = builtIn('network');
+      expect(net.conflicts['J_S2-L_S7']).not.toContain('L_S7-L_S1');
+    });
   });
 
   it("doesn't count a route and an overlap the same way as a conflict", () => {
