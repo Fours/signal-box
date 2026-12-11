@@ -13,10 +13,10 @@ The roadmap's open question 2 asked which signalling to model: lineside signals 
 **An area grants a train movement authority**: permission to run to an end, a signal, the end of the track or a boundary into the next area, along routes it has set and cleared, until a deadline. It's a lease, timed as Troupe's are:
 
 - **The train asks, and the area answers.** Each report over the radio is a registration, a renewal and an acknowledgement at once. The area answers every one with the authority it holds for the train and `ttlMs` (60 s). The train measures its deadline from when it sent the report, less a margin. The area counts the authority live until `ttlMs` after it last answered, on its own clock. The answer comes after the report, so the train's deadline is the earlier, and no two clocks are compared.
-- **A train registers at a berth**: its head in the section right behind one of the area's signals, facing it, the section known occupied, and no other train's authority over it. It's given authority to that signal, so it stands.
+- **A train registers at a berth**: its head in the section right behind one of the area's signals, facing it, the section known occupied, and no other train's authority over it. It's given authority to that signal, so it stands. A train the area already knows registers again at a berth once it has turned round there: standing still, at a signal its authority doesn't already end at, with no authority beyond the section it stands in, so it can't still be running on any.
 - **The authority grows only as routes clear.** When a route's signal clears, the train whose authority ends at its entrance has it extended to the route's end, in the same append as `signalCleared`. The journal never lags the authority, as it never lags the lamp ([0009](0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md)). A route clears once per setting and a berth registers one train, so no two trains ever hold authority to one signal.
 - **Cancelling shortens, and the train must agree.** A route cancelled under a train's authority shortens it to the route's entrance. The area keeps the authority it replaced, as what the train may still be running on, until the train reports holding the shortened one, or refuses it because it can't stop short, when the area takes back the shortening.
-- **A route a live authority may reach into is never released**: not by approach locking's timer, not by cancelling. It stops reaching once the train acknowledges a shortening, or its tail has left the route, or the deadline passes on the area's clock. Then the area journals `authorityLapsed` and forgets the train, and milestone 1's rules apply. A train standing still, alone in a route's approach or in its last section, lets the route or its overlap go at once.
+- **A route a live authority may reach into is never released**: not by approach locking's timer, not by cancelling. It stops reaching once the train acknowledges a shortening, or its tail has left the route, or the deadline passes on the area's clock. Then the area journals `authorityLapsed` and forgets the train, and milestone 1's rules apply. A train standing still, alone in a route's approach or in its last section, lets the route or its overlap go at once. So does a train standing in the last section of a route to the end of the track, such as into a platform at buffers, once the route holds only that section: otherwise the route would hold the platform until the train left it, and the route out the other way, which conflicts with it, could never be set. The platform stays occupied, so no route into it can clear.
 - **A restarted area counts every authority as live for `ttlMs` from the restart**, since it can't know when it last renewed one, as approach locking's timer restarts in full.
 - **`ttlMs` must be longer than any train takes to stop from line speed.** The area checks it against the layout's line speed and `slowestBraking` when it's built, and throws if not.
 
@@ -34,7 +34,7 @@ The roadmap's open question 2 asked which signalling to model: lineside signals 
 
 ## Evidence
 
-Proposed. T5 builds the area's side, T6 the train's, and T9 runs it on three nodes.
+Proposed. T5 built the area's side, T6 the train's, and T9 runs it on three nodes.
 
 - **T5 (2026-12-11):** `src/interlocking/authority.ts` and `trains.ts`, pure, beside the fold, and the area actor, which answers reports over the radio. In `test/interlocking/authority.test.ts`, with the radio driven by hand:
   - A train registers at a berth and nowhere else.
@@ -45,7 +45,13 @@ Proposed. T5 builds the area's side, T6 the train's, and T9 runs it on three nod
   - A train standing in a route's last section has its overlap released on its next report.
   - `ttlMs` shorter than line speed over `slowestBraking` throws.
   - Every journal the tests write is folded event by event, and no two trains ever hold authority to one signal.
-- T6's drift test, with the train's clock 5% slow and then 10%, will show that the margin is what keeps the deadlines in order.
+- **T6 (2026-12-11):** the train's side, in `src/train/` ([0012](0012-a-trains-computer-keeps-nothing.md)), in `test/train/computer.test.ts`, on a slow train given authority to the edge of the layout:
+  - With its radio cut 5.7 s in, the train stands at 58.4 s, before its own deadline at 60.0 s and the area's `authorityLapsed` at 65.1 s.
+  - With its computer's clock 5% slow, on a system with a `scaledScheduler` at 0.95 over the area's, it stands at 61.5 s, before the area counts its authority over at 65.4 s.
+  - With its clock 15% slow, the area counts its authority over at 62.2 s while the train is still running at 2.2 m/s. It stands at 64.9 s, by its own deadline, with no incident: the plant can't tell, but the area has already released what the train still thinks it holds.
+  - The test runs 15%, not the 10% the spec first planned, because a live computer brakes for its deadline as if it might die, and so stands `holdMs` (2.2 s) before it. That adds to the margin: a live computer is safe up to about 12% slow, a dead one, whose cab brakes only `cabHoldMs` after its last drive, up to about 8%. At 10% the train stood in time, which showed nothing.
+  - A train turns round at a terminus platform: the route into the platform is released as it stands at the buffers, and it registers again at the signal facing out, and departs.
+  - Every run ends with no incident, and no two trains holding authority to one signal after any event.
 
 ## Consequences
 

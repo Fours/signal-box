@@ -1,0 +1,557 @@
+// The on-board computer (decisions 0011 and 0012), on one area in one process: it registers, waits,
+// and runs through each route as it's set, stopping short of each end of authority; it stands
+// before its deadline when renewals stop, with its clock true or a little slow; it brakes on its
+// own when its computer stops, and picks up the same authority when started again; and it turns
+// round at a terminus. Every run ends with no incident in the plant, and with no two trains ever
+// holding authority to one signal, checked after every event.
+import {
+  createActorSystem,
+  silentLogger,
+  type ActorRef,
+  type ActorSystem,
+} from '@kylewillett/troupe';
+import { inMemoryPersistence, type Persistence } from '@kylewillett/troupe/persistence';
+import { createTestKit, seededRandom, type TestKit } from '@kylewillett/troupe/testkit';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { CabCommand, RadioCommand, RadioUplink, TrainHead } from '../../src/field/index.js';
+import { areaModel, sharedEnds, type InterlockingEvent } from '../../src/interlocking/index.js';
+import type { Layout } from '../../src/layout/index.js';
+import type { TrainSpec } from '../../src/plant/index.js';
+import { createSim, scaledScheduler } from '../../src/sim/index.js';
+import {
+  DEFAULT_MARGIN_MS,
+  trainComputer,
+  type TrainMsg,
+  type TrainStatus,
+} from '../../src/train/index.js';
+import { journalOf, plants, simSetup, type SimSetupOptions } from '../interlocking/helpers.js';
+import { builtIn, train } from '../plant/helpers.js';
+
+let kit: TestKit;
+/** Every journal a test wrote, to check after it. */
+let journals: { persistence: Persistence; layout: Layout; area: string }[];
+/** Systems a test made besides the kit's, to shut down after it. */
+let others: ActorSystem[];
+/** What failed on those systems. */
+let failures: { msg: string; fields: Record<string, unknown> | undefined }[];
+
+beforeEach(() => {
+  kit = createTestKit({ seed: 1 });
+  plants.length = 0;
+  journals = [];
+  others = [];
+  failures = [];
+});
+
+afterEach(async () => {
+  // No actor failed, on any system.
+  expect(kit.logs.filter((l) => l.level === 'error')).toEqual([]);
+  expect(failures).toEqual([]);
+  for (const plant of plants) {
+    expect(plant.record.filter((r) => r.type === 'incident')).toEqual([]);
+  }
+  for (const { persistence, layout, area } of journals) {
+    const model = areaModel(layout, area);
+    let state = model.initial;
+    for (const [i, event] of (await journalOf(persistence, layout, area)).entries()) {
+      state = model.onEvent(state, event);
+      expect(sharedEnds(state), `after event ${String(i)}, ${event.type}`).toEqual([]);
+    }
+  }
+  for (const system of others) void system.terminate();
+  await kit.shutdown();
+});
+
+/** Train A on T1 of the double junction, 50 m short of S1, facing it: at S1's berth. */
+const AT_S1: TrainHead = { section: 'T1', offset: 350, direction: 'up' };
+
+/** A sim with cab trains and their computers, on one area. */
+function trainSetup(name = 'double-junction', options: SimSetupOptions = {}) {
+  const layout = builtIn(name);
+  const t = simSetup(kit, layout, options);
+  journals.push({ persistence: t.persistence, layout, area: layout.areas[0]?.id ?? '' });
+
+  /** Puts a cab train in the plant, standing, and starts its computer. */
+  const start = (
+    id: string,
+    head: TrainHead,
+    spec: Partial<TrainSpec> = {},
+    system?: ActorSystem,
+  ) => {
+    t.plant.placeTrain(train(id, head, { driver: 'cab', ...spec }));
+    return t.sim.startTrain(id, system === undefined ? {} : { system });
+  };
+
+  /** What the plant says of a train now. */
+  const odometry = (id: string) => {
+    const read = t.plant.cab.read(id);
+    if (read.type !== 'odometry') throw new Error(`Train ${id} has gone`);
+    return read;
+  };
+  const gone = (id: string) => t.plant.cab.read(id).type === 'gone';
+
+  /** How far the train's head is short of the end of its section, in metres. */
+  const shortOfEnd = (id: string) => {
+    const { head } = odometry(id);
+    const section = layout.sections.find((s) => s.id === head.section);
+    return (section?.length ?? 0) - head.offset;
+  };
+
+  /** Advances 100 ms at a time until `check` holds, and says when it first did. */
+  const until = async (check: () => boolean, maxMs = 300_000): Promise<number> => {
+    const limit = kit.scheduler.now() + maxMs;
+    while (!check()) {
+      if (kit.scheduler.now() >= limit) throw new Error(`Gave up waiting at ${String(limit)} ms`);
+      await t.to(kit.scheduler.now() + 100);
+    }
+    return kit.scheduler.now();
+  };
+
+  /** Advances until the train has moved, then until it stands. Says when it stood. */
+  const untilStanding = async (id: string): Promise<number> => {
+    await until(() => gone(id) || odometry(id).speed > 0);
+    return until(() => gone(id) || odometry(id).speed === 0);
+  };
+
+  const computer = (id: string): ActorRef<TrainMsg> => {
+    const ref = t.sim.trains[id];
+    if (ref === undefined) throw new Error(`Train ${id} has no computer`);
+    return ref;
+  };
+
+  const trainStatus = async (id: string): Promise<TrainStatus> => {
+    const reply = computer(id).ask<TrainStatus>((replyTo) => ({ type: 'status', replyTo }));
+    await kit.settle();
+    return reply;
+  };
+
+  /** When each event of a type was journaled. */
+  const journaledAt = async (type: InterlockingEvent['type']) =>
+    (await t.stamped()).filter((e) => e.event.type === type).map((e) => e.at);
+
+  return {
+    ...t,
+    layout,
+    start,
+    odometry,
+    gone,
+    shortOfEnd,
+    until,
+    untilStanding,
+    computer,
+    trainStatus,
+    journaledAt,
+  };
+}
+
+/** A system whose clock runs at `rate` of the kit's, for a computer whose clock drifts. */
+function drifting(rate: number): ActorSystem {
+  const system = createActorSystem({
+    name: `drifting-${String(Math.round(rate * 100))}`,
+    scheduler: scaledScheduler(kit.scheduler, rate),
+    random: seededRandom(2),
+    // Its failures go where the suite checks them.
+    logger: { ...silentLogger, error: (msg, fields) => failures.push({ msg, fields }) },
+  });
+  others.push(system);
+  return system;
+}
+
+/** A slow train, so a long authority takes it a long time to run. */
+const SLOW: Partial<TrainSpec> = { maxSpeed: 10 };
+
+describe('running on authority', () => {
+  it('registers, waits, and runs through each route as it is set, stopping 20 m short of each end', async () => {
+    const t = trainSetup();
+    t.start('A', AT_S1);
+    await t.to(20_000);
+    // Registered at S1, and drawn up 20 m short of it, waiting.
+    expect(await t.trainStatus('A')).toMatchObject({
+      held: [{ area: 'dj', version: 1, end: { signal: 'S1' } }],
+      end: { signal: 'S1' },
+      speed: 0,
+    });
+    expect(t.odometry('A').head.section).toBe('T1');
+    expect(t.shortOfEnd('A')).toBeGreaterThanOrEqual(20);
+    expect(t.shortOfEnd('A')).toBeLessThan(21);
+    expect(t.entries('cabDisplay').at(-1)).toMatchObject({ display: { end: { signal: 'S1' } } });
+    await t.to(30_000);
+    expect(t.shortOfEnd('A')).toBeGreaterThanOrEqual(20);
+
+    expect(await t.set('S1-S2')).toEqual({ ok: true });
+    await t.untilStanding('A');
+    expect(t.odometry('A').head.section).toBe('T4');
+    expect(t.shortOfEnd('A')).toBeGreaterThanOrEqual(20);
+    expect(t.shortOfEnd('A')).toBeLessThan(21);
+    // It reported as soon as it stood, so its route's overlap went at once.
+    await t.to(kit.scheduler.now() + 1_000);
+    expect(await t.decisions()).toContainEqual({
+      type: 'trainStopped',
+      train: 'A',
+      route: 'S1-S2',
+      setting: 1,
+    });
+
+    expect(await t.set('S2-J6')).toEqual({ ok: true });
+    await t.until(() => t.gone('A'));
+    expect(t.entries('trainGone')).toMatchObject([{ train: 'A', joint: 'J6' }]);
+    // Its computer stopped itself, and the area let the train go.
+    await t.to(kit.scheduler.now() + 3_000);
+    expect((await t.decisions()).at(-1)).toEqual({ type: 'trainLeft', train: 'A' });
+  });
+
+  it('stands still before its deadline, and before the area counts its authority over, when its radio is cut', async () => {
+    const t = trainSetup();
+    t.start('A', AT_S1, SLOW);
+    await t.to(2_000);
+    expect(await t.set('S1-S2')).toEqual({ ok: true });
+    expect(await t.set('S2-J6')).toEqual({ ok: true });
+    await t.until(() => t.odometry('A').speed > 5);
+    const [held] = (await t.trainStatus('A')).held;
+    t.plant.cutRadio('A', true);
+    const stood = await t.until(() => t.odometry('A').speed === 0, 100_000);
+    expect(t.odometry('A').head.section).not.toBe('T1');
+
+    await t.to(kit.scheduler.now() + 10_000);
+    // No report got through since the cut, so the deadline it held then is the one it stopped by.
+    expect((await t.trainStatus('A')).held[0]?.deadline).toBe(held?.deadline);
+    expect(stood).toBeLessThan(held?.deadline ?? 0);
+    const [lapsed] = await t.journaledAt('authorityLapsed');
+    expect(lapsed).toBeGreaterThan(stood);
+    // Still on the layout, held by its cab's display.
+    expect(t.gone('A')).toBe(false);
+  });
+});
+
+describe('a clock that drifts', () => {
+  /**
+   * Runs a slow train with its computer's clock at `rate` of the area's, cuts its radio, and says
+   * when the area counted its authority over, when the train stood, and how fast it was going at
+   * the moment the area counted it over.
+   */
+  async function drift(rate: number) {
+    const t = trainSetup();
+    t.start('A', AT_S1, SLOW, drifting(rate));
+    await t.to(2_000);
+    expect(await t.set('S1-S2')).toEqual({ ok: true });
+    expect(await t.set('S2-J6')).toEqual({ ok: true });
+    await t.until(() => t.odometry('A').speed > 5);
+    t.plant.cutRadio('A', true);
+    const speeds = new Map<number, number>();
+    await t.until(() => {
+      speeds.set(kit.scheduler.now(), t.odometry('A').speed);
+      return t.odometry('A').speed === 0 && speeds.size > 1;
+    }, 120_000);
+    const stood = Math.max(...speeds.keys());
+    await t.to(kit.scheduler.now() + 10_000);
+    const lapses = await t.journaledAt('authorityLapsed');
+    expect(lapses).toHaveLength(1);
+    const lapsed = lapses[0] ?? 0;
+    const atLapse = [...speeds].find(([at]) => at >= lapsed)?.[1];
+    return { stood, lapsed, atLapse };
+  }
+
+  it('stops before the area counts its authority over with its clock 5% slow, within the margin', async () => {
+    const { stood, lapsed } = await drift(0.95);
+    expect(stood).toBeLessThan(lapsed);
+  });
+
+  it('is still running when the area counts its authority over with its clock 15% slow, past the margin', async () => {
+    const { stood, lapsed, atLapse } = await drift(0.85);
+    expect(lapsed).toBeLessThan(stood);
+    expect(atLapse).toBeGreaterThan(0);
+  });
+});
+
+describe('a computer that stops', () => {
+  it('leaves the cab to brake within cabHoldMs, inside the authority, and picks up the same authority when started again', async () => {
+    const t = trainSetup();
+    t.start('A', AT_S1);
+    await t.to(2_000);
+    expect(await t.set('S1-S2')).toEqual({ ok: true });
+    await t.until(() => t.odometry('A').head.section === 'T3');
+    const before = await t.trainStatus('A');
+    const stoppedAt = kit.scheduler.now();
+    t.sim.stopTrain('A');
+    const stood = await t.until(() => t.odometry('A').speed === 0);
+    const [held] = t.entries('cabHeld').filter((e) => e.held);
+    expect(held).toMatchObject({ train: 'A', held: true });
+    expect(held?.at).toBeLessThanOrEqual(stoppedAt + 2_000 + 100);
+    expect(stood).toBeGreaterThan(held?.at ?? Infinity);
+    // Stopped by the cab, short of S2.
+    expect(t.odometry('A').head.section).not.toBe('T5');
+
+    t.sim.startTrain('A');
+    await t.to(kit.scheduler.now() + 1_000);
+    const after = await t.trainStatus('A');
+    expect(after.held.map((h) => h.version)).toEqual(before.held.map((h) => h.version));
+    expect(after.end).toEqual({ signal: 'S2' });
+    await t.untilStanding('A');
+    expect(t.odometry('A').head.section).toBe('T4');
+    expect(t.shortOfEnd('A')).toBeGreaterThanOrEqual(20);
+    expect(t.shortOfEnd('A')).toBeLessThan(21);
+    expect(t.entries('cabHeld').map((e) => e.held)).toEqual([false, true, false]);
+  });
+});
+
+describe('changing ends', () => {
+  it('turns round at a terminus platform, registers facing out, and departs', async () => {
+    const t = trainSetup('terminus');
+    t.start('A', { section: 'T1', offset: 350, direction: 'up' });
+    await t.to(2_000);
+    expect(await t.set('S1-S2')).toEqual({ ok: true });
+    expect(await t.set('S2-J6')).toEqual({ ok: true });
+    await t.until(() => t.odometry('A').head.section === 'T5' && t.odometry('A').speed === 0);
+    // 20 m short of the buffers, and the route into the platform released at once.
+    expect(t.shortOfEnd('A')).toBeGreaterThanOrEqual(20);
+    expect(t.shortOfEnd('A')).toBeLessThan(21);
+    await t.to(kit.scheduler.now() + 1_000);
+    expect((await t.decisions()).slice(-2)).toEqual([
+      { type: 'trainStopped', train: 'A', route: 'S2-J6', setting: 1 },
+      { type: 'routeReleased', route: 'S2-J6', setting: 1 },
+    ]);
+
+    t.computer('A').tell({ type: 'changeEnds', berth: 'S3' });
+    await t.to(kit.scheduler.now() + 2_000);
+    // Told again, it's done already, so it does nothing.
+    t.computer('A').tell({ type: 'changeEnds', berth: 'S3' });
+    await t.to(kit.scheduler.now() + 2_000);
+    expect(t.entries('endsChanged')).toHaveLength(1);
+    expect(t.odometry('A').head).toMatchObject({ section: 'T5', direction: 'down' });
+    expect((await t.decisions()).filter((e) => e.type === 'trainRegistered')).toEqual([
+      { type: 'trainRegistered', train: 'A', berth: 'S1' },
+      { type: 'trainRegistered', train: 'A', berth: 'S3' },
+    ]);
+    expect(await t.trainStatus('A')).toMatchObject({ end: { signal: 'S3' } });
+
+    expect(await t.set('S3-J1')).toEqual({ ok: true });
+    await t.until(() => t.gone('A'));
+    expect(t.entries('trainGone')).toMatchObject([{ train: 'A', joint: 'J1' }]);
+    await t.to(kit.scheduler.now() + 3_000);
+    expect((await t.decisions()).at(-1)).toEqual({ type: 'trainLeft', train: 'A' });
+  });
+
+  it('ignores changeEnds while moving, or to an unknown signal', async () => {
+    const t = trainSetup('terminus');
+    t.start('A', { section: 'T1', offset: 100, direction: 'up' });
+    await t.to(2_000);
+    // Moving toward S1, 300 m off.
+    expect(t.odometry('A').speed).toBeGreaterThan(0);
+    t.computer('A').tell({ type: 'changeEnds', berth: 'S3' });
+    await t.untilStanding('A');
+    t.computer('A').tell({ type: 'changeEnds', berth: 'S99' });
+    await t.to(kit.scheduler.now() + 2_000);
+    expect(t.entries('endsChanged')).toEqual([]);
+    expect(t.entries('changeEndsIgnored')).toEqual([]);
+    expect(kit.logs.filter((l) => l.level === 'warn').map((l) => l.msg)).toEqual([
+      'Ignored changeEnds while the train is moving, or not yet heard',
+      'Ignored changeEnds to a signal the layout lacks',
+    ]);
+  });
+});
+
+describe('shortening', () => {
+  it('takes up a shortened authority it can stop short of, and stops at the new end', async () => {
+    const t = trainSetup();
+    t.start('A', { section: 'T1', offset: 60, direction: 'up' });
+    await t.to(1_000);
+    expect(await t.set('S1-S2')).toEqual({ ok: true });
+    await t.until(() => t.odometry('A').speed > 5);
+    expect(t.odometry('A').head.section).toBe('T1');
+    expect(await t.cancel('S1-S2')).toEqual({ ok: true });
+    await t.untilStanding('A');
+    expect(t.odometry('A').head.section).toBe('T1');
+    expect(t.shortOfEnd('A')).toBeGreaterThanOrEqual(20);
+    const decisions = await t.decisions();
+    expect(decisions).toContainEqual(expect.objectContaining({ type: 'authorityAcknowledged' }));
+    expect(decisions).toContainEqual({ type: 'routeReleased', route: 'S1-S2', setting: 1 });
+  });
+
+  it("refuses one it can't stop short of, and runs on through the route", async () => {
+    const t = trainSetup();
+    t.start('A', AT_S1);
+    await t.to(1_000);
+    expect(await t.set('S1-S2')).toEqual({ ok: true });
+    await t.until(() => t.odometry('A').head.section === 'T2');
+    expect(await t.cancel('S1-S2')).toEqual({ ok: true });
+    await t.untilStanding('A');
+    expect(t.odometry('A').head.section).toBe('T4');
+    expect(await t.decisions()).toContainEqual(
+      expect.objectContaining({ type: 'shorteningRefused', train: 'A' }),
+    );
+  });
+});
+
+describe('what the computer ignores', () => {
+  /** A computer whose cab, radio and area are probes, driven by hand. */
+  function probed() {
+    const layout = builtIn('double-junction');
+    const cab = kit.probe<CabCommand>('cab');
+    const radio = kit.probe<RadioCommand>('radio');
+    const area = kit.probe<RadioUplink>('area');
+    const ref = kit.system.spawn(
+      trainComputer({
+        layout,
+        train: 'A',
+        cab: cab.ref,
+        radio: radio.ref,
+        areas: { dj: area.ref },
+      }),
+      'train-A',
+    );
+    const status = async () => {
+      const reply = ref.ask<TrainStatus>((replyTo) => ({ type: 'status', replyTo }));
+      await kit.settle();
+      return reply;
+    };
+    const odometry: TrainMsg = {
+      type: 'odometry',
+      train: 'A',
+      head: AT_S1,
+      speed: 0,
+      characteristics: { length: 50, maxSpeed: 30, acceleration: 1, braking: 1 },
+      display: null,
+    };
+    /** The sequence numbers of the reports sent so far. */
+    const seqs = () =>
+      radio.messages().flatMap((m) => (m.type === 'uplink' ? [m.message.seq] : []));
+    const authority = (inReplyTo: number, version: number): TrainMsg => ({
+      type: 'authority',
+      area: 'dj',
+      inReplyTo,
+      version,
+      steps: [{ section: 'T1', direction: 'up' }],
+      end: { signal: 'S1' },
+      ttlMs: 60_000,
+    });
+    return { ref, cab, radio, status, odometry, seqs, authority };
+  }
+
+  it('ignores answers to reports it never sent, older versions, and older refusals', async () => {
+    const p = probed();
+    await kit.settle();
+    expect(p.cab.messages()).toEqual([
+      expect.objectContaining({ type: 'subscribe', train: 'A' }),
+      { type: 'drive', train: 'A', targetSpeed: 0, authority: null },
+    ]);
+    p.ref.tell(p.odometry);
+    await kit.settle();
+    const [first] = p.seqs();
+    expect(first).toBeDefined();
+    p.ref.tell(p.authority((first ?? 0) + 1_000, 5));
+    expect((await p.status()).held).toEqual([]);
+    p.ref.tell(p.authority(first ?? 0, 5));
+    expect((await p.status()).held).toMatchObject([{ version: 5, deadline: 55_000 }]);
+    // Taking it up, it reported at once.
+    const second = p.seqs().at(-1) ?? 0;
+    expect(second).toBeGreaterThan(first ?? 0);
+    p.ref.tell(p.authority(second, 4));
+    expect((await p.status()).held).toMatchObject([{ version: 5 }]);
+    // A refusal answering an earlier report than the one it holds is out of date.
+    p.ref.tell({ type: 'noAuthority', area: 'dj', inReplyTo: 0, why: 'unregistered' });
+    expect((await p.status()).held).toMatchObject([{ version: 5 }]);
+    p.ref.tell({ type: 'noAuthority', area: 'dj', inReplyTo: second, why: 'lapsed' });
+    expect((await p.status()).held).toEqual([]);
+  });
+
+  it('ignores changeEnds while it holds authority beyond the section it stands in', async () => {
+    const p = probed();
+    p.ref.tell(p.odometry);
+    await kit.settle();
+    const [seq = 0] = p.seqs();
+    p.ref.tell({
+      ...p.authority(seq, 2),
+      steps: [
+        { section: 'T1', direction: 'up' },
+        { section: 'T2', direction: 'up' },
+      ],
+      end: { signal: 'S2' },
+    } as TrainMsg);
+    p.ref.tell({ type: 'changeEnds', berth: 'S8' });
+    expect((await p.status()).held).toMatchObject([{ version: 2 }]);
+    expect(p.cab.messages().filter((m) => m.type === 'changeEnds')).toEqual([]);
+    expect(kit.logs.map((l) => l.msg)).toContain(
+      'Ignored changeEnds while the train holds authority ahead of it',
+    );
+  });
+
+  it("waits through gone until it has seen its train, and stops once it's gone", async () => {
+    const p = probed();
+    const watcher = kit.probe('watcher');
+    watcher.watch(p.ref);
+    p.ref.tell({ type: 'gone', train: 'A' });
+    expect(await p.status()).toMatchObject({ train: 'A', head: null, end: null });
+    p.ref.tell(p.odometry);
+    p.ref.tell({ type: 'gone', train: 'A' });
+    await kit.settle();
+    watcher.expectTerminated(p.ref);
+  });
+});
+
+describe('the sim', () => {
+  it('refuses to stop a train whose computer never started, and stops one that has stopped', async () => {
+    const t = trainSetup();
+    expect(() => {
+      t.sim.stopTrain('A');
+    }).toThrow(/no computer/);
+    t.start('A', AT_S1);
+    t.sim.stopTrain('A');
+    await kit.settle();
+    expect(() => {
+      t.sim.stopTrain('A');
+    }).not.toThrow();
+  });
+});
+
+describe('options', () => {
+  it.each([
+    ['cycleMs', { cycleMs: 0 }],
+    ['renewMs', { renewMs: 1.5 }],
+    ['marginMs', { marginMs: -1 }],
+    ['holdMs', { holdMs: Number.NaN }],
+  ])('throws when %s is out of range', (_, bad) => {
+    const t = trainSetup();
+    // Never told anything: the computer is built, not spawned.
+    const base = {
+      layout: t.layout,
+      train: 'A',
+      cab: t.sim.field as unknown as ActorRef<CabCommand>,
+      radio: t.sim.field as unknown as ActorRef<RadioCommand>,
+      areas: { dj: t.area },
+    };
+    expect(() => trainComputer(base)).not.toThrow();
+    expect(() => trainComputer({ ...base, ...bad })).toThrow(RangeError);
+    expect(() => trainComputer({ ...base, areas: {} })).toThrow(/no ref for area dj/);
+    expect(DEFAULT_MARGIN_MS).toBe(5_000);
+  });
+
+  it.each([
+    ['train', { train: { renewMs: 0 } }, /renewMs/],
+    ['radio', { radio: { latencyMs: -1 } }, /latencyMs/],
+  ])(
+    "throws from createSim for a %s's options out of range, spawning nothing",
+    (_, bad, message) => {
+      const persistence = inMemoryPersistence();
+      const make = () =>
+        createSim({
+          layout: builtIn('double-junction'),
+          system: kit.system,
+          scheduler: kit.scheduler,
+          random: seededRandom(1),
+          persistence,
+          ...bad,
+        });
+      expect(make).toThrow(message);
+      // Nothing was spawned, so a good sim can take the same names.
+      expect(() =>
+        createSim({
+          ...{ layout: builtIn('double-junction') },
+          system: kit.system,
+          scheduler: kit.scheduler,
+          random: seededRandom(1),
+          persistence,
+        }),
+      ).not.toThrow();
+    },
+  );
+});

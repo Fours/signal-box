@@ -1,8 +1,9 @@
 // The rules that keep src/ honest, kept apart from the rest of the lint config so
 // test/lint-fences.test.ts can prove them without type information.
 //
-// - The plant and the control system never import each other (decision 0001). Each folder in src/
-//   may import only the folders below it in the spec's "Repo shape".
+// - The plant and the control system never import each other (decision 0001), and the
+//   interlocking and the train's computer, which talk over the radio, never import each other.
+//   Each folder in src/ may import only the folders the specs' "Repo shape" gives it.
 // - src/ runs on any runtime, from milestone 3 in a browser's Web Worker, so it uses no Node
 //   built-ins or globals.
 // - src/ reads time and chance only through what it's handed (decision 0003).
@@ -17,7 +18,8 @@ const ALLOWED = {
   field: ['layout'],
   plant: ['layout', 'field'],
   interlocking: ['layout', 'field'],
-  sim: ['layout', 'field', 'plant', 'interlocking'],
+  train: ['layout', 'field'],
+  sim: ['layout', 'field', 'plant', 'interlocking', 'train'],
 };
 
 const FOLDERS = Object.keys(ALLOWED);
@@ -44,7 +46,7 @@ function importsFor(folder) {
       // Matches a path segment exactly, so `../plant/index.js` is caught and `./plant-state.js`
       // isn't.
       regex: `(^|/)(${banned.join('|')})(/|$)`,
-      message: `src/${folder}/ may import only ${(ALLOWED[folder] ?? []).map((f) => `src/${f}/`).join(', ') || 'itself'} (see the milestone 1 spec, "Repo shape").`,
+      message: `src/${folder}/ may import only ${(ALLOWED[folder] ?? []).map((f) => `src/${f}/`).join(', ') || 'itself'} (see the milestone specs, "Repo shape").`,
     });
   }
   return ['error', { paths: nodeBan.paths, patterns }];

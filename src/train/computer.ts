@@ -1,0 +1,380 @@
+// The on-board computer: one per train, part of the control system (decisions 0001 and 0012). It
+// learns where its train is from the cab's odometry, asks the areas for movement authority over the
+// radio, and drives the cab on a braking curve that would stop the train within its authority, and
+// before its deadline, if the computer died (decision 0011). It keeps nothing it couldn't learn
+// again: the areas know what the train may do, and the plant where it is.
+import { actor, type ActorContext, type ActorDef, type ActorRef } from '@kylewillett/troupe';
+import type {
+  AuthorityEnd,
+  CabCommand,
+  CabReport,
+  RadioCommand,
+  RadioDownlink,
+  RadioUplink,
+  TrainHead,
+  TrainId,
+} from '../field/index.js';
+import type { AreaId, Layout, SignalId } from '../layout/index.js';
+import {
+  areaOf,
+  berthStep,
+  displayOf,
+  roomOf,
+  runOf,
+  stoppingDistance,
+  targetSpeed,
+  trackModel,
+  type Held,
+} from './curve.js';
+
+export interface TrainComputerOptions {
+  readonly layout: Layout;
+  readonly train: TrainId;
+  /** The train's cab. Captured here, since refs aren't plain values and can't go in state. */
+  readonly cab: ActorRef<CabCommand>;
+  /** The train's radio, the only way to the areas. */
+  readonly radio: ActorRef<RadioCommand>;
+  /** Each area of the layout, as the radio reaches it: in a cluster, its entity ref. */
+  readonly areas: Readonly<Record<AreaId, ActorRef<RadioUplink>>>;
+  /**
+   * How the cab and the radio reach this computer: in a cluster, its entity ref, which reaches it
+   * on whichever node it lives. Default: the actor's own ref.
+   */
+  readonly ref?: ActorRef<TrainMsg>;
+  /** The name of the node the computer runs on, for its status. Default none. */
+  readonly node?: string;
+  /** How often it drives the cab, in ms. Default 500. */
+  readonly cycleMs?: number;
+  /** How often it reports to each area, renewing its authority, in ms. Default 5,000. */
+  readonly renewMs?: number;
+  /**
+   * How much earlier than the area's the train's deadline is, in ms, for the two clocks drifting
+   * apart. Default 5,000.
+   */
+  readonly marginMs?: number;
+  /**
+   * How long the cab may run on after the computer's last `drive` before it brakes, in ms: the
+   * cab's `cabHoldMs`, plus two of the plant's ticks for the drive to take effect and the hold to
+   * be noticed. Default 2,200.
+   */
+  readonly holdMs?: number;
+}
+
+export const DEFAULT_TRAIN_CYCLE_MS = 500;
+export const DEFAULT_RENEW_MS = 5_000;
+export const DEFAULT_MARGIN_MS = 5_000;
+export const DEFAULT_TRAIN_HOLD_MS = 2_200;
+
+/** How many reports' send times the computer keeps, to time the answers to them. */
+const SENT_KEPT = 64;
+
+/** What the computer takes. */
+export type TrainMsg =
+  /** From the cab: where the train is, or that it has gone. */
+  | CabReport
+  /** From an area, over the radio. */
+  | RadioDownlink
+  /**
+   * Turn the train round, to stand at `berth`'s signal, from the dispatcher. Done only on a train
+   * standing still with no authority beyond the section it stands in. A train already standing at
+   * `berth` has done it, so a repeat does nothing.
+   */
+  | { readonly type: 'changeEnds'; readonly berth: SignalId }
+  | { readonly type: 'status'; readonly replyTo: ActorRef<TrainStatus> }
+  // Internal, from the computer's own timers. Exported so the type is complete.
+  | { readonly type: 'cycle' }
+  | { readonly type: 'renew' };
+
+type Odometry = Extract<CabReport, { type: 'odometry' }>;
+
+export interface TrainComputerState {
+  /** What the cab last said, or null before it has. */
+  readonly odometry: Odometry | null;
+  /** The authority held from each area, at most two. */
+  readonly held: readonly Held[];
+  /** The last report's sequence number. */
+  readonly seq: number;
+  /** When each recent report was sent, on the computer's clock. */
+  readonly sent: readonly { readonly seq: number; readonly at: number }[];
+  /** A shortened version from an area that the train couldn't accept, until it's answered. */
+  readonly refused: Readonly<Record<AreaId, number>>;
+  /** Whether to report as soon as the cab next says where the train is. */
+  readonly reportNext: boolean;
+}
+
+/** The computer as `status` reports it, for tests, the dev view and milestone 3's panel. */
+export interface TrainStatus {
+  readonly train: TrainId;
+  /** The node the computer runs on, as its options name it, or null if they don't. */
+  readonly node: string | null;
+  readonly head: TrainHead | null;
+  readonly speed: number | null;
+  /** The authority held from each area. */
+  readonly held: readonly Held[];
+  /** Where the run of authority from the head ends, or null if there's none. */
+  readonly end: AuthorityEnd | null;
+}
+
+/** A whole number, at least `min`, or a RangeError naming the option. */
+function wholeMs(name: string, value: number, min: number): number {
+  if (!Number.isSafeInteger(value) || value < min) {
+    throw new RangeError(
+      `${name} must be a whole number of ms, at least ${String(min)}, got ${String(value)}`,
+    );
+  }
+  return value;
+}
+
+/** The computer's timings, each its default if not given. */
+export interface TrainTimings {
+  readonly cycleMs: number;
+  readonly renewMs: number;
+  readonly marginMs: number;
+  readonly holdMs: number;
+}
+
+/**
+ * The computer's timings from its options, so a caller can check them before it builds anything.
+ * @throws RangeError if `cycleMs` or `renewMs` isn't a positive whole number of ms, or `marginMs`
+ * or `holdMs` isn't a whole number of ms, at least 0.
+ */
+export function trainTimings(
+  options: Pick<TrainComputerOptions, 'cycleMs' | 'renewMs' | 'marginMs' | 'holdMs'>,
+): TrainTimings {
+  return {
+    cycleMs: wholeMs('cycleMs', options.cycleMs ?? DEFAULT_TRAIN_CYCLE_MS, 1),
+    renewMs: wholeMs('renewMs', options.renewMs ?? DEFAULT_RENEW_MS, 1),
+    marginMs: wholeMs('marginMs', options.marginMs ?? DEFAULT_MARGIN_MS, 0),
+    holdMs: wholeMs('holdMs', options.holdMs ?? DEFAULT_TRAIN_HOLD_MS, 0),
+  };
+}
+
+/**
+ * The computer for one train. On every start it subscribes to its cab and its radio, reports to
+ * the area its head is in as soon as it knows where that is, and drives on whatever authority
+ * comes back. Until it has authority it drives at 0 with nothing on the display, so the cab holds
+ * the train standing. It drives every `cycleMs` and reports to each area it holds authority from
+ * every `renewMs`, and at once when it comes to a stand, when it takes up or refuses a new
+ * authority, and when it has turned round. It stops itself once its train has gone.
+ * @throws RangeError at once if `areas` lacks an area of the layout, `cycleMs` or `renewMs` isn't a
+ * positive whole number of ms, or `marginMs` or `holdMs` isn't a whole number of ms, at least 0.
+ */
+export function trainComputer(
+  options: TrainComputerOptions,
+): ActorDef<TrainMsg, TrainComputerState> {
+  const { layout, train, cab, radio, areas } = options;
+  const { cycleMs, renewMs, marginMs, holdMs } = trainTimings(options);
+  const missing = layout.areas.find((a) => areas[a.id] === undefined);
+  if (missing !== undefined) {
+    throw new RangeError(`areas has no ref for area ${missing.id} of layout ${layout.id}`);
+  }
+  const track = trackModel(layout);
+  const node = options.node ?? null;
+  type Ctx = ActorContext<TrainMsg>;
+  const me = (ctx: Ctx): ActorRef<TrainMsg> => options.ref ?? ctx.self;
+
+  /** Sends every area the train has authority from, and the one its head is in, a report. */
+  const report = (state: TrainComputerState, ctx: Ctx): TrainComputerState => {
+    const { odometry } = state;
+    if (odometry === null) return { ...state, reportNext: true };
+    const at = ctx.now();
+    // A clock reading, kept rising, so an answer to a report from an earlier run of the computer
+    // matches none of this run's unless it was sent at the same reading.
+    const seq = Math.max(state.seq + 1, Math.floor(at));
+    const to = new Set(state.held.map((h) => h.area));
+    const here = areaOf(track, odometry.head.section);
+    if (here !== undefined) to.add(here);
+    for (const area of [...to].sort()) {
+      const ref = areas[area];
+      if (ref === undefined) continue;
+      const refused = state.refused[area];
+      const message: RadioUplink = {
+        type: 'report',
+        train,
+        seq,
+        head: odometry.head,
+        speed: odometry.speed,
+        length: odometry.characteristics.length,
+        holds: state.held.find((h) => h.area === area)?.version ?? 0,
+        ...(refused === undefined ? {} : { refused }),
+        replyTo: me(ctx),
+      };
+      radio.tell({ type: 'uplink', to: ref, message });
+    }
+    return {
+      ...state,
+      seq,
+      sent: [...state.sent, { seq, at }].slice(-SENT_KEPT),
+      reportNext: false,
+    };
+  };
+
+  /** How far the head may run on the authority held, or 0 if it's on none. */
+  const room = (held: readonly Held[], odometry: Odometry): number => {
+    const run = runOf(held, odometry.head);
+    return run === null ? 0 : roomOf(track, run, odometry.head);
+  };
+
+  /** Drives the cab toward the speed the curve allows, showing the end of the run of authority. */
+  const drive = (state: TrainComputerState, ctx: Ctx): void => {
+    const { odometry } = state;
+    const run = odometry === null ? null : runOf(state.held, odometry.head);
+    const now = ctx.now();
+    if (odometry === null || run === null || run.deadline <= now) {
+      cab.tell({ type: 'drive', train, targetSpeed: 0, authority: null });
+      return;
+    }
+    const { characteristics } = odometry;
+    const target = targetSpeed({
+      lineSpeed: track.lineSpeed,
+      maxSpeed: characteristics.maxSpeed,
+      braking: characteristics.braking,
+      holdMs,
+      room: roomOf(track, run, odometry.head),
+      leftMs: run.deadline - now,
+    });
+    cab.tell({ type: 'drive', train, targetSpeed: target, authority: displayOf(run.end) });
+  };
+
+  /**
+   * An authority from an area. An answer to a report the computer didn't send, or an older version
+   * than it holds, is ignored. The same version renews the deadline. A new one is taken up if it
+   * reaches as far as before, or the train can stop short of it, and refused if not.
+   */
+  const authority = (
+    state: TrainComputerState,
+    msg: Extract<RadioDownlink, { type: 'authority' }>,
+    ctx: Ctx,
+  ): TrainComputerState => {
+    const sent = state.sent.find((s) => s.seq === msg.inReplyTo);
+    if (sent === undefined) return state;
+    const deadline = sent.at + msg.ttlMs - marginMs;
+    const before = state.held.find((h) => h.area === msg.area);
+    if (before !== undefined && msg.version < before.version) return state;
+    const part: Held = {
+      area: msg.area,
+      version: msg.version,
+      steps: msg.steps,
+      end: msg.end,
+      deadline: before?.version === msg.version ? Math.max(before.deadline, deadline) : deadline,
+      seq: msg.inReplyTo,
+    };
+    const held = [...state.held.filter((h) => h.area !== msg.area), part];
+    if (before?.version === msg.version) return { ...state, held };
+    const { odometry } = state;
+    const takes =
+      odometry === null ||
+      room(held, odometry) >= room(state.held, odometry) ||
+      room(held, odometry) >=
+        stoppingDistance(odometry.speed, odometry.characteristics.braking, holdMs);
+    const refused = Object.fromEntries(
+      Object.entries(state.refused).filter(([a]) => a !== msg.area),
+    );
+    if (takes) return report({ ...state, held, refused }, ctx);
+    ctx.log.info("Refused a shortened authority the train can't stop short of", {
+      area: msg.area,
+      version: msg.version,
+    });
+    return report({ ...state, refused: { ...refused, [msg.area]: msg.version } }, ctx);
+  };
+
+  /** Turns the train round, if it stands with nothing ahead of it, and registers it again. */
+  const changeEnds = (state: TrainComputerState, berth: SignalId, ctx: Ctx): TrainComputerState => {
+    const { odometry } = state;
+    const step = berthStep(track, berth);
+    if (step === undefined) {
+      ctx.log.warn('Ignored changeEnds to a signal the layout lacks', { berth });
+      return state;
+    }
+    if (odometry === null || odometry.speed !== 0) {
+      ctx.log.warn('Ignored changeEnds while the train is moving, or not yet heard', { berth });
+      return state;
+    }
+    const { head } = odometry;
+    if (head.section === step.section && head.direction === step.direction) return state;
+    const ahead = state.held.some((h) => h.steps.some((s) => s.section !== head.section));
+    if (ahead) {
+      ctx.log.warn('Ignored changeEnds while the train holds authority ahead of it', { berth });
+      return state;
+    }
+    cab.tell({ type: 'changeEnds', train });
+    return { ...state, held: [], refused: {}, reportNext: true };
+  };
+
+  /**
+   * The cab's odometry: reported at once when the train has come to a stand, and when a report
+   * is waiting for it. After turning round, that waits for odometry that shows the train turned.
+   */
+  const odometry = (state: TrainComputerState, msg: Odometry, ctx: Ctx): TrainComputerState => {
+    const was = state.odometry;
+    const stood = was !== null && was.speed > 0 && msg.speed === 0;
+    const turned =
+      was !== null &&
+      (was.head.section !== msg.head.section || was.head.direction !== msg.head.direction);
+    const next = { ...state, odometry: msg };
+    const due = state.reportNext && (was === null || turned);
+    return due || stood ? report(next, ctx) : next;
+  };
+
+  /** An area has no authority for the train: what it held from there goes, unless it's newer. */
+  const noAuthority = (
+    state: TrainComputerState,
+    msg: Extract<RadioDownlink, { type: 'noAuthority' }>,
+  ): TrainComputerState => {
+    const before = state.held.find((h) => h.area === msg.area);
+    if (before === undefined || msg.inReplyTo < before.seq) return state;
+    return { ...state, held: state.held.filter((h) => h.area !== msg.area) };
+  };
+
+  const statusOf = (state: TrainComputerState): TrainStatus => {
+    const head = state.odometry?.head ?? null;
+    const run = head === null ? null : runOf(state.held, head);
+    return {
+      train,
+      node,
+      head,
+      speed: state.odometry?.speed ?? null,
+      held: state.held,
+      end: run?.end ?? null,
+    };
+  };
+
+  const receive = (state: TrainComputerState, msg: TrainMsg, ctx: Ctx): TrainComputerState => {
+    switch (msg.type) {
+      case 'odometry':
+        return odometry(state, msg, ctx);
+      case 'gone':
+        // Before the computer has seen its train, it isn't on the railway yet.
+        if (state.odometry === null) return state;
+        ctx.log.info('The train has gone, so its computer stops');
+        ctx.stop();
+        return state;
+      case 'authority':
+        return authority(state, msg, ctx);
+      case 'noAuthority':
+        return noAuthority(state, msg);
+      case 'changeEnds':
+        return changeEnds(state, msg.berth, ctx);
+      case 'status':
+        msg.replyTo.tell(statusOf(state));
+        return state;
+      case 'cycle':
+        drive(state, ctx);
+        return state;
+      case 'renew':
+        return report(state, ctx);
+    }
+  };
+
+  return actor<TrainMsg, TrainComputerState>({
+    initial(ctx) {
+      cab.tell({ type: 'subscribe', train, replyTo: me(ctx) });
+      radio.tell({ type: 'subscribe', train, replyTo: me(ctx) });
+      ctx.timers.startPeriodic('cycle', { type: 'cycle' }, cycleMs);
+      ctx.timers.startPeriodic('renew', { type: 'renew' }, renewMs);
+      cab.tell({ type: 'drive', train, targetSpeed: 0, authority: null });
+      return { odometry: null, held: [], seq: 0, sent: [], refused: {}, reportNext: true };
+    },
+    receive,
+  });
+}

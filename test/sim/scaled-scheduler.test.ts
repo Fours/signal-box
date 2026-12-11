@@ -43,6 +43,19 @@ describe('scaledScheduler', () => {
     expect(scaled.now()).toBe(200);
   });
 
+  it("sets its base's timers in whole ms, rounded up, for a speed that doesn't divide them", () => {
+    const base = new ManualScheduler();
+    const scaled = scaledScheduler(base, 0.95);
+    const seen: { base: number; scaled: number }[] = [];
+    scaled.setTimer(() => seen.push({ base: base.now(), scaled: scaled.now() }), 500);
+    // 500 / 0.95 is 526.3…, so the base's timer is due at 527.
+    expect(base.nextTimerAt()).toBe(527);
+    base.advanceTo(1_000);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.base).toBe(527);
+    expect(seen[0]?.scaled).toBeGreaterThanOrEqual(500);
+  });
+
   it('cancels a timer, and cancelling again does nothing', () => {
     const base = new ManualScheduler();
     const scaled = scaledScheduler(base, 2);

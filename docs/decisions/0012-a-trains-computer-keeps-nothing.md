@@ -1,0 +1,56 @@
+# 0012. A train's computer keeps nothing: the area knows what it may do, and the plant where it is
+
+- **Status:** Proposed
+- **Date:** 2026-12-11
+- **Milestone:** 2
+
+## Context
+
+Each train has an on-board computer that drives it on its movement authority ([0011](0011-movement-authority-is-a-lease.md)). In a cluster the computer is a sharded entity, and it dies with its node and starts again on another. Whatever it needs after that has to come from somewhere. A persistent computer would journal its authority and its position, but both already have an owner that outlives it: the area journals every authority before the train hears of it ([0009](0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md)), and the plant knows where the train is. A second copy could only disagree with them.
+
+## Decision
+
+**The computer is an ordinary actor, not a persistent one.** Its state is what it has heard since it started, and nothing in it is journaled. On every start it:
+
+1. subscribes to its train's cab, and waits for odometry;
+2. reports to the area its head is in, over the radio;
+3. drives on whatever authority comes back, which after a restart is the authority the area remembers, renewed.
+
+Until it has authority it drives at 0 with nothing on the display, so the cab holds the train standing.
+
+**Each cycle** (500 ms) it sends the cab `drive`, with a target speed and the end of authority to show. The target is the lowest of line speed, the train's maximum, the speed from which it would stop 20 m short of the end of authority, and the speed from which it would be standing before its deadline, each allowing for `holdMs` of running on at that speed first. `holdMs` is the cab's `cabHoldMs` plus two of the plant's ticks: how long the cab can run on after the computer's last `drive` before it falls to safe ([0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)). So the train stops within its authority, and by its deadline, whether its computer lives or not.
+
+**It reports** to each area it holds authority from, and to the one its head is in, every `renewMs` (5 s), and at once when it comes to a stand, when it takes up or refuses a new authority, and when it has turned round. Its deadline from each area is the time it sent the report that area answered, plus `ttlMs`, less `marginMs` (5 s), on its own clock. Sequence numbers are its clock readings in ms, kept rising, so an answer to a report from an earlier run almost never matches one of this run's, and is ignored if it doesn't.
+
+**It takes up a new authority** if it reaches as far as the one before, or if the train can stop short of it. Otherwise it refuses it, and runs on what it had, which the area keeps renewing.
+
+**It holds authority from at most two areas**, and its run of authority joins them where the first ends at a boundary signal and the second starts at the berth behind it. Its deadline is the earlier of the two.
+
+**Changing ends** (`{ type: 'changeEnds', berth }`) names the signal the train should stand at once turned. The computer turns a train only when it's standing with no authority beyond the section it's in, then drops its authority and reports, so the area registers it again at the berth. A train already at that berth has turned, so a repeat does nothing.
+
+**It stops itself** once its train has gone off the edge of the layout. Before it has seen its train at all, `gone` means the train isn't on the railway yet, and it waits.
+
+## Alternatives considered
+
+| Option | Why not |
+| --- | --- |
+| A persistent computer, journaling its authority | A second record of what the area already journals, which could only disagree with it after a restart on either side. The area's is the one releases are judged on. |
+| Journal the train's position | The plant knows it exactly, and milestone 5 makes odometry lie. A journaled position would be one more stale claim to reconcile. |
+| A `changeEnds` that turns the train whatever way it faces | Messages are repeated until their effect is seen, and a repeat would turn the train back. Naming the berth makes it idempotent. |
+
+## Evidence
+
+Proposed. T6 proves it on one area, and T9 on three nodes, where computers die with their nodes.
+
+- **T6 (2026-12-11):** `src/train/`, in `test/train/computer.test.ts` and `test/train/curve.test.ts`:
+  - A train registers, waits 20 m short of the signal ahead, and runs through each route as it's set, standing between 20 and 21 m short of each end, with no incident. It reports as soon as it stands, so its route's overlap is released at once.
+  - A computer stopped mid-route leaves the cab to fall to safe within `cabHoldMs` plus a tick of its last drive, and the train stops inside its authority. Started again, the computer picks up the same authority version from the area, and runs on to stand 20 m short of the end.
+  - At a terminus platform the train stops 20 m short of the buffers, turns round, registers facing out, and departs. A second `changeEnds` to the same berth does nothing.
+  - A shortening it can stop short of is taken up and acknowledged. One it can't is refused, and the train runs on through the route.
+  - Answers to reports it never sent, older versions, and out-of-date refusals are ignored.
+
+## Consequences
+
+- A computer can move to any node at any moment without a handover: the area and the plant have everything it needs.
+- After a restart the train stands for up to one round trip over the radio before it hears its authority again, braking under the cab's hold if it was moving. T9 shows whether a train whose authority reaches far enough runs on through its area failing over.
+- The computer trusts the plant's odometry, which is exact here. Milestone 5's odometry errors will test the braking curve's margins.

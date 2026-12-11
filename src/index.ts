@@ -5,3 +5,4 @@ export * from './interlocking/index.js';
 export * from './layout/index.js';
 export * from './plant/index.js';
 export * from './sim/index.js';
+export * from './train/index.js';

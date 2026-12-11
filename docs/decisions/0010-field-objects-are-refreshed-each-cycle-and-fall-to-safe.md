@@ -35,6 +35,7 @@ Accepted. Milestone 1 proved it in T3 (a signal drops to danger after `holdMs`),
 - **T8 (2026-12-10):** in `test/interlocking/recovery.test.ts`. An area that's stopped leaves its signal at proceed, which drops to danger by itself within `holdMs` of the area's last cycle, and the train approaching it stops short with no SPAD. A section the field stops reporting is journaled in `indicationsLost` on the first cycle `staleAfterMs` after it was last heard, and the signal it protects returns to danger. Heard again, the signal stays at danger, since its route stopped being clear for that setting.
 
 - **Milestone 2, T4 (2026-12-11):** a cab train starts held, runs at the target speed its computer sends, and once `drive` stops for `cabHoldMs` its cab falls to safe, recorded as `cabHeld`, and brakes it to a stand at its service rate, in `test/plant/cab.test.ts`. A cab driven through the cab actor that stops being driven does the same, in `test/plant/cab-actor.test.ts`.
+- **Milestone 2, T6 (2026-12-11):** a train's computer stopped mid-route leaves its cab to fall to safe within `cabHoldMs` and a tick of the last `drive`, and the train stands inside its authority with no incident, in `test/train/computer.test.ts`. The computer's braking curve allows for that hold, so the cab falling to safe is what stops a train whose computer dies ([0012](0012-a-trains-computer-keeps-nothing.md)).
 
 ## Consequences
 

@@ -1,7 +1,7 @@
 // The simulation: the plant and the control system wired onto one scheduler, on one system or as
 // a cluster in one process.
 export { scaledScheduler, type ScaledScheduler } from './scaled-scheduler.js';
-export { createSim, type Sim, type SimOptions } from './sim.js';
+export { createSim, type Sim, type SimOptions, type StartTrainOptions } from './sim.js';
 export {
   manualLoop,
   type Loop,

@@ -2,14 +2,30 @@
 // scheduler. The only place the plant and the control system are wired together (decision 0001).
 import { actor, type ActorRef, type ActorSystem, type Scheduler } from '@kylewillett/troupe';
 import type { Persistence } from '@kylewillett/troupe/persistence';
-import type { FieldMsg } from '../field/index.js';
+import type { CabMsg, FieldMsg, RadioMsg, TrainId } from '../field/index.js';
 import {
   interlocking,
   type InterlockingMsg,
   type InterlockingOptions,
 } from '../interlocking/index.js';
 import type { AreaId, Layout } from '../layout/index.js';
-import { createPlant, fieldActor, type Plant, type PlantOptions } from '../plant/index.js';
+import {
+  cabActor,
+  createPlant,
+  DEFAULT_CAB_HOLD_MS,
+  DEFAULT_TICK_MS,
+  fieldActor,
+  radioActor,
+  type Plant,
+  type PlantOptions,
+  type RadioActorOptions,
+} from '../plant/index.js';
+import {
+  trainComputer,
+  trainTimings,
+  type TrainComputerOptions,
+  type TrainMsg,
+} from '../train/index.js';
 
 export interface SimOptions {
   readonly layout: Layout;
@@ -38,6 +54,23 @@ export interface SimOptions {
     | 'ttlMs'
     | 'slowestBraking'
   >;
+  /** Options for each train's radio. */
+  readonly radio?: RadioActorOptions;
+  /**
+   * Options for each train's computer. Its `holdMs` is the plant's cab hold plus two of its ticks.
+   */
+  readonly train?: Pick<TrainComputerOptions, 'cycleMs' | 'renewMs' | 'marginMs'>;
+}
+
+/** Where a train's computer runs. */
+export interface StartTrainOptions {
+  /**
+   * The system to spawn the computer on. Default the sim's. A system on a `scaledScheduler` over
+   * the sim's stands for a train whose clock drifts.
+   */
+  readonly system?: ActorSystem;
+  /** The node name the computer's status gives. Default none. */
+  readonly node?: string;
 }
 
 export interface Sim {
@@ -69,6 +102,19 @@ export interface Sim {
    * @throws RangeError for an area the layout doesn't have.
    */
   readonly restartArea: (area: AreaId) => void;
+  /**
+   * Each train's computer that's been started, by train: its latest run. The cab and the radio,
+   * `cab-<id>` and `radio-<id>`, are spawned on the sim's system the first time.
+   */
+  readonly trains: Readonly<Record<TrainId, ActorRef<TrainMsg>>>;
+  /**
+   * Starts a train's computer, as `train-<id>-<n>` for its nth start, after spawning its cab and
+   * radio if this is the first. The train may be placed in the plant before or after: until the
+   * computer has seen it, it waits.
+   */
+  readonly startTrain: (train: TrainId, options?: StartTrainOptions) => ActorRef<TrainMsg>;
+  /** Stops a train's computer, as if its node died. Its cab falls to safe once it goes quiet. */
+  readonly stopTrain: (train: TrainId) => void;
 }
 
 /**
@@ -79,6 +125,13 @@ export interface Sim {
 export function createSim(options: SimOptions): Sim {
   const { layout, system, scheduler, random, persistence } = options;
   const plant = createPlant({ ...options.plant, layout, scheduler, random });
+  // Checked here, so invalid options throw before anything is spawned.
+  const holdMs =
+    (options.plant?.cabs?.holdMs ?? DEFAULT_CAB_HOLD_MS) +
+    2 * (options.plant?.tickMs ?? DEFAULT_TICK_MS);
+  trainTimings({ ...options.train, holdMs });
+  radioActor(plant, '', options.radio ?? {});
+  cabActor(plant, '', options.field ?? {});
   const areas: Record<AreaId, ActorRef<InterlockingMsg>> = {};
   // Each area's state between runs: running, stopping (and whether to start once stopped), or
   // stopped.
@@ -113,6 +166,52 @@ export function createSim(options: SimOptions): Sim {
       }),
     ]),
   );
+
+  const computerOptions = (train: TrainId, node?: string) => ({
+    ...options.train,
+    layout,
+    train,
+    areas: forwarders,
+    holdMs,
+    ...(node === undefined ? {} : { node }),
+  });
+  const trains: Record<TrainId, ActorRef<TrainMsg>> = {};
+  const parts = new Map<TrainId, { cab: ActorRef<CabMsg>; radio: ActorRef<RadioMsg> }>();
+  const starts = new Map<TrainId, number>();
+  /** The system each train's latest computer was spawned on. */
+  const hosts = new Map<TrainId, ActorSystem>();
+
+  const startTrain = (train: TrainId, opts: StartTrainOptions = {}): ActorRef<TrainMsg> => {
+    let wired = parts.get(train);
+    if (wired === undefined) {
+      wired = {
+        cab: system.spawn(cabActor(plant, train, options.field ?? {}), `cab-${train}`),
+        radio: system.spawn(radioActor(plant, train, options.radio ?? {}), `radio-${train}`),
+      };
+      parts.set(train, wired);
+    }
+    const n = (starts.get(train) ?? 0) + 1;
+    starts.set(train, n);
+    const def = trainComputer({ ...computerOptions(train, opts.node), ...wired });
+    const host = opts.system ?? system;
+    const ref = host.spawn(def, `train-${train}-${String(n)}`);
+    trains[train] = ref;
+    hosts.set(train, host);
+    return ref;
+  };
+
+  const stopTrain = (train: TrainId): void => {
+    const ref = trains[train];
+    const host = hosts.get(train);
+    if (ref === undefined || host === undefined) {
+      throw new RangeError(`Train ${train} has no computer started`);
+    }
+    try {
+      host.stop(ref);
+    } catch {
+      // It has stopped already, as a computer does once its train has gone.
+    }
+  };
 
   const known = (area: AreaId) => {
     if (!defs.has(area)) throw new RangeError(`Layout ${layout.id} has no area ${area}`);
@@ -156,6 +255,9 @@ export function createSim(options: SimOptions): Sim {
       }
       return spawn(area);
     },
+    trains,
+    startTrain,
+    stopTrain,
     restartArea(area) {
       known(area);
       const now = phase.get(area);

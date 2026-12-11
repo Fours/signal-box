@@ -30,6 +30,7 @@ Accepted. Milestone 1 proved it: lint keeps the two apart, the field is the only
 - **T5 (2026-12-10):** `fieldActor(plant)` in `src/plant/field-actor.ts` is the only way between them: it works the plant's controls on `throw` and `aspect`, and reports each area's indications to its subscriber. `test/plant/field-actor.test.ts` checks every message delivered in a run, to the field actor, its forwarders and the subscribers, is a JSON value once its refs are taken out.
 - **T6 to T8:** every test that runs a train ends by checking the plant's record has no incident.
 - **T9 (2026-12-10):** `npm run example` judges its run on the plant's record alone, and exits 1 on any incident. CI runs it with and without a restart mid-run. The dev view shows both views side by side: sections are coloured by the plant's truth where a train is, and by the area's locks elsewhere. `dev/` and `examples/` reach `src/` only through the app's entry, `signal-box`, which a fence in `eslint/fences.js` enforces.
+- **Milestone 2, T6 (2026-12-11):** the train's on-board computer, in `src/train/`, is control: it imports only `src/layout/` and `src/field/`, learns where its train is from the cab's odometry, and moves it through the cab's controls. It reaches the areas only over the radio, which the plant carries, so `src/train/` and `src/interlocking/` don't import each other either. `test/lint-fences.test.ts` plants imports each way between `train/` and `plant/`, and between `train/` and `interlocking/`, and sees them fail.
 
 ## Consequences
 

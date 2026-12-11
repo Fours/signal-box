@@ -27,6 +27,10 @@ describe('the import fences', () => {
     ['src/field/protocol.ts', '../plant/index.js'],
     ['src/field/protocol.ts', '../interlocking/area.js'],
     ['src/plant/plant.ts', '../sim/sim.js'],
+    ['src/train/computer.ts', '../interlocking/index.js'],
+    ['src/train/computer.ts', '../plant/index.js'],
+    ['src/interlocking/area.ts', '../train/index.js'],
+    ['src/plant/plant.ts', '../train/computer.js'],
   ])('%s may not import %s', async (path, target) => {
     const found = await problems(path, `import { x } from '${target}';\nexport const y = x;\n`);
     expect(found).toEqual([
@@ -42,6 +46,9 @@ describe('the import fences', () => {
     ['src/field/protocol.ts', '../layout/index.js'],
     ['src/sim/sim.ts', '../plant/index.js'],
     ['src/sim/sim.ts', '../interlocking/area.js'],
+    ['src/sim/sim.ts', '../train/index.js'],
+    ['src/train/computer.ts', '../field/index.js'],
+    ['src/train/computer.ts', '../layout/index.js'],
     ['src/layout/layout.ts', './routes.js'],
     ['src/interlocking/area.ts', '@kylewillett/troupe'],
   ])('%s may import %s', async (path, target) => {

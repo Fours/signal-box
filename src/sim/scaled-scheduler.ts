@@ -21,8 +21,9 @@ interface Pending {
 }
 
 /**
- * Wraps `base` so time runs `speed` times as fast. Its time starts at the base's time, never goes
- * back, and is never earlier than a timer's due time while that timer runs.
+ * Wraps `base` so time runs `speed` times as fast, or slower for a speed below 1, as a clock that
+ * drifts. Its time starts at the base's time, never goes back, and is never earlier than a timer's
+ * due time while that timer runs. It sets the base's timers in whole ms.
  * @throws RangeError unless `speed` is a positive finite number.
  */
 export function scaledScheduler(base: Scheduler, speed: number): ScaledScheduler {
@@ -47,7 +48,9 @@ export function scaledScheduler(base: Scheduler, speed: number): ScaledScheduler
         floor = Math.max(floor, timer.due);
         timer.task();
       },
-      Math.max(0, (timer.due - now()) / rate),
+      // In whole ms of the base, rounded up, so a base on virtual time stays on whole ms, as an
+      // in-memory journal's clock must. The timer runs at or just after its due time.
+      Math.max(0, Math.ceil((timer.due - now()) / rate)),
     );
   };
 

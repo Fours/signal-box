@@ -193,10 +193,14 @@ export function reportEvents(
     }
   };
   const train = state.trains[report.train];
+  const turned = train === undefined ? null : turnedAt(model, state, train, report);
   if (train === undefined) {
     const berth = berthOf(model, state, report);
     if (berth === null) return [];
     apply([{ type: 'trainRegistered', train: report.train, berth }]);
+    apply(grantEvents(model, now));
+  } else if (turned !== null) {
+    apply([{ type: 'trainRegistered', train: report.train, berth: turned }]);
     apply(grantEvents(model, now));
   } else if (train.replaced !== null && report.holds === train.version) {
     apply([{ type: 'authorityAcknowledged', train: report.train, version: train.version }]);
@@ -206,6 +210,24 @@ export function reportEvents(
   }
   if (report.speed === 0) apply(stoppedEvents(model, now, report, alive));
   return events;
+}
+
+/**
+ * The berth a train the area knows has turned round to stand at, if it may register there again:
+ * standing still at a berth whose signal its authority doesn't already end at, with no authority,
+ * current or replaced, beyond the section it stands in. So it can't still be running on any.
+ */
+function turnedAt(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainAuthority,
+  report: RadioUplink,
+): SignalId | null {
+  if (report.speed !== 0) return null;
+  const berth = berthOf(model, state, report);
+  if (berth === null || endSignal(train.end) === berth) return null;
+  const { section } = report.head;
+  return held(train).every((a) => a.steps.every((s) => s.section === section)) ? berth : null;
 }
 
 /**
@@ -274,9 +296,12 @@ function coveredApproach(
 
 /**
  * What a train reported standing still releases at once: the overlap of a route of its authority
- * whose last section it stands in, occupied, facing the way the route runs; and an approach-locked
- * route no live authority reaches, with only this train in its approach (`trainStopped`, then the
- * releases).
+ * whose last section it stands in, occupied, facing the way the route runs; a route of its
+ * authority to the end of the track, such as into a platform at buffers, that holds only that last
+ * section; and an approach-locked route no live authority reaches, with only this train in its
+ * approach (`trainStopped`, then the releases). A route to the end of the track would otherwise
+ * hold its last section until the train left it, and the route out the other way, which conflicts
+ * with it, could never be set.
  */
 function stoppedEvents(
   model: AreaModel,
@@ -286,23 +311,13 @@ function stoppedEvents(
 ): InterlockingEvent[] {
   const train = state.trains[report.train];
   if (train === undefined) return [];
-  const { head } = report;
   const mine = new Set(train.routes.map((r) => settingKey(r.route, r.setting)));
   const still = reached(state, live);
   for (const [route, lock] of setRoutes(model, state)) {
     const at = { train: report.train, route: route.id, setting: lock.setting };
-    const last = route.steps.at(-1);
-    const inLast =
-      last?.section === head.section &&
-      last.direction === head.direction &&
-      occupancy(state, last.section) === true;
-    if (
-      inLast &&
-      lock.overlapLocked &&
-      lock.phase !== 'set' &&
-      lock.phase !== 'cleared' &&
-      mine.has(settingKey(route.id, lock.setting))
-    ) {
+    const key = settingKey(route.id, lock.setting);
+    const standing = mine.has(key) ? standingIn(state, route, lock, report.head) : null;
+    if (standing === 'overlap') {
       const stopped: InterlockingEvent[] = [
         { type: 'trainStopped', ...at },
         { type: 'overlapReleased', route: route.id, setting: lock.setting },
@@ -310,11 +325,11 @@ function stoppedEvents(
       const after = stopped.reduce(model.onEvent, state);
       return [...stopped, ...releasesOf(model, after, after)];
     }
-    if (
+    const alone =
       lock.phase === 'approachLocked' &&
-      !still.has(settingKey(route.id, lock.setting)) &&
-      onlyThisTrain(model, state, route, lock, report)
-    ) {
+      !still.has(key) &&
+      onlyThisTrain(model, state, route, lock, report);
+    if (standing === 'route' || alone) {
       return [
         { type: 'trainStopped', ...at },
         { type: 'routeReleased', route: route.id, setting: lock.setting },
@@ -322,6 +337,29 @@ function stoppedEvents(
     }
   }
   return [];
+}
+
+/**
+ * What a train standing with its head in a route of its authority lets go: the overlap, if its
+ * head is in the route's last section, occupied, facing the way the route runs, and the route has
+ * been entered; or the whole route, if it runs to the end of the track and holds only that
+ * section. Null if neither.
+ */
+function standingIn(
+  state: AreaState,
+  route: Route,
+  lock: RouteLock,
+  head: TrainHead,
+): 'overlap' | 'route' | null {
+  const last = route.steps.at(-1);
+  const inLast =
+    last?.section === head.section &&
+    last.direction === head.direction &&
+    occupancy(state, last.section) === true;
+  if (!inLast) return null;
+  if (lock.overlapLocked && lock.phase !== 'set' && lock.phase !== 'cleared') return 'overlap';
+  const onlyLast = lock.locked.length === 1 && lock.locked[0] === head.section;
+  return route.exit === null && lock.phase === 'releasing' && onlyLast ? 'route' : null;
 }
 
 /**

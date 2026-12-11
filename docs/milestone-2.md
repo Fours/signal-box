@@ -214,11 +214,11 @@ The area journals what it decided about trains, and only that ([0009](decisions/
 
 #### Granting
 
-1. **Registering.** A train the area doesn't know reports from a berth: its head in the section right behind one of the area's signals, facing it. The area registers it if that section is known occupied, and no other train holds authority over it, and replies with an authority that ends at that signal, so it stands. A train placed at the start of a timetable, or that has just changed ends, registers this way.
+1. **Registering.** A train the area doesn't know reports from a berth: its head in the section right behind one of the area's signals, facing it. The area registers it if that section is known occupied, and no other train holds authority over it, and replies with an authority that ends at that signal, so it stands. A train placed at the start of a timetable registers this way. So does a train the area knows that has just changed ends: standing at a berth whose signal its authority doesn't end at, with no authority beyond the section it stands in.
 2. **Extending.** When a route from the signal a train's authority ends at has cleared its signal, the area extends that train's authority to the route's end, and journals `authorityGranted`. Only one train can hold authority to a given signal: a route clears once per setting, and a berth registers one train. The area checks this as it folds, and a test checks it on every event.
 3. **Shortening.** When a route a train holds authority through is cancelled, the area shortens the authority to the route's entrance signal and journals `authorityShortened`. The train accepts it if it can stop short of the new end, and says so in its next report, which the area journals as `authorityAcknowledged`. If it can't, it says so, the area journals `shorteningRefused`, and goes on renewing the authority as it was, and the train runs through the route.
 4. **Release.** A route that any train's authority may still reach into is never released: not by approach locking's timer, not by cancelling. An authority stops reaching into a route once a shortening is acknowledged, or its deadline has passed on the area's clock, or the train's tail has left the route. Then milestone 1's rules apply as before.
-5. **Stopping.** A train that reports it's standing still, with its head in a route's last section, which is occupied, releases that route's overlap at once (`trainStopped`), rather than after `overlapReleaseMs`, and an approach-locked route whose approach holds only that train, standing short of the signal, is released at once. Milestone 1's timers stay for trains driven by sight.
+5. **Stopping.** A train that reports it's standing still, with its head in a route's last section, which is occupied, releases that route's overlap at once (`trainStopped`), rather than after `overlapReleaseMs`, and an approach-locked route whose approach holds only that train, standing short of the signal, is released at once. A route to the end of the track that holds only the section the train stands in is released at once too, so a train at buffers can leave by the route out, which conflicts with it. Milestone 1's timers stay for trains driven by sight.
 
 ### The on-board computer
 
@@ -230,11 +230,11 @@ One per train, a sharded entity of type `train` with the train's id. It's an ord
 
 Until it has authority, it sends `drive` with a target speed of 0 and no authority, so the cab holds the train standing.
 
-**Each cycle** (`cycleMs`, 500 ms) it sends the cab `drive`, with a target speed and the authority to display. The target speed is the lowest of the line speed, the train's maximum, the speed from which it could stop short of the end of authority after `cabHoldMs` at that speed, and the speed from which it could stop before its deadline after `cabHoldMs`. When the authority ends at a signal, it stops 20 m short, as the lineside driver does (`STAND_OFF`).
+**Each cycle** (`cycleMs`, 500 ms) it sends the cab `drive`, with a target speed and the authority to display. The target speed is the lowest of the line speed, the train's maximum, the speed from which it could stop short of the end of authority after `holdMs` at that speed, and the speed from which it could stop before its deadline after `holdMs`. `holdMs` is `cabHoldMs` plus two of the plant's ticks, for the drive to take effect and the hold to be noticed. When the authority ends at a signal or buffers, it stops 20 m short, as the lineside driver does (`STAND_OFF`). At the edge of the layout it doesn't stop.
 
 **Areas.** A train holds authority from at most two areas: the one it's in, and, during a handoff, the one ahead. Its end of authority is the end of the run of authority from the first, then the second, so long as they meet at the boundary signal. It reports to each every `renewMs`, and each renews its own part.
 
-**Changing ends.** On `changeEnds` from the dispatcher, a standing train with no authority beyond the berth it stands in sends the cab `changeEnds`, drops its authority, and registers again facing the other way.
+**Changing ends.** On `{ type: 'changeEnds', berth }` from the dispatcher, a standing train with no authority beyond the section it stands in sends the cab `changeEnds`, drops its authority, and registers again at `berth`, facing the other way. A train already standing at `berth` has turned, so a repeated message does nothing. The area registers a train it knows again at a berth on the same terms, and lets the route into a platform at buffers go as soon as the train stands in it ("Granting").
 
 **Leaving the railway.** When its odometry says its train has gone off the edge, it stops itself, and sharding forgets it.
 
@@ -285,7 +285,7 @@ One persistent entity of type `dispatcher` with the fixed id `main`, which stand
 1. Asks each area for its status, through `pipeToSelf` with a timeout, and learns from it where each train's authority ends and which routes are set.
 2. For each train whose authority ends at a signal where its working continues, whose dwell there is over, and whose next route isn't set: asks that route's area to set it. Trains go in timetable order, so the earliest-due train asks first.
 3. A refused route is asked for again on the next poll. That's holding: a train waits at its signal while its route conflicts with another's.
-4. At a call where the working forms another, once the dwell is over, tells the train `changeEnds`.
+4. At a call where the working forms another, once the dwell is over, tells the train `changeEnds`, naming the signal the working it forms starts at.
 
 It journals its decisions only: each working started, each call it has seen the train stop at and when, each departure, and each single-line stretch it claims and releases. Where trains are it learns again from the areas after a restart.
 
@@ -315,8 +315,8 @@ Do these in order. Each one ends with passing tests.
 | T2. Areas that meet, and the demo network | Done | 12de1f0 |
 | T3. Fringe locks | Done | 12bcc06 |
 | T4. The plant: cabs, odometry and the radio | Done | bbe41e8 |
-| T5. Movement authority in the area | Done | |
-| T6. The on-board computer | | |
+| T5. Movement authority in the area | Done | fc8e83f |
+| T6. The on-board computer | Done | |
 | T7. Handoff between areas | | |
 | T8. Timetables and the dispatcher | | |
 | T9. The timetable on three nodes | | |
@@ -399,15 +399,19 @@ A test drives the radio by hand here: the computer is T6's. `trainAccepted` wait
 ### T6. The on-board computer
 
 - `src/train/`: the computer as an actor, its braking curves, reporting and renewal, its deadline with the margin, holding authority from two areas, `changeEnds`, and leaving
+- The area registers a train again once it has turned round at a berth, and releases a route to the end of the track once a train stands in its last section, so the route out can be set
+- `createSim` starts and stops trains' computers, on another system if a test gives one
 - Decision record 0012, Proposed. Update 0010 with the cab.
+
+Holding authority from two areas is built and unit tested here. T7 runs a train across a boundary on it.
 
 **Done when** tests cover, on one area in one process:
 
-- [ ] A train registers, waits, and runs through each route as it's set, stopping 20 m short of each end of authority, with no incident.
-- [ ] A train whose renewals stop, by cutting its radio, is standing still before its deadline, and before the area's.
-- [ ] With the train's clock 5% slow and the area's true, the train still stops before the area counts its authority over. At 10% slow, past what the margin allows, the train is still running when the area counts its authority over, which shows the margin is what keeps it safe.
-- [ ] A train whose computer stops brakes on its own within `cabHoldMs` and stops within its authority. Its computer started again picks up the same authority and runs on.
-- [ ] A train at a terminus platform changes ends, registers facing out, and departs.
+- [x] A train registers, waits, and runs through each route as it's set, stopping 20 m short of each end of authority, with no incident.
+- [x] A train whose renewals stop, by cutting its radio, is standing still before its deadline, and before the area's.
+- [x] With the train's clock 5% slow and the area's true, the train still stops before the area counts its authority over. At 15% slow, past what the margin allows, the train is still running when the area counts its authority over, which shows the margin is what keeps it safe. (Planned at 10%, but a live computer stands `holdMs` before its deadline, which adds to the margin: it's safe to about 12% slow, so 10% showed nothing. See [0011](decisions/0011-movement-authority-is-a-lease.md).)
+- [x] A train whose computer stops brakes on its own within `cabHoldMs` and stops within its authority. Its computer started again picks up the same authority and runs on.
+- [x] A train at a terminus platform changes ends, registers facing out, and departs.
 
 ### T7. Handoff between areas
 
@@ -496,7 +500,7 @@ Updates: 0001 (the computer is control, the cab and radio are plant), 0002 (shar
 7. **Journal size.** Milestone 1 measured about 15 events per train per route. Authority adds a few per route, and fringe locks a few per boundary crossing. T9 measures events per area per train-hour on the network, to check that snapshots every 500 still keep recovery short.
 8. **How long the network test takes.** An hour of the network on virtual time is 36,000 plant ticks across four systems, with cyclic messages from every area, train and field. T9 measures it. If it's too slow for CI, run a shorter slice of the timetable in CI and the hour in a nightly job, rather than coarsening the tick.
 9. **Deadlock in the interlocking.** Real single lines have direction-of-traffic locking in the interlocking, so no signaller can deadlock them. This milestone leaves it to the dispatcher, as the roadmap says, so a dispatcher bug shows up as a liveness failure in milestone 4 rather than being made impossible. Revisit if milestone 3's signaller, setting routes by hand, deadlocks the loop too easily.
-10. **Timings.** Authority's `ttlMs` (60 s), `renewMs` (5 s) and `marginMs` (5 s), `cabHoldMs` (2 s), `radioLatencyMs` (100 ms), `fringeTimeoutMs` (2 s) and the dispatcher's `pollMs` (1 s) are plausible, not sourced, like milestone 1's. They're options, so milestone 4's hunt can vary them. The margin allows clocks to drift apart by up to about 8% over `ttlMs`, far more than real clocks do, and less than milestone 4 should test.
+10. **Timings.** Authority's `ttlMs` (60 s), `renewMs` (5 s) and `marginMs` (5 s), `cabHoldMs` (2 s), `radioLatencyMs` (100 ms), `fringeTimeoutMs` (2 s) and the dispatcher's `pollMs` (1 s) are plausible, not sourced, like milestone 1's. They're options, so milestone 4's hunt can vary them. The margin allows clocks to drift apart by up to about 8% over `ttlMs`, far more than real clocks do, and less than milestone 4 should test. A live computer, which stands `holdMs` before its deadline, is safe to about 12% (T6).
 11. **Per-run state.** The area now keeps each train's last report beside its state, per run, as well as milestone 1's last-heard times. That's more weight on the ask already raised in Troupe's roadmap, and worth adding to it.
 12. **Releasing a boundary route's overlap sooner.** Milestone 1 releases an overlap as soon as the train enters the next route under its proceed, and only falls back on the timer for a train that stopped or overran. At a boundary the next route is the neighbour's, so T3 uses the timer alone, which holds the neighbour's track for `overlapReleaseMs` after every crossing. T5's `trainStopped` shortens it for a stopped train. T7 should decide whether the neighbour says, in its answer, which of its routes from the boundary signal a train has entered, so the overlap can go as soon as milestone 1 would let it.
 13. **Trains that enter at the edge.** A cab train is placed held with nothing on its display, so one placed moving records `authorityOverrun` on its first tick. T8's `starts.enters` must place trains standing, or let `placeTrain` take the authority the cab starts with, from the area that registered the train before it was placed.
