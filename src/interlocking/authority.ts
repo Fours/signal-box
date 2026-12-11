@@ -1,0 +1,430 @@
+// Movement authority (decision 0011): registering trains, extending their authority through the
+// routes the area clears, shortening it when a route is cancelled, and what a train's authority
+// holds back from release. Every function here is pure, like the fold (decision 0009). Time is the
+// actor's: it says which trains' authority is still live on its clock, and the functions take
+// that as a set.
+import type {
+  AuthorityEnd,
+  RadioDownlink,
+  RadioUplink,
+  TrainHead,
+  TrainId,
+} from '../field/index.js';
+import type { Route, RouteId, SectionId, SignalId } from '../layout/index.js';
+import {
+  occupancy,
+  overlapHeld,
+  routeIsClear,
+  sectionsHeld,
+  setRoutes,
+  settingKey,
+  type AreaModel,
+} from './fold.js';
+import type {
+  AreaState,
+  Authority,
+  InterlockingEvent,
+  RouteLock,
+  RouteSetting,
+  TrainAuthority,
+} from './protocol.js';
+import { releasesOf } from './release.js';
+
+/** The authorities a train may be running on: the current one, and any a shortening replaced. */
+const held = (train: TrainAuthority): Authority[] =>
+  train.replaced === null ? [train] : [train, train.replaced];
+
+/**
+ * The route settings a live authority may still reach into: every route of each live train's
+ * current authority, and of the one a shortening replaced until the train acknowledges it. A route
+ * the train has left behind is released by sectional release, and stops counting then.
+ */
+export function reached(state: AreaState, live: ReadonlySet<TrainId>): Set<string> {
+  const keys = new Set<string>();
+  for (const [id, train] of Object.entries(state.trains)) {
+    if (!live.has(id)) continue;
+    for (const authority of held(train)) {
+      for (const r of authority.routes) keys.add(settingKey(r.route, r.setting));
+    }
+  }
+  return keys;
+}
+
+/** Where an authority over a route ends: its exit signal, the boundary, or the end of the track. */
+export function endOf(model: AreaModel, route: Route): AuthorityEnd {
+  if (route.exit === null) return { joint: route.end };
+  const next = model.boundary.get(route.id);
+  return next === undefined ? { signal: route.exit } : { boundary: route.exit, next };
+}
+
+/** The signal an authority ends at, if it ends at one: its own or a boundary's. */
+export function endSignal(end: AuthorityEnd): SignalId | null {
+  if ('signal' in end) return end.signal;
+  if ('boundary' in end) return end.boundary;
+  return null;
+}
+
+/**
+ * The signals that more than one train's current authority ends at. Always empty: a route clears
+ * once per setting, and a berth registers one train. Tests check it after every event.
+ */
+export function sharedEnds(state: AreaState): SignalId[] {
+  const seen = new Set<SignalId>();
+  const shared = new Set<SignalId>();
+  for (const train of Object.values(state.trains)) {
+    const signal = endSignal(train.end);
+    if (signal === null) continue;
+    if (seen.has(signal)) shared.add(signal);
+    seen.add(signal);
+  }
+  return [...shared].sort();
+}
+
+/** Whether a cleared route may be granted to a train now: its signal shows proceed. */
+const grantable = (model: AreaModel, state: AreaState, route: Route, lock: RouteLock) =>
+  lock.phase === 'cleared' &&
+  routeIsClear(state, route) &&
+  overlapHeld(model, state, route.id, lock.setting);
+
+/**
+ * The extensions due: each train whose authority ends at a signal from which a route has cleared,
+ * and that no authority holds yet, has it extended to the route's end, and on through any route
+ * from there that has cleared too. In id order of train.
+ */
+export function grantEvents(model: AreaModel, state: AreaState): InterlockingEvent[] {
+  const events: InterlockingEvent[] = [];
+  let now = state;
+  for (const [id, train] of sortedTrains(state)) {
+    const granted = grantedKeys(now);
+    const routes: RouteSetting[] = [];
+    let end = train.end;
+    for (let next = nextGrant(model, now, end, granted); next !== null;) {
+      const [route, lock] = next;
+      routes.push({ route: route.id, setting: lock.setting });
+      granted.add(settingKey(route.id, lock.setting));
+      end = endOf(model, route);
+      next = nextGrant(model, now, end, granted);
+    }
+    if (routes.length === 0) continue;
+    const event: InterlockingEvent = {
+      type: 'authorityGranted',
+      train: id,
+      version: now.authorityVersion + 1,
+      routes,
+      end,
+    };
+    events.push(event);
+    now = model.onEvent(now, event);
+  }
+  return events;
+}
+
+/** Every route setting any authority holds, current or replaced. */
+const grantedKeys = (state: AreaState): Set<string> =>
+  new Set(
+    Object.values(state.trains).flatMap((t) =>
+      held(t).flatMap((a) => a.routes.map((r) => settingKey(r.route, r.setting))),
+    ),
+  );
+
+/** The area's trains in id order. */
+const sortedTrains = (state: AreaState): [TrainId, TrainAuthority][] =>
+  Object.entries(state.trains).sort(([a], [b]) => (a < b ? -1 : 1));
+
+/** A route from the signal an authority ends at that has cleared, and that no authority holds. */
+function nextGrant(
+  model: AreaModel,
+  state: AreaState,
+  end: AuthorityEnd,
+  granted: ReadonlySet<string>,
+): [Route, RouteLock] | null {
+  if (!('signal' in end)) return null;
+  return (
+    setRoutes(model, state).find(
+      ([route, lock]) =>
+        route.entrance === end.signal &&
+        !granted.has(settingKey(route.id, lock.setting)) &&
+        grantable(model, state, route, lock),
+    ) ?? null
+  );
+}
+
+/**
+ * The signal whose berth a report is from, if the area may register the train there: its head in
+ * the section right behind the signal, facing it, the section known occupied, and no other train
+ * holding authority over it.
+ */
+export function berthOf(model: AreaModel, state: AreaState, report: RadioUplink): SignalId | null {
+  const { head } = report;
+  if (occupancy(state, head.section) !== true) return null;
+  const taken = Object.entries(state.trains).some(
+    ([id, t]) =>
+      id !== report.train && held(t).some((a) => a.steps.some((s) => s.section === head.section)),
+  );
+  if (taken) return null;
+  for (const [signal, berth] of model.berths) {
+    if (berth.section === head.section && berth.direction === head.direction) return signal;
+  }
+  return null;
+}
+
+/**
+ * What the area persists on a report: a registration, with any extension it brings, for a train
+ * it doesn't know at a berth; and for one it knows, the answer to a pending shortening, then the
+ * releases a train standing still allows. `live` is the trains whose authority is live on the
+ * area's clock, the reporting train among them, and `overdue` the routes whose approach locking ran out while an authority held
+ * them.
+ */
+export function reportEvents(
+  model: AreaModel,
+  state: AreaState,
+  report: RadioUplink,
+  live: ReadonlySet<TrainId>,
+  overdue: ReadonlySet<string>,
+): InterlockingEvent[] {
+  // The reporting train is being renewed, so its authority is live, even one it registers now.
+  const alive = new Set([...live, report.train]);
+  const events: InterlockingEvent[] = [];
+  let now = state;
+  const apply = (more: readonly InterlockingEvent[]) => {
+    for (const event of more) {
+      events.push(event);
+      now = model.onEvent(now, event);
+    }
+  };
+  const train = state.trains[report.train];
+  if (train === undefined) {
+    const berth = berthOf(model, state, report);
+    if (berth === null) return [];
+    apply([{ type: 'trainRegistered', train: report.train, berth }]);
+    apply(grantEvents(model, now));
+  } else if (train.replaced !== null && report.holds === train.version) {
+    apply([{ type: 'authorityAcknowledged', train: report.train, version: train.version }]);
+    apply(freedEvents(model, now, train.replaced, report, alive, overdue));
+  } else if (train.replaced !== null && report.refused === train.version) {
+    apply([{ type: 'shorteningRefused', train: report.train, version: train.version }]);
+  }
+  if (report.speed === 0) apply(stoppedEvents(model, now, report, alive));
+  return events;
+}
+
+/**
+ * The routes an acknowledged shortening frees: approach locked, reached by no live authority any
+ * more, and either overdue, or with only this train in their approach, short of the signal, and
+ * nothing in the sections they hold.
+ */
+function freedEvents(
+  model: AreaModel,
+  state: AreaState,
+  replaced: Authority,
+  report: RadioUplink,
+  live: ReadonlySet<TrainId>,
+  overdue: ReadonlySet<string>,
+): InterlockingEvent[] {
+  const still = reached(state, live);
+  return replaced.routes.flatMap(({ route, setting }): InterlockingEvent[] => {
+    const lock = state.routes[route];
+    const key = settingKey(route, setting);
+    if (lock?.setting !== setting || lock.phase !== 'approachLocked' || still.has(key)) return [];
+    const r = model.routes.get(route);
+    const free =
+      overdue.has(key) || (r !== undefined && onlyThisTrain(model, state, r, lock, report));
+    return free ? [{ type: 'routeReleased', route, setting }] : [];
+  });
+}
+
+/**
+ * Whether the only thing in a route's approach and the sections it holds is the reporting train,
+ * whose head is in the approach, short of the signal: every occupied approach section lies within
+ * its length behind its head, and every section the route holds is known clear.
+ */
+export function onlyThisTrain(
+  model: AreaModel,
+  state: AreaState,
+  route: Route,
+  lock: RouteLock,
+  report: Pick<RadioUplink, 'head' | 'length'>,
+): boolean {
+  const covered = coveredApproach(model, route, report.head, report.length);
+  if (covered === null) return false;
+  const approachClear = route.approach.every(
+    (s) => covered.has(s) || occupancy(state, s) === false,
+  );
+  return approachClear && sectionsHeld(route, lock).every((s) => occupancy(state, s) === false);
+}
+
+/** The approach sections a train with its head in the approach covers, or null if it isn't. */
+function coveredApproach(
+  model: AreaModel,
+  route: Route,
+  head: TrainHead,
+  length: number,
+): Set<SectionId> | null {
+  const at = route.approach.indexOf(head.section);
+  if (at === -1) return null;
+  const covered = new Set<SectionId>();
+  let left = length;
+  for (const section of route.approach.slice(at)) {
+    covered.add(section);
+    left -= section === head.section ? head.offset : (model.lengths.get(section) ?? Infinity);
+    if (left <= 0) break;
+  }
+  return covered;
+}
+
+/**
+ * What a train reported standing still releases at once: the overlap of a route of its authority
+ * whose last section it stands in, occupied, facing the way the route runs; and an approach-locked
+ * route no live authority reaches, with only this train in its approach (`trainStopped`, then the
+ * releases).
+ */
+function stoppedEvents(
+  model: AreaModel,
+  state: AreaState,
+  report: RadioUplink,
+  live: ReadonlySet<TrainId>,
+): InterlockingEvent[] {
+  const train = state.trains[report.train];
+  if (train === undefined) return [];
+  const { head } = report;
+  const mine = new Set(train.routes.map((r) => settingKey(r.route, r.setting)));
+  const still = reached(state, live);
+  for (const [route, lock] of setRoutes(model, state)) {
+    const at = { train: report.train, route: route.id, setting: lock.setting };
+    const last = route.steps.at(-1);
+    const inLast =
+      last?.section === head.section &&
+      last.direction === head.direction &&
+      occupancy(state, last.section) === true;
+    if (
+      inLast &&
+      lock.overlapLocked &&
+      lock.phase !== 'set' &&
+      lock.phase !== 'cleared' &&
+      mine.has(settingKey(route.id, lock.setting))
+    ) {
+      const stopped: InterlockingEvent[] = [
+        { type: 'trainStopped', ...at },
+        { type: 'overlapReleased', route: route.id, setting: lock.setting },
+      ];
+      const after = stopped.reduce(model.onEvent, state);
+      return [...stopped, ...releasesOf(model, after, after)];
+    }
+    if (
+      lock.phase === 'approachLocked' &&
+      !still.has(settingKey(route.id, lock.setting)) &&
+      onlyThisTrain(model, state, route, lock, report)
+    ) {
+      return [
+        { type: 'trainStopped', ...at },
+        { type: 'routeReleased', route: route.id, setting: lock.setting },
+      ];
+    }
+  }
+  return [];
+}
+
+/**
+ * The trains that have left the area: granted at least one route, every route of their authority
+ * released, and every step still in it known clear. A train that has never been granted a route
+ * hasn't moved, so a flicker of its berth's track circuit doesn't make it leave. In id order.
+ */
+export function leftEvents(state: AreaState): InterlockingEvent[] {
+  return sortedTrains(state)
+    .filter(
+      ([, train]) =>
+        train.routes.length > 0 &&
+        held(train).every(
+          (a) =>
+            a.routes.every((r) => state.routes[r.route]?.setting !== r.setting) &&
+            a.steps.every((s) => occupancy(state, s.section) === false),
+        ),
+    )
+    .map(([train]): InterlockingEvent => ({ type: 'trainLeft', train }));
+}
+
+/**
+ * What cancelling a route persists for the trains whose authority runs through it: each is
+ * shortened to the route's entrance signal. Persisted with the cancel, after it.
+ */
+export function shortenEvents(
+  model: AreaModel,
+  state: AreaState,
+  id: RouteId,
+): InterlockingEvent[] {
+  const route = model.routes.get(id);
+  const lock = state.routes[id];
+  if (route === undefined || lock === undefined) return [];
+  const events: InterlockingEvent[] = [];
+  let version = state.authorityVersion;
+  for (const [train, authority] of sortedTrains(state)) {
+    if (!authority.routes.some((r) => r.route === id && r.setting === lock.setting)) continue;
+    version += 1;
+    events.push({ type: 'authorityShortened', train, version, end: { signal: route.entrance } });
+  }
+  return events;
+}
+
+/**
+ * What a train's deadline passing persists: `authorityLapsed`, then the release of each overdue
+ * route that no live authority reaches any more. Nothing if the train's authority has gone.
+ */
+export function lapseEvents(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainId,
+  live: ReadonlySet<TrainId>,
+  overdue: ReadonlySet<string>,
+): InterlockingEvent[] {
+  const authority = state.trains[train];
+  if (authority === undefined) return [];
+  const lapsed: InterlockingEvent = { type: 'authorityLapsed', train, version: authority.version };
+  const after = model.onEvent(state, lapsed);
+  const still = reached(after, live);
+  const freed = setRoutes(model, after)
+    .filter(([route, lock]) => {
+      const key = settingKey(route.id, lock.setting);
+      return lock.phase === 'approachLocked' && overdue.has(key) && !still.has(key);
+    })
+    .map(([route, lock]): InterlockingEvent => ({
+      type: 'routeReleased',
+      route: route.id,
+      setting: lock.setting,
+    }));
+  return [lapsed, ...freed];
+}
+
+/** The answer to a train's report: its authority from its head onward, or none, and why. */
+export function downlinkOf(
+  model: AreaModel,
+  state: AreaState,
+  report: RadioUplink,
+  ttlMs: number,
+  why: 'unregistered' | 'left' | 'lapsed' = 'unregistered',
+): RadioDownlink {
+  const train = state.trains[report.train];
+  if (train === undefined) {
+    return { type: 'noAuthority', area: model.area, inReplyTo: report.seq, why };
+  }
+  return authorityDownlink(model, train, report.seq, report.head, ttlMs);
+}
+
+/** An authority as the train hears it: the steps from its head's section on, if it's on them. */
+export function authorityDownlink(
+  model: AreaModel,
+  train: Authority,
+  inReplyTo: number,
+  head: TrainHead | null,
+  ttlMs: number,
+): RadioDownlink {
+  const at = head === null ? -1 : train.steps.findIndex((s) => s.section === head.section);
+  return {
+    type: 'authority',
+    area: model.area,
+    inReplyTo,
+    version: train.version,
+    steps: at === -1 ? train.steps : train.steps.slice(at),
+    end: train.end,
+    ttlMs,
+  };
+}

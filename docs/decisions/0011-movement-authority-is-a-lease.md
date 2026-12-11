@@ -1,0 +1,55 @@
+# 0011. Movement authority is a lease the area grants and the train holds, and lineside signals are for trains driven by sight
+
+- **Status:** Proposed
+- **Date:** 2026-12-11
+- **Milestone:** 2
+
+## Context
+
+The roadmap's open question 2 asked which signalling to model: lineside signals that drivers obey, in-cab authority, or both. Milestone 1's trains read lamps, and a lamp drops to danger whenever its area goes quiet ([0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)). In a cluster an area can go quiet for a whole failover, and while it does nothing can tell a train how far it may still go. Whatever the train holds has to stay safe through that without the area. Troupe's leases solve the same problem for a node's shards: a grant with a deadline, which the holder gives up early by its own clock.
+
+## Decision
+
+**An area grants a train movement authority**: permission to run to an end, a signal, the end of the track or a boundary into the next area, along routes it has set and cleared, until a deadline. It's a lease, timed as Troupe's are:
+
+- **The train asks, and the area answers.** Each report over the radio is a registration, a renewal and an acknowledgement at once. The area answers every one with the authority it holds for the train and `ttlMs` (60 s). The train measures its deadline from when it sent the report, less a margin. The area counts the authority live until `ttlMs` after it last answered, on its own clock. The answer comes after the report, so the train's deadline is the earlier, and no two clocks are compared.
+- **A train registers at a berth**: its head in the section right behind one of the area's signals, facing it, the section known occupied, and no other train's authority over it. It's given authority to that signal, so it stands.
+- **The authority grows only as routes clear.** When a route's signal clears, the train whose authority ends at its entrance has it extended to the route's end, in the same append as `signalCleared`. The journal never lags the authority, as it never lags the lamp ([0009](0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md)). A route clears once per setting and a berth registers one train, so no two trains ever hold authority to one signal.
+- **Cancelling shortens, and the train must agree.** A route cancelled under a train's authority shortens it to the route's entrance. The area keeps the authority it replaced, as what the train may still be running on, until the train reports holding the shortened one, or refuses it because it can't stop short, when the area takes back the shortening.
+- **A route a live authority may reach into is never released**: not by approach locking's timer, not by cancelling. It stops reaching once the train acknowledges a shortening, or its tail has left the route, or the deadline passes on the area's clock. Then the area journals `authorityLapsed` and forgets the train, and milestone 1's rules apply. A train standing still, alone in a route's approach or in its last section, lets the route or its overlap go at once.
+- **A restarted area counts every authority as live for `ttlMs` from the restart**, since it can't know when it last renewed one, as approach locking's timer restarts in full.
+- **`ttlMs` must be longer than any train takes to stop from line speed.** The area checks it against the layout's line speed and `slowestBraking` when it's built, and throws if not.
+
+**Lineside signals stay, for trains driven by sight and for the panel.** A cab train doesn't read lamps. A lamp that drops to danger in front of a cab train holding authority past it isn't a SPAD, and the plant records `authorityOverrun` against what the cab shows instead.
+
+## Alternatives considered
+
+| Option | Why not |
+| --- | --- |
+| Lineside signals only | A train stopped by a lamp that dropped because its area went quiet stops at once, wherever it is. A failover becomes a string of emergency brakings, and the lease parallel, the point of the project, is lost. |
+| Authority with no deadline, withdrawn by message | A train that never hears the withdrawal, because its radio or its area is down, runs on for ever. Troupe delivers at most once. |
+| The area times the deadline from when it granted, the train from when it heard | Both measure from an event the other doesn't see, and the train's deadline could fall after the area's by the radio's latency. Measuring from the train's own report puts it before, by construction. |
+| Journal every renewal | A journal entry every 5 s per train, for a deadline a restart can't trust anyway. Counting from the restart is safe, and costs one `ttlMs` of held routes after it. |
+| Lapse by time alone, without an event | A train that reports again after its deadline, or after a restart, would be renewed over routes released since. Journaling the lapse makes forgetting it a decision. |
+
+## Evidence
+
+Proposed. T5 builds the area's side, T6 the train's, and T9 runs it on three nodes.
+
+- **T5 (2026-12-11):** `src/interlocking/authority.ts` and `trains.ts`, pure, beside the fold, and the area actor, which answers reports over the radio. In `test/interlocking/authority.test.ts`, with the radio driven by hand:
+  - A train registers at a berth and nowhere else.
+  - `authorityGranted` is persisted in the same append as `signalCleared`, before the train hears.
+  - A cancelled route stays approach locked past its own timer until the shortening is acknowledged, or until `ttlMs` after the train's last renewal on the area's clock, and is released within 100 ms after.
+  - A refused shortening keeps the route while the train runs through it, releasing section by section.
+  - A restart 29 s after the last renewal holds the route until `ttlMs` after the restart.
+  - A train standing in a route's last section has its overlap released on its next report.
+  - `ttlMs` shorter than line speed over `slowestBraking` throws.
+  - Every journal the tests write is folded event by event, and no two trains ever hold authority to one signal.
+- T6's drift test, with the train's clock 5% slow and then 10%, will show that the margin is what keeps the deadlines in order.
+
+## Consequences
+
+- A train holds no more than the area has journaled, so after any restart the area knows how far every train may think it can go.
+- A quiet radio costs a route held for up to `ttlMs` after cancelling: up to a minute of track nobody else can use. That's the price of not trusting silence.
+- Releases now depend on what a train reports as well as on track circuits: registering, `trainStopped` and acknowledgement each also require occupancy to agree. Milestone 5's odometry faults will test whether that's enough.
+- Two trains in one section, which this milestone never does, would look like one to the approach check. Permissive moves would have to revisit it.

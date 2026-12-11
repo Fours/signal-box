@@ -10,8 +10,26 @@ import {
   type PersistentContext,
   type PersistentState,
 } from '@kylewillett/troupe/persistence';
-import type { FieldCommand, FieldControl, FieldReport } from '../field/index.js';
+import type {
+  FieldCommand,
+  FieldControl,
+  FieldReport,
+  RadioDownlink,
+  RadioUplink,
+  TrainHead,
+  TrainId,
+} from '../field/index.js';
 import type { AreaId, Layout, RouteId } from '../layout/index.js';
+import {
+  authorityDownlink,
+  downlinkOf,
+  grantEvents,
+  lapseEvents,
+  leftEvents,
+  reached,
+  reportEvents,
+  shortenEvents,
+} from './authority.js';
 import {
   areaModel,
   changedCommands,
@@ -21,6 +39,7 @@ import {
   refusalToCancel,
   refusalToSet,
   routesToClear,
+  settingKey,
   staleObjects,
   statusOf,
   type AreaModel,
@@ -81,6 +100,14 @@ export interface InterlockingOptions {
    * `neighbourUnavailable`, in ms. Default 2,000.
    */
   readonly fringeTimeoutMs?: number;
+  /**
+   * How long an authority lasts from each time the area grants or renews it, in ms (decision
+   * 0011). It must be longer than the slowest-braking train takes to stop from the layout's line
+   * speed. Default 60,000.
+   */
+  readonly ttlMs?: number;
+  /** The service braking rate of the slowest-braking train that will run, in m/s². Default 0.5. */
+  readonly slowestBraking?: number;
 }
 
 export const DEFAULT_AREA_CYCLE_MS = 500;
@@ -89,9 +116,11 @@ export const DEFAULT_OVERLAP_RELEASE_MS = 30_000;
 export const DEFAULT_STALE_AFTER_MS = 2_000;
 export const DEFAULT_SNAPSHOT_EVERY = 500;
 export const DEFAULT_FRINGE_TIMEOUT_MS = 2_000;
+export const DEFAULT_TTL_MS = 60_000;
+export const DEFAULT_SLOWEST_BRAKING = 0.5;
 
 /** The version of `AreaState`'s shape in snapshots. Bump it whenever that shape changes. */
-export const AREA_SNAPSHOT_VERSION = 2;
+export const AREA_SNAPSHOT_VERSION = 3;
 
 const STARTED: InterlockingEvent = { type: 'started' };
 
@@ -107,6 +136,23 @@ interface Run {
   readonly heard: Map<string, number>;
   /** Each `setRoute` of a boundary route waiting for its neighbour, by route. */
   readonly waiting: Map<RouteId, { setting: number; replyTo: ActorRef<RouteReply> }>;
+  /**
+   * When the area last granted or renewed each train's authority, on its own clock. Every train
+   * it knows counts as renewed when the run starts, since it can't know when it last did.
+   */
+  readonly renewed: Map<TrainId, number>;
+  /** Each train's last report: where it was, and its radio, to tell it of a new authority. */
+  readonly reports: Map<
+    TrainId,
+    { seq: number; head: TrainHead; replyTo: ActorRef<RadioDownlink> }
+  >;
+  /** Trains the area forgot this run, and why, for the answer to their next report. */
+  readonly gone: Map<TrainId, 'left' | 'lapsed'>;
+  /**
+   * Route settings whose approach locking ran out while a live authority reached them. Each is
+   * released once no live authority does.
+   */
+  readonly overdue: Set<string>;
 }
 
 /** A whole number above 0, or a RangeError naming the option. */
@@ -117,6 +163,28 @@ function positive(name: string, value: number, unit = ' of ms'): number {
   return value;
 }
 const positiveMs = (name: string, value: number) => positive(name, value);
+
+/**
+ * `ttlMs`, or a RangeError if it isn't a positive whole number of ms, or is no longer than the
+ * slowest-braking train takes to stop from the layout's line speed.
+ */
+function ttlOf(layout: Layout, options: InterlockingOptions): number {
+  const braking = options.slowestBraking ?? DEFAULT_SLOWEST_BRAKING;
+  if (!Number.isFinite(braking) || braking <= 0) {
+    throw new RangeError(
+      `slowestBraking must be a positive number of m/s², got ${String(braking)}`,
+    );
+  }
+  const ttlMs = positiveMs('ttlMs', options.ttlMs ?? DEFAULT_TTL_MS);
+  const stoppingMs = (layout.lineSpeed / braking) * 1000;
+  if (ttlMs <= stoppingMs) {
+    throw new RangeError(
+      `ttlMs must be longer than a train braking at ${String(braking)} m/s² takes to stop from ` +
+        `line speed, ${String(layout.lineSpeed)} m/s: ${String(stoppingMs)} ms, got ${String(ttlMs)}`,
+    );
+  }
+  return ttlMs;
+}
 
 /** The neighbours' refs, or a RangeError naming the first the area meets and has no ref for. */
 function neighboursOf(
@@ -146,8 +214,14 @@ type AreaEffect = Effect<InterlockingEvent, AreaState>;
  * output again every `cycleMs`. An object it hasn't heard about for `staleAfterMs` becomes
  * unknown. Every cycle, and whenever it changes, it tells each neighbour the overlaps it wants
  * locked there, and answers each neighbour's own wants (decision 0013).
- * @throws RangeError at once if the layout has no such area, `neighbours` lacks one it meets, or
- * any ms option or `snapshotEvery` isn't a positive whole number.
+ *
+ * Trains report to it over the radio. It registers each at a berth, extends its authority through
+ * every route that clears ahead of it, shortens it when such a route is cancelled, renews it on
+ * every report, and forgets it when its deadline passes unrenewed. A route a live authority may
+ * reach into is never released (decision 0011).
+ * @throws RangeError at once if the layout has no such area, `neighbours` lacks one it meets, any
+ * ms option or `snapshotEvery` isn't a positive whole number, `slowestBraking` isn't positive, or
+ * `ttlMs` is no longer than a train takes to stop from line speed.
  */
 export function interlocking(
   options: InterlockingOptions,
@@ -174,6 +248,7 @@ export function interlocking(
     'fringeTimeoutMs',
     options.fringeTimeoutMs ?? DEFAULT_FRINGE_TIMEOUT_MS,
   );
+  const ttlMs = ttlOf(layout, options);
   const model = areaModel(layout, area);
   const neighbours = neighboursOf(model, options.neighbours ?? {});
   const node = options.node ?? null;
@@ -226,9 +301,10 @@ export function interlocking(
    * `signalCleared` is journaled before `proceed` is sent.
    */
   const afterPersist =
-    (before: AreaState, ctx: Ctx) =>
+    (before: AreaState, ctx: Ctx, quiet: TrainId | null = null) =>
     (state: AreaState): void => {
       send(changedCommands(outputsOf(model, before), outputsOf(model, state)));
+      tellAuthorities(before, state, runOf(ctx), quiet);
       if (!sameWanted(fringeWanted(model, before), fringeWanted(model, state))) want(state);
       for (const { key, msg } of newTimers(model, before, state)) {
         ctx.timers.startSingle(key, msg, delays[msg.type]);
@@ -238,9 +314,114 @@ export function interlocking(
       }
     };
 
+  /**
+   * Tells each train whose authority changed its new one, over the radio it last reported from,
+   * except `quiet`, which is about to be answered. Its next report renews it.
+   */
+  const tellAuthorities = (
+    before: AreaState,
+    after: AreaState,
+    run: Run,
+    quiet: TrainId | null,
+  ): void => {
+    for (const [id, train] of Object.entries(after.trains)) {
+      const last = run.reports.get(id);
+      if (id === quiet || last === undefined || before.trains[id]?.version === train.version) {
+        continue;
+      }
+      last.replyTo.tell(authorityDownlink(model, train, last.seq, last.head, ttlMs));
+    }
+  };
+
+  /**
+   * The events with what they bring about: the extensions they allow, then the trains that have
+   * left, in the same append.
+   */
+  const withConsequences = (state: AreaState, events: InterlockingEvent[]) => {
+    const after = events.reduce(model.onEvent, state);
+    const grants = grantEvents(model, after);
+    return [...events, ...grants, ...leftEvents(grants.reduce(model.onEvent, after))];
+  };
+
   /** Persists the events, if there are any, then does what follows a persist. */
-  const decide = (state: AreaState, events: InterlockingEvent[], ctx: Ctx): AreaEffect =>
-    events.length === 0 ? ctx.none() : ctx.persist(...events).thenRun(afterPersist(state, ctx));
+  const decide = (
+    state: AreaState,
+    events: InterlockingEvent[],
+    ctx: Ctx,
+    quiet: TrainId | null = null,
+  ): AreaEffect => {
+    if (events.length === 0) return ctx.none();
+    const all = withConsequences(state, events);
+    const run = runOf(ctx);
+    return ctx.persist(...all).thenRun((s) => {
+      for (const event of all) {
+        if (event.type === 'trainLeft') run.gone.set(event.train, 'left');
+        if (event.type === 'authorityLapsed') run.gone.set(event.train, 'lapsed');
+      }
+      afterPersist(state, ctx, quiet)(s);
+    });
+  };
+
+  /** The trains whose authority is live on the area's clock now. */
+  const live = (state: AreaState, run: Run, now: number): Set<TrainId> =>
+    new Set(Object.keys(state.trains).filter((t) => (run.renewed.get(t) ?? now) + ttlMs > now));
+
+  /** Renews a train's authority: its deadline is `ttlMs` from now. */
+  const renew = (train: TrainId, run: Run, ctx: Ctx): void => {
+    run.renewed.set(train, ctx.now());
+    run.gone.delete(train);
+    ctx.timers.startSingle(`deadline:${train}`, { type: 'deadlinePassed', train }, ttlMs);
+  };
+
+  /**
+   * A train's report: what it decides persisted first, then the answer, which renews the
+   * authority it carries. A train whose deadline has passed has its authority lapse first, and
+   * isn't renewed.
+   */
+  const report = (state: AreaState, msg: RadioUplink, run: Run, ctx: Ctx): AreaEffect => {
+    const now = ctx.now();
+    const alive = live(state, run, now);
+    const known = state.trains[msg.train] !== undefined;
+    const events =
+      known && !alive.has(msg.train)
+        ? lapseEvents(model, state, msg.train, alive, run.overdue)
+        : reportEvents(model, state, msg, alive, run.overdue);
+    run.reports.set(msg.train, { seq: msg.seq, head: msg.head, replyTo: msg.replyTo });
+    const answer = (s: AreaState): void => {
+      const reply = downlinkOf(model, s, msg, ttlMs, run.gone.get(msg.train));
+      if (reply.type === 'authority') renew(msg.train, run, ctx);
+      msg.replyTo.tell(reply);
+    };
+    if (events.length === 0) {
+      answer(state);
+      return ctx.none();
+    }
+    return decide(state, events, ctx, msg.train).thenRun(answer);
+  };
+
+  /** A train's deadline may have passed: its authority lapses, if it hasn't been renewed since. */
+  const deadline = (state: AreaState, train: TrainId, run: Run, ctx: Ctx): AreaEffect => {
+    const alive = live(state, run, ctx.now());
+    if (state.trains[train] === undefined || alive.has(train)) return ctx.none();
+    return decide(state, lapseEvents(model, state, train, alive, run.overdue), ctx);
+  };
+
+  /**
+   * A cancelled route's approach locking has run out: it's released, unless a live authority may
+   * still reach into it, when it's overdue, and released once none does.
+   */
+  const approachTimedOut = (
+    state: AreaState,
+    cmd: Msg<'approachTimedOut'>,
+    run: Run,
+    ctx: Ctx,
+  ): AreaEffect => {
+    const reaching = reached(state, live(state, run, ctx.now()));
+    const events = approachTimedOutEvents(state, cmd.route, cmd.setting, reaching);
+    const key = settingKey(cmd.route, cmd.setting);
+    if (events.length === 0 && reaching.has(key)) run.overdue.add(key);
+    return decide(state, events, ctx);
+  };
 
   const answer = (ctx: Ctx, to: ActorRef<RouteReply> | undefined, reply: RouteReply) =>
     to === undefined ? ctx.none() : ctx.reply(to, reply);
@@ -347,10 +528,20 @@ export function interlocking(
     return ctx.none();
   };
 
-  const cancelRoute = (state: AreaState, cmd: Msg<'cancelRoute'>, ctx: Ctx): AreaEffect => {
+  /** Cancels a route, shortening every authority through it to its entrance signal. */
+  const cancelRoute = (
+    state: AreaState,
+    cmd: Msg<'cancelRoute'>,
+    run: Run,
+    ctx: Ctx,
+  ): AreaEffect => {
     const refusal = refusalToCancel(model, state, cmd.route);
     if (refusal !== null) return answer(ctx, cmd.replyTo, { ok: false, refusal });
-    return ok(decide(state, cancelEvents(model, state, cmd.route), ctx), cmd.replyTo);
+    const reaching = reached(state, live(state, run, ctx.now()));
+    const cancelled = cancelEvents(model, state, cmd.route, reaching);
+    const after = cancelled.reduce(model.onEvent, state);
+    const events = [...cancelled, ...shortenEvents(model, after, cmd.route)];
+    return ok(decide(state, events, ctx), cmd.replyTo);
   };
 
   /** Each cycle: journals what has gone stale, then sends every output. */
@@ -361,6 +552,50 @@ export function interlocking(
       send(commandsOf(outputsOf(model, s)));
       want(s);
     });
+  };
+
+  /**
+   * Journals a signal cleared, with the extension of the authority it allows in the same append,
+   * before any train hears of it. Ignored for a setting that's over, a route that has cleared, or
+   * one no longer clear.
+   */
+  const clearSignal = (state: AreaState, cmd: Msg<'clearSignal'>, ctx: Ctx): AreaEffect => {
+    const { route, setting } = cmd;
+    const may = routesToClear(model, state).some(([r, n]) => r === route && n === setting);
+    if (!may) return ctx.none();
+    return decide(state, [{ type: 'signalCleared', route, setting }], ctx);
+  };
+
+  /** A release timer that has run out. */
+  const releaseTimer = (
+    state: AreaState,
+    cmd: Msg<'approachTimedOut' | 'overlapTimedOut'>,
+    run: Run,
+    ctx: Ctx,
+  ): AreaEffect =>
+    cmd.type === 'approachTimedOut'
+      ? approachTimedOut(state, cmd, run, ctx)
+      : decide(state, overlapTimedOutEvents(model, state, cmd.route, cmd.setting), ctx);
+
+  /** A neighbour's wants or answer (decision 0013), or a train's report or deadline (0011). */
+  const neighbourOrTrain = (
+    state: AreaState,
+    cmd: Msg<'fringeWanted' | 'fringeAnswer' | 'fringeTimedOut' | 'report' | 'deadlinePassed'>,
+    run: Run,
+    ctx: Ctx,
+  ): AreaEffect => {
+    switch (cmd.type) {
+      case 'fringeWanted':
+        return wanted(state, cmd, ctx);
+      case 'fringeAnswer':
+        return answered(state, cmd, run, ctx);
+      case 'fringeTimedOut':
+        return timedOut(cmd, run, ctx);
+      case 'report':
+        return report(state, cmd, run, ctx);
+      case 'deadlinePassed':
+        return deadline(state, cmd.train, run, ctx);
+    }
   };
 
   /**
@@ -411,33 +646,21 @@ export function interlocking(
         case 'setRoute':
           return setRoute(state, cmd, run, ctx);
         case 'cancelRoute':
-          return cancelRoute(state, cmd, ctx);
+          return cancelRoute(state, cmd, run, ctx);
         case 'status':
           return ctx.reply(cmd.replyTo, status(state));
         case 'indications':
           return indications(state, cmd, ctx);
         case 'cycle':
           return cycle(state, run, ctx);
-        case 'clearSignal': {
-          const { route, setting } = cmd;
-          // Ignored for a setting that's over, a route that has cleared, or one no longer clear.
-          const may = routesToClear(model, state).some(([r, n]) => r === route && n === setting);
-          if (!may) return ctx.none();
-          return ctx
-            .persist({ type: 'signalCleared', route, setting })
-            .thenRun(afterPersist(state, ctx));
-        }
+        case 'clearSignal':
+          return clearSignal(state, cmd, ctx);
         // Each is ignored for a setting that's over, or a route that has moved on.
         case 'approachTimedOut':
-          return decide(state, approachTimedOutEvents(state, cmd.route, cmd.setting), ctx);
         case 'overlapTimedOut':
-          return decide(state, overlapTimedOutEvents(model, state, cmd.route, cmd.setting), ctx);
-        case 'fringeWanted':
-          return wanted(state, cmd, ctx);
-        case 'fringeAnswer':
-          return answered(state, cmd, run, ctx);
-        case 'fringeTimedOut':
-          return timedOut(cmd, run, ctx);
+          return releaseTimer(state, cmd, run, ctx);
+        default:
+          return neighbourOrTrain(state, cmd, run, ctx);
       }
     },
 
@@ -452,7 +675,15 @@ export function interlocking(
         reported: false,
         heard: new Map(),
         waiting: new Map(),
+        // Every authority counts as granted now, as it can't know when it last renewed one.
+        renewed: new Map(Object.keys(state.trains).map((t) => [t, ctx.now()])),
+        reports: new Map(),
+        gone: new Map(),
+        overdue: new Set(),
       });
+      for (const train of Object.keys(state.trains)) {
+        ctx.timers.startSingle(`deadline:${train}`, { type: 'deadlinePassed', train }, ttlMs);
+      }
       // Told first, so `started` is persisted before the field's first report arrives.
       ctx.self.tell({ type: 'start' });
       field.tell({ type: 'subscribe', area, replyTo: options.ref ?? ctx.self });

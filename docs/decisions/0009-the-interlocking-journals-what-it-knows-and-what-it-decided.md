@@ -18,6 +18,8 @@ The area journals both what it learned and what it decided:
 
 **The journal never lags the lamp:** `signalCleared` is persisted before the field is told `proceed`, so after any crash the area knows whether a train may have seen the signal clear, and applies approach locking.
 
+**Nor the authority** (milestone 2, [0011](0011-movement-authority-is-a-lease.md)): `authorityGranted` is persisted in the same append as the `signalCleared` that allows it, before the train hears, so after any restart the area knows how far every train may think it can go. What it decides about trains is journaled: registering, granting, shortening, the train's answer, `trainStopped`, `trainLeft` and `authorityLapsed`. Renewals and positions aren't, since they're kept per run, as when each object was last heard is.
+
 Outputs, the aspect each signal should show and where each set of points should lie, are derived from state and never journaled.
 
 ## Alternatives considered

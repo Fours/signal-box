@@ -1,5 +1,20 @@
 // The interlocking: one persistent actor per area (decisions 0002 and 0009).
 export {
+  authorityDownlink,
+  berthOf,
+  downlinkOf,
+  endOf,
+  endSignal,
+  grantEvents,
+  lapseEvents,
+  leftEvents,
+  onlyThisTrain,
+  reached,
+  reportEvents,
+  sharedEnds,
+  shortenEvents,
+} from './authority.js';
+export {
   areaModel,
   changedIndications,
   outputsOf,
@@ -7,6 +22,7 @@ export {
   pointsNeeded,
   refusalToSet,
   routeIsClear,
+  settingKey,
   staleObjects,
   statusOf,
   type AreaModel,
@@ -19,8 +35,10 @@ export {
   DEFAULT_AREA_CYCLE_MS,
   DEFAULT_FRINGE_TIMEOUT_MS,
   DEFAULT_OVERLAP_RELEASE_MS,
+  DEFAULT_SLOWEST_BRAKING,
   DEFAULT_SNAPSHOT_EVERY,
   DEFAULT_STALE_AFTER_MS,
+  DEFAULT_TTL_MS,
   interlocking,
   type InterlockingOptions,
 } from './interlocking.js';
@@ -39,3 +57,4 @@ export {
   timersOf,
   type ReleaseTimer,
 } from './release.js';
+export { onTrainEvent, type TrainFoldModel } from './trains.js';

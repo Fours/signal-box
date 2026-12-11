@@ -21,12 +21,17 @@ export interface RadioUplink {
   readonly replyTo: ActorRef<RadioDownlink>;
 }
 
-/** Why an area gives a train no authority. Milestone 2's T5 settles the list. */
+/**
+ * Why an area gives a train no authority. A train standing at a berth registers again whatever the
+ * reason, so each is only for the log: an area that has restarted since says `unregistered`.
+ */
 export type NoAuthorityReason =
   /** The area doesn't know the train, and it isn't standing at one of the area's berths. */
   | 'unregistered'
   /** The train has left the area. */
-  | 'left';
+  | 'left'
+  /** The train's authority passed its deadline on the area's clock, unrenewed. */
+  | 'lapsed';
 
 /** Where an authority ends: a signal, the end of the track, or a boundary into the next area. */
 export type AuthorityEnd =

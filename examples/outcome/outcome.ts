@@ -262,6 +262,22 @@ function areaLine(event: InterlockingEvent, before: AreaState, starts: number): 
       return `hears ${event.by} holds the overlaps of ${event.routes.map((r) => r.route).join(', ') || 'none'}`;
     case 'fringeRefused':
       return `route ${event.route}'s overlap refused: it conflicts with ${event.with}`;
+    case 'trainRegistered':
+      return `registers train ${event.train} at signal ${event.berth}`;
+    case 'authorityGranted':
+      return `grants train ${event.train} authority over ${event.routes.map((r) => r.route).join(', ')}`;
+    case 'authorityShortened':
+      return `shortens train ${event.train}'s authority`;
+    case 'shorteningRefused':
+      return `train ${event.train} can't stop short: its authority stands`;
+    case 'authorityAcknowledged':
+      return `train ${event.train} holds its shortened authority`;
+    case 'trainStopped':
+      return `train ${event.train} stands in ${event.route}`;
+    case 'trainLeft':
+      return `train ${event.train} has left`;
+    case 'authorityLapsed':
+      return `train ${event.train}'s authority lapses unrenewed`;
   }
 }
 

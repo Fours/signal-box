@@ -13,7 +13,9 @@ import type {
   RouteId,
   SectionId,
   SignalId,
+  Step,
 } from '../layout/index.js';
+import { onTrainEvent, trimPassed } from './trains.js';
 import type {
   AreaState,
   AreaStatus,
@@ -44,6 +46,13 @@ export interface AreaModel {
   readonly neighbours: readonly AreaId[];
   readonly points: ReadonlyMap<PointsId, Points>;
   readonly signals: readonly SignalId[];
+  /**
+   * Each of the area's signals, with its berth: the step right behind it, facing it, where a train
+   * registers (decision 0011). A boundary signal's berth is in the neighbour's track, the fringe.
+   */
+  readonly berths: ReadonlyMap<SignalId, Step>;
+  /** Every section's length in metres, the area's and its neighbours'. */
+  readonly lengths: ReadonlyMap<SectionId, number>;
   /** The state before any event: every section and set of points unknown, no route set. */
   readonly initial: AreaState;
   /** Folds one event into the state. Pure. */
@@ -73,6 +82,18 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
   const sections = layout.sections.filter((s) => s.area === area).map((s) => s.id);
   const points = new Map(layout.points.filter((p) => inArea(p.section)).map((p) => [p.id, p]));
   const signals = layout.signals.filter((s) => ours(s.id)).map((s) => s.id);
+  const sectionEnds = new Map(layout.sections.map((s) => [s.id, s.ends]));
+  const berths = new Map(
+    layout.signals
+      .filter((s) => ours(s.id))
+      .map((s): [SignalId, Step] => [
+        s.id,
+        {
+          section: s.section,
+          direction: sectionEnds.get(s.section)?.[1] === s.end ? 'up' : 'down',
+        },
+      ]),
+  );
   const routes = new Map(layout.routeTable.filter((r) => ours(r.entrance)).map((r) => [r.id, r]));
   const fringe = layout.fringes[area] ?? [];
   // Where each route's overlap runs out of its own area, the area it runs into. The checks keep
@@ -104,6 +125,8 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
     settings: {},
     fringeLocks: {},
     fringeHeld: {},
+    trains: {},
+    authorityVersion: 0,
   };
 
   function onEvent(state: AreaState, event: InterlockingEvent): AreaState {
@@ -142,27 +165,28 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
           ? change(state, event, (lock) => ({ ...lock, phase: 'approachLocked' }))
           : state;
       case 'sectionReleased':
-        return change(state, event, (lock) => ({
-          ...lock,
-          locked: lock.locked.filter((s) => s !== event.section),
-        }));
+        return trimPassed(
+          change(state, event, (lock) => ({
+            ...lock,
+            locked: lock.locked.filter((s) => s !== event.section),
+          })),
+          event.route,
+          event.setting,
+          event.section,
+        );
       case 'overlapReleased':
         return change(state, event, (lock) => ({ ...lock, overlapLocked: false }));
       case 'routeReleased':
         return change(state, event, () => null);
       default:
-        return onFringe(state, event);
+        return isFringeEvent(event)
+          ? onFringe(state, event)
+          : onTrainEvent({ routes, berths }, state, event);
     }
   }
 
   /** Folds one of the fringe's events (decision 0013). */
-  function onFringe(
-    state: AreaState,
-    event: Extract<
-      InterlockingEvent,
-      { type: 'fringeLocked' | 'fringeReleased' | 'fringeHeld' | 'fringeRefused' }
-    >,
-  ): AreaState {
+  function onFringe(state: AreaState, event: FringeEvent): AreaState {
     switch (event.type) {
       case 'fringeLocked':
         return {
@@ -262,10 +286,28 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
     neighbours,
     points,
     signals,
+    berths,
+    lengths: new Map(layout.sections.map((s) => [s.id, s.length])),
     initial,
     onEvent,
   };
 }
+
+type FringeEvent = Extract<
+  InterlockingEvent,
+  { type: 'fringeLocked' | 'fringeReleased' | 'fringeHeld' | 'fringeRefused' }
+>;
+
+const FRINGE_EVENTS: ReadonlySet<string> = new Set([
+  'fringeLocked',
+  'fringeReleased',
+  'fringeHeld',
+  'fringeRefused',
+]);
+
+/** Whether an event is one of the fringe's (decision 0013). */
+const isFringeEvent = (event: InterlockingEvent): event is FringeEvent =>
+  FRINGE_EVENTS.has(event.type);
 
 /** A record without one key. */
 function without<T>(record: Readonly<Record<string, T>>, key: string): Record<string, T> {
@@ -280,6 +322,10 @@ function without<T>(record: Readonly<Record<string, T>>, key: string): Record<st
 export function overlapHeld(model: AreaModel, state: AreaState, id: RouteId, setting: number) {
   return !model.boundary.has(id) || state.fringeHeld[id] === setting;
 }
+
+/** A route's setting as one string, `<route>#<setting>`, for sets of them. */
+export const settingKey = (route: RouteId, setting: number): string =>
+  `${route}#${String(setting)}`;
 
 /** The position each set of points must lie in for a route and its overlap. */
 export function pointsNeeded(route: Route): PointsPositions {
@@ -499,6 +545,7 @@ export function statusOf(model: AreaModel, state: AreaState): Omit<AreaStatus, '
     fringe: Object.fromEntries(model.fringe.map((id) => [id, { occupied: occupancy(state, id) }])),
     fringeLocks: state.fringeLocks,
     fringeHeld: state.fringeHeld,
+    trains: state.trains,
   };
 }
 

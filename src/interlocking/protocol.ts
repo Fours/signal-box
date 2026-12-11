@@ -2,7 +2,15 @@
 // Every message is a JSON value plus refs, and every event and state a JSON value, so milestone 2
 // can shard areas across nodes unchanged.
 import type { ActorRef } from '@kylewillett/troupe';
-import type { Aspect, Detection, FieldReport, Indication } from '../field/index.js';
+import type {
+  Aspect,
+  AuthorityEnd,
+  Detection,
+  FieldReport,
+  Indication,
+  RadioUplink,
+  TrainId,
+} from '../field/index.js';
 import type {
   AreaId,
   PointsId,
@@ -10,6 +18,7 @@ import type {
   RouteId,
   SectionId,
   SignalId,
+  Step,
 } from '../layout/index.js';
 
 /** Why a route wasn't set or cancelled. A command refused persists nothing. */
@@ -70,6 +79,12 @@ export type InterlockingMsg =
       readonly locked: readonly RouteSetting[];
       readonly refused: readonly (RouteSetting & { readonly with: RouteId })[];
     }
+  /**
+   * From a train, over the radio: where it is, and which authority it holds. Every report is a
+   * registration, a renewal and an acknowledgement at once (decision 0011), answered over the
+   * radio to its `replyTo`.
+   */
+  | RadioUplink
   // Internal: from the field, from the area's own timer, and from the area itself. Exported so
   // the type is complete.
   | FieldReport
@@ -82,7 +97,9 @@ export type InterlockingMsg =
   /** A route's overlap has waited its time since the train occupied the route's last section. */
   | { readonly type: 'overlapTimedOut'; readonly route: RouteId; readonly setting: number }
   /** A boundary route's neighbour hasn't answered for `fringeTimeoutMs` since it was set. */
-  | { readonly type: 'fringeTimedOut'; readonly route: RouteId; readonly setting: number };
+  | { readonly type: 'fringeTimedOut'; readonly route: RouteId; readonly setting: number }
+  /** A train's authority may have run past its deadline on the area's clock, unrenewed. */
+  | { readonly type: 'deadlinePassed'; readonly train: TrainId };
 
 /** What the journal holds: what the area learned, and what it decided. */
 export type InterlockingEvent =
@@ -150,7 +167,84 @@ export type InterlockingEvent =
       readonly route: RouteId;
       readonly setting: number;
       readonly with: RouteId;
-    };
+    }
+  | TrainEvent;
+
+/**
+ * What an area decided about trains and their authority (decision 0011). Only decisions: renewals
+ * and positions aren't journaled.
+ */
+export type TrainEvent =
+  /**
+   * A train reported from a berth, the section right behind one of the area's signals, facing it,
+   * and the area registered it there, with authority to that signal.
+   */
+  | { readonly type: 'trainRegistered'; readonly train: TrainId; readonly berth: SignalId }
+  /**
+   * The train's authority was extended over routes that have cleared their signals, in order, to a
+   * new end. Persisted before the train is told, so the journal never lags the authority.
+   */
+  | {
+      readonly type: 'authorityGranted';
+      readonly train: TrainId;
+      readonly version: number;
+      readonly routes: readonly RouteSetting[];
+      readonly end: AuthorityEnd;
+    }
+  /** A route the authority ran through was cancelled, so it now ends at that route's entrance. */
+  | {
+      readonly type: 'authorityShortened';
+      readonly train: TrainId;
+      readonly version: number;
+      readonly end: AuthorityEnd;
+    }
+  /**
+   * The train couldn't stop short of a shortened authority, so the area takes back the shortening:
+   * the authority it replaced is current again, under a new version.
+   */
+  | { readonly type: 'shorteningRefused'; readonly train: TrainId; readonly version: number }
+  /** The train holds the shortened authority, so the one it replaced no longer reaches anywhere. */
+  | { readonly type: 'authorityAcknowledged'; readonly train: TrainId; readonly version: number }
+  /**
+   * The train reported standing still where a route's overlap, or an approach-locked route, needn't
+   * wait for its timer. The releases follow in the same append.
+   */
+  | {
+      readonly type: 'trainStopped';
+      readonly train: TrainId;
+      readonly route: RouteId;
+      readonly setting: number;
+    }
+  /** The train has left the area: every route of its authority released, and its track clear. */
+  | { readonly type: 'trainLeft'; readonly train: TrainId }
+  /**
+   * The train's authority passed its deadline on the area's clock unrenewed, so the area forgets
+   * it. A train that reports again registers again, from a berth.
+   */
+  | { readonly type: 'authorityLapsed'; readonly train: TrainId; readonly version: number };
+
+/** How far a train may go: the track it covers, the routes it runs through, and where it ends. */
+export interface Authority {
+  /** A number the area gives each authority it grants or shortens, rising across all its trains. */
+  readonly version: number;
+  /** The routes it runs through, in order, each for the setting it was granted over. */
+  readonly routes: readonly RouteSetting[];
+  /**
+   * The track it covers, from the berth the train registered at. Trimmed from the front as
+   * sectional release proves the train has passed.
+   */
+  readonly steps: readonly Step[];
+  readonly end: AuthorityEnd;
+}
+
+/** A train the area knows, and its authority. */
+export interface TrainAuthority extends Authority {
+  /**
+   * While a shortening waits for the train's answer, the authority it replaced, which the train
+   * may still be running on. Null otherwise.
+   */
+  readonly replaced: Authority | null;
+}
 
 /**
  * The id of a section or a set of points: an object whose indication the area keeps in its state.
@@ -196,6 +290,10 @@ export interface AreaState {
    * setting. Forgotten by `started`, until the neighbour says again.
    */
   readonly fringeHeld: Readonly<Record<RouteId, number>>;
+  /** The trains the area knows, each with its authority (decision 0011). */
+  readonly trains: Readonly<Record<TrainId, TrainAuthority>>;
+  /** The last authority version the area gave. */
+  readonly authorityVersion: number;
 }
 
 /** A lock an area holds in its own track on a neighbour's boundary route's overlap. */
@@ -237,4 +335,6 @@ export interface AreaStatus {
   readonly fringeLocks: Readonly<Record<RouteId, FringeLock>>;
   /** The area's boundary routes whose overlap the neighbour is known to hold, by route. */
   readonly fringeHeld: Readonly<Record<RouteId, number>>;
+  /** Each train the area knows, and its authority. */
+  readonly trains: Readonly<Record<TrainId, TrainAuthority>>;
 }

@@ -35,6 +35,8 @@ export interface SimOptions {
     | 'staleAfterMs'
     | 'snapshotEvery'
     | 'fringeTimeoutMs'
+    | 'ttlMs'
+    | 'slowestBraking'
   >;
 }
 

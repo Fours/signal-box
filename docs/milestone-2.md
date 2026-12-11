@@ -194,12 +194,13 @@ The area journals what it decided about trains, and only that ([0009](decisions/
 ```ts
 | { type: 'trainRegistered'; train: TrainId; berth: SignalId }
 | { type: 'trainAccepted'; train: TrainId; at: SignalId; from: AreaId }
-| { type: 'authorityGranted'; train: TrainId; version: number; routes: readonly RouteId[]; end: AuthorityEnd }
+| { type: 'authorityGranted'; train: TrainId; version: number; routes: readonly RouteSetting[]; end: AuthorityEnd }
 | { type: 'authorityShortened'; train: TrainId; version: number; end: AuthorityEnd }
 | { type: 'shorteningRefused'; train: TrainId; version: number }
 | { type: 'authorityAcknowledged'; train: TrainId; version: number }
 | { type: 'trainStopped'; train: TrainId; route: RouteId; setting: number }
 | { type: 'trainLeft'; train: TrainId }
+| { type: 'authorityLapsed'; train: TrainId; version: number }
 | { type: 'fringeLocked'; route: RouteId; setting: number; by: AreaId }
 | { type: 'fringeReleased'; route: RouteId; setting: number; by: AreaId }
 | { type: 'fringeHeld'; by: AreaId; routes: readonly { route: RouteId; setting: number }[] }
@@ -207,6 +208,7 @@ The area journals what it decided about trains, and only that ([0009](decisions/
 ```
 
 - **The journal never lags the authority.** An authority that reaches further is journaled before it's sent, as `signalCleared` is before the lamp shows proceed. So after any restart, the area knows how far every train may think it can go.
+- **A lapse is journaled.** When an authority's deadline passes on the area's clock unrenewed, the area journals `authorityLapsed` and forgets the train, so a train heard again later, or after a restart, isn't renewed over routes released since. It registers again from a berth. (T5 added this.)
 - **Renewals aren't journaled.** A renewal only moves a deadline. On recovery, the area counts every authority it had granted as live until `ttlMs` after it started, since it can't know when it last renewed one. That's the safe side, as approach locking's timer restarting in full is.
 - **Positions aren't journaled.** Each train's last report is kept beside the state, per run, as when each object was last heard is (milestone 1's open question 3). Decisions made on a report, such as `trainStopped`, are journaled.
 
@@ -312,8 +314,8 @@ Do these in order. Each one ends with passing tests.
 | T1. Three nodes: milestone 1's railway, sharded | Done | e5e5aca |
 | T2. Areas that meet, and the demo network | Done | 12de1f0 |
 | T3. Fringe locks | Done | 12bcc06 |
-| T4. The plant: cabs, odometry and the radio | Done | |
-| T5. Movement authority in the area | | |
+| T4. The plant: cabs, odometry and the radio | Done | bbe41e8 |
+| T5. Movement authority in the area | Done | |
 | T6. The on-board computer | | |
 | T7. Handoff between areas | | |
 | T8. Timetables and the dispatcher | | |
@@ -382,17 +384,17 @@ Before anything new, prove the plumbing: milestone 1's areas and field as sharde
 - Bump `AREA_SNAPSHOT_VERSION`
 - Decision record 0011, Proposed
 
-A test drives the radio by hand here: the computer is T6's.
+A test drives the radio by hand here: the computer is T6's. `trainAccepted` waits for T7, which is what first sends it.
 
 **Done when** tests cover:
 
-- [ ] A train reporting from a berth is registered and given authority to the signal ahead, and a report from anywhere else, or from an unoccupied section, isn't.
-- [ ] When a route clears, the train whose authority ends at its entrance has it extended to the route's end, and `authorityGranted` is in the journal before the train hears.
-- [ ] No two trains ever hold authority to one signal, checked after every event.
-- [ ] A cancelled route shortens the authority through it. The route is released once the shortening is acknowledged, or once the authority's deadline has passed on the area's clock, and never before. A refused shortening keeps the route until the train has run through.
-- [ ] A restarted area counts every authority it granted as live for `ttlMs` from the restart.
-- [ ] A train reported standing in a route's last section releases the overlap at once.
-- [ ] `ttlMs` shorter than a train's stopping time from line speed throws when it's passed in.
+- [x] A train reporting from a berth is registered and given authority to the signal ahead, and a report from anywhere else, or from an unoccupied section, isn't.
+- [x] When a route clears, the train whose authority ends at its entrance has it extended to the route's end, and `authorityGranted` is in the journal before the train hears.
+- [x] No two trains ever hold authority to one signal, checked after every event.
+- [x] A cancelled route shortens the authority through it. The route is released once the shortening is acknowledged, or once the authority's deadline has passed on the area's clock, and never before. A refused shortening keeps the route until the train has run through.
+- [x] A restarted area counts every authority it granted as live for `ttlMs` from the restart.
+- [x] A train reported standing in a route's last section releases the overlap at once.
+- [x] `ttlMs` shorter than a train's stopping time from line speed throws when it's passed in.
 
 ### T6. The on-board computer
 

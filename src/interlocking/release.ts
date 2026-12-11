@@ -2,7 +2,7 @@
 // (decision 0009). The actor persists what they return, beside the indication that caused it, and
 // starts the timers they say should be running.
 import type { Route, RouteId, SectionId } from '../layout/index.js';
-import { occupancy, sectionsHeld, setRoutes, type AreaModel } from './fold.js';
+import { occupancy, sectionsHeld, setRoutes, settingKey, type AreaModel } from './fold.js';
 import type { AreaState, InterlockingEvent, InterlockingMsg, RouteLock } from './protocol.js';
 
 /** A timer the state says should be running, keyed by route. */
@@ -91,9 +91,16 @@ function nextRouteEntered(model: AreaModel, state: AreaState, route: Route): boo
  * that's sooner. A route that's `releasing` is always approach locked: a train may have entered
  * it, and if its sections are clear now without the area having seen them release, as after a
  * train ran through while the area was down, releasing them at once would be a guess.
+ * A route a live authority may reach into (decision 0011) is always approach locked too: the train
+ * may be on its way whatever the track circuits say, and only it can say it has stopped short.
  * Cancelling a route that's approach locked already persists nothing.
  */
-export function cancelEvents(model: AreaModel, state: AreaState, id: RouteId): InterlockingEvent[] {
+export function cancelEvents(
+  model: AreaModel,
+  state: AreaState,
+  id: RouteId,
+  reached: ReadonlySet<string> = new Set(),
+): InterlockingEvent[] {
   const route = model.routes.get(id);
   const lock = state.routes[id];
   if (route === undefined || lock === undefined || lock.phase === 'approachLocked') return [];
@@ -102,6 +109,7 @@ export function cancelEvents(model: AreaModel, state: AreaState, id: RouteId): I
   const free =
     lock.phase === 'set' ||
     (lock.phase === 'cleared' &&
+      !reached.has(settingKey(id, lock.setting)) &&
       route.approach.every(clear) &&
       sectionsHeld(route, lock).every(clear));
   return free
@@ -112,14 +120,20 @@ export function cancelEvents(model: AreaModel, state: AreaState, id: RouteId): I
     : [{ type: 'routeCancelled', ...at, approachLocked: true }];
 }
 
-/** What an approach-locking timer that has run out persists: the route's release, if it's due. */
+/**
+ * What an approach-locking timer that has run out persists: the route's release, if it's due, and
+ * no live authority may reach into it (decision 0011). One that's still reached waits for the
+ * authority to stop reaching it.
+ */
 export function approachTimedOutEvents(
   state: AreaState,
   route: RouteId,
   setting: number,
+  reached: ReadonlySet<string> = new Set(),
 ): InterlockingEvent[] {
   const lock = state.routes[route];
   if (lock?.setting !== setting || lock.phase !== 'approachLocked') return [];
+  if (reached.has(settingKey(route, setting))) return [];
   return [{ type: 'routeReleased', route, setting }];
 }
 

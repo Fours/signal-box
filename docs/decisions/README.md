@@ -30,5 +30,6 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0008](0008-the-simulation-runs-in-a-web-worker.md) | The simulation runs in a Web Worker | Proposed | 1 |
 | [0009](0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md) | The interlocking journals what it knows and what it decided, and forgets what it knows on restart | Accepted | 1 |
 | [0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md) | Field objects are refreshed each cycle, and fall to safe when they stop hearing | Accepted | 1 |
+| [0011](0011-movement-authority-is-a-lease.md) | Movement authority is a lease the area grants and the train holds, and lineside signals are for trains driven by sight | Proposed | 2 |
 | [0013](0013-areas-meet-at-the-fringe.md) | Areas meet at the fringe: each reads its neighbours' boundary sections, and locks overlaps in a neighbour by its consent | Proposed | 2 |
 | [0015](0015-the-plant-is-a-cluster-member-of-its-own.md) | The plant is a cluster member of its own, hosting the field, the cabs and the radio, and nothing of the control system | Proposed | 2 |

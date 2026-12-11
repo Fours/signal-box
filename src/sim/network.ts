@@ -76,6 +76,8 @@ export interface NetworkOptions {
     | 'staleAfterMs'
     | 'snapshotEvery'
     | 'fringeTimeoutMs'
+    | 'ttlMs'
+    | 'slowestBraking'
   >;
 }
 
