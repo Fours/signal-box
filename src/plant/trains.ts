@@ -1,8 +1,18 @@
 // Trains: how they move, where they are, what the lineside driver does, and what they run into.
 // Every function here is pure, so a tick stays a pure function of what it's given (decision 0003).
-import type { PointsId, SectionId, SignalId, Step } from '../layout/index.js';
-import { aheadOf, beyond, lengthOf, reversed, signalKey, type Track } from './track.js';
+import type { CabAuthority } from '../field/index.js';
+import type { JointId, PointsId, SectionId, SignalId, Step } from '../layout/index.js';
+import {
+  aheadOf,
+  beyond,
+  lengthOf,
+  reversed,
+  signalKey,
+  type Beyond,
+  type Track,
+} from './track.js';
 import type {
+  Driver,
   PlantRecord,
   PointsState,
   SignalState,
@@ -55,7 +65,9 @@ export interface Surroundings {
  * danger, or of buffers. When the signal clears, it no longer sees a reason to stop, and sets off.
  */
 export function targetSpeed(around: Surroundings, train: TrainState, dt: number): number {
-  if (train.driver.kind === 'byHand') return Math.min(train.driver.targetSpeed, train.maxSpeed);
+  const { driver } = train;
+  if (driver.kind === 'cab') return driver.held ? 0 : Math.min(driver.targetSpeed, train.maxSpeed);
+  if (driver.kind === 'byHand') return Math.min(driver.targetSpeed, train.maxSpeed);
   const cruise = Math.min(around.lineSpeed, train.maxSpeed);
   const stopIn = stoppingPoint(around, train);
   if (stopIn === null) return cruise;
@@ -91,7 +103,9 @@ function stoppingPoint(around: Surroundings, train: TrainState): number | null {
 
 /**
  * Moves a train on by `dt` seconds. Its head crosses joints as the points lie, and its tail
- * follows the track the head ran over. Passing a signal at danger records a SPAD. Facing points
+ * follows the track the head ran over. A train driven by sight that passes a signal at danger
+ * records a SPAD. A cab train doesn't read lamps: it records an overrun if its head passes the end
+ * its cab shows, or it moves while its cab shows none (`checkCab`). Facing points
  * that are moving derail it, and trailing points set against it are run through: either stops it
  * for good with its head at the joint. Buffers stop it. At the edge of the layout it runs off, and
  * once its tail has gone it's gone, and this returns null.
@@ -122,10 +136,14 @@ export function moveTrain(
     if (offset <= length) break;
     const joint = aheadOf(track, head);
     const signal = track.signals.get(signalKey(head.section, joint));
-    if (signal !== undefined && around.signals[signal]?.lamp === 'danger') {
+    const next = beyond(track, around.points, head.section, joint);
+    if (train.driver.kind === 'cab') {
+      if (passesEnd(train.driver.display, signal, joint, next)) {
+        changes.push(overrun(at, train.id, train.driver.display));
+      }
+    } else if (signal !== undefined && around.signals[signal]?.lamp === 'danger') {
       changes.push({ at, type: 'incident', kind: 'spad', train: train.id, signal });
     }
-    const next = beyond(track, around.points, head.section, joint);
     if (next.kind === 'end') {
       if (next.buffers) {
         offset = length;
@@ -154,7 +172,66 @@ export function moveTrain(
     changes.push({ at, type: 'trainGone', train: train.id, joint: aheadOf(track, head) });
     return null;
   }
-  return { ...train, steps: trimmed, offset, speed, stopped };
+  const driver = checkCab(train, moved.distance > 0, speed, at, changes);
+  return { ...train, steps: trimmed, offset, speed, stopped, driver };
+}
+
+/**
+ * Whether a head crossing `joint` passes the end of authority a cab shows: the signal it ends at,
+ * or the joint, unless that's the edge of the layout, where the authority runs off it, or buffers,
+ * which the train can't pass.
+ */
+function passesEnd(
+  display: CabAuthority,
+  signal: SignalId | undefined,
+  joint: JointId,
+  next: Beyond,
+): boolean {
+  if (display === null) return false;
+  const { end } = display;
+  if ('signal' in end) return end.signal === signal;
+  return end.joint === joint && next.kind !== 'end';
+}
+
+const overrun = (at: number, train: TrainId, display: CabAuthority): PlantRecord => ({
+  at,
+  type: 'incident',
+  kind: 'authorityOverrun',
+  train,
+  display,
+});
+
+/**
+ * A cab train's driver after it moved: one that moved with nothing on its display is recorded as
+ * an overrun, once, until it stands or is given an authority.
+ */
+function checkCab(
+  train: TrainState,
+  moved: boolean,
+  speed: number,
+  at: number,
+  changes: PlantRecord[],
+): Driver {
+  const { driver } = train;
+  if (driver.kind !== 'cab') return driver;
+  if (driver.display !== null || (!moved && speed === 0)) {
+    return driver.movingWithNone ? { ...driver, movingWithNone: false } : driver;
+  }
+  if (!moved || driver.movingWithNone) return driver;
+  changes.push(overrun(at, train.id, null));
+  return { ...driver, movingWithNone: true };
+}
+
+/**
+ * The train turned round: its head is where its tail was, and it faces the other way. Only for a
+ * train standing still, all of it on the layout.
+ */
+export function changedEnds(track: Track, train: TrainState): TrainState {
+  const [tail] = extentOf(track, train) as [Extent];
+  const steps = train.steps.map(reversed).reverse();
+  const head = steps.at(-1) as Step;
+  const offset = head.direction === 'up' ? tail.to : lengthOf(track, head.section) - tail.from;
+  return { ...train, steps, offset };
 }
 
 /** Drops the steps at the tail that the train has wholly left. */
@@ -212,7 +289,17 @@ export function placed(
     steps,
     offset: head.offset,
     speed: spec.speed ?? 0,
-    driver: { kind: 'lineside' },
+    driver:
+      spec.driver === 'cab'
+        ? {
+            kind: 'cab',
+            targetSpeed: 0,
+            display: null,
+            drivenAt: null,
+            held: true,
+            movingWithNone: false,
+          }
+        : { kind: 'lineside' },
     stopped: null,
   };
 }

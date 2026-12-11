@@ -15,6 +15,7 @@ Messages across the field are cyclic both ways:
 - The field reports every indication of an area every 500 ms, as well as each change as it happens.
 - The interlocking re-sends every output each cycle: the aspect of each of its signals, and the position each locked set of points must hold.
 - A signal that hasn't been commanded for `holdMs` (2 s) drops to danger by itself. Points hold where they are, as real points do.
+- A cab that hasn't been sent `drive` for `cabHoldMs` (2 s) brakes its train to a stand at its service rate, keeping what its display shows. The next `drive` releases it (milestone 2).
 - An area that hasn't heard about an object for `staleAfterMs` (2 s) treats it as unknown: occupied, undetected, at danger.
 
 ## Alternatives considered
@@ -32,6 +33,8 @@ Accepted. Milestone 1 proved it in T3 (a signal drops to danger after `holdMs`),
 - **T5 (2026-12-10):** the field actor sends each subscriber a full report when it subscribes and every `cycleMs` after, and each change on the tick it happens, in `test/plant/field-actor.test.ts`. A signal commanded once through the field drops to danger `holdMs` later, and the subscriber is told. Full reports run off the plant's ticks, so a plant that stops goes silent rather than repeating its last report.
 
 - **T8 (2026-12-10):** in `test/interlocking/recovery.test.ts`. An area that's stopped leaves its signal at proceed, which drops to danger by itself within `holdMs` of the area's last cycle, and the train approaching it stops short with no SPAD. A section the field stops reporting is journaled in `indicationsLost` on the first cycle `staleAfterMs` after it was last heard, and the signal it protects returns to danger. Heard again, the signal stays at danger, since its route stopped being clear for that setting.
+
+- **Milestone 2, T4 (2026-12-11):** a cab train starts held, runs at the target speed its computer sends, and once `drive` stops for `cabHoldMs` its cab falls to safe, recorded as `cabHeld`, and brakes it to a stand at its service rate, in `test/plant/cab.test.ts`. A cab driven through the cab actor that stops being driven does the same, in `test/plant/cab-actor.test.ts`.
 
 ## Consequences
 

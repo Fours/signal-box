@@ -115,29 +115,31 @@ The boundaries are on plain double track between the junction and the single lin
 **Cabs.** A train's driver can now be `{ kind: 'cab' }`, as well as milestone 1's lineside driver and the by-hand test helper. A cab train is driven by the controls in its cab, which the on-board computer works through the field:
 
 ```ts
-/** Control to plant, added to FieldControl. */
-| { type: 'drive'; train: TrainId; targetSpeed: number; authority: CabAuthority }
-| { type: 'changeEnds'; train: TrainId }
+/** Computer to cab, a control of its own, apart from FieldControl, so no area's field can drive a train. */
+export type CabControl =
+  | { type: 'drive'; train: TrainId; targetSpeed: number; authority: CabAuthority }
+  | { type: 'changeEnds'; train: TrainId };
 
 /** What the cab's display shows: the end of authority, or none, which means stand still. */
 export type CabAuthority = { end: { signal: SignalId } | { joint: JointId } } | null;
 ```
 
-- **The cab falls to safe.** A cab that hasn't been sent `drive` for `cabHoldMs` (2,000 ms) brakes to a stand at the train's service rate, as a signal's lamp drops to danger after `holdMs` ([0010](decisions/0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)). A `drive` after that releases it.
+- **A cab train is placed held,** with nothing on its display, by `placeTrain` with `driver: 'cab'`. It's driven only through its cab: `driveByHand` refuses it.
+- **The cab falls to safe.** A cab that hasn't been sent `drive` for `cabHoldMs` (2,000 ms) brakes to a stand at the train's service rate, as a signal's lamp drops to danger after `holdMs` ([0010](decisions/0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)), and the record says so (`cabHeld`). A `drive` after that releases it.
 - **The cab's display is recorded.** Every change of the authority a cab shows goes in the plant's record, with its time, so milestone 4 can judge authority against lamps on the plant's history.
-- **`changeEnds`** turns a train that's standing still: its head becomes the end that was its tail, and its direction reverses. On a moving train it's ignored, with a warning in the record.
-- **Odometry.** A cab train's computer reads it through the cab: its head as a section, an offset and a direction, and its speed, as the plant knows them. Exact in this milestone; milestone 5 can add error.
+- **`changeEnds`** turns a train that's standing still: its head becomes the end that was its tail, and its direction reverses, and the cab's display clears, since the cab at the other end shows nothing until the computer drives it. On a moving train it's ignored, with a warning in the record.
+- **Odometry.** A cab train's computer reads it through the cab: its head as a section, an offset and a direction, and its speed, as the plant knows them, with the train's length and rates and what its display shows. Or that the train has `gone`. Exact in this milestone; milestone 5 can add error. `TrainId` and `TrainHead` are the field's types, since the cab and the radio carry them.
 
 **The cab actor.** `cabActor(plant, train)` fronts one train's cab, as the field actor fronts an area: `subscribe` with a reply ref, then an odometry report on each tick something changed and a full one every `cycleMs`, and `drive` and `changeEnds` passed to the plant.
 
-**The radio.** `radioActor(plant, train)` is one train's radio link, the only way between its computer and the areas. It carries messages both ways after `radioLatencyMs` (100 ms), and drops them while the link is cut. `cutRadio(train, cut)` is on `Plant` for tests, as `occupyByHand` is. The radio reads nothing it carries, and records each cut and restore.
+**The radio.** `radioActor(plant, train)` is one train's radio link, the only way between its computer and the areas. It carries messages both ways after `radioLatencyMs` (100 ms), and drops them while the link is cut, when they're sent or when they'd arrive. `cutRadio(train, cut)` is on `Plant` for tests, as `occupyByHand` is. The radio reads nothing it carries, and the plant records each cut and restore. It puts its own ref on each report's `replyTo`, so every answer comes back over the air, and a cut drops it too.
 
 **Incidents.** Two change:
 
 | Incident | When |
 | --- | --- |
 | `spad` | A train driven by sight, by the lineside driver or by hand, passes a signal showing danger |
-| `authorityOverrun` (new) | A cab train's head passes the end of authority its cab shows, or it moves while its cab shows none |
+| `authorityOverrun` (new) | A cab train's head passes the end of authority its cab shows, or it moves while its cab shows none, recorded once until it stands or is given an authority. A train shown authority to the edge of the layout runs off there without one |
 
 A cab train doesn't read lamps. Lineside signals are drawn from the routes the interlocking sets, and stay for trains driven by sight and for the panel ([0011](decisions/0011-movement-authority-is-a-lease.md)). So a lamp that drops to danger in front of a cab train holding authority past it, because its area went quiet, isn't a SPAD.
 
@@ -309,8 +311,8 @@ Do these in order. Each one ends with passing tests.
 | --- | --- | --- |
 | T1. Three nodes: milestone 1's railway, sharded | Done | e5e5aca |
 | T2. Areas that meet, and the demo network | Done | 12de1f0 |
-| T3. Fringe locks | Done | |
-| T4. The plant: cabs, odometry and the radio | | |
+| T3. Fringe locks | Done | 12bcc06 |
+| T4. The plant: cabs, odometry and the radio | Done | |
 | T5. Movement authority in the area | | |
 | T6. The on-board computer | | |
 | T7. Handoff between areas | | |
@@ -366,12 +368,12 @@ Before anything new, prove the plumbing: milestone 1's areas and field as sharde
 
 **Done when** tests cover:
 
-- [ ] A cab train runs at the target speed it's sent, and brakes to a stand when `drive` stops for `cabHoldMs`.
-- [ ] Each change of the cab's display is in the record.
-- [ ] `authorityOverrun` is recorded when a cab train is driven past the end its cab shows, and when it moves with none. A cab train past a lamp at danger isn't a SPAD.
-- [ ] `changeEnds` turns a standing train, and is ignored on a moving one.
-- [ ] The radio delivers both ways after `radioLatencyMs`, drops everything while cut, and records each cut.
-- [ ] Every message through the cab and the radio actors is a JSON value plus refs.
+- [x] A cab train runs at the target speed it's sent, and brakes to a stand when `drive` stops for `cabHoldMs`.
+- [x] Each change of the cab's display is in the record.
+- [x] `authorityOverrun` is recorded when a cab train is driven past the end its cab shows, and when it moves with none. A cab train past a lamp at danger isn't a SPAD.
+- [x] `changeEnds` turns a standing train, and is ignored on a moving one.
+- [x] The radio delivers both ways after `radioLatencyMs`, drops everything while cut, and records each cut.
+- [x] Every message through the cab and the radio actors is a JSON value plus refs.
 
 ### T5. Movement authority in the area
 
@@ -495,3 +497,4 @@ Updates: 0001 (the computer is control, the cab and radio are plant), 0002 (shar
 10. **Timings.** Authority's `ttlMs` (60 s), `renewMs` (5 s) and `marginMs` (5 s), `cabHoldMs` (2 s), `radioLatencyMs` (100 ms), `fringeTimeoutMs` (2 s) and the dispatcher's `pollMs` (1 s) are plausible, not sourced, like milestone 1's. They're options, so milestone 4's hunt can vary them. The margin allows clocks to drift apart by up to about 8% over `ttlMs`, far more than real clocks do, and less than milestone 4 should test.
 11. **Per-run state.** The area now keeps each train's last report beside its state, per run, as well as milestone 1's last-heard times. That's more weight on the ask already raised in Troupe's roadmap, and worth adding to it.
 12. **Releasing a boundary route's overlap sooner.** Milestone 1 releases an overlap as soon as the train enters the next route under its proceed, and only falls back on the timer for a train that stopped or overran. At a boundary the next route is the neighbour's, so T3 uses the timer alone, which holds the neighbour's track for `overlapReleaseMs` after every crossing. T5's `trainStopped` shortens it for a stopped train. T7 should decide whether the neighbour says, in its answer, which of its routes from the boundary signal a train has entered, so the overlap can go as soon as milestone 1 would let it.
+13. **Trains that enter at the edge.** A cab train is placed held with nothing on its display, so one placed moving records `authorityOverrun` on its first tick. T8's `starts.enters` must place trains standing, or let `placeTrain` take the authority the cab starts with, from the area that registered the train before it was placed.

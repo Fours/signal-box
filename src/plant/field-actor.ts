@@ -5,6 +5,7 @@
 import { actor, type ActorContext, type ActorDef, type ActorRef } from '@kylewillett/troupe';
 import type { FieldMsg, FieldReport, Indication } from '../field/index.js';
 import type { AreaId } from '../layout/index.js';
+import { forwarding } from './forwarding.js';
 import type { Plant } from './types.js';
 
 export interface FieldActorOptions {
@@ -149,17 +150,6 @@ export function fieldActor(
         listening.get(ctx.self)?.();
         listening.delete(ctx.self);
       }
-      return state;
-    },
-  });
-}
-
-/** A child that passes each report on to one subscriber, so the subscriber's ref stays out of state. */
-function forwarding(to: ActorRef<FieldReport>): ActorDef<FieldReport, null> {
-  return actor<FieldReport, null>({
-    initial: null,
-    receive(state, report) {
-      to.tell(report);
       return state;
     },
   });

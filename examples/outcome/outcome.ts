@@ -211,6 +211,18 @@ function plantLine(r: PlantRecord): string | null {
       return `train ${r.train} has cleared ${r.section}`;
     case 'trainGone':
       return `train ${r.train} leaves the layout at ${r.joint}`;
+    case 'cabDisplay':
+      return `train ${r.train}'s cab shows ${r.display === null ? 'no authority' : `authority to ${'signal' in r.display.end ? r.display.end.signal : r.display.end.joint}`}`;
+    case 'cabHeld':
+      return r.held
+        ? `train ${r.train}'s cab brakes on its own: nothing drove it`
+        : `train ${r.train}'s cab is driven again`;
+    case 'endsChanged':
+      return `train ${r.train} changes ends, its head now on ${r.head}`;
+    case 'changeEndsIgnored':
+      return `train ${r.train} can't change ends at ${r.speed.toFixed(1)} m/s`;
+    case 'radioCut':
+      return `train ${r.train}'s radio is ${r.cut ? 'cut' : 'restored'}`;
     case 'incident':
       return `INCIDENT: ${JSON.stringify(r)}`;
   }

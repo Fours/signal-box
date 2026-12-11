@@ -1,9 +1,11 @@
 // One step of the plant: a pure function of the last state, the inputs that arrived since, and
 // the random stream (decision 0003). The same seed and the same inputs give the same run.
-import type { Layout, PointsPosition, SectionId } from '../layout/index.js';
+import type { CabAuthority } from '../field/index.js';
+import type { Layout, PointsPosition, SectionId, Step } from '../layout/index.js';
 import { trackOf, type Track } from './track.js';
-import { contacts, extentOf, moveTrain } from './trains.js';
+import { changedEnds, contacts, extentOf, moveTrain } from './trains.js';
 import type {
+  CabState,
   PlantInput,
   PlantRecord,
   PlantState,
@@ -22,14 +24,17 @@ export interface StepContext {
   readonly throwMs: readonly [min: number, max: number];
   /** How long a signal holds its lamp without a command before it drops to danger, in ms. */
   readonly holdMs: number;
+  /** How long a cab goes without `drive` before it brakes to a stand, in ms. */
+  readonly cabHoldMs: number;
 }
 
 export function stepContext(
   layout: Layout,
   throwMs: readonly [number, number],
   holdMs: number,
+  cabHoldMs: number,
 ): StepContext {
-  return { layout, track: trackOf(layout), throwMs, holdMs };
+  return { layout, track: trackOf(layout), throwMs, holdMs, cabHoldMs };
 }
 
 /** The railway as it starts: every section clear, points normal, signals at danger, no trains. */
@@ -45,6 +50,7 @@ export function initialState(layout: Layout, at: number): PlantState {
     ),
     trains: {},
     contacts: [],
+    cutRadios: [],
   };
 }
 
@@ -58,6 +64,7 @@ interface Draft {
   sections: Record<string, SectionState>;
   trains: Record<TrainId, TrainState>;
   contacts: PlantState['contacts'];
+  cutRadios: PlantState['cutRadios'];
   readonly changes: PlantRecord[];
 }
 
@@ -65,9 +72,10 @@ interface Draft {
  * Moves the plant from `state` to time `at`. In order: motors run on and detect points that
  * reach their position, trains move over the interval past the lamps as they were, the inputs
  * apply in the order they arrived, track circuits read the new occupancy, points moving with
- * their section occupied are recorded once a run, trains newly in contact collide, and signals
- * left uncommanded for `holdMs` drop to danger. A train placed by an input moves from the next
- * tick.
+ * their section occupied are recorded once a run, trains newly in contact collide, signals left
+ * uncommanded for `holdMs` drop to danger, and cabs not driven for `cabHoldMs` fall to safe. A
+ * train placed by an input moves from the next tick, and a cab drives on what it's sent from the
+ * next tick too.
  */
 export function step(
   ctx: StepContext,
@@ -85,6 +93,7 @@ export function step(
     sections: { ...state.sections },
     trains: { ...state.trains },
     contacts: state.contacts,
+    cutRadios: state.cutRadios,
     changes: [],
   };
   runMotors(draft, at - state.at);
@@ -96,8 +105,9 @@ export function step(
   recordPointsMovedUnderTrain(draft);
   recordCollisions(draft);
   expireHolds(draft);
-  const { points, signals, sections, trains, changes } = draft;
-  return { state: { at, sections, points, signals, trains, contacts: draft.contacts }, changes };
+  expireCabHolds(draft);
+  const { points, signals, sections, trains, contacts, cutRadios, changes } = draft;
+  return { state: { at, sections, points, signals, trains, contacts, cutRadios }, changes };
 }
 
 /** Moves every train on by `elapsed` ms, past the points as they now lie and the lamps as lit. */
@@ -167,6 +177,15 @@ function apply(draft: Draft, input: PlantInput, draw: () => number): void {
       };
       return;
     }
+    case 'drive':
+      drive(draft, input);
+      return;
+    case 'changeEnds':
+      changeEnds(draft, input.train);
+      return;
+    case 'cutRadio':
+      cutRadio(draft, input.train, input.cut);
+      return;
     case 'throw': {
       const current = draft.points[input.points] as PointsState;
       const next = throwPoints(current, input.to, draw);
@@ -254,6 +273,80 @@ function recordCollisions(draft: Draft): void {
     }
   }
   draft.contacts = now.map((c) => c.trains);
+}
+
+/** Turns a standing train, and clears its cab's display. On a moving one, records a warning. */
+function changeEnds(draft: Draft, id: TrainId): void {
+  const { at } = draft;
+  const train = draft.trains[id];
+  if (train === undefined) return;
+  if (train.speed !== 0) {
+    draft.changes.push({ at, type: 'changeEndsIgnored', train: id, speed: train.speed });
+    return;
+  }
+  const turned = changedEnds(draft.ctx.track, train);
+  draft.trains[id] = turned;
+  draft.changes.push({
+    at,
+    type: 'endsChanged',
+    train: id,
+    head: (turned.steps.at(-1) as Step).section,
+  });
+  // The cab at the other end shows nothing until the computer drives it.
+  if (train.driver.kind === 'cab') show(draft, turned, train.driver, null);
+}
+
+function cutRadio(draft: Draft, train: TrainId, cut: boolean): void {
+  if (draft.cutRadios.includes(train) === cut) return;
+  draft.cutRadios = cut
+    ? [...draft.cutRadios, train].sort()
+    : draft.cutRadios.filter((t) => t !== train);
+  draft.changes.push({ at: draft.at, type: 'radioCut', train, cut });
+}
+
+/** A cab's controls set as the computer sent them, and its hold released. */
+function drive(draft: Draft, input: Extract<PlantInput, { type: 'drive' }>): void {
+  const train = draft.trains[input.train];
+  // A train that ran off the layout since has no cab to drive.
+  if (train?.driver.kind !== 'cab') return;
+  const cab: CabState = {
+    ...train.driver,
+    targetSpeed: input.targetSpeed,
+    drivenAt: input.at,
+    held: false,
+  };
+  if (train.driver.held) {
+    draft.changes.push({ at: draft.at, type: 'cabHeld', train: train.id, held: false });
+  }
+  show(draft, train, cab, input.authority);
+}
+
+/** Puts a cab on a train, showing `display`, and records the display if it changed. */
+function show(draft: Draft, train: TrainState, cab: CabState, display: CabAuthority): void {
+  draft.trains[train.id] = { ...train, driver: { ...cab, display } };
+  if (sameAuthority(cab.display, display)) return;
+  draft.changes.push({ at: draft.at, type: 'cabDisplay', train: train.id, display });
+}
+
+function sameAuthority(a: CabAuthority, b: CabAuthority): boolean {
+  if (a === null || b === null) return a === b;
+  if ('signal' in a.end) return 'signal' in b.end && a.end.signal === b.end.signal;
+  return 'joint' in b.end && a.end.joint === b.end.joint;
+}
+
+/**
+ * Holds every cab that hasn't been driven for `cabHoldMs`, or ever: it brakes to a stand at the
+ * train's service rate from the next tick (decision 0010).
+ */
+function expireCabHolds(draft: Draft): void {
+  const { at } = draft;
+  for (const [id, train] of Object.entries(draft.trains)) {
+    const { driver } = train;
+    if (driver.kind !== 'cab' || driver.held) continue;
+    if (at - (driver.drivenAt ?? -Infinity) < draft.ctx.cabHoldMs) continue;
+    draft.trains[id] = { ...train, driver: { ...driver, held: true } };
+    draft.changes.push({ at, type: 'cabHeld', train: id, held: true });
+  }
 }
 
 /** Drops to danger every signal that hasn't been commanded for `holdMs` (decision 0010). */

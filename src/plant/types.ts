@@ -1,8 +1,16 @@
 // The plant's state and its record: what's really on the railway, and every change to it.
-import type { Aspect, FieldControl, Indication } from '../field/index.js';
+import type {
+  Aspect,
+  CabAuthority,
+  CabControl,
+  CabReport,
+  FieldControl,
+  Indication,
+  TrainHead,
+  TrainId,
+} from '../field/index.js';
 import type {
   AreaId,
-  Direction,
   JointId,
   Layout,
   PointsId,
@@ -12,15 +20,9 @@ import type {
   Step,
 } from '../layout/index.js';
 
-export type TrainId = string;
-
-/** Where a train's head is: on a section, how far along it, and which way it's moving. */
-export interface TrainHead {
-  readonly section: SectionId;
-  /** How far the head is along the section in the train's direction, in metres. */
-  readonly offset: number;
-  readonly direction: Direction;
-}
+// A train's id and where its head is are the cab's and the radio's business too, so they're the
+// field's types.
+export type { TrainHead, TrainId } from '../field/index.js';
 
 /** A train to place on the railway. Lengths are in metres, speeds in m/s, rates in m/s². */
 export interface TrainSpec {
@@ -35,11 +37,39 @@ export interface TrainSpec {
   readonly head: TrainHead;
   /** Its speed as it's placed. Default 0. */
   readonly speed?: number;
+  /**
+   * Who drives it: the lineside driver, by sight, or its computer through its cab. A cab train
+   * starts held, with nothing on its display, until its computer drives it. Default `lineside`.
+   */
+  readonly driver?: 'lineside' | 'cab';
 }
 
-/** Who drives a train: the lineside driver, or a test holding it to a target speed. */
+/** A train's cab, which its computer drives, and which brakes when the computer goes quiet. */
+export interface CabState {
+  readonly kind: 'cab';
+  /** The speed the computer last asked for, in m/s. */
+  readonly targetSpeed: number;
+  /** What the cab's display shows: the end of authority, or none. */
+  readonly display: CabAuthority;
+  /** When the computer last sent `drive`, in ms, or null if it never has. */
+  readonly drivenAt: number | null;
+  /** Whether the cab has fallen to safe, unheard for `cabHoldMs`, and brakes to a stand. */
+  readonly held: boolean;
+  /**
+   * Whether the train is moving with nothing on its display, already recorded as an overrun, so
+   * it's recorded once until it stands or is given an authority.
+   */
+  readonly movingWithNone: boolean;
+}
+
+/**
+ * Who drives a train: the lineside driver, a test holding it to a target speed, or its computer
+ * through its cab. The first two drive by sight.
+ */
 export type Driver =
-  { readonly kind: 'lineside' } | { readonly kind: 'byHand'; readonly targetSpeed: number };
+  | { readonly kind: 'lineside' }
+  | { readonly kind: 'byHand'; readonly targetSpeed: number }
+  | CabState;
 
 /** What stopped a train for good. */
 export type StopCause = 'collision' | 'runThrough' | 'derailment';
@@ -105,6 +135,8 @@ export interface PlantState {
   readonly trains: Readonly<Record<TrainId, TrainState>>;
   /** The pairs of trains in contact, each in id order, so a collision is recorded once. */
   readonly contacts: readonly (readonly [TrainId, TrainId])[];
+  /** The trains whose radio link is cut, in id order. */
+  readonly cutRadios: readonly TrainId[];
 }
 
 /** Why a lamp changed: it was commanded, or it went unrefreshed for `holdMs`. */
@@ -137,10 +169,19 @@ export type Incident = { readonly type: 'incident' } & (
       readonly points: PointsId;
     }
   | {
-      /** A train's head passed a signal showing danger. */
+      /** A train driven by sight passed a signal showing danger. */
       readonly kind: 'spad';
       readonly train: TrainId;
       readonly signal: SignalId;
+    }
+  | {
+      /**
+       * A cab train's head passed the end of authority its cab showed, or it moved while its cab
+       * showed none.
+       */
+      readonly kind: 'authorityOverrun';
+      readonly train: TrainId;
+      readonly display: CabAuthority;
     }
 );
 
@@ -176,12 +217,24 @@ export type PlantRecord = { readonly at: number } & (
   | { readonly type: 'trainLeft'; readonly train: TrainId; readonly section: SectionId }
   /** The train ran off the edge of the layout at a joint, and is no longer in the plant. */
   | { readonly type: 'trainGone'; readonly train: TrainId; readonly joint: JointId }
+  /** What a cab's display shows changed. */
+  | { readonly type: 'cabDisplay'; readonly train: TrainId; readonly display: CabAuthority }
+  /** A cab fell to safe, unheard for `cabHoldMs`, or a `drive` released it. */
+  | { readonly type: 'cabHeld'; readonly train: TrainId; readonly held: boolean }
+  /** A standing train changed ends: its head is now where its tail was. */
+  | { readonly type: 'endsChanged'; readonly train: TrainId; readonly head: SectionId }
+  /** A warning: `changeEnds` came for a moving train, and was ignored. */
+  | { readonly type: 'changeEndsIgnored'; readonly train: TrainId; readonly speed: number }
+  /** A train's radio link was cut, or restored. */
+  | { readonly type: 'radioCut'; readonly train: TrainId; readonly cut: boolean }
   | Incident
 );
 
 /** An input to the plant, held until its next tick, with the time it arrived. */
 export type PlantInput = { readonly at: number } & (
   | FieldControl
+  | CabControl
+  | { readonly type: 'cutRadio'; readonly train: TrainId; readonly cut: boolean }
   | { readonly type: 'occupyByHand'; readonly section: SectionId; readonly occupied: boolean }
   | { readonly type: 'placeTrain'; readonly train: TrainState }
   | {
@@ -205,7 +258,7 @@ export interface Plant {
    */
   occupyByHand(section: SectionId, occupied: boolean): void;
   /**
-   * Puts a train on the railway from the next tick, driven by the lineside driver. Its tail lies
+   * Puts a train on the railway from the next tick, driven as its spec says. Its tail lies
    * behind its head along the track, following the points as they lie now.
    * @throws RangeError at once if the spec is invalid, its id is taken, or its tail would run off
    * the track or across points that are moving or set against it.
@@ -214,9 +267,31 @@ export interface Plant {
   /**
    * For tests only: holds a train to a fixed target speed with no driver, from the next tick, so
    * a test can drive it into trouble. Null hands it back to the lineside driver.
-   * @throws RangeError at once for an unknown train or a negative speed.
+   * @throws RangeError at once for an unknown train, a cab train, or a negative speed.
    */
   driveByHand(train: TrainId, targetSpeed: number | null): void;
+  /**
+   * For tests only, until milestone 4's faults: cuts a train's radio link from the next tick, or
+   * restores it. The radio drops everything while it's cut.
+   * @throws RangeError at once for an unknown train.
+   */
+  cutRadio(train: TrainId, cut: boolean): void;
+  /** The radio's view. The radio actor is its only user. */
+  readonly radio: {
+    /** Whether a train's radio link is cut, as of the last tick. */
+    isCut(train: TrainId): boolean;
+  };
+  /** The cab's view: odometry to read and controls to work. The cab actor is its only user. */
+  readonly cab: {
+    /** Where a train is as of the last tick, as its odometry reads it, or that it's gone. */
+    read(train: TrainId): CabReport;
+    /**
+     * Works a cab's control from the next tick.
+     * @throws RangeError at once for a train that isn't a cab train in the plant, a target speed
+     * that's negative, or an authority ending at a signal or joint the layout doesn't have.
+     */
+    command(control: CabControl): void;
+  };
   /** The field's view: sensors to read and controls to work. The field actor is its only user. */
   readonly field: {
     /** The area's indications as of the last tick: its sections, then points, then signals. */

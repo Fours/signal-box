@@ -1,0 +1,79 @@
+// The radio's messages: the only way between a train's computer and the areas (decision 0001).
+// The plant carries them, so a cut radio is a fault of the railway, and neither side imports the
+// other. Messages are JSON values plus refs, as Troupe's sharding needs (its decision 0025).
+import type { ActorRef } from '@kylewillett/troupe';
+import type { AreaId, JointId, SignalId, Step } from '../layout/index.js';
+import type { TrainHead, TrainId } from './cab.js';
+
+/** Train to area, over the radio. */
+export interface RadioUplink {
+  readonly type: 'report';
+  readonly train: TrainId;
+  readonly seq: number;
+  readonly head: TrainHead;
+  readonly speed: number;
+  readonly length: number;
+  /** The version of this area's authority the train holds, or 0 for none. */
+  readonly holds: number;
+  /** A shortened version the train couldn't accept, since it can't stop short of it. */
+  readonly refused?: number;
+  /** Where the answer goes. The radio sets it to itself, so every answer comes back over the air. */
+  readonly replyTo: ActorRef<RadioDownlink>;
+}
+
+/** Why an area gives a train no authority. Milestone 2's T5 settles the list. */
+export type NoAuthorityReason =
+  /** The area doesn't know the train, and it isn't standing at one of the area's berths. */
+  | 'unregistered'
+  /** The train has left the area. */
+  | 'left';
+
+/** Where an authority ends: a signal, the end of the track, or a boundary into the next area. */
+export type AuthorityEnd =
+  | { readonly signal: SignalId }
+  | { readonly joint: JointId }
+  | { readonly boundary: SignalId; readonly next: AreaId };
+
+/** Area to train, over the radio. */
+export type RadioDownlink =
+  | {
+      readonly type: 'authority';
+      readonly area: AreaId;
+      readonly inReplyTo: number;
+      readonly version: number;
+      /** The track the authority covers, from the train's head, and where it ends. */
+      readonly steps: readonly Step[];
+      readonly end: AuthorityEnd;
+      readonly ttlMs: number;
+    }
+  | {
+      readonly type: 'noAuthority';
+      readonly area: AreaId;
+      readonly inReplyTo: number;
+      readonly why: NoAuthorityReason;
+    };
+
+/** What a train's computer gives its radio: where downlinks go, and uplinks to send. */
+export type RadioCommand =
+  | {
+      readonly type: 'subscribe';
+      readonly train: TrainId;
+      /** Replaces any earlier subscriber. */
+      readonly replyTo: ActorRef<RadioDownlink>;
+    }
+  | { readonly type: 'uplink'; readonly to: ActorRef<RadioUplink>; readonly message: RadioUplink };
+
+/**
+ * Everything the radio actor takes: its computer's commands, and downlinks from the areas.
+ * `deliverUp` and `deliverDown` are internal, messages whose latency is over, and exported so the
+ * type is complete.
+ */
+export type RadioMsg =
+  | RadioCommand
+  | RadioDownlink
+  | {
+      readonly type: 'deliverUp';
+      readonly to: ActorRef<RadioUplink>;
+      readonly message: RadioUplink;
+    }
+  | { readonly type: 'deliverDown'; readonly message: RadioDownlink };

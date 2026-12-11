@@ -1,5 +1,5 @@
 // Words for the dev view: the plant's record and the area's refusals.
-import type { PlantRecord, Refusal } from 'signal-box';
+import type { CabAuthority, PlantRecord, Refusal } from 'signal-box';
 
 export function refusalText(refusal: Refusal): string {
   switch (refusal.reason) {
@@ -44,6 +44,16 @@ export function recordText(r: PlantRecord): string {
       return `train ${r.train} clears ${r.section}`;
     case 'trainGone':
       return `train ${r.train} leaves at ${r.joint}`;
+    case 'cabDisplay':
+      return `${r.train}'s cab shows ${authorityText(r.display)}`;
+    case 'cabHeld':
+      return r.held ? `${r.train}'s cab brakes: nothing drove it` : `${r.train}'s cab driven again`;
+    case 'endsChanged':
+      return `${r.train} changes ends, head on ${r.head}`;
+    case 'changeEndsIgnored':
+      return `${r.train} can't change ends while moving`;
+    case 'radioCut':
+      return `${r.train}'s radio ${r.cut ? 'cut' : 'restored'}`;
     case 'incident':
       return `INCIDENT ${incidentText(r)}`;
   }
@@ -61,5 +71,12 @@ function incidentText(r: Extract<PlantRecord, { type: 'incident' }>): string {
       return `train ${r.train} derailed at ${r.points}`;
     case 'spad':
       return `train ${r.train} passed ${r.signal} at danger`;
+    case 'authorityOverrun':
+      return `train ${r.train} overran ${authorityText(r.display)}`;
   }
+}
+
+function authorityText(display: CabAuthority): string {
+  if (display === null) return 'no authority';
+  return `authority to ${'signal' in display.end ? display.end.signal : display.end.joint}`;
 }

@@ -2,10 +2,18 @@
 // (decisions 0001 and 0003). Plain code, not an actor. The field actor fronts it.
 import type { Scheduler } from '@kylewillett/troupe';
 import type { FieldControl, Indication } from '../field/index.js';
-import type { AreaId, Layout, SectionId } from '../layout/index.js';
+import type { AreaId, Layout, SectionId, Step } from '../layout/index.js';
 import { initialState, step, stepContext } from './step.js';
 import { placed } from './trains.js';
-import type { Plant, PlantInput, PlantRecord, PlantState, TrainId, TrainSpec } from './types.js';
+import type {
+  Plant,
+  PlantInput,
+  PlantRecord,
+  PlantState,
+  TrainId,
+  TrainSpec,
+  TrainState,
+} from './types.js';
 
 export interface PlantOptions {
   layout: Layout;
@@ -22,11 +30,16 @@ export interface PlantOptions {
     /** How long a signal holds its lamp without a command before it drops to danger. Default 2_000. */
     holdMs?: number;
   };
+  cabs?: {
+    /** How long a cab goes without `drive` before it brakes to a stand, in ms. Default 2_000. */
+    holdMs?: number;
+  };
 }
 
 export const DEFAULT_TICK_MS = 100;
 export const DEFAULT_THROW_MS: readonly [number, number] = [3_000, 5_000];
 export const DEFAULT_HOLD_MS = 2_000;
+export const DEFAULT_CAB_HOLD_MS = 2_000;
 
 /**
  * Creates the plant for a layout and starts its tick. Everything starts safe: sections clear,
@@ -38,6 +51,7 @@ export function createPlant(options: PlantOptions): Plant {
   const tickMs = options.tickMs ?? DEFAULT_TICK_MS;
   const throwMs = options.points?.throwMs ?? DEFAULT_THROW_MS;
   const holdMs = options.signals?.holdMs ?? DEFAULT_HOLD_MS;
+  const cabHoldMs = options.cabs?.holdMs ?? DEFAULT_CAB_HOLD_MS;
   positive('tickMs', tickMs);
   positive('points.throwMs[0]', throwMs[0]);
   positive('points.throwMs[1]', throwMs[1]);
@@ -47,8 +61,11 @@ export function createPlant(options: PlantOptions): Plant {
     );
   }
   positive('signals.holdMs', holdMs);
+  positive('cabs.holdMs', cabHoldMs);
 
-  const ctx = stepContext(layout, [throwMs[0], throwMs[1]], holdMs);
+  const ctx = stepContext(layout, [throwMs[0], throwMs[1]], holdMs, cabHoldMs);
+  const signals = new Set(layout.signals.map((s) => s.id));
+  const joints = new Set(layout.joints.map((j) => j.id));
   const areas = areaMembers(layout);
   const record: PlantRecord[] = [];
   let state: PlantState = initialState(layout, scheduler.now());
@@ -69,8 +86,17 @@ export function createPlant(options: PlantOptions): Plant {
   const accept = (input: PlantInput): void => {
     if (!stopped) inputs.push(input);
   };
-  const pending = (train: TrainId): boolean =>
-    inputs.some((i) => i.type === 'placeTrain' && i.train.id === train);
+  const pending = (train: TrainId): TrainState | undefined =>
+    inputs.find(
+      (i): i is Extract<PlantInput, { type: 'placeTrain' }> =>
+        i.type === 'placeTrain' && i.train.id === train,
+    )?.train;
+  /** The train as it is, or as it will be placed on the next tick. */
+  const trainOf = (train: TrainId): TrainState => {
+    const found = state.trains[train] ?? pending(train);
+    if (found === undefined) throw new RangeError(`No train ${train} in the plant`);
+    return found;
+  };
 
   return {
     layout,
@@ -78,7 +104,7 @@ export function createPlant(options: PlantOptions): Plant {
     snapshot: () => state,
     placeTrain(spec) {
       checkTrain(spec);
-      if (Object.hasOwn(state.trains, spec.id) || pending(spec.id)) {
+      if (Object.hasOwn(state.trains, spec.id) || pending(spec.id) !== undefined) {
         throw new RangeError(`Train ${spec.id} is already in the plant`);
       }
       known('section', spec.head.section, state.sections);
@@ -95,13 +121,54 @@ export function createPlant(options: PlantOptions): Plant {
       });
     },
     driveByHand(train, targetSpeed) {
-      if (!Object.hasOwn(state.trains, train) && !pending(train)) {
-        throw new RangeError(`No train ${train} in the plant`);
+      if (trainOf(train).driver.kind === 'cab') {
+        throw new RangeError(`Train ${train} is driven from its cab, not by hand`);
       }
-      if (targetSpeed !== null && !(Number.isFinite(targetSpeed) && targetSpeed >= 0)) {
-        throw new RangeError(`A target speed must be at least 0, got ${String(targetSpeed)}`);
-      }
+      if (targetSpeed !== null) speedAtLeastZero(targetSpeed);
       accept({ at: scheduler.now(), type: 'driveByHand', train, targetSpeed });
+    },
+    cutRadio(train, cut) {
+      trainOf(train);
+      accept({ at: scheduler.now(), type: 'cutRadio', train, cut });
+    },
+    radio: {
+      isCut: (train) => state.cutRadios.includes(train),
+    },
+    cab: {
+      read(id) {
+        const train = state.trains[id];
+        if (train === undefined) return { type: 'gone', train: id };
+        const head = train.steps.at(-1) as Step;
+        return {
+          type: 'odometry',
+          train: id,
+          head: { section: head.section, offset: train.offset, direction: head.direction },
+          speed: train.speed,
+          characteristics: {
+            length: train.length,
+            maxSpeed: train.maxSpeed,
+            acceleration: train.acceleration,
+            braking: train.braking,
+          },
+          display: train.driver.kind === 'cab' ? train.driver.display : null,
+        };
+      },
+      command(control) {
+        if (trainOf(control.train).driver.kind !== 'cab') {
+          throw new RangeError(`Train ${control.train} has no cab for a computer to drive`);
+        }
+        if (control.type === 'drive') {
+          speedAtLeastZero(control.targetSpeed);
+          const end = control.authority?.end;
+          if (end !== undefined && 'signal' in end && !signals.has(end.signal)) {
+            throw new RangeError(`No signal ${end.signal} in ${layout.id}`);
+          }
+          if (end !== undefined && 'joint' in end && !joints.has(end.joint)) {
+            throw new RangeError(`No joint ${end.joint} in ${layout.id}`);
+          }
+        }
+        accept({ ...control, at: scheduler.now() });
+      },
     },
     occupyByHand(section, occupied) {
       known('section', section, state.sections);
@@ -198,6 +265,12 @@ function checkTrain(spec: TrainSpec): void {
     throw new RangeError(
       `Train ${spec.id}'s speed must be from 0 to its maxSpeed, got ${String(speed)}`,
     );
+  }
+}
+
+function speedAtLeastZero(speed: number): void {
+  if (!(Number.isFinite(speed) && speed >= 0)) {
+    throw new RangeError(`A target speed must be at least 0, got ${String(speed)}`);
   }
 }
 
