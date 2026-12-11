@@ -430,10 +430,7 @@ describe('what the computer ignores', () => {
   it('ignores answers to reports it never sent, older versions, and older refusals', async () => {
     const p = probed();
     await kit.settle();
-    expect(p.cab.messages()).toEqual([
-      expect.objectContaining({ type: 'subscribe', train: 'A' }),
-      { type: 'drive', train: 'A', targetSpeed: 0, authority: null },
-    ]);
+    expect(p.cab.messages()).toEqual([expect.objectContaining({ type: 'subscribe', train: 'A' })]);
     p.ref.tell(p.odometry);
     await kit.settle();
     const [first] = p.seqs();
@@ -452,6 +449,30 @@ describe('what the computer ignores', () => {
     expect((await p.status()).held).toMatchObject([{ version: 5 }]);
     p.ref.tell({ type: 'noAuthority', area: 'dj', inReplyTo: second, why: 'lapsed' });
     expect((await p.status()).held).toEqual([]);
+  });
+
+  it('drives nothing until an area answers, so a restart leaves a running train’s display', async () => {
+    const p = probed();
+    p.ref.tell({ ...p.odometry, speed: 10, display: { end: { signal: 'S1' } } });
+    await kit.advance(2_000);
+    // Reported, and cycled several times, but drove nothing. (A probe's messages are taken once.)
+    const [seq] = p.seqs();
+    expect(seq).toBeDefined();
+    const drives = () => p.cab.messages().filter((m) => m.type === 'drive');
+    expect(drives()).toEqual([]);
+    // An answer to a report it never sent isn't heard.
+    p.ref.tell({ type: 'noAuthority', area: 'dj', inReplyTo: (seq ?? 0) + 1_000, why: 'lapsed' });
+    await kit.advance(1_000);
+    expect(drives()).toEqual([]);
+    // An answer of no authority is: from then on it holds the train at 0.
+    p.ref.tell({ type: 'noAuthority', area: 'dj', inReplyTo: seq ?? 0, why: 'unregistered' });
+    await kit.advance(1_000);
+    expect(drives().at(-1)).toEqual({
+      type: 'drive',
+      train: 'A',
+      targetSpeed: 0,
+      authority: null,
+    });
   });
 
   it('ignores changeEnds while it holds authority beyond the section it stands in', async () => {

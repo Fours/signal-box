@@ -31,7 +31,26 @@ export interface View {
   occupied(section: SectionId): Occupancy;
   /** A route's phase in its area, `unset` if it isn't set, or undefined if the area didn't answer. */
   routePhase(route: RouteId): string | undefined;
+  /**
+   * The routes left with nothing to do, in each area that answered, in route id order, which only
+   * a cancel lets go:
+   *
+   * - `releasing`, with no train's authority there running through it, and every section it still
+   *   locks known to be clear. A train ran through while its area was down, so the area never saw
+   *   its sections release. The cancel approach locks it, and its timer releases it.
+   * - `cleared`, with no train's authority there running through it or ending at its entrance. It
+   *   was set for a train that has gone, such as one a neighbour asked the area to expect after
+   *   the train had passed, whose authority lapsed. The cancel releases it at once if its approach
+   *   is clear.
+   *
+   * Every train the dispatcher runs is driven from its cab, so a cleared route no authority reaches
+   * has nobody coming to it.
+   */
+  stranded(): readonly { readonly route: RouteId; readonly area: AreaId }[];
 }
+
+const endsAt = (end: AuthorityEnd, signal: SignalId): boolean =>
+  ('signal' in end && end.signal === signal) || ('boundary' in end && end.boundary === signal);
 
 /** The areas' statuses, for one poll. */
 export function viewOf(plan: TimetablePlan, statuses: readonly (AreaStatus | null)[]): View {
@@ -41,6 +60,7 @@ export function viewOf(plan: TimetablePlan, statuses: readonly (AreaStatus | nul
   const routeArea = new Map(
     plan.layout.routeTable.map((r) => [r.id, plan.layout.signalAreas[r.entrance] as AreaId]),
   );
+  const entrance = new Map(plan.layout.routeTable.map((r) => [r.id, r.entrance]));
   return {
     complete: plan.layout.areas.every((a) => byArea.has(a.id)),
     ends: (train) =>
@@ -65,6 +85,29 @@ export function viewOf(plan: TimetablePlan, statuses: readonly (AreaStatus | nul
       const area = routeArea.get(route);
       return area === undefined ? undefined : byArea.get(area)?.routes[route]?.phase;
     },
+    stranded: () =>
+      answered.flatMap((status) => {
+        const authorities = Object.values(status.trains).flatMap((t) =>
+          t.replaced === null ? [t] : [t, t.replaced],
+        );
+        const through = new Set(authorities.flatMap((a) => a.routes.map((r) => r.route)));
+        const sections = Object.values(status.sections);
+        const nothingIn = (route: RouteId) =>
+          sections.every((s) => s.occupied === false || !s.lockedBy.includes(route));
+        const nobodyFor = (route: RouteId) => {
+          const signal = entrance.get(route) ?? '';
+          return !authorities.some((a) => endsAt(a.end, signal));
+        };
+        return Object.entries(status.routes)
+          .filter(
+            ([route, lock]) =>
+              !through.has(route) &&
+              ((lock.phase === 'releasing' && nothingIn(route)) ||
+                (lock.phase === 'cleared' && nobodyFor(route))),
+          )
+          .map(([route]) => ({ route, area: status.area }))
+          .sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
+      }),
   };
 }
 
@@ -75,15 +118,20 @@ export interface RouteAsk {
   readonly area: AreaId;
 }
 
-/** What one poll decides: events to journal, then routes to ask for and trains to turn round. */
+/**
+ * What one poll decides: events to journal, then routes to ask for, routes to cancel, and trains
+ * to turn round.
+ */
 export interface Decision {
   readonly events: readonly DispatcherEvent[];
   readonly asks: readonly RouteAsk[];
+  /**
+   * Routes left releasing with nothing in them (`View.stranded`), to cancel: asked again on every
+   * poll until the area has approach locked them, so nothing about them is journaled.
+   */
+  readonly cancels: readonly { readonly route: RouteId; readonly area: AreaId }[];
   readonly changeEnds: readonly { readonly train: TimetableTrainId; readonly berth: SignalId }[];
 }
-
-const endsAt = (end: AuthorityEnd, signal: SignalId): boolean =>
-  ('signal' in end && end.signal === signal) || ('boundary' in end && end.boundary === signal);
 
 /**
  * How far through its routes a working's train has authority: `i` when it ends at the signal its
@@ -335,5 +383,10 @@ export function decide(
       return x.dueMs - y.dueMs || x.index - y.index;
     });
   for (const { train, current } of trains) advance(poll, train, current);
-  return { events: poll.events, asks: poll.asks, changeEnds: poll.changeEnds };
+  return {
+    events: poll.events,
+    asks: poll.asks,
+    cancels: view.stranded(),
+    changeEnds: poll.changeEnds,
+  };
 }

@@ -1,0 +1,123 @@
+// The routes the dispatcher cancels, as a signaller would after a failure (decision 0014): one left
+// releasing by a train that ran through while its area was down, and one left cleared for a train
+// that has gone. Anything a train may still be in, or coming to, is left alone. T9 found both on
+// three nodes; here each is read from an area's status by hand.
+import { describe, expect, it } from 'vitest';
+import { decide, viewOf } from '../../src/dispatcher/decide.js';
+import { INITIAL_DISPATCHER_STATE } from '../../src/dispatcher/index.js';
+import type { AreaStatus, TrainAuthority } from '../../src/interlocking/index.js';
+import { timetable } from './helpers.js';
+
+const plan = timetable('network-hour');
+
+type Phase = AreaStatus['routes'][string]['phase'];
+
+/** The single line's status, with these routes set and these sections occupied and locked. */
+function single(
+  routes: Readonly<Record<string, Phase>>,
+  sections: Readonly<Record<string, { occupied: boolean | 'unknown'; lockedBy: string[] }>>,
+  trains: Readonly<Record<string, Partial<TrainAuthority>>> = {},
+): AreaStatus {
+  return {
+    area: 'single',
+    node: null,
+    routes: Object.fromEntries(
+      Object.entries(routes).map(([r, phase]) => [r, { phase, setting: 1 }]),
+    ),
+    sections,
+    points: {},
+    signals: {},
+    fringe: {},
+    fringeLocks: {},
+    fringeHeld: {},
+    trains: Object.fromEntries(
+      Object.entries(trains).map(([id, t]) => [
+        id,
+        { version: 1, routes: [], steps: [], end: { signal: 'L_S1' }, replaced: null, ...t },
+      ]),
+    ),
+    reports: {},
+  };
+}
+
+const stranded = (status: AreaStatus) => viewOf(plan, [status]).stranded();
+
+describe('routes left with nothing to do', () => {
+  it('cancels a releasing route with nothing in it and no authority through it', () => {
+    const status = single(
+      { 'L_S5-T_S7': 'releasing', 'L_S4-J_S10': 'releasing' },
+      {
+        L_T8: { occupied: false, lockedBy: ['L_S5-T_S7'] },
+        L_T9: { occupied: false, lockedBy: ['L_S5-T_S7'] },
+        L_T1: { occupied: false, lockedBy: ['L_S4-J_S10'] },
+      },
+    );
+    expect(stranded(status)).toEqual([
+      { route: 'L_S4-J_S10', area: 'single' },
+      { route: 'L_S5-T_S7', area: 'single' },
+    ]);
+    // The poll decides to cancel them, and journals nothing for it.
+    const decision = decide(plan, INITIAL_DISPATCHER_STATE, viewOf(plan, [status]), 0, new Set());
+    expect(decision.cancels).toEqual(stranded(status));
+  });
+
+  it('leaves a releasing route a train may be in, or has authority through', () => {
+    const occupied = single(
+      { 'L_S5-T_S7': 'releasing' },
+      { L_T8: { occupied: true, lockedBy: ['L_S5-T_S7'] } },
+    );
+    const unknown = single(
+      { 'L_S5-T_S7': 'releasing' },
+      { L_T8: { occupied: 'unknown', lockedBy: ['L_S5-T_S7'] } },
+    );
+    const through = single(
+      { 'L_S5-T_S7': 'releasing' },
+      { L_T8: { occupied: false, lockedBy: ['L_S5-T_S7'] } },
+      { u1: { routes: [{ route: 'L_S5-T_S7', setting: 1 }] } },
+    );
+    const replaced = single(
+      { 'L_S5-T_S7': 'releasing' },
+      { L_T8: { occupied: false, lockedBy: ['L_S5-T_S7'] } },
+      {
+        u1: {
+          replaced: {
+            version: 1,
+            routes: [{ route: 'L_S5-T_S7', setting: 1 }],
+            steps: [],
+            end: { signal: 'T_S7' },
+          },
+        },
+      },
+    );
+    for (const status of [occupied, unknown, through, replaced])
+      expect(stranded(status)).toEqual([]);
+  });
+
+  it('cancels a cleared route nobody has authority to or through, and leaves one somebody has', () => {
+    const route = plan.layout.routeTable.find((r) => r.id === 'L_S5-T_S7');
+    expect(route?.entrance).toBe('L_S5');
+    const orphan = single({ 'L_S5-T_S7': 'cleared', 'L_S4-J_S10': 'set' }, {});
+    expect(stranded(orphan)).toEqual([{ route: 'L_S5-T_S7', area: 'single' }]);
+    const waiting = single({ 'L_S5-T_S7': 'cleared' }, {}, { u1: { end: { signal: 'L_S5' } } });
+    const atBoundary = single(
+      { 'L_S5-T_S7': 'cleared' },
+      {},
+      { u1: { end: { boundary: 'L_S5', next: 'terminus' } } },
+    );
+    const through = single(
+      { 'L_S5-T_S7': 'cleared' },
+      {},
+      {
+        u1: {
+          routes: [{ route: 'L_S5-T_S7', setting: 1 }],
+          end: { boundary: 'T_S7', next: 'terminus' },
+        },
+      },
+    );
+    for (const status of [waiting, atBoundary, through]) expect(stranded(status)).toEqual([]);
+  });
+
+  it('reads only the areas that answered', () => {
+    expect(viewOf(plan, [null, null, null]).stranded()).toEqual([]);
+  });
+});

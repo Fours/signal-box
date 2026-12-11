@@ -81,6 +81,11 @@ export type TrainMsg =
    */
   | { readonly type: 'changeEnds'; readonly berth: SignalId }
   | { readonly type: 'status'; readonly replyTo: ActorRef<TrainStatus> }
+  /**
+   * Does nothing. In a cluster, its first message starts the computer as an entity, and the sim
+   * sends it again now and then in case one is lost.
+   */
+  | { readonly type: 'wake' }
   // Internal, from the computer's own timers. Exported so the type is complete.
   | { readonly type: 'cycle' }
   | { readonly type: 'renew' };
@@ -100,6 +105,12 @@ export interface TrainComputerState {
   readonly refused: Readonly<Record<AreaId, number>>;
   /** Whether to report as soon as the cab next says where the train is. */
   readonly reportNext: boolean;
+  /**
+   * Whether an area has answered one of this run's reports. Until one has, the computer doesn't
+   * drive, so a computer that starts while its train is running leaves the cab's display as it
+   * was: the cab runs on the last drive it had, and brakes on its own if no other comes.
+   */
+  readonly heard: boolean;
 }
 
 /** The computer as `status` reports it, for tests, the dev view and milestone 3's panel. */
@@ -152,8 +163,9 @@ export function trainTimings(
 /**
  * The computer for one train. On every start it subscribes to its cab and its radio, reports to
  * the area its head is in as soon as it knows where that is, and drives on whatever authority
- * comes back. Until it has authority it drives at 0 with nothing on the display, so the cab holds
- * the train standing. It drives every `cycleMs` and reports to each area it holds authority from
+ * comes back. Until an area answers it drives nothing, so a computer started while its train runs
+ * doesn't blank the cab's display, and the cab brakes on its own if no answer comes. Answered with
+ * no authority, it drives at 0 with nothing on the display, so the cab holds the train standing. It drives every `cycleMs` and reports to each area it holds authority from
  * every `renewMs`, and at once when it comes to a stand, when it takes up or refuses a new
  * authority, and when it has turned round. An area whose authority ends at a boundary says when
  * the next area has accepted the train there, and from then on the train reports to that one as
@@ -223,6 +235,7 @@ export function trainComputer(
 
   /** Drives the cab toward the speed the curve allows, showing the end of the run of authority. */
   const drive = (state: TrainComputerState, ctx: Ctx): void => {
+    if (!state.heard) return;
     const { odometry } = state;
     const run = odometry === null ? null : runOf(state.held, odometry.head);
     const now = ctx.now();
@@ -255,6 +268,7 @@ export function trainComputer(
   ): TrainComputerState => {
     const sent = state.sent.find((s) => s.seq === msg.inReplyTo);
     if (sent === undefined) return state;
+    state = { ...state, heard: true };
     const deadline = sent.at + msg.ttlMs - marginMs;
     const before = state.held.find((h) => h.area === msg.area);
     if (before !== undefined && msg.version < before.version) return state;
@@ -334,6 +348,9 @@ export function trainComputer(
     state: TrainComputerState,
     msg: Extract<RadioDownlink, { type: 'noAuthority' }>,
   ): TrainComputerState => {
+    if (!state.heard && state.sent.some((s) => s.seq === msg.inReplyTo)) {
+      state = { ...state, heard: true };
+    }
     const before = state.held.find((h) => h.area === msg.area);
     if (before === undefined || msg.inReplyTo < before.seq) return state;
     return { ...state, held: state.held.filter((h) => h.area !== msg.area) };
@@ -371,6 +388,8 @@ export function trainComputer(
       case 'status':
         msg.replyTo.tell(statusOf(state));
         return state;
+      case 'wake':
+        return state;
       case 'cycle':
         drive(state, ctx);
         return state;
@@ -385,8 +404,15 @@ export function trainComputer(
       radio.tell({ type: 'subscribe', train, replyTo: me(ctx) });
       ctx.timers.startPeriodic('cycle', { type: 'cycle' }, cycleMs);
       ctx.timers.startPeriodic('renew', { type: 'renew' }, renewMs);
-      cab.tell({ type: 'drive', train, targetSpeed: 0, authority: null });
-      return { odometry: null, held: [], seq: 0, sent: [], refused: {}, reportNext: true };
+      return {
+        odometry: null,
+        held: [],
+        seq: 0,
+        sent: [],
+        refused: {},
+        reportNext: true,
+        heard: false,
+      };
     },
     receive,
   });

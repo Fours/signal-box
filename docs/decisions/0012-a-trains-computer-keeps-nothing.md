@@ -16,7 +16,7 @@ Each train has an on-board computer that drives it on its movement authority ([0
 2. reports to the area its head is in, over the radio;
 3. drives on whatever authority comes back, which after a restart is the authority the area remembers, renewed.
 
-Until it has authority it drives at 0 with nothing on the display, so the cab holds the train standing.
+Until an area has answered one of this run's reports, it drives nothing at all, so a computer that starts while its train is running leaves the cab's display as it was: the cab runs on the last drive it had, and brakes on its own after `cabHoldMs` if no other comes. Once answered, until it has authority it drives at 0 with nothing on the display, so the cab holds the train standing.
 
 **Each cycle** (500 ms) it sends the cab `drive`, with a target speed and the end of authority to show. The target is the lowest of line speed, the train's maximum, the speed from which it would stop 20 m short of the end of authority, and the speed from which it would be standing before its deadline, each allowing for `holdMs` of running on at that speed first. `holdMs` is the cab's `cabHoldMs` plus two of the plant's ticks: how long the cab can run on after the computer's last `drive` before it falls to safe ([0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)). So the train stops within its authority, and by its deadline, whether its computer lives or not.
 
@@ -48,9 +48,13 @@ Proposed. T6 proves it on one area, and T9 on three nodes, where computers die w
   - At a terminus platform the train stops 20 m short of the buffers, turns round, registers facing out, and departs. A second `changeEnds` to the same berth does nothing.
   - A shortening it can stop short of is taken up and acknowledged. One it can't is refused, and the train runs on through the route.
   - Answers to reports it never sent, older versions, and out-of-date refusals are ignored.
+- **T9 (2026-12-11):** each computer is a sharded `train` entity with `remember: true` on three nodes, in `test/network.test.ts`, measured on an Apple M5 Pro with Node 26.12.1:
+  - Killed with its node, a computer's train brakes to a stand within its authority, and the computer starts on another node, picks up the authority the area remembers, and the train runs on. Every working ends with the same calls as in one process.
+  - **What it found.** A restarted node takes shards back by handoff, which stops each computer on its old node and starts it on the new one while its train is running. On start the computer used to drive at 0 with nothing on the display at once, before the area had answered, so the cab showed no authority on a moving train, and the plant recorded `authorityOverrun`. T6's restart test hadn't seen it, because its train had already stopped. Now a computer drives nothing until an area answers (`test/train/computer.test.ts`).
 
 ## Consequences
 
 - A computer can move to any node at any moment without a handover: the area and the plant have everything it needs.
-- After a restart the train stands for up to one round trip over the radio before it hears its authority again, braking under the cab's hold if it was moving. T9 shows whether a train whose authority reaches far enough runs on through its area failing over.
+- After a restart the computer is silent for one round trip over the radio, about 200 ms, before it hears its authority again, well inside the cab's hold, so a moving train runs on without braking. A train whose area fails over runs on too, on the authority it holds, if that reaches far enough (T9).
+- A computer started for a train that has already left the railway can't tell that from one not yet placed, and waits for ever. The sim wakes computers only for trains on the railway, and the tests ask for status only from those, so it doesn't happen here. A computer whose node dies just as its train runs off the edge could still come back to wait, harmlessly.
 - The computer trusts the plant's odometry, which is exact here. Milestone 5's odometry errors will test the braking curve's margins.

@@ -9,17 +9,11 @@ import {
   type DispatcherOptions,
 } from '../dispatcher/index.js';
 import type { CabMsg, FieldMsg, RadioMsg, TrainId } from '../field/index.js';
-import {
-  interlocking,
-  type InterlockingMsg,
-  type InterlockingOptions,
-} from '../interlocking/index.js';
+import { interlocking, type InterlockingMsg } from '../interlocking/index.js';
 import type { AreaId, Layout } from '../layout/index.js';
 import {
   cabActor,
   createPlant,
-  DEFAULT_CAB_HOLD_MS,
-  DEFAULT_TICK_MS,
   fieldActor,
   radioActor,
   type Plant,
@@ -27,13 +21,14 @@ import {
   type RadioActorOptions,
 } from '../plant/index.js';
 import type { TimetablePlan } from '../timetable/index.js';
-import {
-  trainComputer,
-  trainTimings,
-  type TrainComputerOptions,
-  type TrainMsg,
-} from '../train/index.js';
+import { trainComputer, type TrainMsg } from '../train/index.js';
 import { placeTimetabledTrains } from './entering.js';
+import {
+  checkTrainParts,
+  type AreaSimOptions,
+  type DispatcherSimOptions,
+  type TrainSimOptions,
+} from './options.js';
 
 export interface SimOptions {
   readonly layout: Layout;
@@ -51,23 +46,13 @@ export interface SimOptions {
   readonly plant?: Omit<PlantOptions, 'layout' | 'scheduler' | 'random'>;
   /** Options for the field actor and the areas. */
   readonly field?: { readonly cycleMs?: number };
-  readonly interlocking?: Pick<
-    InterlockingOptions,
-    | 'cycleMs'
-    | 'approachReleaseMs'
-    | 'overlapReleaseMs'
-    | 'staleAfterMs'
-    | 'snapshotEvery'
-    | 'fringeTimeoutMs'
-    | 'ttlMs'
-    | 'slowestBraking'
-  >;
+  readonly interlocking?: AreaSimOptions;
   /** Options for each train's radio. */
   readonly radio?: RadioActorOptions;
   /**
    * Options for each train's computer. Its `holdMs` is the plant's cab hold plus two of its ticks.
    */
-  readonly train?: Pick<TrainComputerOptions, 'cycleMs' | 'renewMs' | 'marginMs'>;
+  readonly train?: TrainSimOptions;
   /**
    * A timetable to run, as `loadTimetable` gives it. With one, the sim places each train as its
    * first working starts, wakes its computer, and spawns the dispatcher, on the same journal as
@@ -75,7 +60,7 @@ export interface SimOptions {
    */
   readonly timetable?: TimetablePlan;
   /** Options for the dispatcher. */
-  readonly dispatcher?: Pick<DispatcherOptions, 'pollMs' | 'statusTimeoutMs' | 'routeTimeoutMs'>;
+  readonly dispatcher?: DispatcherSimOptions;
 }
 
 /** Where a train's computer runs. */
@@ -168,20 +153,6 @@ interface DispatcherLife {
   readonly stopped: (path: string) => void;
 }
 
-/**
- * Checks the options for trains, radios and cabs, so invalid ones throw before anything is
- * spawned, and returns how long a computer may go without hearing its cab, in ms.
- */
-function checkOptions(plant: Plant, options: SimOptions): number {
-  const holdMs =
-    (options.plant?.cabs?.holdMs ?? DEFAULT_CAB_HOLD_MS) +
-    2 * (options.plant?.tickMs ?? DEFAULT_TICK_MS);
-  trainTimings({ ...options.train, holdMs });
-  radioActor(plant, '', options.radio ?? {});
-  cabActor(plant, '', options.field ?? {});
-  return holdMs;
-}
-
 /** Spawns `to-dispatcher` to reach the dispatcher; the dispatcher itself waits for `start`. */
 function dispatcherLife(system: ActorSystem, options: DispatcherOptions): DispatcherLife {
   const def = dispatcher(options);
@@ -258,7 +229,7 @@ export function createSim(options: SimOptions): Sim {
     );
   }
   const plant = createPlant({ ...options.plant, layout, scheduler, random });
-  const holdMs = checkOptions(plant, options);
+  const holdMs = checkTrainParts(plant, options);
   const areas: Record<AreaId, ActorRef<InterlockingMsg>> = {};
   // Each area's state between runs: running, stopping (and whether to start once stopped), or
   // stopped.

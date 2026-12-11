@@ -12,6 +12,7 @@ import {
   type InterlockingMsg,
   type RouteReply,
 } from '../../src/interlocking/index.js';
+import { dispatcherStreamId, type DispatcherEvent } from '../../src/dispatcher/index.js';
 import type { Layout } from '../../src/layout/index.js';
 import {
   createNetwork,
@@ -19,6 +20,8 @@ import {
   type ClusterTimings,
   type NetworkOptions,
 } from '../../src/sim/index.js';
+import type { TimetablePlan } from '../../src/timetable/index.js';
+import type { TrainStatus } from '../../src/train/index.js';
 import { builtIn } from '../plant/helpers.js';
 
 /** Membership and lease timings a tenth or so of Troupe's defaults. */
@@ -115,5 +118,103 @@ export async function networkSetup(
       net.plant.record.filter((r): r is Extract<typeof r, { type: T }> => r.type === type),
     incidents: () => net.plant.record.filter((r) => r.type === 'incident'),
     shutdown: () => loop.until(net.shutdown(), { maxMs: 120_000 }),
+  };
+}
+
+/**
+ * A network running `plan` on three nodes, with ways to watch it: the dispatcher's journal, and
+ * which node holds each area, train and the dispatcher, from what each says of itself.
+ */
+export async function timetableSetup(plan: TimetablePlan, options: NetworkSetupOptions = {}) {
+  const t = await networkSetup(plan.layout, { ...options, timetable: plan });
+  const startsAt = t.net.timetableStartsAt() ?? 0;
+  const stream = dispatcherStreamId(plan);
+
+  /** The dispatcher's journal, in order, with when each event was stored. */
+  const stored = async () =>
+    (await t.persistence.journal.read(stream, 1, 1_000_000)).map((e) => ({
+      event: e.event as DispatcherEvent,
+      at: e.timestamp,
+    }));
+
+  /** Every working ended in the dispatcher's journal, and every train gone from the plant. */
+  const finished = async (): Promise<boolean> => {
+    const ended = new Set(
+      (await stored()).flatMap(({ event }) =>
+        event.type === 'workingEnded' ? [event.working] : [],
+      ),
+    );
+    return (
+      [...plan.workings.keys()].every((h) => ended.has(h)) &&
+      Object.keys(t.plant.snapshot().trains).length === 0
+    );
+  };
+
+  /** Asks `ref`, giving null if no answer comes within a second. */
+  const tryAsk = async <R>(
+    ref: ActorRef<never>,
+    make: (replyTo: ActorRef<R>) => unknown,
+  ): Promise<R | null> => {
+    try {
+      const asking = (ref as unknown as ActorRef<unknown>).ask<R>(make, { timeoutMs: 1_000 });
+      return await t.loop.until(asking);
+    } catch {
+      return null;
+    }
+  };
+
+  /**
+   * Which node holds each area, each train on the railway, and the dispatcher, as each says of
+   * itself, or null for one that doesn't answer within a second.
+   */
+  const holders = async (): Promise<Record<string, string | null>> => {
+    const asks: [string, ActorRef<never>][] = [
+      ...plan.layout.areas.map((a) => [`area ${a.id}`, t.net.areas.ref(a.id)] as [string, never]),
+      // Only trains on the railway: a computer asked for one that has gone would start again.
+      ...Object.keys(t.plant.snapshot().trains).map(
+        (id) => [`train ${id}`, t.net.trains.ref(id)] as [string, never],
+      ),
+      ['dispatcher', t.net.dispatcher as ActorRef<never>],
+    ];
+    const answers = await Promise.all(
+      asks.map(async ([what, ref]) => {
+        const status = await tryAsk<{ node: string | null }>(ref, (replyTo) => ({
+          type: 'status',
+          replyTo,
+        }));
+        return [what, status?.node ?? null] as const;
+      }),
+    );
+    return Object.fromEntries(answers);
+  };
+
+  return {
+    ...t,
+    plan,
+    startsAt,
+    stored,
+    finished,
+    holders,
+    /** A train's computer's status, or null if it doesn't answer within a second. */
+    trainStatus: (train: string) =>
+      tryAsk<TrainStatus>(t.net.trains.ref(train), (replyTo) => ({
+        type: 'status',
+        replyTo,
+      })),
+    /**
+     * Advances `stepMs` at a time until the timetable has finished, and returns when the last
+     * working ended, from its journal stamp.
+     * @throws Error if it hasn't finished by `maxMs` on the scheduler's clock.
+     */
+    async runToEnd(maxMs = 7_200_000, stepMs = 10_000): Promise<number> {
+      while (!(await finished())) {
+        const now = t.scheduler.now();
+        if (now >= maxMs) throw new Error(`The timetable hadn't finished at ${String(now)} ms`);
+        await t.loop.advance(stepMs);
+      }
+      return Math.max(
+        ...(await stored()).filter(({ event }) => event.type === 'workingEnded').map((e) => e.at),
+      );
+    },
   };
 }

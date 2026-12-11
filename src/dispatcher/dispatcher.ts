@@ -1,7 +1,8 @@
 // The dispatcher: one persistent actor that runs a timetable (decision 0014). Every `pollMs` it asks
 // each area for its status, and from that and its journal decides which routes to ask for, which
-// single-line stretches to claim, and which trains to turn round. It never commands the plant, and
-// has no power a signaller lacks: a `setRoute`, or a train's `changeEnds`.
+// single-line stretches to claim, which trains to turn round, and which routes left releasing by a
+// train that ran through while its area was down to cancel. It never commands the plant, and has
+// no power a signaller lacks: a `setRoute`, a `cancelRoute`, or a train's `changeEnds`.
 import type { ActorDef, ActorRef } from '@kylewillett/troupe';
 import {
   persistentActor,
@@ -160,7 +161,7 @@ export function dispatcher(
   ): DispatcherEffect => {
     run.polling = null;
     const view = viewOf(plan, statuses);
-    const { events, asks, changeEnds } = decide(
+    const { events, asks, cancels, changeEnds } = decide(
       plan,
       state,
       view,
@@ -180,6 +181,10 @@ export function dispatcher(
           route,
           reply: result.ok ? result.value : null,
         }));
+      }
+      for (const { route, area } of cancels) {
+        ctx.log.info('Cancelling a route left with nothing to do', { route, area });
+        (areas[area] as ActorRef<InterlockingMsg>).tell({ type: 'cancelRoute', route });
       }
       for (const { train, berth } of changeEnds) {
         trains[train]?.tell({ type: 'changeEnds', berth });
@@ -225,6 +230,8 @@ export function dispatcher(
       switch (cmd.type) {
         case 'status':
           return ctx.reply<DispatcherStatus>(cmd.replyTo, { ...state, node });
+        case 'wake':
+          return ctx.none();
         case 'poll':
           return poll(run, ctx);
         case 'statusAnswered':

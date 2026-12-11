@@ -7,17 +7,17 @@
 import { createTestKit, type TestKit } from '@kylewillett/troupe/testkit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { InterlockingEvent } from '../../src/interlocking/index.js';
-import { loadTimetable, signalBerth, type TimetablePlan } from '../../src/timetable/index.js';
+import { loadTimetable, signalBerth } from '../../src/timetable/index.js';
 import { journalOf, plants } from '../interlocking/helpers.js';
 import { builtIn } from '../plant/helpers.js';
 import {
+  callsKept,
   dispatchSetup,
   doubleClaims,
   networkWithoutSingleLines,
   timetable,
   timetableJson,
   watchPlant,
-  type Stand,
 } from './helpers.js';
 
 let kit: TestKit;
@@ -34,40 +34,6 @@ afterEach(async () => {
   }
   await kit.shutdown();
 });
-
-/** One plant tick, the most a stand's length is off by. */
-const TICK_MS = 100;
-
-/**
- * What the plant says of each call and each start that waits for its time: the train stood on the
- * signal's berth section for at least the dwell, and left no earlier than it should. Each problem
- * found, by working.
- */
-function callsKept(plan: TimetablePlan, stands: readonly Stand[]): string[] {
-  const wrong: string[] = [];
-  for (const w of plan.workings.values()) {
-    const waits = [...w.calls.values()].map((c) => ({
-      signal: c.signal,
-      dwellMs: c.dwell * 1000,
-      notBefore: (c.notBefore ?? 0) * 1000,
-    }));
-    if ('standsAt' in w.working.starts) {
-      waits.push({ signal: w.working.starts.standsAt, dwellMs: 0, notBefore: w.dueMs });
-    }
-    for (const { signal, dwellMs, notBefore } of waits) {
-      const section = signalBerth(plan.layout, signal)?.section;
-      const kept = stands.some(
-        (s) =>
-          s.train === w.train &&
-          s.section === section &&
-          s.to - s.from >= dwellMs - TICK_MS &&
-          s.to >= notBefore,
-      );
-      if (!kept) wrong.push(`${w.headcode} at ${signal}`);
-    }
-  }
-  return wrong;
-}
 
 describe('the whole timetable', () => {
   it('runs network-hour to its end, keeping every call, with no incident', async () => {

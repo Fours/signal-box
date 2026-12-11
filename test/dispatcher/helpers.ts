@@ -14,7 +14,7 @@ import {
 import { loadLayout, type Layout } from '../../src/layout/index.js';
 import type { PlantRecord } from '../../src/plant/index.js';
 import { createSim, type SimOptions } from '../../src/sim/index.js';
-import { loadTimetable, type TimetablePlan } from '../../src/timetable/index.js';
+import { loadTimetable, signalBerth, type TimetablePlan } from '../../src/timetable/index.js';
 import { plants } from '../interlocking/helpers.js';
 import { builtIn } from '../plant/helpers.js';
 
@@ -202,6 +202,40 @@ export function doubleClaims(events: readonly DispatcherEvent[]): string[] {
       }
     }
     state = onDispatcherEvent(state, event);
+  }
+  return wrong;
+}
+
+/** One plant tick, the most a stand's length is off by. */
+const TICK_MS = 100;
+
+/**
+ * What the plant says of each call and each start that waits for its time: the train stood on the
+ * signal's berth section for at least the dwell, and left no earlier than it should, with the
+ * timetable's time 0 at `startsAt` on the plant's clock. Each problem found, by working.
+ */
+export function callsKept(plan: TimetablePlan, stands: readonly Stand[], startsAt = 0): string[] {
+  const wrong: string[] = [];
+  for (const w of plan.workings.values()) {
+    const waits = [...w.calls.values()].map((c) => ({
+      signal: c.signal,
+      dwellMs: c.dwell * 1000,
+      notBefore: (c.notBefore ?? 0) * 1000,
+    }));
+    if ('standsAt' in w.working.starts) {
+      waits.push({ signal: w.working.starts.standsAt, dwellMs: 0, notBefore: w.dueMs });
+    }
+    for (const { signal, dwellMs, notBefore } of waits) {
+      const section = signalBerth(plan.layout, signal)?.section;
+      const kept = stands.some(
+        (s) =>
+          s.train === w.train &&
+          s.section === section &&
+          s.to - s.from >= dwellMs - TICK_MS &&
+          s.to >= startsAt + notBefore,
+      );
+      if (!kept) wrong.push(`${w.headcode} at ${signal}`);
+    }
   }
   return wrong;
 }

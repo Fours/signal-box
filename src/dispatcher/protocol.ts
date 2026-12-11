@@ -18,6 +18,11 @@ export interface ChangeEnds {
 /** What the dispatcher takes. */
 export type DispatcherMsg =
   | { readonly type: 'status'; readonly replyTo: ActorRef<DispatcherStatus> }
+  /**
+   * Does nothing. In a cluster, its first message starts the dispatcher as an entity, and the sim
+   * sends it again now and then in case one is lost.
+   */
+  | { readonly type: 'wake' }
   // Internal: from its own timer, and its piped asks. Exported so the type is complete.
   | { readonly type: 'poll' }
   | {
