@@ -1,6 +1,6 @@
 # 0001. The plant and the control system are kept apart, and meet only at the field
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 - **Milestone:** 1
 
@@ -24,11 +24,12 @@ Safety is judged on the plant's own record of what happened, never on the contro
 
 ## Evidence
 
-Proposed. Milestone 1 proves it:
+Accepted. Milestone 1 proved it: lint keeps the two apart, the field is the only way between them, and every run is judged on the plant's record.
 
 - **T0 (2026-12-09):** `eslint/fences.js` lets `src/interlocking/` and `src/plant/` import only `src/layout/` and `src/field/`. `test/lint-fences.test.ts` lints planted imports each way and sees them fail, and sees the allowed imports pass.
 - **T5 (2026-12-10):** `fieldActor(plant)` in `src/plant/field-actor.ts` is the only way between them: it works the plant's controls on `throw` and `aspect`, and reports each area's indications to its subscriber. `test/plant/field-actor.test.ts` checks every message delivered in a run, to the field actor, its forwarders and the subscribers, is a JSON value once its refs are taken out.
 - **T6 to T8:** every test that runs a train ends by checking the plant's record has no incident.
+- **T9 (2026-12-10):** `npm run example` judges its run on the plant's record alone, and exits 1 on any incident. CI runs it with and without a restart mid-run. The dev view shows both views side by side: sections are coloured by the plant's truth where a train is, and by the area's locks elsewhere. `dev/` and `examples/` reach `src/` only through the app's entry, `signal-box`, which a fence in `eslint/fences.js` enforces.
 
 ## Consequences
 

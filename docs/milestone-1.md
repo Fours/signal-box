@@ -367,7 +367,7 @@ Do these in order. Each one ends with passing tests.
 | T6. The interlocking: setting routes and clearing signals | Done | 9c036ba |
 | T7. Release: sectional, overlap and approach locking | Done | 362bed9 |
 | T8. Recovery and fail-safe defaults | Done | 8924287 |
-| T9. The dev view, the example and the README | Done | |
+| T9. The dev view, the example and the README | Done | f395606 |
 
 ### T0. Scaffold the repo
 
@@ -528,12 +528,12 @@ Do these in order. Each one ends with passing tests.
 
 ## Definition of done
 
-- [ ] T0 to T9 are complete.
-- [ ] `npm run lint`, `typecheck`, `test`, `coverage` and `build` all pass, locally and in CI.
-- [ ] Line coverage is at least 90% for `src/`.
-- [ ] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed.
-- [ ] `interlocking/` and `plant/` never import each other.
-- [ ] Records 0001 to 0005, 0009 and 0010 are Accepted, each with its evidence. Records 0006 to 0008 are still Proposed, with the milestone that will prove each.
+- [x] T0 to T9 are complete.
+- [x] `npm run lint`, `typecheck`, `test`, `coverage` and `build` all pass, locally and in CI.
+- [x] Line coverage is at least 90% for `src/`.
+- [x] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed.
+- [x] `interlocking/` and `plant/` never import each other.
+- [x] Records 0001 to 0005, 0009 and 0010 are Accepted, each with its evidence. Records 0006 to 0008 are still Proposed, with the milestone that will prove each.
 
 ## Decision records
 

@@ -20,9 +20,9 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 
 | # | Decision | Status | Milestone |
 | --- | --- | --- | --- |
-| [0001](0001-the-plant-and-the-control-system-are-kept-apart.md) | The plant and the control system are kept apart, and meet only at the field | Proposed | 1 |
-| [0002](0002-an-interlocking-area-is-the-sharded-entity.md) | An interlocking area is the sharded entity | Proposed | 1 |
-| [0003](0003-every-source-of-time-and-chance-is-injected.md) | Every source of time and chance is injected | Proposed | 1 |
+| [0001](0001-the-plant-and-the-control-system-are-kept-apart.md) | The plant and the control system are kept apart, and meet only at the field | Accepted | 1 |
+| [0002](0002-an-interlocking-area-is-the-sharded-entity.md) | An interlocking area is the sharded entity | Accepted | 1 |
+| [0003](0003-every-source-of-time-and-chance-is-injected.md) | Every source of time and chance is injected | Accepted | 1 |
 | [0004](0004-an-app-not-a-library.md) | An app, not a library | Accepted | 1 |
 | [0005](0005-layouts-are-data.md) | Layouts are data, checked by a schema, with routes derived where possible | Accepted | 1 |
 | [0006](0006-layouts-are-sized-for-the-signalling.md) | Layouts are sized for the signalling, not for a renderer | Proposed | 1 |

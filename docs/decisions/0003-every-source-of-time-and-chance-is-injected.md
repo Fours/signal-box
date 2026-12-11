@@ -1,6 +1,6 @@
 # 0003. Every source of time and chance is injected
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 - **Milestone:** 1
 
@@ -23,11 +23,12 @@ The plant steps on a fixed tick from its scheduler, and each step is a function 
 
 ## Evidence
 
-Proposed. Milestone 1 proves it:
+Accepted. Milestone 1 proved it: nothing in `src/` reads the clock or draws chance on its own, lint fails if it does, and every test and the example run on virtual time.
 
 - **T0 (2026-12-09):** `eslint/fences.js` bans the time and chance globals above in `src/`, and `test/lint-fences.test.ts` sees each one fail.
 - **T3 (2026-12-09):** points' throw times are drawn from the plant's random stream, and the same seed gives the same record, in `test/plant/points.test.ts`. The plant steps on a timer from the scheduler it's handed, and each step is a pure function in `src/plant/step.ts`.
 - **T6 to T8:** every interlocking test runs on Troupe's testkit, on virtual time.
+- **T9 (2026-12-10):** `scaledScheduler(base, speed)` in `src/sim/` runs time faster than the scheduler it wraps, reading time only from it, and the dev view runs the sim on it over the real clock at 1× to 20×. Its tests run it over a `ManualScheduler`, as does the dev view's smoke test. `npm run example` runs the outcome on virtual time from one seed, so it narrates the same run every time.
 
 ## Consequences
 

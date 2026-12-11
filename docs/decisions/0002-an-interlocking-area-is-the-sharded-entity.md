@@ -1,6 +1,6 @@
 # 0002. An interlocking area is the sharded entity
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 - **Milestone:** 1
 
@@ -24,7 +24,7 @@ This is how real railways divide control: a network is split into areas, each wi
 
 ## Evidence
 
-Proposed. Milestone 1 builds the area as one persistent actor, and T6 to T8 prove route setting, locking and recovery within one area. Milestone 2 shards areas across three nodes and hands trains between them.
+Accepted. Milestone 1 built the area as one persistent actor, and T6 to T8 proved route setting, locking and recovery within one area, in one process. Milestone 2 shards areas across three nodes and hands trains between them, which tests the rest of the decision.
 
 - **T6 (2026-12-10):** the area is one persistent actor, `interlocking(options)` in `src/interlocking/`. Setting a route is one command: it checks the route against every route set in the area and its points, and persists `routeSet` or refuses with a reason, so two conflicting routes are never both set. Tested in `test/interlocking/interlocking.test.ts`.
 

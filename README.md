@@ -4,7 +4,7 @@ A railway signalling system on a [Troupe](https://github.com/Fours/troupe) clust
 
 Troupe's own demos show a counter, a cart and a bank account. Signal Box puts the same guarantees under something people understand at a glance, where a broken invariant is a collision, not a wrong number. It's Troupe's second real user, after [Steadfast](https://github.com/Fours/steadfast).
 
-> **Status:** milestone 1 of 7: the interlocking in one process. Layouts, the plant, the field, and an interlocking per area that sets and releases routes and recovers from its journal. Trains, the dispatcher and areas across nodes come in milestone 2, and the signalling panel and the demo site in milestone 3. See the [roadmap](docs/roadmap.md), the [milestone 1 spec](docs/milestone-1.md) and the [decision records](docs/decisions/).
+> **Status:** milestone 1 of 7, the interlocking in one process, is done: layouts, the plant, the field, and an interlocking per area that sets and releases routes and recovers from its journal. Trains, the dispatcher and areas across nodes come in milestone 2, and the signalling panel and the demo site in milestone 3. See the [roadmap](docs/roadmap.md), the [milestone 1 spec](docs/milestone-1.md) and the [decision records](docs/decisions/).
 
 ## Try it
 
