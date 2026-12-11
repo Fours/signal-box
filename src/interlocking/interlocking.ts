@@ -21,8 +21,10 @@ import type {
 } from '../field/index.js';
 import type { AreaId, Layout, RouteId } from '../layout/index.js';
 import {
+  acceptEvents,
   authorityDownlink,
   downlinkOf,
+  expectedTrains,
   grantEvents,
   lapseEvents,
   leftEvents,
@@ -153,7 +155,15 @@ interface Run {
    * released once no live authority does.
    */
   readonly overdue: Set<string>;
+  /**
+   * The trains the next area has said it accepted, each at the boundary signal its authority
+   * ends at, as `<train>@<signal>`. Asked for again every cycle until it says so, and again after
+   * a restart, since this isn't journaled: the next area answers a train it knows at once.
+   */
+  readonly accepted: Set<string>;
 }
+
+const acceptedKey = (train: TrainId, at: string): string => `${train}@${at}`;
 
 /** A whole number above 0, or a RangeError naming the option. */
 function positive(name: string, value: number, unit = ' of ms'): number {
@@ -219,6 +229,11 @@ type AreaEffect = Effect<InterlockingEvent, AreaState>;
  * every route that clears ahead of it, shortens it when such a route is cancelled, renews it on
  * every report, and forgets it when its deadline passes unrenewed. A route a live authority may
  * reach into is never released (decision 0011).
+ *
+ * A train whose authority it extends to a boundary signal is handed on: it tells the next area to
+ * expect it, every cycle until that area says it has accepted it, and then tells the train so, so
+ * it reports there too. It accepts trains its neighbours hand on in the same way, at its own
+ * boundary signals. It forgets a train once the train's tail has left it.
  * @throws RangeError at once if the layout has no such area, `neighbours` lacks one it meets, any
  * ms option or `snapshotEvery` isn't a positive whole number, `slowestBraking` isn't positive, or
  * `ttlMs` is no longer than a train takes to stop from line speed.
@@ -273,6 +288,33 @@ export function interlocking(
     }
   };
 
+  /**
+   * Tells each next area to expect each train whose authority ends at a boundary into it, which it
+   * hasn't accepted yet: all of them, or only those not in `before`.
+   */
+  const expect = (state: AreaState, run: Run, before: AreaState | null = null): void => {
+    const asked =
+      before === null
+        ? new Set<string>()
+        : new Set(expectedTrains(before).map((e) => acceptedKey(e.train, e.at)));
+    const expected = expectedTrains(state);
+    const now = new Set(expected.map((e) => acceptedKey(e.train, e.at)));
+    for (const key of run.accepted) if (!now.has(key)) run.accepted.delete(key);
+    for (const { train, at, next } of expected) {
+      const key = acceptedKey(train, at);
+      if (run.accepted.has(key) || asked.has(key)) continue;
+      neighbours.get(next)?.tell({ type: 'expectTrain', train, at, from: area });
+    }
+  };
+
+  /** Whether the next area has accepted the train at the boundary its authority ends at. */
+  const isAccepted = (state: AreaState, run: Run, train: TrainId): boolean => {
+    const end = state.trains[train]?.end;
+    return (
+      end !== undefined && 'boundary' in end && run.accepted.has(acceptedKey(train, end.boundary))
+    );
+  };
+
   /** Answers each waiting `setRoute` that the state now settles: held, or released. */
   const settle = (state: AreaState, run: Run, refusals: ReadonlyMap<RouteId, RouteId>): void => {
     for (const [route, { setting, replyTo }] of run.waiting) {
@@ -303,8 +345,10 @@ export function interlocking(
   const afterPersist =
     (before: AreaState, ctx: Ctx, quiet: TrainId | null = null) =>
     (state: AreaState): void => {
+      const run = runOf(ctx);
       send(changedCommands(outputsOf(model, before), outputsOf(model, state)));
-      tellAuthorities(before, state, runOf(ctx), quiet);
+      tellAuthorities(before, state, run, quiet);
+      expect(state, run, before);
       if (!sameWanted(fringeWanted(model, before), fringeWanted(model, state))) want(state);
       for (const { key, msg } of newTimers(model, before, state)) {
         ctx.timers.startSingle(key, msg, delays[msg.type]);
@@ -329,7 +373,9 @@ export function interlocking(
       if (id === quiet || last === undefined || before.trains[id]?.version === train.version) {
         continue;
       }
-      last.replyTo.tell(authorityDownlink(model, train, last.seq, last.head, ttlMs));
+      last.replyTo.tell(
+        authorityDownlink(model, train, last.seq, last.head, ttlMs, isAccepted(after, run, id)),
+      );
     }
   };
 
@@ -388,7 +434,14 @@ export function interlocking(
         : reportEvents(model, state, msg, alive, run.overdue);
     run.reports.set(msg.train, { seq: msg.seq, head: msg.head, replyTo: msg.replyTo });
     const answer = (s: AreaState): void => {
-      const reply = downlinkOf(model, s, msg, ttlMs, run.gone.get(msg.train));
+      const reply = downlinkOf(
+        model,
+        s,
+        msg,
+        ttlMs,
+        run.gone.get(msg.train),
+        isAccepted(s, run, msg.train),
+      );
       if (reply.type === 'authority') renew(msg.train, run, ctx);
       msg.replyTo.tell(reply);
     };
@@ -518,6 +571,66 @@ export function interlocking(
     });
   };
 
+  /**
+   * A neighbour hands on a train: accepted at the signal, journaled before the answer, and counted
+   * as renewed, so a train that never reports lapses. One refused isn't answered, and is asked for
+   * again.
+   */
+  const expectTrain = (
+    state: AreaState,
+    cmd: Msg<'expectTrain'>,
+    run: Run,
+    ctx: Ctx,
+  ): AreaEffect => {
+    const neighbour = neighbours.get(cmd.from);
+    if (neighbour === undefined) {
+      ctx.log.warn("Ignored a train handed on by an area this one doesn't meet", {
+        from: cmd.from,
+      });
+      return ctx.none();
+    }
+    const events = acceptEvents(model, state, cmd);
+    if (events === null) {
+      ctx.log.debug('Not yet accepting a train handed on', { train: cmd.train, at: cmd.at });
+      return ctx.none();
+    }
+    const reply = () => {
+      neighbour.tell({ type: 'trainExpected', train: cmd.train, at: cmd.at, from: area });
+    };
+    if (events.length === 0) {
+      reply();
+      return ctx.none();
+    }
+    return decide(state, events, ctx).thenRun(() => {
+      renew(cmd.train, run, ctx);
+      reply();
+    });
+  };
+
+  /**
+   * The next area accepted a train: its renewals say so from now on, and it's told at once, so it
+   * reports there before it needs to brake. Ignored for a train no longer bound there.
+   */
+  const trainExpected = (
+    state: AreaState,
+    cmd: Msg<'trainExpected'>,
+    run: Run,
+    ctx: Ctx,
+  ): AreaEffect => {
+    const train = state.trains[cmd.train];
+    const key = acceptedKey(cmd.train, cmd.at);
+    const bound =
+      train !== undefined &&
+      'boundary' in train.end &&
+      train.end.boundary === cmd.at &&
+      train.end.next === cmd.from;
+    if (!bound || run.accepted.has(key)) return ctx.none();
+    run.accepted.add(key);
+    const last = run.reports.get(cmd.train);
+    last?.replyTo.tell(authorityDownlink(model, train, last.seq, last.head, ttlMs, true));
+    return ctx.none();
+  };
+
   /** A boundary route whose neighbour hasn't answered: `neighbourUnavailable`, if still waiting. */
   const timedOut = (cmd: Msg<'fringeTimedOut'>, run: Run, ctx: Ctx): AreaEffect => {
     const waiting = run.waiting.get(cmd.route);
@@ -551,6 +664,7 @@ export function interlocking(
     return decide(state, lost, ctx).thenRun((s) => {
       send(commandsOf(outputsOf(model, s)));
       want(s);
+      expect(s, run);
     });
   };
 
@@ -577,10 +691,21 @@ export function interlocking(
       ? approachTimedOut(state, cmd, run, ctx)
       : decide(state, overlapTimedOutEvents(model, state, cmd.route, cmd.setting), ctx);
 
-  /** A neighbour's wants or answer (decision 0013), or a train's report or deadline (0011). */
+  /**
+   * A neighbour's wants or answer (decision 0013), a train handed on, or a train's report or
+   * deadline (0011).
+   */
   const neighbourOrTrain = (
     state: AreaState,
-    cmd: Msg<'fringeWanted' | 'fringeAnswer' | 'fringeTimedOut' | 'report' | 'deadlinePassed'>,
+    cmd: Msg<
+      | 'fringeWanted'
+      | 'fringeAnswer'
+      | 'fringeTimedOut'
+      | 'expectTrain'
+      | 'trainExpected'
+      | 'report'
+      | 'deadlinePassed'
+    >,
     run: Run,
     ctx: Ctx,
   ): AreaEffect => {
@@ -591,6 +716,10 @@ export function interlocking(
         return answered(state, cmd, run, ctx);
       case 'fringeTimedOut':
         return timedOut(cmd, run, ctx);
+      case 'expectTrain':
+        return expectTrain(state, cmd, run, ctx);
+      case 'trainExpected':
+        return trainExpected(state, cmd, run, ctx);
       case 'report':
         return report(state, cmd, run, ctx);
       case 'deadlinePassed':
@@ -623,7 +752,7 @@ export function interlocking(
       default:
         // Indications for the run before, and its timers and `clearSignal`s: what they'd act on
         // is forgotten, and whatever is still due follows from state again. A neighbour's wants
-        // and answers come again within a cycle.
+        // and answers, and trains it hands on and their answers, come again within a cycle.
         return ctx.none();
     }
   };
@@ -680,6 +809,7 @@ export function interlocking(
         reports: new Map(),
         gone: new Map(),
         overdue: new Set(),
+        accepted: new Set(),
       });
       for (const train of Object.keys(state.trains)) {
         ctx.timers.startSingle(`deadline:${train}`, { type: 'deadlinePassed', train }, ttlMs);

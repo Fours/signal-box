@@ -181,6 +181,8 @@ export type RadioDownlink =
       steps: readonly Step[];
       end: { signal: SignalId } | { joint: JointId } | { boundary: SignalId; next: AreaId };
       ttlMs: number;
+      /** Present once the next area has accepted the train at the boundary the authority ends at. */
+      accepted?: true;
     }
   | { type: 'noAuthority'; area: AreaId; inReplyTo: number; why: NoAuthorityReason };
 ```
@@ -242,11 +244,11 @@ Until it has authority, it sends `drive` with a target speed of 0 and no authori
 
 A train crosses a boundary without stopping when the next area accepts it before the current area's authority, ending at the boundary signal, would make it brake:
 
-1. When the current area extends a train's authority over a boundary route, it ends the authority at the boundary signal with `{ boundary, next }`, and tells the next area to expect the train: `{ type: 'expectTrain', train, at, from }`, repeated each cycle until answered.
-2. The next area journals `trainAccepted` and replies. From then on it treats a report from that train, with its head in the fringe section behind that signal, as a registration there.
-3. The current area's next renewal to the train carries `next` as accepted. The train starts reporting to the next area as well.
+1. When the current area extends a train's authority over a boundary route, it ends the authority at the boundary signal with `{ boundary, next }`, and tells the next area to expect the train: `{ type: 'expectTrain', train, at, from }`, repeated each cycle until answered. Which trains have been accepted is per run, not journaled, so after a restart it asks again.
+2. The next area journals `trainAccepted` and replies `{ type: 'trainExpected', train, at, from }`. `trainAccepted` gives the train authority to that signal, over its berth, as a registration there would, and counts as a renewal, so a train that never reports lapses. It refuses, by not answering, while another train's authority ends at the signal or covers its berth. A train it knows already is answered at once.
+3. The current area tells the train at once, and in every renewal after, that the next area has accepted it: `accepted: true` on the radio's `authority`. The train starts reporting to the next area as well.
 4. When the next area clears a route from the boundary signal, it grants the train authority over it, as for any train registered at the signal. The train's end of authority moves on past the boundary.
-5. Once the train's tail has left the current area, and that area's routes behind it have released, it journals `trainLeft`, replies `noAuthority` with `why: 'left'`, and the train stops reporting to it.
+5. Once the train's tail has left the current area, and every section of that area's routes behind it has released, it journals `trainLeft`, and answers the train's next report `noAuthority` with `why: 'left'`, so the train stops reporting to it. It doesn't wait for a boundary route's overlap, which is beyond the signal the train has passed and still releases on its timer (open question 12).
 
 If the next area never answers, the train runs to the boundary signal and stops there, which is safe. When the next area comes back, it picks up from step 2.
 
@@ -316,8 +318,8 @@ Do these in order. Each one ends with passing tests.
 | T3. Fringe locks | Done | 12bcc06 |
 | T4. The plant: cabs, odometry and the radio | Done | bbe41e8 |
 | T5. Movement authority in the area | Done | fc8e83f |
-| T6. The on-board computer | Done | |
-| T7. Handoff between areas | | |
+| T6. The on-board computer | Done | 7ed3539 |
+| T7. Handoff between areas | Done | |
 | T8. Timetables and the dispatcher | | |
 | T9. The timetable on three nodes | | |
 | T10. The dev view, the example and the README | | |
@@ -419,10 +421,10 @@ Holding authority from two areas is built and unit tested here. T7 runs a train 
 
 **Done when** tests cover, on the two-area test layout in one process:
 
-- [ ] A train crosses the boundary without its speed dropping, when the next area's route is set in time, and the plant records no incident.
-- [ ] A train whose next area doesn't answer stops at the boundary signal, then carries on when it answers.
-- [ ] A restart of either area at any event of a crossing still ends with the train across and both areas' routes released.
-- [ ] The current area keeps the train until its tail has left, and not after.
+- [x] A train crosses the boundary without its speed dropping, when the next area's route is set in time, and the plant records no incident.
+- [x] A train whose next area doesn't answer stops at the boundary signal, then carries on when it answers.
+- [x] A restart of either area at any event of a crossing still ends with the train across and both areas' routes released.
+- [x] The current area keeps the train until its tail has left, and not after.
 
 ### T8. Timetables and the dispatcher
 
@@ -502,5 +504,5 @@ Updates: 0001 (the computer is control, the cab and radio are plant), 0002 (shar
 9. **Deadlock in the interlocking.** Real single lines have direction-of-traffic locking in the interlocking, so no signaller can deadlock them. This milestone leaves it to the dispatcher, as the roadmap says, so a dispatcher bug shows up as a liveness failure in milestone 4 rather than being made impossible. Revisit if milestone 3's signaller, setting routes by hand, deadlocks the loop too easily.
 10. **Timings.** Authority's `ttlMs` (60 s), `renewMs` (5 s) and `marginMs` (5 s), `cabHoldMs` (2 s), `radioLatencyMs` (100 ms), `fringeTimeoutMs` (2 s) and the dispatcher's `pollMs` (1 s) are plausible, not sourced, like milestone 1's. They're options, so milestone 4's hunt can vary them. The margin allows clocks to drift apart by up to about 8% over `ttlMs`, far more than real clocks do, and less than milestone 4 should test. A live computer, which stands `holdMs` before its deadline, is safe to about 12% (T6).
 11. **Per-run state.** The area now keeps each train's last report beside its state, per run, as well as milestone 1's last-heard times. That's more weight on the ask already raised in Troupe's roadmap, and worth adding to it.
-12. **Releasing a boundary route's overlap sooner.** Milestone 1 releases an overlap as soon as the train enters the next route under its proceed, and only falls back on the timer for a train that stopped or overran. At a boundary the next route is the neighbour's, so T3 uses the timer alone, which holds the neighbour's track for `overlapReleaseMs` after every crossing. T5's `trainStopped` shortens it for a stopped train. T7 should decide whether the neighbour says, in its answer, which of its routes from the boundary signal a train has entered, so the overlap can go as soon as milestone 1 would let it.
+12. **Releasing a boundary route's overlap sooner.** Milestone 1 releases an overlap as soon as the train enters the next route under its proceed, and only falls back on the timer for a train that stopped or overran. At a boundary the next route is the neighbour's, so T3 uses the timer alone, which holds the neighbour's track for `overlapReleaseMs` after every crossing. T5's `trainStopped` shortens it for a stopped train. T7 should decide whether the neighbour says, in its answer, which of its routes from the boundary signal a train has entered, so the overlap can go as soon as milestone 1 would let it. **Settled in T7: the timer stays** ([0013](decisions/0013-areas-meet-at-the-fringe.md)). The answer could arrive late, after the boundary route had cleared again for the following train, and release that train's overlap. Making it safe would mean tying the answer to one train, which needs more handoff state than it's worth, since the timer only costs capacity. The area behind lets the train go without waiting for the overlap, so it doesn't hold the train for the timer either.
 13. **Trains that enter at the edge.** A cab train is placed held with nothing on its display, so one placed moving records `authorityOverrun` on its first tick. T8's `starts.enters` must place trains standing, or let `placeTrain` take the authority the cab starts with, from the area that registered the train before it was placed.

@@ -1,5 +1,6 @@
 // The fold of the area's train events (decision 0011): which trains it knows, and how far each may
 // go. Pure, as the rest of the fold is (decision 0009).
+import type { TrainId } from '../field/index.js';
 import type { Route, RouteId, SignalId, Step } from '../layout/index.js';
 import type { AreaState, Authority, TrainAuthority, TrainEvent } from './protocol.js';
 
@@ -18,7 +19,12 @@ export function onTrainEvent(
 ): AreaState {
   switch (event.type) {
     case 'trainRegistered':
-      return registered(model, state, event);
+      return registered(model, state, event.train, event.berth);
+    case 'trainAccepted':
+      // Accepted once: a train the area already knows keeps the authority it has.
+      return state.trains[event.train] === undefined
+        ? registered(model, state, event.train, event.at)
+        : state;
     case 'authorityGranted':
       return granted(model, state, event);
     case 'authorityShortened':
@@ -44,20 +50,24 @@ export function onTrainEvent(
 
 type Event<T extends TrainEvent['type']> = Extract<TrainEvent, { type: T }>;
 
-/** A train registered at a berth: authority to that signal, over the berth alone. */
+/**
+ * A train registered at a berth, or accepted there from a neighbour: authority to that signal,
+ * over the berth alone.
+ */
 function registered(
   model: TrainFoldModel,
   state: AreaState,
-  event: Event<'trainRegistered'>,
+  train: TrainId,
+  signal: SignalId,
 ): AreaState {
-  const berth = model.berths.get(event.berth);
+  const berth = model.berths.get(signal);
   if (berth === undefined) return state;
   const version = state.authorityVersion + 1;
-  return withTrain({ ...state, authorityVersion: version }, event.train, {
+  return withTrain({ ...state, authorityVersion: version }, train, {
     version,
     routes: [],
     steps: [berth],
-    end: { signal: event.berth },
+    end: { signal },
     replaced: null,
   });
 }

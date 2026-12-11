@@ -264,6 +264,8 @@ function areaLine(event: InterlockingEvent, before: AreaState, starts: number): 
       return `route ${event.route}'s overlap refused: it conflicts with ${event.with}`;
     case 'trainRegistered':
       return `registers train ${event.train} at signal ${event.berth}`;
+    case 'trainAccepted':
+      return `accepts train ${event.train} from ${event.from} at signal ${event.at}`;
     case 'authorityGranted':
       return `grants train ${event.train} authority over ${event.routes.map((r) => r.route).join(', ')}`;
     case 'authorityShortened':

@@ -155,7 +155,9 @@ export function trainTimings(
  * comes back. Until it has authority it drives at 0 with nothing on the display, so the cab holds
  * the train standing. It drives every `cycleMs` and reports to each area it holds authority from
  * every `renewMs`, and at once when it comes to a stand, when it takes up or refuses a new
- * authority, and when it has turned round. It stops itself once its train has gone.
+ * authority, and when it has turned round. An area whose authority ends at a boundary says when
+ * the next area has accepted the train there, and from then on the train reports to that one as
+ * well, so the next area's authority joins on before the train needs to brake for the boundary. It stops itself once its train has gone.
  * @throws RangeError at once if `areas` lacks an area of the layout, `cycleMs` or `renewMs` isn't a
  * positive whole number of ms, or `marginMs` or `holdMs` isn't a whole number of ms, at least 0.
  */
@@ -173,7 +175,10 @@ export function trainComputer(
   type Ctx = ActorContext<TrainMsg>;
   const me = (ctx: Ctx): ActorRef<TrainMsg> => options.ref ?? ctx.self;
 
-  /** Sends every area the train has authority from, and the one its head is in, a report. */
+  /**
+   * Sends a report to every area the train has authority from, the one its head is in, and each
+   * that has accepted it at a boundary its authority ends at.
+   */
   const report = (state: TrainComputerState, ctx: Ctx): TrainComputerState => {
     const { odometry } = state;
     if (odometry === null) return { ...state, reportNext: true };
@@ -182,6 +187,7 @@ export function trainComputer(
     // matches none of this run's unless it was sent at the same reading.
     const seq = Math.max(state.seq + 1, Math.floor(at));
     const to = new Set(state.held.map((h) => h.area));
+    for (const h of state.held) if (h.accepted && 'boundary' in h.end) to.add(h.end.next);
     const here = areaOf(track, odometry.head.section);
     if (here !== undefined) to.add(here);
     for (const area of [...to].sort()) {
@@ -238,7 +244,8 @@ export function trainComputer(
 
   /**
    * An authority from an area. An answer to a report the computer didn't send, or an older version
-   * than it holds, is ignored. The same version renews the deadline. A new one is taken up if it
+   * than it holds, is ignored. The same version renews the deadline, and if it newly says the next
+   * area has accepted the train, the train reports there at once. A new one is taken up if it
    * reaches as far as before, or the train can stop short of it, and refused if not.
    */
   const authority = (
@@ -258,9 +265,15 @@ export function trainComputer(
       end: msg.end,
       deadline: before?.version === msg.version ? Math.max(before.deadline, deadline) : deadline,
       seq: msg.inReplyTo,
+      accepted: msg.accepted === true,
     };
     const held = [...state.held.filter((h) => h.area !== msg.area), part];
-    if (before?.version === msg.version) return { ...state, held };
+    if (before?.version === msg.version) {
+      // Accepted by the next area: report there at once, before the train needs to brake.
+      return part.accepted && !before.accepted
+        ? report({ ...state, held }, ctx)
+        : { ...state, held };
+    }
     const { odometry } = state;
     const takes =
       odometry === null ||

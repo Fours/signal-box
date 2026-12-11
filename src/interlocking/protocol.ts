@@ -80,6 +80,24 @@ export type InterlockingMsg =
       readonly refused: readonly (RouteSetting & { readonly with: RouteId })[];
     }
   /**
+   * From a neighbour, every cycle until answered: a train it has given authority to a boundary
+   * signal of this area's, which this area should accept there (the spec's "Handoff between
+   * areas").
+   */
+  | {
+      readonly type: 'expectTrain';
+      readonly train: TrainId;
+      readonly at: SignalId;
+      readonly from: AreaId;
+    }
+  /** From a neighbour, in answer to `expectTrain`: it has accepted the train at that signal. */
+  | {
+      readonly type: 'trainExpected';
+      readonly train: TrainId;
+      readonly at: SignalId;
+      readonly from: AreaId;
+    }
+  /**
    * From a train, over the radio: where it is, and which authority it holds. Every report is a
    * registration, a renewal and an acknowledgement at once (decision 0011), answered over the
    * radio to its `replyTo`.
@@ -181,6 +199,17 @@ export type TrainEvent =
    */
   | { readonly type: 'trainRegistered'; readonly train: TrainId; readonly berth: SignalId }
   /**
+   * A neighbour gave the train authority to one of this area's boundary signals, and this area
+   * accepted it there: authority to that signal, over its berth, as a registration gives, before
+   * the train arrives. So a route that clears from the signal extends it, and the train runs on.
+   */
+  | {
+      readonly type: 'trainAccepted';
+      readonly train: TrainId;
+      readonly at: SignalId;
+      readonly from: AreaId;
+    }
+  /**
    * The train's authority was extended over routes that have cleared their signals, in order, to a
    * new end. Persisted before the train is told, so the journal never lags the authority.
    */
@@ -215,7 +244,10 @@ export type TrainEvent =
       readonly route: RouteId;
       readonly setting: number;
     }
-  /** The train has left the area: every route of its authority released, and its track clear. */
+  /**
+   * The train has left the area: every section of every route of its authority released, and its
+   * track clear. A boundary route's overlap, in the neighbour, may still wait on its timer.
+   */
   | { readonly type: 'trainLeft'; readonly train: TrainId }
   /**
    * The train's authority passed its deadline on the area's clock unrenewed, so the area forgets

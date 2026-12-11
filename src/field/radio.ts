@@ -50,6 +50,11 @@ export type RadioDownlink =
       readonly steps: readonly Step[];
       readonly end: AuthorityEnd;
       readonly ttlMs: number;
+      /**
+       * Present when the authority ends at a boundary and the next area has accepted the train
+       * there, so the train reports to it as well.
+       */
+      readonly accepted?: true;
     }
   | {
       readonly type: 'noAuthority';

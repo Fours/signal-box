@@ -10,7 +10,7 @@ import type {
   TrainHead,
   TrainId,
 } from '../field/index.js';
-import type { Route, RouteId, SectionId, SignalId } from '../layout/index.js';
+import type { AreaId, Route, RouteId, SectionId, SignalId } from '../layout/index.js';
 import {
   occupancy,
   overlapHeld,
@@ -363,22 +363,69 @@ function standingIn(
 }
 
 /**
- * The trains that have left the area: granted at least one route, every route of their authority
- * released, and every step still in it known clear. A train that has never been granted a route
+ * The trains that have left the area: granted at least one route, every section of every route of
+ * their authority released, and every step still in it known clear. A route's overlap needn't have
+ * gone too: the train is past its exit signal, and a boundary route's overlap, in the neighbour,
+ * waits on its timer (the spec's open question 12). A train that has never been granted a route
  * hasn't moved, so a flicker of its berth's track circuit doesn't make it leave. In id order.
  */
 export function leftEvents(state: AreaState): InterlockingEvent[] {
+  const passed = (r: RouteSetting) => {
+    const lock = state.routes[r.route];
+    return lock?.setting !== r.setting || lock.locked.length === 0;
+  };
   return sortedTrains(state)
     .filter(
       ([, train]) =>
         train.routes.length > 0 &&
         held(train).every(
           (a) =>
-            a.routes.every((r) => state.routes[r.route]?.setting !== r.setting) &&
-            a.steps.every((s) => occupancy(state, s.section) === false),
+            a.routes.every(passed) && a.steps.every((s) => occupancy(state, s.section) === false),
         ),
     )
     .map(([train]): InterlockingEvent => ({ type: 'trainLeft', train }));
+}
+
+/** A train whose authority ends at a boundary signal, which the next area should expect. */
+export interface Expected {
+  readonly train: TrainId;
+  readonly at: SignalId;
+  readonly next: AreaId;
+}
+
+/**
+ * The trains the area should hand on: each whose current authority ends at a boundary signal, with
+ * the signal and the area beyond it. In id order. Derived from state, so it's asked for again after
+ * a restart until answered.
+ */
+export function expectedTrains(state: AreaState): Expected[] {
+  return sortedTrains(state).flatMap(([train, a]): Expected[] =>
+    'boundary' in a.end ? [{ train, at: a.end.boundary, next: a.end.next }] : [],
+  );
+}
+
+/**
+ * What the area persists when a neighbour asks it to expect a train at one of its signals:
+ * `trainAccepted`, for a train it doesn't know; nothing, for one it knows already, which is
+ * answered as accepted; or null, a refusal, which isn't answered, so the neighbour asks again. It
+ * refuses a signal that isn't one of its own with its berth in the neighbour's track, and one
+ * another train's authority ends at or covers the berth of.
+ */
+export function acceptEvents(
+  model: AreaModel,
+  state: AreaState,
+  msg: { readonly train: TrainId; readonly at: SignalId; readonly from: AreaId },
+): InterlockingEvent[] | null {
+  const known = state.trains[msg.train];
+  if (known !== undefined) return endSignal(known.end) === msg.at ? [] : null;
+  const berth = model.berths.get(msg.at);
+  if (berth === undefined || !model.fringe.includes(berth.section)) return null;
+  const taken = Object.values(state.trains).some((t) =>
+    held(t).some(
+      (a) => endSignal(a.end) === msg.at || a.steps.some((s) => s.section === berth.section),
+    ),
+  );
+  return taken ? null : [{ type: 'trainAccepted', train: msg.train, at: msg.at, from: msg.from }];
 }
 
 /**
@@ -432,28 +479,36 @@ export function lapseEvents(
   return [lapsed, ...freed];
 }
 
-/** The answer to a train's report: its authority from its head onward, or none, and why. */
+/**
+ * The answer to a train's report: its authority from its head onward, or none, and why. `accepted`
+ * says whether the next area has accepted the train at the boundary its authority ends at.
+ */
 export function downlinkOf(
   model: AreaModel,
   state: AreaState,
   report: RadioUplink,
   ttlMs: number,
   why: 'unregistered' | 'left' | 'lapsed' = 'unregistered',
+  accepted = false,
 ): RadioDownlink {
   const train = state.trains[report.train];
   if (train === undefined) {
     return { type: 'noAuthority', area: model.area, inReplyTo: report.seq, why };
   }
-  return authorityDownlink(model, train, report.seq, report.head, ttlMs);
+  return authorityDownlink(model, train, report.seq, report.head, ttlMs, accepted);
 }
 
-/** An authority as the train hears it: the steps from its head's section on, if it's on them. */
+/**
+ * An authority as the train hears it: the steps from its head's section on, if it's on them, and
+ * whether the next area has accepted it, for one that ends at a boundary.
+ */
 export function authorityDownlink(
   model: AreaModel,
   train: Authority,
   inReplyTo: number,
   head: TrainHead | null,
   ttlMs: number,
+  accepted = false,
 ): RadioDownlink {
   const at = head === null ? -1 : train.steps.findIndex((s) => s.section === head.section);
   return {
@@ -464,5 +519,6 @@ export function authorityDownlink(
     steps: at === -1 ? train.steps : train.steps.slice(at),
     end: train.end,
     ttlMs,
+    ...(accepted && 'boundary' in train.end ? { accepted: true as const } : {}),
   };
 }

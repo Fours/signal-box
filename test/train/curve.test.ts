@@ -30,6 +30,7 @@ const part = (overrides: Partial<Held>): Held => ({
   end: { signal: 'S1' },
   deadline: 60_000,
   seq: 1,
+  accepted: false,
   ...overrides,
 });
 

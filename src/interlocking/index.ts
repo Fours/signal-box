@@ -1,10 +1,12 @@
 // The interlocking: one persistent actor per area (decisions 0002 and 0009).
 export {
+  acceptEvents,
   authorityDownlink,
   berthOf,
   downlinkOf,
   endOf,
   endSignal,
+  expectedTrains,
   grantEvents,
   lapseEvents,
   leftEvents,
@@ -13,6 +15,7 @@ export {
   reportEvents,
   sharedEnds,
   shortenEvents,
+  type Expected,
 } from './authority.js';
 export {
   areaModel,

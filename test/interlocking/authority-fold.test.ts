@@ -2,10 +2,12 @@
 // don't reach, such as events for a version that's over, a second shortening, and boundary ends.
 import { describe, expect, it } from 'vitest';
 import {
+  acceptEvents,
   areaModel,
   authorityDownlink,
   endOf,
   endSignal,
+  expectedTrains,
   leftEvents,
   sharedEnds,
   type AreaModel,
@@ -163,5 +165,101 @@ describe('ends and answers', () => {
     expect(sharedEnds(state)).toEqual(['S1']);
     // Their berth is clear, but neither was granted a route: a flicker, not a departure.
     expect(leftEvents(state)).toEqual([]);
+  });
+});
+
+describe('handoff', () => {
+  const west = areaModel(twoAreas(), 'west');
+  const east = areaModel(twoAreas(), 'east');
+  const handed = { train: 'A', at: 'E_S1', from: 'west' };
+
+  /** West: A registered at W_S3 and granted the boundary route, to E_S1. */
+  const bound = fold(west, [
+    { type: 'routeSet', route: 'W_S3-E_S1', setting: 1 },
+    { type: 'trainRegistered', train: 'A', berth: 'W_S3' },
+    {
+      type: 'authorityGranted',
+      train: 'A',
+      version: 2,
+      routes: [{ route: 'W_S3-E_S1', setting: 1 }],
+      end: { boundary: 'E_S1', next: 'east' },
+    },
+  ]);
+
+  it('hands on each train whose authority ends at a boundary, and says when it is accepted', () => {
+    expect(expectedTrains(bound)).toEqual([{ train: 'A', at: 'E_S1', next: 'east' }]);
+    expect(
+      expectedTrains(fold(west, [{ type: 'trainRegistered', train: 'B', berth: 'W_S1' }])),
+    ).toEqual([]);
+    const train = bound.trains.A;
+    if (train === undefined) throw new Error('No train A');
+    expect(authorityDownlink(west, train, 1, null, 60_000, true)).toMatchObject({ accepted: true });
+    expect(authorityDownlink(west, train, 1, null, 60_000)).not.toHaveProperty('accepted');
+    // Only an authority that ends at a boundary says so.
+    const atSignal = fold(west, [{ type: 'trainRegistered', train: 'B', berth: 'W_S1' }]).trains.B;
+    if (atSignal === undefined) throw new Error('No train B');
+    expect(authorityDownlink(west, atSignal, 1, null, 60_000, true)).not.toHaveProperty('accepted');
+  });
+
+  it('accepts a train handed on as a registration at the boundary signal, once', () => {
+    const events = acceptEvents(east, east.initial, handed);
+    expect(events).toEqual([{ type: 'trainAccepted', ...handed }]);
+    const state = fold(east, events ?? []);
+    expect(state.trains.A).toEqual({
+      version: 1,
+      routes: [],
+      steps: [{ section: 'W3', direction: 'up' }],
+      end: { signal: 'E_S1' },
+      replaced: null,
+    });
+    // Asked again, it answers without persisting anything, and a second event changes nothing.
+    expect(acceptEvents(east, state, handed)).toEqual([]);
+    expect(fold(east, [{ type: 'trainAccepted', ...handed }], state)).toBe(state);
+    // A train it knows bound for another signal isn't accepted here.
+    expect(acceptEvents(east, state, { ...handed, at: 'E_S3' })).toBeNull();
+  });
+
+  it("refuses a signal that isn't a boundary into it, or one another train is bound for", () => {
+    // E_S3's berth is east's own track; S9 isn't a signal; W_S3 is west's.
+    for (const at of ['E_S3', 'S9', 'W_S3']) {
+      expect(acceptEvents(east, east.initial, { ...handed, at }), at).toBeNull();
+    }
+    const other = fold(east, [{ type: 'trainAccepted', train: 'B', at: 'E_S1', from: 'west' }]);
+    expect(acceptEvents(east, other, handed)).toBeNull();
+    // B has run on from E_S1, but its authority still covers the berth behind it.
+    const covering = fold(
+      east,
+      [
+        { type: 'routeSet', route: 'E_S1-E_S3', setting: 1 },
+        {
+          type: 'authorityGranted',
+          train: 'B',
+          version: 2,
+          routes: [{ route: 'E_S1-E_S3', setting: 1 }],
+          end: { signal: 'E_S3' },
+        },
+      ],
+      other,
+    );
+    expect(acceptEvents(east, covering, handed)).toBeNull();
+  });
+
+  it("lets a train go once its routes' sections have released, though an overlap still waits", () => {
+    const passed = fold(
+      west,
+      [
+        { type: 'indicated', values: [{ kind: 'section', id: 'W2', occupied: false }] },
+        { type: 'indicated', values: [{ kind: 'section', id: 'W3', occupied: false }] },
+      ],
+      bound,
+    );
+    expect(leftEvents(passed)).toEqual([]);
+    const released = fold(
+      west,
+      [{ type: 'sectionReleased', route: 'W_S3-E_S1', setting: 1, section: 'W3' }],
+      passed,
+    );
+    expect(released.routes['W_S3-E_S1']).toMatchObject({ locked: [], overlapLocked: true });
+    expect(leftEvents(released)).toEqual([{ type: 'trainLeft', train: 'A' }]);
   });
 });

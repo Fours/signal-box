@@ -58,6 +58,11 @@ export interface Held {
   readonly deadline: number;
   /** The report the area last answered with it. */
   readonly seq: number;
+  /**
+   * Whether the next area has accepted the train at the boundary this part ends at, so the train
+   * reports to it too. False for a part that ends anywhere else.
+   */
+  readonly accepted: boolean;
 }
 
 /** The run of authority a train is on: its track from the head on, where it ends, and by when. */
