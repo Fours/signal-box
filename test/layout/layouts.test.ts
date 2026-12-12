@@ -26,7 +26,12 @@ describe('the built-in layouts', () => {
     const network = load('network.json');
     expect(network.areas.map((a) => a.id)).toEqual(['junction', 'single', 'terminus']);
     expect(network.singleLines).toEqual([
-      { id: 'SL1', sections: ['L_T15', 'L_T1', 'L_T2', 'L_T3'] },
+      // From the junction's points to the loop: down trains leave it over the junction's track
+      // to J_P3, which up trains run on too.
+      {
+        id: 'SL1',
+        sections: ['J_T2', 'J_T3', 'J_T4', 'J_T5', 'L_T13', 'L_T15', 'L_T1', 'L_T2', 'L_T3'],
+      },
       { id: 'SL2', sections: ['L_T7', 'L_T8', 'L_T9', 'T_T15', 'T_T16'] },
     ]);
     const prefix = { junction: 'J_', single: 'L_', terminus: 'T_' } as const;

@@ -7,6 +7,7 @@ import { createTestKit, type TestKit } from '@kylewillett/troupe/testkit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { DispatcherEvent } from '../../src/dispatcher/index.js';
 import { plants } from '../interlocking/helpers.js';
+import { onceThrough } from '../../src/timetable/index.js';
 import { dispatchSetup, doubleClaims, timetable } from './helpers.js';
 
 let kit: TestKit;
@@ -24,7 +25,7 @@ afterEach(async () => {
   await kit.shutdown();
 });
 
-const plan = timetable('network-hour');
+const plan = onceThrough(timetable('network-hour'));
 
 /** How much later than with no restart each working may end: a little, a few polls. */
 const SLACK_MS = 15_000;

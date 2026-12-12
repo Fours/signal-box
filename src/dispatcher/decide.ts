@@ -4,7 +4,13 @@
 import type { AreaStatus, Occupancy, TrainReport } from '../interlocking/index.js';
 import type { AreaId, RouteId, SectionId, SignalId, SingleLine, Step } from '../layout/index.js';
 import {
+  chainAt,
+  cyclesBy,
   signalBerth,
+  trainCycle,
+  trainInCycle,
+  workingAt,
+  workingInCycle,
   type Call,
   type Headcode,
   type TimetablePlan,
@@ -184,13 +190,32 @@ const standing = (report: TrainReport | undefined, step: Step | undefined): bool
   report.head.section === step.section &&
   report.head.direction === step.direction;
 
-/** The working a train is on: its first that hasn't ended, or undefined once all have. */
+/**
+ * The working a train of any cycle is on, by key: its first that hasn't ended, or undefined once
+ * all have, as every working of a cycle before `fromCycle` has.
+ */
 export function currentWorking(
   plan: TimetablePlan,
   state: DispatcherState,
   train: TimetableTrainId,
 ): Headcode | undefined {
-  return plan.chains.get(train)?.find((h) => state.workings[h]?.phase !== 'ended');
+  const cycle = trainCycle(plan, train)?.cycle ?? 0;
+  if (cycle < state.fromCycle) return undefined;
+  return chainAt(plan, train)?.find((h) => state.workings[h]?.phase !== 'ended');
+}
+
+/**
+ * Ends a repeating timetable's oldest open cycles that have every working ended, so the state
+ * keeps only the cycles still running.
+ */
+function endCycles(poll: Poll): void {
+  if (poll.plan.repeatsMs === null) return;
+  for (;;) {
+    const cycle = poll.state.fromCycle;
+    const keys = [...poll.plan.workings.keys()].map((h) => workingInCycle(h, cycle));
+    if (!keys.every((h) => poll.state.workings[h]?.phase === 'ended')) return;
+    add(poll, { type: 'cycleEnded', cycle });
+  }
 }
 
 /** One poll as it's decided: what's known, and what's been decided so far. */
@@ -212,8 +237,7 @@ function add(poll: Poll, event: DispatcherEvent): void {
   poll.state = onDispatcherEvent(poll.state, event);
 }
 
-const workingOf = (poll: Poll, h: Headcode): WorkingPlan =>
-  poll.plan.workings.get(h) as WorkingPlan;
+const workingOf = (poll: Poll, h: Headcode): WorkingPlan => workingAt(poll.plan, h) as WorkingPlan;
 
 /**
  * Whether the train has passed the sections: it's on a later working than the claim's, when
@@ -361,10 +385,31 @@ function advance(poll: Poll, train: TimetableTrainId, h: Headcode): void {
 }
 
 /**
+ * Every train of each cycle begun by `now` and not yet ended, on the working it's on, in timetable
+ * order: by when that's due, then by its place in the file, so a late cycle's trains go before the
+ * next cycle's.
+ */
+function trainsToAdvance(poll: Poll): { train: TimetableTrainId; current: Headcode }[] {
+  const { plan } = poll;
+  const trains: { train: TimetableTrainId; current: Headcode }[] = [];
+  for (let cycle = poll.state.fromCycle; cycle <= cyclesBy(plan, poll.now); cycle += 1) {
+    for (const listed of plan.chains.keys()) {
+      const train = trainInCycle(listed, cycle);
+      const current = currentWorking(plan, poll.state, train);
+      if (current !== undefined) trains.push({ train, current });
+    }
+  }
+  return trains.sort((a, b) => {
+    const [x, y] = [workingOf(poll, a.current), workingOf(poll, b.current)];
+    return x.dueMs - y.dueMs || x.index - y.index;
+  });
+}
+
+/**
  * Decides one poll: releases claims the train has passed, then, for each train in timetable order,
  * starts and ends its working, records its calls, claims single lines, and asks for its next route,
- * or tells it to change ends. `now` is in ms from the start of the run; `pending` holds the routes
- * asked for and not yet answered.
+ * or tells it to change ends, and last ends any cycle every working of which has. `now` is in ms
+ * from the start of the run; `pending` holds the routes asked for and not yet answered.
  */
 export function decide(
   plan: TimetablePlan,
@@ -375,14 +420,8 @@ export function decide(
 ): Decision {
   const poll: Poll = { plan, view, now, pending, state, events: [], asks: [], changeEnds: [] };
   releaseClaims(poll);
-  const trains = [...plan.chains.keys()]
-    .map((train) => ({ train, current: currentWorking(plan, poll.state, train) }))
-    .filter((t): t is { train: string; current: Headcode } => t.current !== undefined)
-    .sort((a, b) => {
-      const [x, y] = [workingOf(poll, a.current), workingOf(poll, b.current)];
-      return x.dueMs - y.dueMs || x.index - y.index;
-    });
-  for (const { train, current } of trains) advance(poll, train, current);
+  for (const { train, current } of trainsToAdvance(poll)) advance(poll, train, current);
+  endCycles(poll);
   return {
     events: poll.events,
     asks: poll.asks,

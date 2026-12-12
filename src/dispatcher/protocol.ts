@@ -79,7 +79,12 @@ export type DispatcherEvent =
   | { readonly type: 'placeReleased'; readonly place: SectionId }
   /** Told to stop acting, or to start again. */
   | { readonly type: 'paused' }
-  | { readonly type: 'resumed' };
+  | { readonly type: 'resumed' }
+  /**
+   * Every working of a repeating timetable's oldest open cycle has ended, so the state lets that
+   * cycle's workings go, and counts them as ended from now on.
+   */
+  | { readonly type: 'cycleEnded'; readonly cycle: number };
 
 /** A claim on a stretch or a place: whose it is, and for which working. */
 export interface Claim {
@@ -96,8 +101,13 @@ export interface WorkingProgress {
 
 /** The dispatcher's state: the fold of its journal. A JSON value. */
 export interface DispatcherState {
-  /** Each working that has started, by headcode. One not here hasn't. */
+  /**
+   * Each working that has started, by key: its headcode, or `<headcode>@<cycle>` from a repeating
+   * timetable's second cycle on. One not here hasn't, unless its cycle is before `fromCycle`.
+   */
   readonly workings: Readonly<Record<Headcode, WorkingProgress>>;
+  /** The oldest cycle with a working still to end: every working of a cycle before it has. */
+  readonly fromCycle: number;
   /** Each claimed single-line stretch. */
   readonly stretches: Readonly<Record<SingleLineId, Claim>>;
   /** Each claimed place to stand: a loop line, a platform, or the track beyond a stretch. */

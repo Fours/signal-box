@@ -70,6 +70,9 @@ export const timetableSchema = z
       .describe("The timetable's id, in kebab-case."),
     layout: z.string().min(1).describe('The id of the layout it runs on.'),
     description: z.string().min(1).exactOptional().describe('What the timetable is for.'),
+    repeatsEvery: positive(
+      'How often it runs again, in seconds: each cycle starts this long after the one before, for ever. Absent, it runs once.',
+    ).exactOptional(),
     trains: z.array(train).min(1, { error: 'must have at least one train' }),
     workings: z.array(working).min(1, { error: 'must have at least one working' }),
   })

@@ -21,11 +21,20 @@ export function signalBerth(layout: Layout, signal: SignalId): Step | undefined 
   return { section: section.id, direction: found.end === section.ends[1] ? 'up' : 'down' };
 }
 
-/** One working, laid out on the layout. */
+/**
+ * One working, laid out on the layout, in one cycle of the timetable. In cycle 1 its headcode and
+ * train are the file's; from cycle 2 on they're keyed by the cycle, and its times are later
+ * (`cycles.ts`).
+ */
 export interface WorkingPlan {
+  /** The working as the file has it. */
   readonly working: Working;
+  /** The working's key: its headcode, or from cycle 2 on `<headcode>@<cycle>`. */
   readonly headcode: Headcode;
+  /** The train that runs it: as listed, or from cycle 2 on `<id>_<cycle>`. */
   readonly train: TimetableTrainId;
+  /** The cycle of the timetable it's in, from 1. */
+  readonly cycle: number;
   /** Its place in the file, for ties in timetable order. */
   readonly index: number;
   /** When its first route may be set, in ms from the start of the run. */
@@ -40,17 +49,22 @@ export interface WorkingPlan {
   readonly path: readonly Step[];
   /** The joint its last route ends at: the edge it leaves at, or the buffer stop it runs to. */
   readonly end: JointId;
-  /** The working it forms, and the one it's formed by, if any. */
+  /** The working it forms, and the one it's formed by, if any, by key. */
   readonly forms: Headcode | null;
   readonly formedBy: Headcode | null;
-  /** Its calls, by signal. */
+  /** Its calls, by signal, with each `notBefore` in its cycle. */
   readonly calls: ReadonlyMap<SignalId, Call>;
 }
 
-/** A timetable laid out on its layout. */
+/**
+ * A timetable laid out on its layout. Its maps hold cycle 1, as the file has it; `cycles.ts`
+ * reaches the working or train of any cycle.
+ */
 export interface TimetablePlan {
   readonly timetable: Timetable;
   readonly layout: Layout;
+  /** How often it runs again, in ms, or null if it runs once. */
+  readonly repeatsMs: number | null;
   /** Every working by headcode, in timetable order: by when it's due, then by its place. */
   readonly workings: ReadonlyMap<Headcode, WorkingPlan>;
   /** Each train, and its workings in the order it runs them. */
@@ -75,6 +89,7 @@ export function planTimetable(timetable: Timetable, layout: Layout): TimetablePl
       working,
       headcode: working.headcode,
       train: working.train,
+      cycle: 1,
       index,
       dueMs: working.starts.at * 1000,
       routes: run,
@@ -101,6 +116,7 @@ export function planTimetable(timetable: Timetable, layout: Layout): TimetablePl
   return {
     timetable,
     layout,
+    repeatsMs: timetable.repeatsEvery === undefined ? null : timetable.repeatsEvery * 1000,
     workings: byHeadcode,
     trains: new Map(timetable.trains.map((t) => [t.id, t])),
     chains,
@@ -109,7 +125,6 @@ export function planTimetable(timetable: Timetable, layout: Layout): TimetablePl
 }
 
 /** Where a working's train first stands: the berth of its first route's signal. */
-export function startBerth(plan: TimetablePlan, headcode: Headcode): Step {
-  const working = plan.workings.get(headcode) as WorkingPlan;
+export function startBerth(plan: TimetablePlan, working: WorkingPlan): Step {
   return signalBerth(plan.layout, working.signals[0] as SignalId) as Step;
 }

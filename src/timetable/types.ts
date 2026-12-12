@@ -64,6 +64,13 @@ export interface Timetable {
   /** The layout it runs on, by id. */
   readonly layout: LayoutId;
   readonly description?: string;
+  /**
+   * How often the timetable runs again, in seconds: each cycle starts this long after the one
+   * before, for ever. Cycle 1 runs the trains and workings as written; cycle `k` from 2 on runs
+   * each train as `<id>_<k>` and keys each working `<headcode>@<k>`, with every time in it
+   * `(k − 1) × repeatsEvery` later. Absent, the timetable runs once.
+   */
+  readonly repeatsEvery?: number;
   readonly trains: readonly TimetableTrain[];
   readonly workings: readonly Working[];
 }

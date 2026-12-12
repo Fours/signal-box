@@ -305,3 +305,82 @@ describe('loadTimetable', () => {
     ).toThrow(/^Timetable one-trip has 1 problem:/);
   });
 });
+
+describe('a repeating timetable', () => {
+  it('loads with how often it repeats, and one that runs once has none', () => {
+    expect(loadTimetable(timetableJson('network-hour'), network).repeatsMs).toBe(3_600_000);
+    expect(loadTimetable(timetableJson('one-trip'), network).repeatsMs).toBeNull();
+    const json = edited((j) => {
+      j.repeatsEvery = 1800;
+    });
+    expect(problems(json)).toEqual([]);
+  });
+
+  it.each<[string, (json: Json) => void, TimetableProblem]>([
+    [
+      'has a working that starts when the next cycle does',
+      (j) => {
+        j.repeatsEvery = 600;
+        w(j, depart).starts = { standsAt: 'T_S3', at: 600 };
+      },
+      {
+        object: 'working 2W01',
+        message: 'starts at 600 s, not before the timetable repeats, every 600 s',
+      },
+    ],
+    [
+      'has a working that starts after the next cycle does',
+      (j) => {
+        j.repeatsEvery = 600;
+        w(j, arrive).starts = { enters: 'J_J1', at: 900 };
+      },
+      {
+        object: 'working 1T01',
+        message: 'starts at 900 s, not before the timetable repeats, every 600 s',
+      },
+    ],
+    [
+      // Every timetable's last working of a train must leave at an edge, so a cycle leaves
+      // nothing behind: the end check holds for repeating timetables too.
+      'leaves a train behind at the end of a cycle',
+      (j) => {
+        j.repeatsEvery = 3600;
+        delete w(j, arrive).forms;
+        j.workings.pop();
+      },
+      { object: 'working 1T01', message: "ends at T_J6, which isn't the edge of the layout" },
+    ],
+    [
+      'names a train the way a later cycle names its trains',
+      (j) => {
+        j.repeatsEvery = 3600;
+        j.trains[0] = { ...j.trains[0], id: 'u1_2' };
+        w(j, arrive).train = 'u1_2';
+        w(j, depart).train = 'u1_2';
+      },
+      {
+        object: 'train u1_2',
+        message:
+          'has an id ending in _ and a number, as the timetable names its trains from its second cycle on',
+      },
+    ],
+    [
+      'repeats every 0 s',
+      (j) => {
+        j.repeatsEvery = 0;
+      },
+      { object: 'timetable', message: 'repeatsEvery: Too small: expected number to be >0' },
+    ],
+  ])('rejects one that %s', (_, edit, problem) => {
+    expect(problems(edited(edit))).toContainEqual(problem);
+  });
+
+  it('allows a train id ending in a number in a timetable that runs once', () => {
+    const json = edited((j) => {
+      j.trains[0] = { ...j.trains[0], id: 'u1_2' };
+      w(j, arrive).train = 'u1_2';
+      w(j, depart).train = 'u1_2';
+    });
+    expect(problems(json)).toEqual([]);
+  });
+});

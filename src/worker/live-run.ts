@@ -2,7 +2,7 @@
 // time (decision 0016). It names no worker globals: the worker's shell hands it how to post to the
 // page, how to read real time and how to wait a turn, so it runs under Vitest as in the browser.
 import { silentLogger, type Logger } from '@kylewillett/troupe';
-import { inMemoryPersistence } from '@kylewillett/troupe/persistence';
+import { inMemoryPersistence, type Persistence } from '@kylewillett/troupe/persistence';
 import { ManualScheduler, seededRandom } from '@kylewillett/troupe/testkit';
 import type { RouteReply } from '../interlocking/index.js';
 import type { Incident } from '../plant/index.js';
@@ -65,6 +65,8 @@ export interface StartOptions {
 export interface CurrentRun {
   readonly seed: number;
   readonly network: Network;
+  /** Where the areas and the dispatcher journal. */
+  readonly persistence: Persistence;
   readonly scheduler: ManualScheduler;
   /** Every command so far, with the virtual time it landed. */
   readonly script: readonly ScriptEntry[];
@@ -94,6 +96,7 @@ export interface LiveRun {
 interface Run {
   readonly seed: number;
   readonly network: Network;
+  readonly persistence: Persistence;
   readonly scheduler: ManualScheduler;
   readonly loop: Loop;
   readonly script: ScriptEntry[];
@@ -260,11 +263,12 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     if (problem !== undefined) throw new RangeError(problem);
     run?.network.plant.stop();
     const scheduler = new ManualScheduler();
+    const persistence = inMemoryPersistence({ clock: () => scheduler.now() });
     const network = createNetwork({
       layout,
       scheduler,
       random: (stream) => seededRandom(streamSeed(seed, stream)),
-      persistence: inMemoryPersistence({ clock: () => scheduler.now() }),
+      persistence,
       logger: options.logger ?? silentLogger,
       timetable: plan,
       ...(options.cluster === undefined ? {} : { cluster: options.cluster }),
@@ -273,6 +277,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     run = {
       seed,
       network,
+      persistence,
       scheduler,
       loop: manualLoop(scheduler, { turn }),
       script: [],
@@ -425,8 +430,8 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     },
     current() {
       if (run === null) return null;
-      const { seed, network, scheduler, script, speed } = run;
-      return { seed, network, scheduler, script, speed };
+      const { seed, network, persistence, scheduler, script, speed } = run;
+      return { seed, network, persistence, scheduler, script, speed };
     },
   };
 }

@@ -15,6 +15,8 @@ import {
   loadLayout,
   loadTimetable,
   manualLoop,
+  onceThrough,
+  workingAt,
   type AuthorityEnd,
   type ClusterTimings,
   type DispatcherEvent,
@@ -115,7 +117,8 @@ export async function runNetwork(options: NetworkRunOptions): Promise<NetworkRun
     throw new RangeError(`No node ${kill.node}: the nodes are ${DEFAULT_NODES.join(', ')}`);
   }
   const layout = loadLayout(options.layoutJson);
-  const plan = loadTimetable(options.timetableJson, layout);
+  // Once through: the hour ends when the railway is empty, which a repeating timetable never is.
+  const plan = onceThrough(loadTimetable(options.timetableJson, layout));
   const scheduler = new ManualScheduler();
   const loop = manualLoop(scheduler, {
     turn: () => new Promise((resolve) => setImmediate(resolve)),
@@ -244,7 +247,7 @@ export async function runNetwork(options: NetworkRunOptions): Promise<NetworkRun
         lastEnd = Math.max(lastEnd, s.timestamp);
       }
       const working = 'working' in event ? event.working : undefined;
-      const train = working === undefined ? undefined : plan.workings.get(working)?.train;
+      const train = working === undefined ? undefined : workingAt(plan, working)?.train;
       const text = dispatcherLine(event, train);
       if (text !== null) lines.push({ at: s.timestamp, who: 'dispatcher', text });
       dispatcherSeq = s.seq + 1;
@@ -526,6 +529,8 @@ function dispatcherLine(event: DispatcherEvent, train: string | undefined): stri
       return 'paused: it sets no routes until resumed';
     case 'resumed':
       return 'resumed';
+    case 'cycleEnded':
+      return `cycle ${String(event.cycle)} of the timetable has ended`;
   }
 }
 

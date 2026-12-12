@@ -14,7 +14,7 @@ import {
 } from '@kylewillett/troupe/persistence';
 import type { AreaStatus, InterlockingMsg, RouteReply } from '../interlocking/index.js';
 import type { AreaId, RouteId } from '../layout/index.js';
-import type { TimetablePlan, TimetableTrainId } from '../timetable/index.js';
+import { workingAt, type TimetablePlan, type TimetableTrainId } from '../timetable/index.js';
 import { decide, viewOf } from './decide.js';
 import { INITIAL_DISPATCHER_STATE, onDispatcherEvent } from './fold.js';
 import type {
@@ -32,8 +32,11 @@ export interface DispatcherOptions {
   readonly persistence: Persistence;
   /** Each area of the layout: in a cluster, its entity ref. */
   readonly areas: Readonly<Record<AreaId, ActorRef<InterlockingMsg>>>;
-  /** Each train of the timetable's computer: in a cluster, its entity ref. */
-  readonly trains: Readonly<Record<TimetableTrainId, ActorRef<ChangeEnds>>>;
+  /**
+   * Reaches the computer of any train of the timetable, of any cycle: in a cluster, its entity
+   * ref. Called as the dispatcher needs one, so a repeating timetable's trains needn't be listed.
+   */
+  readonly trains: (train: TimetableTrainId) => ActorRef<ChangeEnds>;
   /** The name of the node the dispatcher runs on, for its status. Default none. */
   readonly node?: string;
   /** How often it polls the areas, in ms. Default 1,000. */
@@ -82,8 +85,8 @@ type DispatcherEffect = Effect<DispatcherEvent, DispatcherState>;
  * journaled before it asks for a route or tells a train, so a restarted dispatcher never gives one
  * stretch to two trains, and waits out no dwell twice. Where trains are it learns from the areas
  * again.
- * @throws RangeError at once if `areas` lacks an area of the layout, `trains` lacks a train of the
- * timetable, any ms option isn't a positive whole number, or `startsAt` isn't a whole number.
+ * @throws RangeError at once if `areas` lacks an area of the layout, any ms option isn't a positive
+ * whole number, or `startsAt` isn't a whole number.
  */
 export function dispatcher(
   options: DispatcherOptions,
@@ -102,10 +105,6 @@ export function dispatcher(
   const areaIds = plan.layout.areas.map((a) => a.id);
   const missingArea = areaIds.find((a) => areas[a] === undefined);
   if (missingArea !== undefined) throw new RangeError(`areas has no ref for area ${missingArea}`);
-  const missingTrain = [...plan.trains.keys()].find((t) => trains[t] === undefined);
-  if (missingTrain !== undefined) {
-    throw new RangeError(`trains has no ref for train ${missingTrain}`);
-  }
   const node = options.node ?? null;
 
   const runs = new Map<string, Run>();
@@ -188,7 +187,7 @@ export function dispatcher(
         (areas[area] as ActorRef<InterlockingMsg>).tell({ type: 'cancelRoute', route });
       }
       for (const { train, berth } of changeEnds) {
-        trains[train]?.tell({ type: 'changeEnds', berth });
+        trains(train).tell({ type: 'changeEnds', berth });
       }
     };
     if (events.length === 0) {
@@ -214,7 +213,7 @@ export function dispatcher(
       });
       return ctx.none();
     }
-    const working = plan.workings.get(cmd.working);
+    const working = workingAt(plan, cmd.working);
     const signal = working?.routes.find((r) => r.id === cmd.route)?.entrance;
     const seen = signal === undefined ? undefined : state.workings[cmd.working]?.calls[signal];
     if (signal === undefined || seen === undefined || seen.departed) return ctx.none();

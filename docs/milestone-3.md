@@ -263,8 +263,8 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T1. The live run in a worker | Done | |
-| T2. A timetable that repeats | | |
+| T1. The live run in a worker | Done | 6d8762f |
+| T2. A timetable that repeats | Done | |
 | T3. Track circuits that fail, and trains stranded by a fault | | |
 | T4. The panel | | |
 | T5. Working the panel | | |
@@ -301,9 +301,17 @@ Before the panel, prove the network runs in a browser's worker, which decision 0
 
 **Done when** tests cover, on the demo network in one process:
 
-- [ ] Each new check rejects a timetable that breaks it, with a message naming the working.
-- [ ] Network-hour runs three cycles, every train of each calls where it should, and the plant records no incident.
-- [ ] A first cycle held late, by stopping the dispatcher for ten minutes, doesn't stop the second, and both end.
+- [x] Each new check rejects a timetable that breaks it, with a message naming the working.
+- [x] Network-hour runs three cycles, every train of each calls where it should, and the plant records no incident.
+- [x] A first cycle held late, by stopping the dispatcher for ten minutes, doesn't stop the second, and both end.
+
+What T2 found and decided:
+
+- **Cycle 1 keeps the file's ids,** `u1` and `1T01`, and only cycles from 2 on are suffixed, so milestone 2's tests, the example and the worker read as they did.
+- **A train whose first working stands at a signal,** such as `2W00` in platform 2, appears there in each later cycle once the cycle has begun and its section is clear.
+- **The dispatcher's state keeps only the cycles still running.** It journals `cycleEnded` once every working of the oldest open cycle has ended, and the fold lets that cycle's workings go. Its `trains` option became a function, since the trains of a repeating timetable are never all known.
+- **`SL1` was listed too short** in `network.json`. Down trains leave it over the junction's track, `J_T5` to `J_T2`, which up trains use too. The late cycle deadlocked on it, so it now runs from `J_T2` to `L_T3` ([0005](decisions/0005-layouts-are-data.md)).
+- **Runs that wait for the railway to empty,** milestone 2's outcome and its example, run network-hour once, with `onceThrough`.
 
 ### T3. Track circuits that fail, and trains stranded by a fault
 
@@ -428,6 +436,8 @@ Updates: 0005 (timetables may repeat), 0007 (Accepted: the panel draws the whole
 3. **The dispatcher's refusals come from its log.** Milestone 2's example hears them through the logger, and so does the worker. A logger is an observer, so it doesn't break the script, but it's a weak contract. If T5 finds it awkward, make holding part of the dispatcher's state, folded from its journal, so the view reads it like everything else.
 4. **Moves on sight.** Real railways move a train past a signal at danger, or through a failed track circuit, with the driver going at caution, able to stop short of anything they see. Signal Box's trains have no driver, and the plant's lineside driver reads lamps, not trains. Registering on the approach covers what the site's faults strand. A move on sight would need the plant to model a driver who sees obstructions, and an authority the interlocking grants without knowing the line is clear. Not planned unless milestone 4 or 5 strands a train this can't reach.
 5. **Memory over a long visit.** The plant's record, the in-memory journals and the shard store grow with the run, and the timeline adds an hour of samples. Milestone 2 measured about 280 to 360 events per area per train-hour. T2 and T7 measure the worker's heap over six hours of railway time. If it grows past what a tab should hold, about 200 MB, the site starts a fresh run with a new seed after some hours, and says so.
+
+   **T2 measured it** with `npm run measure:memory`: the live run headless in Node 26 on an Apple M5 Pro, network-hour repeating, at 4×, seed 1, with the heap read after a full collection each hour of railway time. The heap grows steadily by about 1.2 MB an hour, from 14.5 MB at the start to 22.1 MB after six hours. Each hour adds about 1,430 entries to the plant's record, about 500, 650 and 370 events to the three areas' journals, and 116 to the dispatcher's. Every cycle adds the same. At that rate 200 MB is about 150 hours of railway time: about 37 hours of a visit at 4×, but only about 35 minutes at 256×. So a long visit at top speed needs the fresh run, or the journals trimmed behind their snapshots. T7 measures again with the timeline's samples, and decides.
 6. **An occupation ahead of a train's authority.** A section ahead of a train that suddenly shows occupied, with the train's authority over it, doesn't shorten that authority. On the site, that's a failed track circuit, which is safe, since the section is clear. With milestone 5's lying track circuits and real obstructions it matters, so milestone 5's spec decides whether the area shortens authority, and how, when it can't be sure the train can stop.
 7. **Small screens.** The panel is too dense for a phone, and it needs a pointer to set routes. A notice with the how-it-works page is the floor. A read-only panel, zoomed to one area, is better, and could come in milestone 6 with the 3D close-up, which faces the same question.
 8. **Timings on the site.** Troupe's default membership and leases, as the dev view uses, fail over in about 10 s, well inside the 60 s authority, so a single kill strands nothing. T6 checks that on the panel, and that the trains of a killed node visibly stop.

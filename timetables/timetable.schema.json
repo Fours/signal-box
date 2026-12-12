@@ -18,6 +18,11 @@
       "type": "string",
       "minLength": 1
     },
+    "repeatsEvery": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "How often it runs again, in seconds: each cycle starts this long after the one before, for ever. Absent, it runs once."
+    },
     "trains": {
       "minItems": 1,
       "type": "array",

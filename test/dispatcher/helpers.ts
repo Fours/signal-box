@@ -14,7 +14,12 @@ import {
 import { loadLayout, type Layout } from '../../src/layout/index.js';
 import type { PlantRecord } from '../../src/plant/index.js';
 import { createSim, type SimOptions } from '../../src/sim/index.js';
-import { loadTimetable, signalBerth, type TimetablePlan } from '../../src/timetable/index.js';
+import {
+  loadTimetable,
+  signalBerth,
+  type TimetablePlan,
+  type WorkingPlan,
+} from '../../src/timetable/index.js';
 import { plants } from '../interlocking/helpers.js';
 import { builtIn } from '../plant/helpers.js';
 
@@ -214,9 +219,15 @@ const TICK_MS = 100;
  * signal's berth section for at least the dwell, and left no earlier than it should, with the
  * timetable's time 0 at `startsAt` on the plant's clock. Each problem found, by working.
  */
-export function callsKept(plan: TimetablePlan, stands: readonly Stand[], startsAt = 0): string[] {
+export function callsKept(
+  plan: TimetablePlan,
+  stands: readonly Stand[],
+  startsAt = 0,
+  /** The workings to check, of any cycle. Default cycle 1's. */
+  workings: Iterable<WorkingPlan> = plan.workings.values(),
+): string[] {
   const wrong: string[] = [];
-  for (const w of plan.workings.values()) {
+  for (const w of workings) {
     const waits = [...w.calls.values()].map((c) => ({
       signal: c.signal,
       dwellMs: c.dwell * 1000,

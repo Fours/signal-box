@@ -7,7 +7,7 @@
 import { createTestKit, type TestKit } from '@kylewillett/troupe/testkit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { InterlockingEvent } from '../../src/interlocking/index.js';
-import { loadTimetable, signalBerth } from '../../src/timetable/index.js';
+import { loadTimetable, onceThrough, signalBerth } from '../../src/timetable/index.js';
 import { journalOf, plants } from '../interlocking/helpers.js';
 import { builtIn } from '../plant/helpers.js';
 import {
@@ -37,7 +37,7 @@ afterEach(async () => {
 
 describe('the whole timetable', () => {
   it('runs network-hour to its end, keeping every call, with no incident', async () => {
-    const plan = timetable('network-hour');
+    const plan = onceThrough(timetable('network-hour'));
     const t = dispatchSetup(kit, plan);
     const watch = watchPlant(plan, t.plant);
     const endedAt = await t.runToEnd();

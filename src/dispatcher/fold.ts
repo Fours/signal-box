@@ -1,8 +1,10 @@
 // The fold of the dispatcher's journal: pure, so recovery replays it to the same state.
+import { cycleOfKey } from '../timetable/index.js';
 import type { DispatcherEvent, DispatcherState, WorkingProgress } from './protocol.js';
 
 export const INITIAL_DISPATCHER_STATE: DispatcherState = {
   workings: {},
+  fromCycle: 1,
   stretches: {},
   places: {},
   paused: false,
@@ -28,6 +30,14 @@ export function onDispatcherEvent(state: DispatcherState, event: DispatcherEvent
     case 'paused':
     case 'resumed':
       return { ...state, paused: event.type === 'paused' };
+    case 'cycleEnded':
+      return {
+        ...state,
+        workings: Object.fromEntries(
+          Object.entries(state.workings).filter(([key]) => cycleOfKey(key) !== event.cycle),
+        ),
+        fromCycle: Math.max(state.fromCycle, event.cycle + 1),
+      };
     case 'claimed':
     case 'stretchReleased':
     case 'placeReleased':

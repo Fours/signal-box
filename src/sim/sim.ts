@@ -323,8 +323,10 @@ export function createSim(options: SimOptions): Sim {
   };
   for (const area of defs.keys()) spawn(area);
 
-  // The dispatcher, when there's a timetable, and the trains as it reaches them.
+  // The dispatcher, when there's a timetable, and the trains as it reaches them, each through a
+  // forwarder spawned the first time it's needed, since a repeating timetable's trains never end.
   const plan = options.timetable;
+  const toTrains = new Map<TrainId, ActorRef<ChangeEnds>>();
   const dispatching =
     plan === undefined
       ? undefined
@@ -333,9 +335,14 @@ export function createSim(options: SimOptions): Sim {
           plan,
           persistence,
           areas: forwarders,
-          trains: Object.fromEntries(
-            [...plan.trains.keys()].map((train) => [train, toTrain(system, trains, train)]),
-          ),
+          trains: (train) => {
+            let ref = toTrains.get(train);
+            if (ref === undefined) {
+              ref = toTrain(system, trains, train);
+              toTrains.set(train, ref);
+            }
+            return ref;
+          },
         });
   const lifeOfDispatcher = (): DispatcherLife => {
     if (dispatching === undefined) throw new Error('The sim has no timetable to dispatch');

@@ -40,6 +40,36 @@ export function checkTimetable(timetable: Timetable, layout: Layout): TimetableP
     checkCalls(layout, byHeadcode, working, real, report);
   }
   problems.push(...checkOneAtATime(timetable));
+  problems.push(...checkRepeats(timetable));
+  return problems;
+}
+
+/**
+ * A repeating timetable's own checks: every working starts before the next cycle does, and no
+ * train's id already ends the way a later cycle's ids do, `_` and a number. That every train's
+ * last working leaves at an edge, so a cycle leaves nothing behind, `checkEnd` holds for every
+ * timetable.
+ */
+function checkRepeats(timetable: Timetable): TimetableProblem[] {
+  const every = timetable.repeatsEvery;
+  if (every === undefined) return [];
+  const problems: TimetableProblem[] = [];
+  for (const train of timetable.trains) {
+    if (/_\d+$/.test(train.id)) {
+      problems.push({
+        object: `train ${train.id}`,
+        message: `has an id ending in _ and a number, as the timetable names its trains from its second cycle on`,
+      });
+    }
+  }
+  for (const working of timetable.workings) {
+    if (working.starts.at >= every) {
+      problems.push({
+        object: `working ${working.headcode}`,
+        message: `starts at ${String(working.starts.at)} s, not before the timetable repeats, every ${String(every)} s`,
+      });
+    }
+  }
   return problems;
 }
 

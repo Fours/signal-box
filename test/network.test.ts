@@ -25,9 +25,10 @@ import {
   timetable,
   watchPlant,
 } from './dispatcher/helpers.js';
+import { onceThrough } from '../src/timetable/index.js';
 import { FAST, timetableSetup } from './sim/network-helpers.js';
 
-const plan = timetable('network-hour');
+const plan = onceThrough(timetable('network-hour'));
 const track = trackModel(plan.layout);
 
 /**

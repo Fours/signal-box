@@ -2,7 +2,8 @@
   "$schema": "./timetable.schema.json",
   "id": "network-hour",
   "layout": "network",
-  "description": "About an hour on the demo network: trains to the terminus and back that cross at the passing loop and turn round in each platform, and two branch trains that meet at the junction's diamond.",
+  "repeatsEvery": 3600,
+  "description": "About an hour on the demo network: trains to the terminus and back that cross at the passing loop and turn round in each platform, and two branch trains that meet at the junction's diamond. It runs again every hour, for ever, with new trains.",
   "trains": [
     { "id": "u1", "length": 120, "maxSpeed": 25, "acceleration": 0.6, "braking": 0.7 },
     { "id": "u2", "length": 120, "maxSpeed": 25, "acceleration": 0.6, "braking": 0.7 },

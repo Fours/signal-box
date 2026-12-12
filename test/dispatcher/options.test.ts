@@ -32,7 +32,7 @@ describe('dispatcher options', () => {
     plan,
     persistence: inMemoryPersistence(),
     areas: { junction: ref, single: ref, terminus: ref },
-    trains: { u1: ref as unknown as DispatcherOptions['trains'][string] },
+    trains: () => ref as unknown as ReturnType<DispatcherOptions['trains']>,
   };
 
   it('accepts what it needs', () => {
@@ -45,7 +45,6 @@ describe('dispatcher options', () => {
     ['a negative routeTimeoutMs', { routeTimeoutMs: -1 }, /^routeTimeoutMs must be/],
     ['a fractional startsAt', { startsAt: 0.5 }, /^startsAt must be a whole number of ms/],
     ['no ref for an area', { areas: { junction: ref, single: ref } }, /no ref for area terminus/],
-    ['no ref for a train', { trains: {} }, /^trains has no ref for train u1$/],
   ])('throws a RangeError at once for %s', (_, options, message) => {
     expect(() => dispatcher({ ...base, ...options })).toThrow(RangeError);
     expect(() => dispatcher({ ...base, ...options })).toThrow(message);
@@ -127,7 +126,7 @@ describe('the dispatcher reaching areas', () => {
       plan: timetable('one-trip'),
       persistence: inMemoryPersistence(),
       areas: { junction: silent, single: silent, terminus: silent },
-      trains: { u1: silent },
+      trains: () => silent,
       statusTimeoutMs: 200,
     });
     const ref = kit.system.spawn(def, 'lonely');
@@ -136,6 +135,7 @@ describe('the dispatcher reaching areas', () => {
     await kit.settle();
     expect(await status).toEqual({
       workings: {},
+      fromCycle: 1,
       stretches: {},
       places: {},
       paused: false,

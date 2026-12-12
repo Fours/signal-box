@@ -250,7 +250,7 @@ function checkNetwork(options: NetworkOptions, plant: Plant): Checked {
       plan,
       persistence,
       areas,
-      trains: Object.fromEntries([...plan.trains.keys()].map((t) => [t, placeholder<TrainMsg>()])),
+      trains: () => placeholder<TrainMsg>(),
     });
   }
   return { names, wakeMs, holdMs };
@@ -275,9 +275,6 @@ export function createNetwork(options: NetworkOptions): Network {
   /** Each area of the layout, reached through `to`. */
   const everyArea = (to: (area: AreaId) => ActorRef<InterlockingMsg>) =>
     Object.fromEntries(layout.areas.map((a) => [a.id, to(a.id)]));
-  /** Each train of the timetable, reached through `to`. */
-  const everyTrain = (to: (train: TrainId) => ActorRef<TrainMsg>) =>
-    Object.fromEntries([...(plan?.trains.keys() ?? [])].map((t) => [t, to(t)]));
   /** When the timetable's time 0 is, set once the cluster is up. */
   let startsAt: number | null = null;
 
@@ -397,7 +394,7 @@ export function createNetwork(options: NetworkOptions): Network {
                 plan,
                 persistence: gatedPersistence,
                 areas: everyArea((a) => areas.ref(a)),
-                trains: everyTrain((t) => trains.ref(t)),
+                trains: (t) => trains.ref(t),
                 node,
                 startsAt,
               });
