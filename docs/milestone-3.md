@@ -1,0 +1,425 @@
+# Milestone 3: The signalling panel and the demo site
+
+Source: [roadmap](roadmap.md), Milestones → 3.
+
+## Outcome
+
+A visitor opens `signalbox.kylewillett.com`, with nothing behind it but static files, and:
+
+- sees a signal box panel: the whole demo network drawn from its layout file, with each section lit by what its interlocking knows, each set of points shown where it lies and whether it's locked, each signal's lamp, and each train labelled with its headcode and its end of authority
+- watches the dispatcher run a timetable that repeats for ever, on three nodes of a Troupe cluster in a Web Worker, with a clock showing the railway's time of day, and pauses it, slows it down or speeds it up
+- turns the dispatcher off and works the railway by hand: clicks an entrance signal, then an exit signal, to set a route, clicks a set route's entrance to cancel it, and reads in the log what the interlocking refused and why
+- breaks things: kills a node and starts it again, cuts a train's radio and restores it, fails a track circuit and repairs it. Signals drop to danger and trains stop, and once the fault clears every train starts again, with nothing for the visitor to tidy up
+- scrubs back through the run on a timeline of what happened, and sees the panel as it was at any moment of the last hour, then goes back to live
+- opens Backstage beside the panel, picks a node, and clicks an area or a train on the panel to select its entity in Backstage's actor tree, with its state and its journal
+
+The plant still records what really happened, and the panel draws any incident, which should never happen, where it happened, and stops the clock there.
+
+**Demo at the end:** the site, deployed. Locally, `npm run site` serves it with Vite, and `npm run test:e2e` drives it in Chromium.
+
+## Scope
+
+In scope:
+
+- The live run: the network, its timetable and the dispatcher in a Web Worker, on virtual time paced from real time, with the page's commands and faults applied between due times and kept, with the seed, as the run's script
+- What the page draws, derived from what the railway recorded: the plant, the areas' and the dispatcher's journals, and the shard store, never by asking the control system
+- A timetable that repeats for ever
+- A track circuit that fails to occupied, in the plant, for the panel's fault controls
+- Trains stranded by a fault start again on their own once it clears: an area registers a train anywhere on a signal's approach, not only at its berth
+- The panel in React and SVG, with an original look, a clock and a speed control
+- Working the panel: setting and cancelling routes, the dispatcher on or off, and a log of refusals
+- Fault controls for nodes, radios and track circuits
+- The timeline: the last hour of the run, scrubbed through on the panel
+- Backstage beside the panel, over the worker's boundary, with the selection linked both ways
+- The demo site at `signalbox.kylewillett.com`, deployed the portfolio's way, with PostHog, a "how it works" page, and the README
+- Decision records 0016 and 0017, and updates to 0005, 0007, 0008, 0010, 0011 and 0014
+
+Out of scope (later milestones):
+
+| Item | Milestone |
+| --- | --- |
+| Rehearsal, invariants as Rehearsal checks, faults drawn from a seed | 4 |
+| A replay line, and playing a run from one on the panel | 4. This milestone keeps each run's seed and script, so the line has something to name |
+| Points that fail to move or detect, lamps that fail, radio delay and loss short of a cut, late braking | 4 |
+| Wrong-side failures: a track circuit that shows clear under a train | 5 |
+| Shortening a train's authority when a section ahead of it is suddenly occupied | 5 (open question 6) |
+| The 3D close-up | 6 |
+| Separate processes, TCP and Postgres | 7 |
+| A signaller's moves on sight, past a signal at danger | Not planned (open question 4) |
+
+Design for these without building them. In particular:
+
+- **A run is its seed and its script.** Every command and fault the page sends lands between due times, at a virtual time, and the worker keeps each with that time. So the same seed and script give the same run, however real time was cut into frames, and milestone 4's replay line names a run the panel can play.
+- **The panel draws a view, and a view is a plain value** derived from what the railway recorded. Milestone 4 builds views from a Rehearsal run's history in the same shape, and the panel draws them unchanged. Milestone 6's 3D scene reads the same views for the area in view.
+- **Faults go through the plant.** The track circuit failure is a plant input, recorded, like `cutRadio`, so milestone 4's `faults.own` drives the same input from a seed.
+
+## Design
+
+### Repo shape
+
+New folders, with fences in `eslint/fences.js`:
+
+```
+src/
+  worker/        the live run: pacing, commands, views, history, Backstage frames   (imports the rest of src/; nothing in src/ imports it)
+  plant/         + track circuits that fail to occupied
+  interlocking/  + registering on a signal's approach
+  timetable/     + repeating
+site/            the demo site, built by Vite
+  index.html     the panel
+  how-it-works/  the how-it-works page
+  src/
+    worker.ts    the worker's shell: the only file that touches the worker's globals
+    panel/       the panel's React components, and the page's side of the protocol
+dev/             the dev view, on the main thread, for debugging the sim (0008)
+e2e/             Playwright tests against the built site
+```
+
+- **`src/worker/` names no worker globals.** `createLiveRun(options)` is handed how to post to the page, how to read real time, and how to wait a turn, so it runs under Vitest in Node as it runs in the browser. `site/src/worker.ts` wires `self.postMessage`, `performance.now()` and a `MessageChannel` turn into it (Troupe's 0022: browsers clamp nested `setTimeout(0)` to 4 ms).
+- **The page imports types only from `signal-box`.** The worker sends it the layout, which is a plain value. So the page's bundle has no Troupe core, no Zod and no simulation, which load in the worker only, as on Troupe's Rehearsal page (Troupe's 0044). The fence allows `import type` from `signal-box` in `site/src/panel/`, and Backstage's UI from `@kylewillett/troupe/backstage/ui`. A test reads the built page's main chunk and checks it.
+- The route picking and the refusal text the dev view has today move to where both it and the panel can import them, `site/src/panel/`, with `dev/` importing from there. The dev view stays for debugging the sim on the main thread.
+- `test/lint-fences.test.ts` grows a planted import for each new fence.
+- `typecheck` adds `site/tsconfig.json`, with the DOM and `WebWorker` libs for the shell.
+
+### The live run
+
+`createLiveRun` in `src/worker/` builds the network as milestone 2's `createNetwork` does, with the timetable and Troupe's default membership and lease timings, on a `ManualScheduler` driven by `manualLoop` ([0016](decisions/0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md)):
+
+- **Virtual time, paced from real time.** Every pace (one turn of the worker's own loop, about every 16 ms of real time), the run takes the real time since the last pace, caps it at 250 ms so a backgrounded tab doesn't fast-forward, multiplies it by the speed, and advances the loop that far, one due time at a time, settling at each, as milestone 2's tests do. Paused, the speed is 0, and nothing in the railway moves: no lease runs out and no authority lapses behind a frozen picture.
+- **If the worker falls behind,** the railway runs slower than asked, never jumpier. The view says the rate it achieved, and the clock shows it.
+- **Speeds:** pause, ¼×, 1×, 4×, 16× and the fastest the worker can keep up, which T1 measures. 4× by default, so an hour's timetable takes 15 minutes to watch (the roadmap's open question 3).
+- **Commands land between due times.** What the page sends is queued, and applied at the start of the next pace, at the virtual time the run has reached. The worker keeps each with that time, `{ at, command }`, beside the seed: the run's script. A test runs a script headless with paces cut three different ways and gets the same plant record.
+- **Chance is the seed's.** Every system gets a `seededRandom` per stream, as the example's do. The page picks a seed per visit, and shows it.
+- **Time of day.** The clock counts from the timetable's time 0 at 07:00.
+
+#### The protocol
+
+Everything that crosses is a JSON value, checked with Troupe's `jsonProblem` in a test, as the field's messages are.
+
+```ts
+/** Page to worker. */
+export type ToWorker =
+  | { type: 'start'; seed: number; speed: number }
+  | { type: 'speed'; speed: number } // 0 pauses
+  | { type: 'command'; command: Command }
+  | { type: 'viewAt'; at: number; ask: number } // a view from history, for the timeline
+  | { type: 'backstage'; request: BackstageWorkerRequest };
+
+/** What a visitor can do to the railway. Each lands at a virtual time and goes in the script. */
+export type Command =
+  | { type: 'setRoute' | 'cancelRoute'; route: RouteId }
+  | { type: 'dispatcher'; on: boolean }
+  | { type: 'killNode' | 'startNode'; node: string }
+  | { type: 'cutRadio'; train: TrainId; cut: boolean }
+  | { type: 'failTrackCircuit'; section: SectionId; failed: boolean };
+
+/** Worker to page. */
+export type FromWorker =
+  | { type: 'ready'; layout: Layout; seed: number; nodes: readonly string[] }
+  | { type: 'view'; view: PanelView } // after every pace that moved anything
+  | { type: 'log'; entries: readonly LogEntry[] } // new since the last
+  | { type: 'past'; ask: number; view: PanelView }
+  | { type: 'backstage'; frame: BackstageWorkerFrame }
+  | { type: 'failed'; message: string }; // the run threw: the page says so and offers a new seed
+```
+
+A command the worker can't carry out, such as cutting the radio of a train that has gone, is answered in the log, never by throwing.
+
+### Views: drawn from what the railway recorded
+
+The panel draws a `PanelView`, and the worker builds one from what the railway has recorded, never by asking an entity ([0017](decisions/0017-the-panel-is-drawn-from-what-the-railway-recorded.md)):
+
+- **The plant**, for the truth: where each train is, its speed, and what its cab displays, its end of authority; how each set of points lies; each lamp; each section's true occupancy, failed track circuits and cut radios.
+- **Each area's journal**, for what the interlocking knows and decided: its indications, routes and their phases, locks, and each train's authority. The worker reads new events with the journal's public `read` after each pace, folds them with the area's own pure `onEvent`, and draws them with `statusOf`, as milestone 1 built them. The dispatcher's journal the same way, for its workings and claims.
+- **The shard store**, for which node holds each area and train: `holders` for each shard's lease, and `remembered` for each shard's entities, which `remember: true` keeps. A shard with no live holder draws its area as having no interlocking running, which is what a visitor needs to see when a node dies.
+- **The dispatcher's refusals**, from what it logs, as milestone 2's example hears them (open question 3).
+
+Asking would put the panel's questions in the run: every ask is a message among the railway's, at a time that depends on the page's frame rate, so the script would no longer say what happened. Reading the record changes nothing. It also means the panel shows what the interlocking last journaled for an area whose node is dead, and greys it, which is the honest picture.
+
+```ts
+/** What the panel draws at one moment. A plain value, so the history and milestone 4 build the same shape. */
+export interface PanelView {
+  /** Railway time, ms from the timetable's time 0, and the rate it's moving at. */
+  readonly at: number;
+  readonly rate: number;
+  readonly live: boolean;
+  readonly sections: Readonly<Record<SectionId, SectionView>>; // the area's indication and lock, and the truth beside them
+  readonly points: Readonly<Record<PointsId, PointsView>>;
+  readonly signals: Readonly<Record<SignalId, SignalView>>; // the lamp, and what the area commanded
+  readonly trains: readonly TrainView[]; // headcode, where it is, speed, end of authority, radio cut
+  readonly areas: Readonly<Record<AreaId, { readonly node: string | null }>>; // null: no interlocking running
+  readonly nodes: readonly { readonly name: string; readonly alive: boolean }[];
+  readonly dispatcher: { readonly on: boolean; readonly node: string | null };
+  readonly incidents: readonly Incident[];
+}
+```
+
+The panel draws what the control system knows, and the trains as the plant has them. A section lit red is one the interlocking believes occupied. A failed track circuit flashes, so the visitor can see the interlocking believe something the plant says isn't so, and that it errs to the safe side.
+
+### A timetable that repeats
+
+Milestone 2 left this for the site. A timetable may say `"repeatsEvery": 3600`, in seconds:
+
+- **Each cycle is the timetable again,** started `repeatsEvery` after the one before, with each train's id suffixed by its cycle, `u1_2`, since a train that has left the railway never comes back (milestone 2, T8). Headcodes repeat, as they do on a real railway from one day to the next.
+- **The checks:** every train's last working leaves the railway at an edge, so a cycle leaves nothing behind, and every working starts before `repeatsEvery`.
+- **A late cycle doesn't stop the next one.** Its trains are placed at the edge once their section is clear, as milestone 2's are, and the dispatcher takes them in timetable order.
+- The dispatcher keys each working by its cycle, `1T01@2`, in its journal and its claims.
+- `timetables/network-hour.json` gets `repeatsEvery`, if it already leaves the railway empty, and the site runs it.
+
+### Track circuits that fail
+
+A visitor fails a track circuit, and the interlocking must see a section occupied that isn't:
+
+- `failTrackCircuit(section, failed)` on `Plant`, a plant input like `cutRadio`. While it's failed, the field reports the section occupied, whatever is on it. The truth isn't touched, which is how it differs from `occupyByHand`, and the record has a `trackCircuit` entry for each failure and repair.
+- **It fails to the safe side**, as any field object does ([0010](decisions/0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)): routes over it are refused `occupied`, a cleared route over it drops its signal to danger and moves to `releasing`, and a train held behind it waits. Nothing in the interlocking changes for this.
+- **A train already on its way** keeps the authority it holds, and runs over the failed section, which is in fact clear. Shortening authority for an occupation ahead of a train is milestone 5's (open question 6).
+- On repair the section reports clear, routes left `releasing` release by milestone 1's rules or the dispatcher's tidying ([0014](decisions/0014-the-dispatcher-is-one-entity-with-a-fixed-id.md)), and the railway runs on.
+
+### Trains stranded by a fault
+
+Milestone 2 found that a train whose computer was away for longer than its authority, or whose radio was cut that long, can brake to a stand between berths. Its area lets the authority lapse and forgets it, and it can't register again, since a train registers only from a berth: its head in the section right behind a signal. Decision 0011 left it for a signaller to move by hand. On the site that's a train stuck for good after a visitor cuts its radio for two minutes, which breaks the outcome.
+
+**An area registers a train anywhere on a signal's approach** ([0011](decisions/0011-movement-authority-is-a-lease.md)). The approach is the run of sections behind a signal, back to the signal or points before it. A train the area doesn't know, reporting with its head on an approach, facing the signal, is registered if:
+
+1. its head's section is known occupied, and no other train's authority covers it, as at a berth;
+2. every section between its head's section and the signal is known clear;
+3. none of those sections is locked, except by a route the train is already in: one whose entrance signal is behind it, through which no train holds authority.
+
+It's given authority to the signal, over those sections, and the area locks them for it, as a route's are, until its tail has passed the signal, so no route can be set over them meanwhile. It journals `trainRegistered` with the approach's sections. Then it runs up to the signal and stands there, as a train registered at a berth does, and the dispatcher sets its route on.
+
+These are the berth's own checks, extended over track the interlocking can see is clear, so it trusts nothing more than milestone 2 did: occupancy and the train's report agree. A signaller could add only a look out of the window, which this railway doesn't have. Real railways would send the train on at caution past signals at danger, which is open question 4.
+
+### The panel
+
+React and SVG, in `site/src/panel/`, drawn from the layout's grid coordinates, as the dev view is, the whole network at once ([0007](decisions/0007-the-panel-shows-the-system-the-3d-view-is-a-close-up.md)). An original look, not any real railway's panel:
+
+- **A dark panel with track in dim grey.** A section locked in a route is lit white, one the interlocking believes occupied is red, and one whose state it doesn't know is amber. A failed track circuit flashes red. A section the plant has a train on but the interlocking shows clear, which milestone 5 makes possible, is drawn with the train regardless, so the lie shows.
+- **Points** are drawn lying where the plant has them, with the leg they're set for lit and a lock mark while a route holds them, and a flash while they move.
+- **Signals** show their lamp, red or green, at the joint they stand at, with the label from the layout. A signal the area commanded to proceed whose lamp has dropped to danger, because the area went quiet, gets a ring, as on the dev view.
+- **Trains** are a box on the track with the headcode in it, and a line ahead of it to the end of authority its cab displays. A train whose radio is cut has a struck-through aerial mark, and one standing still with no authority is outlined.
+- **Areas** are named in the margin, with the node that holds each, and greyed when no interlocking is running for them.
+- **Above the panel:** the clock, the speed control, the dispatcher on or off, the seed, and the nodes, each with kill and start buttons. **Below:** the timeline. **Beside:** the log, and Backstage when it's open.
+- **Hovering** a section, signal, points or train says in words what the panel shows, so a visitor needn't know the colours. The how-it-works page has the key.
+
+The panel takes a `PanelView` and the layout and draws them, with no state of its own beyond what's being picked or hovered. So live views and views from the timeline draw the same way, and a component test draws hand-written views.
+
+### Working the panel
+
+- **Setting a route:** click an entrance signal, then an exit signal. Each signal that has a route from the entrance lights as a candidate. Where two routes join the same pair, by different points, the panel offers both. Escape, or a click elsewhere, drops the entrance.
+- **Cancelling:** click the entrance signal of a set route, and confirm in the popover, which names the route.
+- **The keyboard:** signals are focusable in the panel's order, and Enter picks one, so routes can be set without a mouse.
+- **The log** tells each request and its reply in words: set, refused and why (`conflict` with the route it conflicts with, `occupied` with the section, and the rest), cancelled, and approach locked with how long. Beside the signaller's, it tells the dispatcher's refusals, faults started and cleared, nodes killed and started, and each area's failover.
+- **The dispatcher and the signaller.** With the dispatcher on, the signaller can still set routes. The dispatcher cancels a cleared route no train's authority reaches, as it does now ([0014](decisions/0014-the-dispatcher-is-one-entity-with-a-fixed-id.md)), and the log says it did, so a visitor who sets a route for no train sees why it went. With it off, routes stay as set, and trains wait at their first signal until the visitor routes them.
+
+### Faults on the panel
+
+| Control | What it does | What the visitor sees |
+| --- | --- | --- |
+| Kill a node, start a node | `killNode` and `startNode`, as milestone 2's | The node's areas grey, their signals drop to danger, trains brake within their authority, then the areas come back on the other nodes and the trains carry on |
+| Cut a train's radio, restore it | `cutRadio`, from the train's popover | The train brakes to a stand before its deadline. Restored, it registers again, from its berth or its approach, and carries on |
+| Fail a track circuit, repair it | `failTrackCircuit`, from the section's popover | The section flashes, routes over it are refused and trains wait behind it. Repaired, the railway runs on |
+
+Killing two of the three nodes leaves the plant's member and one node: exactly half of four members, which Troupe settles by its tie rule, the side holding the first seed that's a member (Troupe's 0042). Depending on the seeds `createNetwork` names, the survivors either keep the cluster and run every area on one node, or down themselves and wait for a node to come back. The panel allows it either way, since both are true and both recover, and T6 finds out which and has the log say so.
+
+### The timeline
+
+The worker keeps the last hour of railway time, and draws a view of any moment in it on request:
+
+- **What it keeps:** the plant's record, which already holds every discrete change; each train's position and speed, sampled every second of railway time; each area's and the dispatcher's state folded from its journal, as a checkpoint every minute of railway time; the shard store's holders whenever they change; and the log.
+- **A view at time `t`** is the plant's discrete state replayed from the record to `t`, the trains as last sampled at or before `t`, each journal folded from its last checkpoint before `t`, and the holders then. Built by the same function as the live view, from the same parts, so the two can't drift: a test checks that the view from history at every sampled time equals the live view captured then.
+- **Scrubbing pauses the run.** Dragging the timeline asks the worker for views and draws them, marked as the past. "Back to live" resumes at the speed before. Scrubbing never rewinds the railway, which only replaying from a seed and script could do (milestone 4).
+- **The timeline marks** each fault and its clearing, each node killed and started, each route refused, and any incident, and a click on a mark scrubs to it.
+- **Older than an hour** is dropped, keeping the checkpoints needed to fold from. T7 measures what an hour costs in memory.
+
+### Backstage beside the panel
+
+Backstage shows the cluster from inside: its actors, their mailboxes, state and journals ([0008](decisions/0008-the-simulation-runs-in-a-web-worker.md)). Its frames are JSON, so they cross the worker's boundary as they come (Troupe's 0021 and 0045):
+
+- **In the worker,** a `backstage(system)` source for the system the page is inspecting, and only that one, since a source turns message events on (Troupe's 0020), which costs. Its frames go to the page as `{ type: 'backstage', frame }`, and its requests come back and are answered by the source.
+- **On the page,** a `BackstageClient` over the worker, and `mountBackstage` beside the panel. A picker chooses which system: `node-1` to `node-3`, and `plant`. A killed node's Backstage says the node is dead. A node started again is a new system, so it's a new client, and Backstage starts over from its `hello`.
+- **The selection is linked both ways.** Clicking an area or a train on the panel picks the node that holds it and selects its entity's actor in Backstage's tree. Selecting an area's or a train's entity in Backstage highlights it on the panel. The path of an entity's actor is read from the `hello`'s actors, under `/system/sharding`.
+- **`explain`** adds a sentence per panel saying what Signal Box puts there: areas journal what they know and decided, trains' computers keep nothing, the plant's member hosts the field, cabs and radios.
+- **It's closed by default,** and opening it is a click. Backstage's UI is about 82 KB gzipped (Troupe's 0045), so the page loads it only when it's opened.
+
+### The demo site
+
+- **Two pages:** the panel at `/`, and `/how-it-works/`, a short page for a reader who has never seen a signal box: the plant and the control system kept apart, routes and locking, movement authority as a lease and why it parallels Troupe's own leases, what happens when a node dies, and the glossary. Its words come from the README and the decision records, and it links to both on GitHub.
+- **Deploy** the portfolio's way: `npm run deploy` runs `scripts/deploy.sh`, which builds the site, syncs it to `s3://kylewillett.com/signal-box/` in `us-east-1`, and invalidates its own CloudFront distribution, which serves `signalbox.kylewillett.com` at its root. `CLOUDFRONT_DISTRIBUTION_ID` is in a gitignored `scripts/deploy.config.local`. Set up with `/add-s3-deploy`.
+- **PostHog,** lazy-loaded so it doesn't hold up the first render, with the initial pageview, set up with `/add-posthog`. Beside pageviews, a few events with no personal data: a route set by hand, a fault started, Backstage opened, the timeline scrubbed.
+- **Small screens.** The panel needs a wide screen and a pointer. Below that, the panel page shows a notice and a link to the how-it-works page, which reads on a phone (open question 7).
+- **The README** gets the site's link and a screenshot at the top, and `npm run site`, `site:build`, `test:e2e` and `deploy` under Develop.
+
+## Tasks
+
+Do these in order. Each one ends with passing tests.
+
+| Task | Status | Commit |
+| --- | --- | --- |
+| T1. The live run in a worker | | |
+| T2. A timetable that repeats | | |
+| T3. Track circuits that fail, and trains stranded by a fault | | |
+| T4. The panel | | |
+| T5. Working the panel | | |
+| T6. Faults on the panel | | |
+| T7. The timeline | | |
+| T8. Backstage beside the panel | | |
+| T9. The demo site | | |
+
+### T1. The live run in a worker
+
+Before the panel, prove the network runs in a browser's worker, which decision 0008 has waited on. Troupe's Rehearsal page already runs Troupe's core in a worker (Troupe's 0044), so this proves Signal Box's sim, and the build, rather than Troupe.
+
+- `src/worker/`: `createLiveRun`, pacing, speed and pause, commands queued between due times, the script, the protocol, and a first `PanelView` with the plant's part only
+- `site/`: Vite, the worker's shell, and a bare page that starts the run and prints the clock and each train's headcode and speed
+- Playwright, with Chromium, and `npm run test:e2e`
+- Measure the fastest rate the worker keeps up in Chromium, on network-hour, and set the speeds from it
+- Decision record 0016, Proposed
+
+**Done when** tests cover:
+
+- [ ] In Node, under Vitest, a run paced from a fake real clock moves the railway by real time × speed, caps a long gap at 250 ms, and doesn't move at all while paused.
+- [ ] One seed and script, run with paces of 16 ms, 33 ms, a mix, and 250 ms, gives the same plant record, entry for entry, and another seed doesn't.
+- [ ] Every message across the protocol is a JSON value.
+- [ ] In Chromium, the built page starts the run in a worker, the clock moves, trains run, and a pause stops the clock.
+- [ ] The page's main chunk contains no Troupe core, no Zod and no simulation.
+
+### T2. A timetable that repeats
+
+- `src/timetable/`: `repeatsEvery`, its checks, and `npm run schema`
+- The sim places each cycle's trains, suffixed by their cycle, and the dispatcher keys workings by cycle
+- `network-hour.json` repeats
+- Measure the worker's memory over six hours of railway time, the plant's record and the journals, at the default speed (open question 5)
+- Update 0005
+
+**Done when** tests cover, on the demo network in one process:
+
+- [ ] Each new check rejects a timetable that breaks it, with a message naming the working.
+- [ ] Network-hour runs three cycles, every train of each calls where it should, and the plant records no incident.
+- [ ] A first cycle held late, by stopping the dispatcher for ten minutes, doesn't stop the second, and both end.
+
+### T3. Track circuits that fail, and trains stranded by a fault
+
+- `src/plant/`: `failTrackCircuit`, the field's report while failed, and the record's `trackCircuit` entries
+- `src/interlocking/`: registering on a signal's approach, its locks, and `trainRegistered` with the approach's sections
+- Bump `AREA_SNAPSHOT_VERSION`
+- Update 0010 and 0011
+
+**Done when** tests cover:
+
+- [ ] A failed track circuit is reported occupied with nothing on it, the truth is unchanged, and each failure and repair is in the record.
+- [ ] A route over a failed section is refused `occupied`, a cleared route over one drops its signal, and after repair both set again.
+- [ ] A train stranded between berths, by cutting its radio for longer than `ttlMs`, registers on its approach once restored, runs to the signal, and carries on, with no incident.
+- [ ] A train isn't registered on an approach with a section ahead of it occupied or unknown, or locked by another route, and no route is set over the sections such a train holds while it holds them.
+- [ ] On network-hour on three nodes, two nodes killed for two minutes and started again, every train of the hour still ends its working.
+
+### T4. The panel
+
+- `src/worker/`: the whole `PanelView`, from the plant, the journals folded with `onEvent` and `statusOf`, and the shard store
+- `site/src/panel/`: the panel's components and look, the clock, the speed control and the node list
+- Move the dev view's route picking and refusal text to `site/src/panel/`, and import them from `dev/`
+- Decision record 0017, Proposed. Move 0007 to Accepted.
+
+**Done when** tests cover:
+
+- [ ] The view's interlocking part, folded from the journals, equals `statusOf` each area's live state, at every pace of a run.
+- [ ] The view says which node holds each area and train, as the area's own status says, and none for an area whose node is dead, until it fails over.
+- [ ] Building views asks no entity anything: a run with views built at every pace has the same plant record as one with none.
+- [ ] Component tests draw hand-written views: each section state, points moving and locked, a dropped lamp, a train with its authority and its radio cut, and a greyed area.
+- [ ] In Chromium, the panel draws the whole network running the timetable.
+
+### T5. Working the panel
+
+- Setting by entrance then exit, the candidates, a choice of two routes, cancelling, and the keyboard
+- The log, with the signaller's replies, the dispatcher's refusals, and the dispatcher's cancels
+- The dispatcher on or off
+
+**Done when** tests cover:
+
+- [ ] In Chromium, with the dispatcher off, a route set by clicking two signals clears, a conflicting one is refused with the log naming the conflict, and cancelling the first lets the second set.
+- [ ] A route can be set and cancelled from the keyboard alone.
+- [ ] With the dispatcher on, a route the visitor sets for no train is cancelled by the dispatcher, and the log says so.
+- [ ] Hovering each kind of object says in words what the panel shows.
+
+### T6. Faults on the panel
+
+- Kill and start per node, cut and restore from a train's popover, fail and repair from a section's
+- The faults drawn: greyed areas, rings on dropped lamps, the flashing section, the cut aerial
+- The log's failover lines, from the shard store's holders
+
+**Done when** tests cover, in Chromium on the built site:
+
+- [ ] Killing a node greys its areas and drops their signals, and they come back on another node, with the log saying where.
+- [ ] A train whose radio is cut stops, and restored, starts again, at a berth and between berths.
+- [ ] A failed track circuit flashes and holds the trains behind it, and repaired, they go on.
+- [ ] After each, the run carries on, and the plant records no incident.
+
+### T7. The timeline
+
+- `src/worker/`: the history, its checkpoints, `viewAt`, and dropping what's older than an hour
+- `site/src/panel/`: the timeline, its marks, scrubbing and back to live
+- Measure an hour's history in memory (open question 5)
+
+**Done when** tests cover:
+
+- [ ] The view from history at every sampled time of a run, faults and kills included, equals the live view captured then.
+- [ ] Scrubbing pauses the run, and back to live resumes it at its speed, with the railway where it was.
+- [ ] A view older than an hour isn't kept, and the next oldest is still right.
+- [ ] In Chromium, clicking a mark draws the panel at that moment.
+
+### T8. Backstage beside the panel
+
+- The worker's Backstage bridge: one source at a time, its frames out and its requests in
+- The page's client, `mountBackstage`, the system picker, `explain`, loading Backstage's UI only once opened
+- The selection, both ways
+
+**Done when** tests cover:
+
+- [ ] In Node, a client over the protocol gives the same frames and answers as the source itself.
+- [ ] In Chromium, Backstage opens beside the panel and shows each node's actor tree, a killed node says it's dead, and one started again starts over.
+- [ ] Clicking an area on the panel selects its entity in Backstage, on the node that holds it, and selecting a train's entity in Backstage highlights the train.
+- [ ] Before it's opened, Backstage's UI isn't loaded.
+- [ ] No animation frame takes 50 ms or more with the network at top speed and Backstage open, as Troupe's `e2e/frames.spec.ts` measures it. Move 0008 to Accepted with the numbers.
+
+### T9. The demo site
+
+- `/how-it-works/`, the small-screen notice, and the README
+- `npm run deploy` with `/add-s3-deploy`, and PostHog with `/add-posthog`
+- A CI job that builds the site and runs `test:e2e` in Chromium
+- Records 0011, 0014, 0016 and 0017 move to Accepted with their evidence, or stay Proposed with the milestone that will prove them
+
+**Done when:**
+
+- [ ] `npm run deploy` publishes the site, and `signalbox.kylewillett.com` runs the timetable with every control working.
+- [ ] PostHog records the first pageview, and loads after the first render.
+- [ ] The how-it-works page reads on a phone, and the panel page there shows the notice.
+- [ ] The README's commands work as written.
+
+## Definition of done
+
+- [ ] T1 to T9 are complete.
+- [ ] `npm run lint`, `typecheck`, `test`, `coverage`, `build` and `test:e2e` all pass, locally and in CI.
+- [ ] Line coverage is at least 90% for `src/`.
+- [ ] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed. The worker's globals are touched only in `site/src/worker.ts`.
+- [ ] `plant/` and the control system's folders never import each other, and the page imports only types from `signal-box`.
+- [ ] The site is live at `signalbox.kylewillett.com`.
+- [ ] Records 0016 and 0017 are written, and 0007 and 0008 are Accepted.
+
+## Decision records
+
+| Record | Proved by |
+| --- | --- |
+| 0016. The demo's railway runs on virtual time in the worker, paced from real time, so pausing pauses the railway, and a run is its seed and its script | T1, and T8's frame budget |
+| 0017. The panel is drawn from what the railway recorded, the plant, the journals and the shard store, never by asking the control system, and live and past views are built by one function | T4 and T7 |
+
+Updates: 0005 (timetables may repeat), 0007 (Accepted: the panel draws the whole network), 0008 (Accepted: the network runs in a worker within the frame budget), 0010 (a track circuit fails to occupied), 0011 (a train registers anywhere on a signal's approach, so a stranded train needs no signaller), 0014 (the signaller beside the dispatcher).
+
+## Open questions
+
+1. **Backstage on four systems.** The cluster is four systems in one worker, and Backstage inspects one at a time, as festival night's page does. That's fine for the demo. If a visitor would rather see the cluster as one, that's an ask of Troupe, not something to build here.
+2. **The dispatcher's failover pause.** Milestone 2's open question 4: the dispatcher is an entity with a fixed id, so when its node dies, routes stop being set for as long as an area's failover, about 10 s on Troupe's defaults. T6 watches it on the panel. If it looks wrong, raise a cluster singleton with Troupe.
+3. **The dispatcher's refusals come from its log.** Milestone 2's example hears them through the logger, and so does the worker. A logger is an observer, so it doesn't break the script, but it's a weak contract. If T5 finds it awkward, make holding part of the dispatcher's state, folded from its journal, so the view reads it like everything else.
+4. **Moves on sight.** Real railways move a train past a signal at danger, or through a failed track circuit, with the driver going at caution, able to stop short of anything they see. Signal Box's trains have no driver, and the plant's lineside driver reads lamps, not trains. Registering on the approach covers what the site's faults strand. A move on sight would need the plant to model a driver who sees obstructions, and an authority the interlocking grants without knowing the line is clear. Not planned unless milestone 4 or 5 strands a train this can't reach.
+5. **Memory over a long visit.** The plant's record, the in-memory journals and the shard store grow with the run, and the timeline adds an hour of samples. Milestone 2 measured about 280 to 360 events per area per train-hour. T2 and T7 measure the worker's heap over six hours of railway time. If it grows past what a tab should hold, about 200 MB, the site starts a fresh run with a new seed after some hours, and says so.
+6. **An occupation ahead of a train's authority.** A section ahead of a train that suddenly shows occupied, with the train's authority over it, doesn't shorten that authority. On the site, that's a failed track circuit, which is safe, since the section is clear. With milestone 5's lying track circuits and real obstructions it matters, so milestone 5's spec decides whether the area shortens authority, and how, when it can't be sure the train can stop.
+7. **Small screens.** The panel is too dense for a phone, and it needs a pointer to set routes. A notice with the how-it-works page is the floor. A read-only panel, zoomed to one area, is better, and could come in milestone 6 with the 3D close-up, which faces the same question.
+8. **Timings on the site.** Troupe's default membership and leases, as the dev view uses, fail over in about 10 s, well inside the 60 s authority, so a single kill strands nothing. T6 checks that on the panel, and that the trains of a killed node visibly stop.
