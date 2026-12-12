@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { AreaId, AreaStatus, Layout, PlantState, SignalId } from 'signal-box';
 import { Log, Notes, type Note } from './Log.tsx';
 import { Railway } from './Railway.tsx';
-import { routeHint, useRoutePicking } from './routes.ts';
+import { routeHint, useRoutePicking } from '../site/src/panel/routes.ts';
+import { askRoute, isSet } from './ask.ts';
 import { startRuntime, type Runtime } from './runtime.ts';
 
 export interface LayoutViewProps {
@@ -69,7 +70,12 @@ export function LayoutView({ layout, base, random, speed }: LayoutViewProps) {
     const at = rt?.scheduler.now() ?? 0;
     setNotes((old) => [{ id: noteIds.current++, at, text }, ...old].slice(0, 20));
   };
-  const picking = useRoutePicking(layout, view?.statuses, rt?.request ?? null, note);
+  const picking = useRoutePicking(
+    layout,
+    (route) => isSet(layout, view?.statuses, route),
+    rt === null ? null : askRoute(layout, rt.request, note),
+    note,
+  );
 
   const placeTrain = () => {
     const signal = layout.signals.find((s) => s.id === placeAt);

@@ -112,7 +112,8 @@ export const fences = [
         {
           patterns: [
             {
-              regex: '(^|/)src(/|$)',
+              // The app's own src/, reached by climbing out: site/src/ and its folders are fine.
+              regex: '^(\\.\\./)+src(/|$)',
               message: "Import the app as 'signal-box', its public entry, not from src/.",
             },
           ],
@@ -122,7 +123,8 @@ export const fences = [
   },
   {
     files: ['site/src/**/*.{ts,tsx}'],
-    ignores: ['site/src/worker.ts'],
+    // The worker's shell loads the app; tests aren't in the page's bundle, so may load it too.
+    ignores: ['site/src/worker.ts', 'site/src/**/*.test.{ts,tsx}'],
     plugins: { '@typescript-eslint': tseslint.plugin },
     rules: {
       '@typescript-eslint/no-restricted-imports': [

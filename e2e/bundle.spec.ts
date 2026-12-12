@@ -30,7 +30,7 @@ test("the page's main chunk holds no Troupe core, no Zod and no simulation", () 
   expect(modules.filter(troupeCore)).toEqual([]);
   expect(modules.filter(zod)).toEqual([]);
   expect(modules.filter(app)).toEqual([]);
-  expect(modules).toContain('site/src/Live.tsx');
+  expect(modules).toContain('site/src/panel/Panel.tsx');
 });
 
 test("the worker's chunk holds all three, so the check above would see them", () => {

@@ -74,7 +74,7 @@ describe('pacing', () => {
     expect(view.at).toBe(s.virtual() - (startsAt ?? 0));
     expect(view.rate).toBeCloseTo(16, 5);
     expect(view.live).toBe(true);
-    expect(view.dispatcher).toEqual({ on: true });
+    expect(view.dispatcher).toEqual({ on: true, node: expect.any(String) as unknown });
     expect(view.nodes).toEqual([
       { name: 'node-1', alive: true },
       { name: 'node-2', alive: true },
@@ -108,7 +108,7 @@ describe('pacing', () => {
     expect(s.current().script).toEqual([]);
     await s.pace(100);
     expect(s.current().script).toEqual([{ at, command: { type: 'dispatcher', on: false } }]);
-    expect(s.lastView().dispatcher).toEqual({ on: false });
+    expect(s.lastView().dispatcher.on).toBe(false);
   });
 
   it('does nothing before a run starts, and one pace at a time', async () => {

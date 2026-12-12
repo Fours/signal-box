@@ -26,7 +26,7 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0004](0004-an-app-not-a-library.md) | An app, not a library | Accepted | 1 |
 | [0005](0005-layouts-are-data.md) | Layouts are data, checked by a schema, with routes derived where possible | Accepted | 1 |
 | [0006](0006-layouts-are-sized-for-the-signalling.md) | Layouts are sized for the signalling, not for a renderer | Accepted | 1 |
-| [0007](0007-the-panel-shows-the-system-the-3d-view-is-a-close-up.md) | The panel shows the system; the 3D view is a close-up | Proposed | 1 |
+| [0007](0007-the-panel-shows-the-system-the-3d-view-is-a-close-up.md) | The panel shows the system; the 3D view is a close-up | Accepted | 1 |
 | [0008](0008-the-simulation-runs-in-a-web-worker.md) | The simulation runs in a Web Worker | Proposed | 1 |
 | [0009](0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md) | The interlocking journals what it knows and what it decided, and forgets what it knows on restart | Accepted | 1 |
 | [0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md) | Field objects are refreshed each cycle, and fall to safe when they stop hearing | Accepted | 1 |
@@ -36,3 +36,4 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0014](0014-the-dispatcher-is-one-entity-with-a-fixed-id.md) | The dispatcher is one sharded entity with a fixed id, and avoids deadlock by claiming single-line stretches | Accepted | 2 |
 | [0015](0015-the-plant-is-a-cluster-member-of-its-own.md) | The plant is a cluster member of its own, hosting the field, the cabs and the radio, and nothing of the control system | Accepted | 2 |
 | [0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md) | The demo's railway runs on virtual time in the worker, paced from real time, so pausing pauses the railway, and a run is its seed and its script | Proposed | 3 |
+| [0017](0017-the-panel-is-drawn-from-what-the-railway-recorded.md) | The panel is drawn from what the railway recorded, never by asking the control system, and live and past views are built by one function | Proposed | 3 |

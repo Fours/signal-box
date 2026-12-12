@@ -1,6 +1,14 @@
 // Where things go on the drawing: a layout's coordinates are grid units, drawn as they are, with
 // y growing downwards.
-import type { AuthorityEnd, JointId, Layout, Section, Signal, TrainState } from 'signal-box';
+import type {
+  AuthorityEnd,
+  Direction,
+  JointId,
+  Layout,
+  Section,
+  SectionId,
+  Signal,
+} from 'signal-box';
 
 export type Point = readonly [number, number];
 
@@ -32,20 +40,33 @@ export function towards(a: Point, b: Point, distance: number): Point {
 }
 
 /**
- * Where to draw a signal: just short of the joint it stands at, to the left of the track as a
- * train approaching it sees it.
+ * The way from the track to a signal's side of it, as a unit vector: to the left of the track as a
+ * train approaching the signal sees it.
  */
-export function signalAt(layout: Layout, signal: Signal): Point {
+export function signalSide(layout: Layout, signal: Signal): Point {
+  const section = layout.sections.find((s) => s.id === signal.section);
+  if (section === undefined) return [0, -1];
+  const [end, next] = pathFrom(section, signal.end);
+  if (end === undefined || next === undefined) return [0, -1];
+  const dx = next[0] - end[0];
+  const dy = next[1] - end[1];
+  const length = Math.hypot(dx, dy) || 1;
+  // Facing the signal, a train comes from `next` towards `end`; its left is this side.
+  return [-dy / length, dx / length];
+}
+
+/**
+ * Where to draw a signal: just short of the joint it stands at, to the left of the track as a
+ * train approaching it sees it, `apart` grid units from the track.
+ */
+export function signalAt(layout: Layout, signal: Signal, apart = 0.35): Point {
   const section = layout.sections.find((s) => s.id === signal.section);
   if (section === undefined) return [0, 0];
   const [end, next] = pathFrom(section, signal.end);
   if (end === undefined || next === undefined) return [0, 0];
   const back = towards(end, next, 0.45);
-  const dx = next[0] - end[0];
-  const dy = next[1] - end[1];
-  const length = Math.hypot(dx, dy) || 1;
-  // Facing the signal, a train comes from `next` towards `end`; its left is this side.
-  return [back[0] - (dy / length) * 0.35, back[1] + (dx / length) * 0.35];
+  const [sx, sy] = signalSide(layout, signal);
+  return [back[0] + sx * apart, back[1] + sy * apart];
 }
 
 /** The point `fraction` of the way along a path, by length. */
@@ -66,13 +87,16 @@ export function along(path: readonly Point[], fraction: number): Point {
 }
 
 /** Where a train's head is on the drawing, from the plant's truth, or null if it's off it. */
-export function headAt(layout: Layout, train: TrainState): Point | null {
-  const step = train.steps.at(-1);
-  const section = layout.sections.find((s) => s.id === step?.section);
-  if (step === undefined || section === undefined) return null;
+export function headAt(
+  layout: Layout,
+  head: { readonly section: SectionId; readonly direction: Direction } | undefined,
+  offset: number,
+): Point | null {
+  const section = layout.sections.find((s) => s.id === head?.section);
+  if (head === undefined || section === undefined) return null;
   // The offset runs in the train's direction: up from the section's first end, down from its last.
-  const from = step.direction === 'up' ? section.ends[0] : section.ends[1];
-  return along(pathFrom(section, from), train.offset / section.length);
+  const from = head.direction === 'up' ? section.ends[0] : section.ends[1];
+  return along(pathFrom(section, from), offset / section.length);
 }
 
 /** Where an end of authority is on the drawing: at its signal, or at the joint at the edge. */

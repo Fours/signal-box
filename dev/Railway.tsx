@@ -12,7 +12,7 @@ import type {
   SignalId,
   TrainId,
 } from 'signal-box';
-import { endAt, headAt, pathFrom, signalAt, towards, viewBox } from './geometry.ts';
+import { endAt, headAt, pathFrom, signalAt, towards, viewBox } from '../site/src/panel/geometry.ts';
 
 export interface RailwayProps {
   readonly layout: Layout;
@@ -111,7 +111,7 @@ export function Railway(props: RailwayProps) {
         );
       })}
       {Object.values(plant.trains).map((train) => {
-        const head = headAt(layout, train);
+        const head = headAt(layout, train.steps.at(-1), train.offset);
         const end = props.ends?.[train.id];
         const eoa = end === undefined || end === null ? null : endAt(layout, end);
         return (

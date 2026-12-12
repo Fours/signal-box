@@ -16,7 +16,8 @@ import {
 import type { TimetablePlan } from '../timetable/index.js';
 import type { Command, FromWorker, LogEntry, ScriptEntry, ToWorker } from './protocol.js';
 import { DAY_STARTS_AT, DEFAULT_SPEED, MAX_GAP_MS, SPEEDS, speedProblem } from './speeds.js';
-import { plantView } from './view.js';
+import { recordReader, type RecordParts, type RecordReader } from './record.js';
+import { buildView } from './view.js';
 
 /** How long a route request waits for its area to answer, in ms of virtual time. */
 export const ROUTE_ASK_MS = 5_000;
@@ -50,6 +51,11 @@ export interface LiveRunOptions {
    * frame.
    */
   readonly budgetMs?: number;
+  /**
+   * Whether to read the record and post views. Default true. Off, the run posts only its log, so
+   * a test can show that building views changes nothing in the railway.
+   */
+  readonly views?: boolean;
 }
 
 export interface StartOptions {
@@ -71,6 +77,8 @@ export interface CurrentRun {
   /** Every command so far, with the virtual time it landed. */
   readonly script: readonly ScriptEntry[];
   readonly speed: number;
+  /** What the last view posted was built from, or null before the first. */
+  readonly recorded: RecordParts | null;
 }
 
 export interface LiveRun {
@@ -99,6 +107,7 @@ interface Run {
   readonly persistence: Persistence;
   readonly scheduler: ManualScheduler;
   readonly loop: Loop;
+  readonly reader: RecordReader;
   readonly script: ScriptEntry[];
   readonly toPlay: ScriptEntry[];
   readonly pending: Command[];
@@ -108,7 +117,7 @@ interface Run {
   speed: number;
   /** The fraction of a virtual ms carried from one pace to the next. */
   carry: number;
-  dispatcherOn: boolean;
+  recorded: RecordParts | null;
   /** How much of the plant's record has been read for incidents. */
   recordRead: number;
   /** Whether something changed that the last view doesn't show. */
@@ -144,6 +153,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     throw new RangeError(`budgetMs must be a positive number of ms, got ${String(budgetMs)}`);
   }
   const { layout } = plan;
+  const views = options.views ?? true;
   let run: Run | null = null;
   let lastReal = now();
   let pacing = false;
@@ -234,7 +244,6 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
           return;
         }
         r.network.dispatcher.tell({ type: command.on ? 'resume' : 'pause' });
-        r.dispatcherOn = command.on;
         log(r, { kind: 'dispatcher', on: command.on });
         return;
       }
@@ -287,12 +296,19 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       ...(options.cluster === undefined ? {} : { cluster: options.cluster }),
     });
     quietly(network.whenUp);
+    /** The node a lease holder is the live start of, if any. */
+    const nodeOf = (holder: string): string | null =>
+      network.names.find((name) => {
+        const n = network.node(name);
+        return n.alive && holder === `${name}#${String(n.cluster.self.uid)}`;
+      }) ?? null;
     run = {
       seed,
       network,
       persistence,
       scheduler,
       loop: manualLoop(scheduler, { turn }),
+      reader: recordReader({ layout, plan, persistence, store: network.store, nodeOf }),
       script: [],
       toPlay: [...script].sort((a, b) => a.at - b.at),
       pending: [],
@@ -301,7 +317,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       samples: [],
       speed,
       carry: 0,
-      dispatcherOn: true,
+      recorded: null,
       recordRead: 0,
       changed: true,
       lastRate: 0,
@@ -328,7 +344,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     return (r.scheduler.now() - first.virtual) / (real - first.real);
   };
 
-  const report = (r: Run, real: number, movedFrom: number): void => {
+  const report = async (r: Run, real: number, movedFrom: number): Promise<void> => {
     // A run replaced while this pace was going says nothing more.
     if (run !== r) return;
     const { plant } = r.network;
@@ -341,12 +357,19 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     if (r.scheduler.now() === movedFrom && !r.changed && !changedRate) return;
     r.lastRate = achieved;
     r.changed = false;
-    const view = plantView(plant, {
+    if (!views) {
+      if (r.log.length > 0) post({ type: 'log', entries: r.log.splice(0) });
+      return;
+    }
+    const parts: RecordParts = { plant: plant.snapshot(), ...(await r.reader.read()) };
+    if (run !== r) return;
+    r.recorded = parts;
+    const view = buildView(layout, parts, {
       at: railwayAt(r),
       rate: achieved,
       speed: r.speed,
+      live: true,
       nodes: r.network.names.map((name) => ({ name, alive: r.network.node(name).alive })),
-      dispatcherOn: r.dispatcherOn,
       incidents: [...r.incidents],
     });
     post({ type: 'view', view });
@@ -383,7 +406,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     if (!(await advance(r, from + whole, real + budgetMs))) r.carry = 0;
     // Paused, what the commands started still settles.
     if (r.scheduler.now() === from) await r.loop.drain();
-    report(r, real, from);
+    await report(r, real, from);
   };
 
   return {
@@ -443,8 +466,8 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     },
     current() {
       if (run === null) return null;
-      const { seed, network, persistence, scheduler, script, speed } = run;
-      return { seed, network, persistence, scheduler, script, speed };
+      const { seed, network, persistence, scheduler, script, speed, recorded } = run;
+      return { seed, network, persistence, scheduler, script, speed, recorded };
     },
   };
 }

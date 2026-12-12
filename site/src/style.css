@@ -1,8 +1,22 @@
-/* T1's bare page. T4 gives the panel its own look. */
+/*
+ * The panel's look: a dark desk with the track in dim grey, lit by what the interlocking knows.
+ * White is locked in a route, red is occupied, amber is unknown. Lengths inside the panel's SVG
+ * are in the layout's grid units.
+ */
 :root {
-  --bg: #121418;
+  --bg: #0f1115;
+  --desk: #171a20;
+  --rule: #262a33;
   --fg: #d8dae0;
   --muted: #7d8290;
+  --track: #3c414c;
+  --locked: #f3f1ea;
+  --occupied: #ef4f4f;
+  --unknown: #f0a530;
+  --proceed: #34d17e;
+  --danger: #ef4f4f;
+  --train: #2f6fd6;
+  --authority: #7fc4ff;
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-size: 14px;
   color: var(--fg);
@@ -13,44 +27,285 @@ body {
   margin: 0;
 }
 
-.live {
+.site {
   padding: 12px 16px;
-}
-
-header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
 }
 
 h1 {
   font-size: 16px;
   margin: 0;
+  letter-spacing: 0.04em;
 }
 
-time {
-  font-variant-numeric: tabular-nums;
-  font-size: 20px;
+h2 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--desk);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--muted);
 }
 
 button[aria-pressed='true'] {
-  outline: 2px solid var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
 }
 
-table {
-  margin-top: 16px;
-  border-collapse: collapse;
+/* Above the panel. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.clock {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.clock time {
+  font-variant-numeric: tabular-nums;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.rate,
+.seed {
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-th,
-td {
-  padding: 2px 12px 2px 0;
-  text-align: left;
+.speeds {
+  display: flex;
+  gap: 4px;
 }
 
-thead th {
+.dispatcher {
   color: var(--muted);
-  font-weight: normal;
+}
+
+.dispatcher[data-on] {
+  color: var(--fg);
+}
+
+.starting {
+  color: var(--muted);
+}
+
+/* The desk: the panel, and the nodes beside it. */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.nodes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nodes li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.nodes li.dead strong {
+  color: var(--danger);
+}
+
+.nodes .runs {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* The panel. */
+.panel {
+  margin: 0;
+  background: var(--desk);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.panel svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.panel text {
+  fill: var(--fg);
+  font-size: 0.5px;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.panel .hover {
+  min-height: 2.6em;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.area-name {
+  font-size: 0.65px;
+  font-weight: 600;
+  letter-spacing: 0.04px;
+}
+
+.area-label .area-node {
+  fill: var(--muted);
+  font-size: 0.48px;
+}
+
+.area-label.dark .area-name,
+.area-label.dark .area-node {
+  fill: var(--unknown);
+}
+
+.section {
+  fill: none;
+  stroke: var(--track);
+  stroke-width: 0.26;
+  stroke-linecap: butt;
+}
+
+.section.locked {
+  stroke: var(--locked);
+}
+
+.section.occupied {
+  stroke: var(--occupied);
+}
+
+.section.unknown {
+  stroke: var(--unknown);
+}
+
+.section.failed {
+  animation: flash 0.8s steps(2, jump-none) infinite;
+}
+
+/* An area with no interlocking running: what it last journaled, greyed. */
+.dark {
+  opacity: 0.35;
+}
+
+.leg {
+  stroke-width: 0.26;
+  stroke-linecap: round;
+}
+
+.leg.lit {
+  stroke: var(--fg);
+}
+
+.leg.off {
+  stroke: var(--desk);
+}
+
+.leg.moving {
+  stroke: var(--fg);
+  animation: flash 0.5s steps(2, jump-none) infinite;
+}
+
+.points .lock {
+  fill: none;
+  stroke: var(--locked);
+  stroke-width: 0.08;
+}
+
+.lamp.danger {
+  fill: var(--danger);
+}
+
+.lamp.proceed {
+  fill: var(--proceed);
+}
+
+.signal .ring {
+  fill: none;
+  stroke: var(--proceed);
+  stroke-width: 0.08;
+}
+
+.signal .signal-label {
+  fill: var(--muted);
+  font-size: 0.42px;
+}
+
+.train .box {
+  fill: var(--train);
+  stroke: var(--train);
+  stroke-width: 0.06;
+}
+
+.train.standing .box {
+  fill: var(--desk);
+  stroke: var(--fg);
+}
+
+.train .headcode {
+  font-size: 0.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.train .authority line {
+  stroke: var(--authority);
+  stroke-width: 0.08;
+  stroke-dasharray: 0.3 0.15;
+}
+
+.train .authority .end {
+  stroke-dasharray: none;
+  stroke-width: 0.14;
+}
+
+.train .aerial line,
+.train .aerial circle {
+  stroke: var(--fg);
+  fill: var(--fg);
+  stroke-width: 0.07;
+}
+
+.train .aerial .strike {
+  stroke: var(--danger);
+  stroke-width: 0.1;
+}
+
+@keyframes flash {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section.failed,
+  .leg.moving {
+    animation: none;
+    stroke-dasharray: 0.3 0.2;
+  }
 }

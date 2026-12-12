@@ -35,7 +35,7 @@ Proposed. T1 proves the pacing and the script, and measures the rate. T8's frame
 - **Pacing (T1):** `test/worker/pacing.test.ts`, on a fake real clock. At 4×, 100 ms of real time moves the railway 400 ms. A gap of a minute moves it 250 ms × the speed. ¼× carries fractions of a ms. Paused for 20 paces, the virtual clock, the plant's record and its state don't change, and at 1× it moves on. A pace whose clock runs out stops short, and drops what it didn't reach.
 - **The script (T1):** `test/worker/script.test.ts` runs network-hour live for ten minutes of railway at 64×, in 16 ms paces, with a radio cut and restored, a route set and cancelled by hand, `node-2` killed and started again, and the dispatcher turned off and on. Played again from its seed and script, with paces of 16 ms, 33 ms, a mix of 7, 25, 13, 19, 1 and 40 ms, and 250 ms, it gives the same plant record, entry for entry, and seed 8 gives another.
 - **The protocol (T1):** `test/worker/protocol.test.ts` checks every message both ways with Troupe's `jsonProblem`, including the ones the worker ignores.
-- **In Chromium (T1):** `e2e/live.spec.ts` starts the built page, whose worker runs the run. The clock moves from 07:00, trains run at 16×, and paused, the clock stops and the rate falls to 0. `e2e/bundle.spec.ts` checks the page's main chunk holds no Troupe core, no Zod and nothing from `src/`, which all load in the worker.
+- **In Chromium (T1):** `e2e/live.spec.ts`, which T4 grew into `e2e/panel.spec.ts`, starts the built page, whose worker runs the run. The clock moves from 07:00, trains run at 16×, and paused, the clock stops and the rate falls to 0. `e2e/bundle.spec.ts` checks the page's main chunk holds no Troupe core, no Zod and nothing from `src/`, which all load in the worker.
 - **The rate (T1):** `npm run measure:rate` asks the worker for 10,000× on network-hour, seed 1, and samples the rate the page shows every second over the hour.
   - **Setup:** Apple M5 Pro, Chromium 159.0.8154.6 under Playwright 1.65.1, `npm run measure:rate`
   - **Results:**
@@ -45,6 +45,15 @@ Proposed. T1 proves the pacing and the script, and measures the rate. T8's frame
     | 4,151 | 6 | 689 | 607 | 691 | 825 |
 
   - **Raw data:** [data/0016-rate-2026-12-12.json](data/0016-rate-2026-12-12.json)
+- **The rate with the panel's view (T4):** the same command once each pace also reads the record and builds the whole view ([0017](0017-the-panel-is-drawn-from-what-the-railway-recorded.md)), on the same machine and browser.
+
+    | Railway time (s) | Real time (s) | Mean rate (×) | Lowest second (×) | Median second (×) | Highest second (×) |
+    | --- | --- | --- | --- | --- | --- |
+    | 3,972 | 6 | 659 | 605 | 679 | 696 |
+
+  - **Raw data:** [data/0016-rate-2026-12-12-t4.json](data/0016-rate-2026-12-12-t4.json)
+
+  Reading the record costs about 4% of the mean rate, and the lowest second is still more than twice the top speed, so the view reads the shard store every pace.
 
   The page's top speed is 256×, under half the lowest second, for a machine slower than this one, T2's repeating timetable, which runs more trains at once, and Backstage beside the panel in T8.
 

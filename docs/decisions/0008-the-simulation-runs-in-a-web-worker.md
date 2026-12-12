@@ -25,7 +25,7 @@ To keep this open, `src/` builds with no Node or DOM types and imports no Node b
 
 Proposed. T0's build config (no Node or DOM types) and lint rules (no Node built-ins or globals in `src/`) keep `src/` able to run in a worker. Milestone 3's spec first checks that Troupe's core runs in a worker unchanged, then proves this decision with the demo.
 
-- **Milestone 3, T1 (2026-12-12):** the plant, three nodes, network-hour and the dispatcher run in a worker in Chromium, from `src/` unchanged, built by Vite from `site/`. `e2e/live.spec.ts` drives the built page, and `e2e/bundle.spec.ts` checks the page's main chunk holds no Troupe core, no Zod and nothing from `src/`. The worker keeps up with about 600× to 825× real time on an Apple M5 Pro ([0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md)). T8's frame budget, with Backstage open, is what moves this to Accepted.
+- **Milestone 3, T1 (2026-12-12):** the plant, three nodes, network-hour and the dispatcher run in a worker in Chromium, from `src/` unchanged, built by Vite from `site/`. `e2e/live.spec.ts` (since T4, `e2e/panel.spec.ts`) drives the built page, and `e2e/bundle.spec.ts` checks the page's main chunk holds no Troupe core, no Zod and nothing from `src/`. The worker keeps up with about 600× to 825× real time on an Apple M5 Pro ([0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md)). T8's frame budget, with Backstage open, is what moves this to Accepted.
 
 ## Consequences
 

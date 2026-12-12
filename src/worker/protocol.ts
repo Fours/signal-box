@@ -1,8 +1,10 @@
 // What crosses between the page and the live run in its worker. Every message is a JSON value, so
 // it crosses the worker's boundary as it is, and a run's script can be kept and played again.
-import type { CabAuthority, TrainId } from '../field/index.js';
-import type { RouteReply } from '../interlocking/index.js';
+import type { Aspect, CabAuthority, Detection, TrainId } from '../field/index.js';
+import type { AreaStatus, Occupancy, RouteReply } from '../interlocking/index.js';
 import type {
+  AreaId,
+  Direction,
   Layout,
   PointsId,
   PointsPosition,
@@ -70,28 +72,55 @@ export type LogEntry = { readonly at: number } & (
   | { readonly kind: 'ignored'; readonly asked: unknown; readonly why: string }
 );
 
-/** A section as the plant has it. T4 adds what the interlocking knows of it. */
+/**
+ * A section: what the interlocking believes of it, from its area's journal, and the plant's truth
+ * beside it, so the panel can show the interlocking erring to the safe side.
+ */
 export interface SectionView {
-  /** Whether anything is really on it. */
+  /** Whether anything is really on it, as the plant has it. */
   readonly occupied: boolean;
+  /** What its area's interlocking believes: occupied, clear, or unknown, which counts as occupied. */
+  readonly indication: Occupancy;
+  /** The routes that hold it locked, as its area has them. */
+  readonly lockedBy: readonly RouteId[];
+  /** Whether its track circuit has failed, so the field reports it occupied whatever is on it. */
+  readonly failed: boolean;
 }
 
-/** A set of points as the plant has it. */
+/** A set of points: where the plant has them lying, and what their area knows and holds. */
 export interface PointsView {
   readonly lying: PointsPosition | 'moving';
+  /** Where their area last had them detected, or unknown. */
+  readonly detected: Detection | 'unknown';
+  /** The routes holding them, through their section. */
+  readonly lockedBy: readonly RouteId[];
+  /** Where the routes holding them need them, or null if none does. */
+  readonly wanted: PointsPosition | null;
 }
 
-/** A signal as the plant has it. */
+/** A signal: the lamp the plant shows, and the aspect its area commands. */
 export interface SignalView {
-  readonly lamp: 'danger' | 'proceed';
+  readonly lamp: Aspect;
+  /**
+   * What the area commands. Proceed with the lamp at danger is a lamp that dropped, because its
+   * area went quiet and the field stopped refreshing it (decision 0010).
+   */
+  readonly aspect: Aspect;
 }
 
-/** A train as the plant has it. */
+/** A route's phase, as the area its entrance signal is in has it. */
+export interface RouteView {
+  readonly phase: AreaStatus['routes'][RouteId]['phase'];
+}
+
+/** A train as the plant has it, and the node whose computer drives it. */
 export interface TrainView {
   readonly id: TrainId;
   readonly headcode: string;
   /** The sections under it, from tail to head. */
   readonly sections: readonly SectionId[];
+  /** Which way its head moves along its head's section. */
+  readonly direction: Direction;
   /** How far its head is along its head's section, in metres, in its direction. */
   readonly offset: number;
   /** Its speed, in m/s. */
@@ -99,6 +128,13 @@ export interface TrainView {
   /** The end of authority its cab displays, or null for none, or a train driven by sight. */
   readonly authority: CabAuthority;
   readonly radioCut: boolean;
+  /** The node whose computer drives it, from the shard store, or null if none is running. */
+  readonly node: string | null;
+}
+
+/** An area: the node its interlocking runs on, or null if none is running for it. */
+export interface AreaView {
+  readonly node: string | null;
 }
 
 /** A node of the cluster. */
@@ -108,8 +144,9 @@ export interface NodeView {
 }
 
 /**
- * What the panel draws at one moment. A plain value, so the history and milestone 4 build the same
- * shape. T1 builds the plant's part; T4 adds what the control system recorded.
+ * What the panel draws at one moment, built from what the railway recorded, never by asking the
+ * control system (decision 0017). A plain value, so the history and milestone 4 build the same
+ * shape.
  */
 export interface PanelView {
   /** Railway time, ms from the timetable's time 0, or 0 before it starts. */
@@ -123,9 +160,13 @@ export interface PanelView {
   readonly sections: Readonly<Record<SectionId, SectionView>>;
   readonly points: Readonly<Record<PointsId, PointsView>>;
   readonly signals: Readonly<Record<SignalId, SignalView>>;
+  /** Every route of the layout, set or not. */
+  readonly routes: Readonly<Record<RouteId, RouteView>>;
   readonly trains: readonly TrainView[];
+  readonly areas: Readonly<Record<AreaId, AreaView>>;
   readonly nodes: readonly NodeView[];
-  readonly dispatcher: { readonly on: boolean };
+  /** Whether the dispatcher is on, from its journal, and the node it runs on, or null for none. */
+  readonly dispatcher: { readonly on: boolean; readonly node: string | null };
   /** Every incident the plant has recorded, which should be none. */
   readonly incidents: readonly (Incident & { readonly at: number })[];
 }

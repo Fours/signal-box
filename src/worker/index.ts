@@ -19,4 +19,12 @@ export {
   SPEEDS,
   speedProblem,
 } from './speeds.js';
-export { plantView, type ViewContext } from './view.js';
+export {
+  recordReader,
+  type AreaRecord,
+  type Holders,
+  type RecordParts,
+  type RecordReader,
+  type RecordReaderOptions,
+} from './record.js';
+export { buildView, type ViewContext } from './view.js';

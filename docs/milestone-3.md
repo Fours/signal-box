@@ -77,7 +77,8 @@ e2e/             Playwright tests against the built site
 
 - **`src/worker/` names no worker globals.** `createLiveRun(options)` is handed how to post to the page, how to read real time, and how to wait a turn, so it runs under Vitest in Node as it runs in the browser. `site/src/worker.ts` wires `self.postMessage`, `performance.now()` and a `MessageChannel` turn into it (Troupe's 0022: browsers clamp nested `setTimeout(0)` to 4 ms).
 - **The page imports types only from `signal-box`.** The worker sends it the layout, which is a plain value. So the page's bundle has no Troupe core, no Zod and no simulation, which load in the worker only, as on Troupe's Rehearsal page (Troupe's 0044). The fence allows `import type` from `signal-box` in `site/src/panel/`, and Backstage's UI from `@kylewillett/troupe/backstage/ui`. A test reads the built page's main chunk and checks it.
-- The route picking and the refusal text the dev view has today move to where both it and the panel can import them, `site/src/panel/`, with `dev/` importing from there. The dev view stays for debugging the sim on the main thread.
+- The route picking, the refusal text and the drawing's geometry the dev view has today move to where both it and the panel can import them, `site/src/panel/`, with `dev/` importing from there. The dev view stays for debugging the sim on the main thread.
+- Tests under `site/src/` aren't in the page's bundle, so the page's fence lets them load the app, as a component test needs to load a layout.
 - `test/lint-fences.test.ts` grows a planted import for each new fence.
 - `typecheck` adds `site/tsconfig.json`, with the DOM and `WebWorker` libs for the shell.
 
@@ -266,8 +267,8 @@ Do these in order. Each one ends with passing tests.
 | --- | --- | --- |
 | T1. The live run in a worker | Done | 6d8762f |
 | T2. A timetable that repeats | Done | b1b7c7e |
-| T3. Track circuits that fail, and trains stranded by a fault | Done | |
-| T4. The panel | | |
+| T3. Track circuits that fail, and trains stranded by a fault | Done | 7ab75d2 |
+| T4. The panel | Done | |
 | T5. Working the panel | | |
 | T6. Faults on the panel | | |
 | T7. The timeline | | |
@@ -347,11 +348,11 @@ What T3 found and decided:
 
 **Done when** tests cover:
 
-- [ ] The view's interlocking part, folded from the journals, equals `statusOf` each area's live state, at every pace of a run.
-- [ ] The view says which node holds each area and train, as the area's own status says, and none for an area whose node is dead, until it fails over.
-- [ ] Building views asks no entity anything: a run with views built at every pace has the same plant record as one with none.
-- [ ] Component tests draw hand-written views: each section state, points moving and locked, a dropped lamp, a train with its authority and its radio cut, and a greyed area.
-- [ ] In Chromium, the panel draws the whole network running the timetable.
+- [x] The view's interlocking part, folded from the journals, equals `statusOf` each area's live state, at every pace of a run.
+- [x] The view says which node holds each area and train, as the area's own status says, and none for an area whose node is dead, until it fails over.
+- [x] Building views asks no entity anything: a run with views built at every pace has the same plant record as one with none.
+- [x] Component tests draw hand-written views: each section state, points moving and locked, a dropped lamp, a train with its authority and its radio cut, and a greyed area.
+- [x] In Chromium, the panel draws the whole network running the timetable.
 
 ### T5. Working the panel
 
@@ -451,3 +452,4 @@ Updates: 0005 (timetables may repeat), 0007 (Accepted: the panel draws the whole
 6. **An occupation ahead of a train's authority.** A section ahead of a train that suddenly shows occupied, with the train's authority over it, doesn't shorten that authority. On the site, that's a failed track circuit, which is safe, since the section is clear. With milestone 5's lying track circuits and real obstructions it matters, so milestone 5's spec decides whether the area shortens authority, and how, when it can't be sure the train can stop.
 7. **Small screens.** The panel is too dense for a phone, and it needs a pointer to set routes. A notice with the how-it-works page is the floor. A read-only panel, zoomed to one area, is better, and could come in milestone 6 with the 3D close-up, which faces the same question.
 8. **Timings on the site.** Troupe's default membership and leases, as the dev view uses, fail over in about 10 s, well inside the 60 s authority, so a single kill strands nothing. T6 checks that on the panel, and that the trains of a killed node visibly stop.
+9. **A long radio cut can deadlock the single line.** Found in T4: on network-hour, seed 9, at 64×, with train `u1`'s radio cut from 150 s to 260 s of virtual time, longer than its 60 s authority, every train stands at a signal from about 905 s on and never moves again. `u1` (1T01) waits at `L_S3` with route `L_S1-L_S3` stuck in `releasing`; `u2` (2W00) waits at `L_S8`, holding the claim on single line `SL2`. Cuts shorter than the authority recover. T3's stranded trains start again on their own, so this looks like the dispatcher's claims, or the route's overlap release, not allowing for a train that lost its authority partway. T6 cuts radios from the panel, so it must be settled by then: reproduce it in a dispatcher test, and fix it where it lies.

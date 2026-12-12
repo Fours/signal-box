@@ -1,6 +1,6 @@
 # 0007. The panel shows the system; the 3D view is a close-up
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 - **Milestone:** 1
 
@@ -21,7 +21,9 @@ The 2D panel draws the whole network, in SVG, and is how a visitor understands t
 
 ## Evidence
 
-Proposed. Milestone 3 proves the panel draws the whole demo network. Before milestone 6's spec, a measurement of `tiny-trains` with eight trains shows how much room its style has, and milestone 6 proves the close-up.
+Accepted for the panel. Milestone 3's T4 draws the whole demo network on the site's panel, in SVG, from the layout's grid: 47 sections, 13 sets of points and 25 signals across three areas, with every train running the timetable. `e2e/panel.spec.ts` checks in Chromium that every part of the layout is drawn and that trains move on it, and `site/src/panel/Panel.test.tsx` draws each state a section, points, signal, train and area can be in. How the panel is lit is [0017](0017-the-panel-is-drawn-from-what-the-railway-recorded.md).
+
+Before milestone 6's spec, a measurement of `tiny-trains` with eight trains shows how much room its style has, and milestone 6 proves the close-up.
 
 ## Consequences
 

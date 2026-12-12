@@ -1,24 +1,12 @@
-// Setting and cancelling routes from clicks on the drawing, the same in either view: click an
-// entrance signal, then an exit signal or the end of the track a route runs to; right-click an
-// entrance to cancel its route.
+// Setting and cancelling routes from clicks on the drawing, the same on the panel and the dev view:
+// click an entrance signal, then an exit signal or the end of the track a route runs to; ask to
+// cancel at an entrance to cancel the routes set from it. Where the request goes, and how its
+// reply comes back, is the caller's: an ask on the dev view, a command to the worker on the panel.
 import { useState } from 'react';
-import type {
-  AreaId,
-  AreaStatus,
-  JointId,
-  Layout,
-  Route,
-  RouteId,
-  RouteReply,
-  SignalId,
-} from 'signal-box';
-import { refusalText } from './text.ts';
+import type { AreaId, JointId, Layout, Route, RouteId, SignalId } from 'signal-box';
 
-export type RouteRequest = (
-  type: 'setRoute' | 'cancelRoute',
-  area: AreaId,
-  route: RouteId,
-) => Promise<RouteReply>;
+/** Sends a request to set or cancel a route. */
+export type RouteRequest = (type: 'setRoute' | 'cancelRoute', route: Route) => void;
 
 export interface RoutePicking {
   /** The entrance signal picked, waiting for an exit. */
@@ -33,27 +21,17 @@ export function areaOf(layout: Layout, route: Route): AreaId {
   return layout.sections.find((s) => s.id === route.steps[0]?.section)?.area ?? '';
 }
 
+/**
+ * Route picking on `layout`. `isSet` says whether a route is set now; `note` tells the visitor
+ * what a click didn't do.
+ */
 export function useRoutePicking(
   layout: Layout,
-  statuses: Readonly<Record<AreaId, AreaStatus>> | undefined,
+  isSet: (route: RouteId) => boolean,
   request: RouteRequest | null,
   note: (text: string) => void,
 ): RoutePicking {
   const [entrance, setEntrance] = useState<SignalId | null>(null);
-
-  const ask = async (type: 'setRoute' | 'cancelRoute', route: Route) => {
-    if (request === null) return;
-    try {
-      const reply = await request(type, areaOf(layout, route), route.id);
-      if (!reply.ok) {
-        note(
-          `${type === 'setRoute' ? 'Set' : 'Cancel'} ${route.id} refused: ${refusalText(reply.refusal)}`,
-        );
-      }
-    } catch (error) {
-      note(`${route.id}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  };
 
   return {
     entrance,
@@ -67,23 +45,20 @@ export function useRoutePicking(
       const route = layout.routeTable.find((r) => r.entrance === entrance && r.exit === signal);
       setEntrance(null);
       if (route === undefined) note(`No route from ${entrance} to ${signal}`);
-      else void ask('setRoute', route);
+      else request?.('setRoute', route);
     },
     onEnd(joint) {
       const route = layout.routeTable.find(
         (r) => r.entrance === entrance && r.exit === null && r.end === joint,
       );
       setEntrance(null);
-      if (route !== undefined) void ask('setRoute', route);
+      if (route !== undefined) request?.('setRoute', route);
     },
     onCancel(signal) {
       setEntrance(null);
-      const set = layout.routeTable.filter((r) => {
-        const phase = statuses?.[areaOf(layout, r)]?.routes[r.id]?.phase;
-        return r.entrance === signal && phase !== undefined && phase !== 'unset';
-      });
+      const set = layout.routeTable.filter((r) => r.entrance === signal && isSet(r.id));
       if (set.length === 0) note(`No route from ${signal} is set`);
-      for (const route of set) void ask('cancelRoute', route);
+      for (const route of set) request?.('cancelRoute', route);
     },
   };
 }

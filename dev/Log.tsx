@@ -1,7 +1,7 @@
 // The plant's record, newest at the bottom, with incidents in red, and the view's own notes.
 import { useEffect, useRef } from 'react';
 import type { PlantRecord } from 'signal-box';
-import { recordText } from './text.ts';
+import { recordText } from '../site/src/panel/text.ts';
 
 /** How much of the plant's record the log keeps. */
 const LOG_LENGTH = 300;

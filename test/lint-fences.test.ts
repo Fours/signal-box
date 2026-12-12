@@ -101,6 +101,11 @@ describe('the entry fence', () => {
       expect(await problems(path, code)).toEqual([]);
     },
   );
+
+  it('lets dev/ import the panel from site/src/panel/', async () => {
+    const code = `import { c } from '../site/src/panel/routes.ts';\nexport const y = c;\n`;
+    expect(await problems('dev/NetworkView.tsx', code)).toEqual([]);
+  });
 });
 
 describe('the page fence', () => {
@@ -137,6 +142,11 @@ describe('the page fence', () => {
       expect(found).toEqual([expect.stringMatching(/^no-restricted-globals: .*worker's shell/)]);
     },
   );
+
+  it("lets the page's tests load the app, since they aren't in its bundle", async () => {
+    const code = `import { loadLayout } from 'signal-box';\nexport const y = loadLayout;\n`;
+    expect(await problems('site/src/panel/Panel.test.tsx', code)).toEqual([]);
+  });
 
   it("lets the worker's shell load the app and use the worker's globals", async () => {
     const code = `import { createLiveRun } from 'signal-box';\nself.postMessage(createLiveRun);\n`;

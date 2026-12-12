@@ -12,8 +12,9 @@ import {
   type NetworkStatuses,
 } from './network-runtime.ts';
 import { Railway } from './Railway.tsx';
-import { routeHint, useRoutePicking } from './routes.ts';
-import { endText } from './text.ts';
+import { routeHint, useRoutePicking } from '../site/src/panel/routes.ts';
+import { askRoute, isSet } from './ask.ts';
+import { endText } from '../site/src/panel/text.ts';
 import type { TimetablePlan } from 'signal-box';
 
 export interface NetworkViewProps {
@@ -88,7 +89,12 @@ export function NetworkView({ plan, base, random, speed }: NetworkViewProps) {
     const at = rt?.scheduler.now() ?? 0;
     setNotes((old) => [{ id: noteIds.current++, at, text }, ...old].slice(0, 20));
   };
-  const picking = useRoutePicking(layout, view?.statuses.areas, rt?.request ?? null, note);
+  const picking = useRoutePicking(
+    layout,
+    (route) => isSet(layout, view?.statuses.areas, route),
+    rt === null ? null : askRoute(layout, rt.request, note),
+    note,
+  );
 
   const statuses = view?.statuses;
   const dispatcher = statuses?.dispatcher ?? null;

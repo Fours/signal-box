@@ -1,12 +1,15 @@
-// T1's bare page: starts the live run in its worker, and prints the railway's clock, the speed, the
-// rate it achieved, the seed, and each train's headcode and speed. T4 draws the panel in its place.
+// The demo site's page: starts the live run in its worker and draws what it posts on the panel.
+// It imports only types from the app, since the railway runs in the worker.
 import { useEffect, useRef, useState } from 'react';
-import type { FromWorker, PanelView, ToWorker } from 'signal-box';
+import type { FromWorker, Layout, PanelView, ToWorker } from 'signal-box';
+import { Clock, Dispatcher, NodeList, SpeedControl } from './panel/Controls.tsx';
+import { Panel } from './panel/Panel.tsx';
 
 /** The speed a visit starts at unless `?speed=` says otherwise: an hour's timetable in 15 minutes. */
 const DEFAULT_SPEED = 4;
 
 interface Ready {
+  readonly layout: Layout;
   readonly seed: number;
   readonly speeds: readonly number[];
   readonly dayStartsAt: number;
@@ -23,21 +26,7 @@ function fromUrl(): { seed: number; speed: number } {
   };
 }
 
-/** A time of day, `hh:mm:ss`, from ms after midnight. */
-export function clock(ms: number): string {
-  const seconds = Math.floor(ms / 1_000) % 86_400;
-  const two = (n: number) => String(n).padStart(2, '0');
-  return `${two(Math.floor(seconds / 3_600))}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
-}
-
-/** A speed as the control shows it. */
-export function speedLabel(speed: number): string {
-  if (speed === 0) return 'Pause';
-  if (speed === 0.25) return '¼×';
-  return `${String(speed)}×`;
-}
-
-export function Live() {
+export function App() {
   const worker = useRef<Worker | null>(null);
   const [ready, setReady] = useState<Ready | null>(null);
   const [view, setView] = useState<PanelView | null>(null);
@@ -63,30 +52,24 @@ export function Live() {
     };
   }, []);
 
-  const trains = [...(view?.trains ?? [])].sort((a, b) => a.headcode.localeCompare(b.headcode));
   return (
-    <main className="live">
-      <header>
+    <main className="site">
+      <header className="controls">
         <h1>Signal Box</h1>
-        <time aria-label="Railway time">{clock((ready?.dayStartsAt ?? 0) + (view?.at ?? 0))}</time>
-        <div role="group" aria-label="Speed">
-          {(ready?.speeds ?? []).map((speed) => (
-            <button
-              key={speed}
-              type="button"
-              aria-pressed={view?.speed === speed}
-              onClick={() => {
+        {view === null || ready === null ? null : (
+          <>
+            <Clock view={view} dayStartsAt={ready.dayStartsAt} />
+            <SpeedControl
+              speeds={ready.speeds}
+              speed={view.speed}
+              onSpeed={(speed) => {
                 send({ type: 'speed', speed });
               }}
-            >
-              {speedLabel(speed)}
-            </button>
-          ))}
-        </div>
-        <span>
-          Rate <output aria-label="Rate">{(view?.rate ?? 0).toFixed(1)}</output>×
-        </span>
-        <span>
+            />
+            <Dispatcher view={view} />
+          </>
+        )}
+        <span className="seed">
           Seed <output aria-label="Seed">{ready?.seed ?? ''}</output>
         </span>
       </header>
@@ -104,22 +87,17 @@ export function Live() {
           </button>
         </p>
       )}
-      <table aria-label="Trains">
-        <thead>
-          <tr>
-            <th scope="col">Headcode</th>
-            <th scope="col">Speed (km/h)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {trains.map((t) => (
-            <tr key={t.id}>
-              <th scope="row">{t.headcode}</th>
-              <td>{Math.round(t.speed * 3.6)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {view === null || ready === null ? (
+        <p className="starting">Starting the railway…</p>
+      ) : (
+        <div className="desk">
+          <Panel layout={ready.layout} view={view} />
+          <aside>
+            <h2>Nodes</h2>
+            <NodeList layout={ready.layout} view={view} />
+          </aside>
+        </div>
+      )}
     </main>
   );
 }
