@@ -8,3 +8,4 @@ export * from './plant/index.js';
 export * from './sim/index.js';
 export * from './timetable/index.js';
 export * from './train/index.js';
+export * from './worker/index.js';

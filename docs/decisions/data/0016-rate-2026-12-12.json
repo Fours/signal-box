@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-12",
+  "machine": "Apple M5 Pro",
+  "browser": "Chromium 159.0.8154.6",
+  "command": "npm run measure:rate",
+  "asked": 10000,
+  "railwaySeconds": 4151,
+  "realSeconds": 6,
+  "mean": 688.6,
+  "min": 607.4,
+  "p10": 607.4,
+  "median": 691,
+  "max": 825,
+  "samples": [612.2, 607.4, 684.5, 691, 702.7, 825]
+}

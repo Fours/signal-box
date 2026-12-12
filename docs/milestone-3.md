@@ -87,7 +87,8 @@ e2e/             Playwright tests against the built site
 
 - **Virtual time, paced from real time.** Every pace (one turn of the worker's own loop, about every 16 ms of real time), the run takes the real time since the last pace, caps it at 250 ms so a backgrounded tab doesn't fast-forward, multiplies it by the speed, and advances the loop that far, one due time at a time, settling at each, as milestone 2's tests do. Paused, the speed is 0, and nothing in the railway moves: no lease runs out and no authority lapses behind a frozen picture.
 - **If the worker falls behind,** the railway runs slower than asked, never jumpier. The view says the rate it achieved, and the clock shows it.
-- **Speeds:** pause, ¼×, 1×, 4×, 16× and the fastest the worker can keep up, which T1 measures. 4× by default, so an hour's timetable takes 15 minutes to watch (the roadmap's open question 3).
+- **Each pace has a budget** of 12 ms of real time. It moves virtual time in slices of 1 s, and once the budget is spent it stops where it got to and drops the rest, so the worker still hears the page between paces.
+- **Speeds:** pause, ¼×, 1×, 4×, 16× and 256×. T1 measured the fastest the worker keeps up with at 600× to 825× on an Apple M5 Pro, and 256× leaves room for slower machines, T2's repeating timetable and T8's Backstage ([0016](decisions/0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md)). 4× by default, so an hour's timetable takes 15 minutes to watch (the roadmap's open question 3).
 - **Commands land between due times.** What the page sends is queued, and applied at the start of the next pace, at the virtual time the run has reached. The worker keeps each with that time, `{ at, command }`, beside the seed: the run's script. A test runs a script headless with paces cut three different ways and gets the same plant record.
 - **Chance is the seed's.** Every system gets a `seededRandom` per stream, as the example's do. The page picks a seed per visit, and shows it.
 - **Time of day.** The clock counts from the timetable's time 0 at 07:00.
@@ -115,7 +116,14 @@ export type Command =
 
 /** Worker to page. */
 export type FromWorker =
-  | { type: 'ready'; layout: Layout; seed: number; nodes: readonly string[] }
+  | {
+      type: 'ready';
+      layout: Layout;
+      seed: number;
+      nodes: readonly string[];
+      speeds: readonly number[];
+      dayStartsAt: number; // the timetable's time 0 as a time of day, for the clock
+    }
   | { type: 'view'; view: PanelView } // after every pace that moved anything
   | { type: 'log'; entries: readonly LogEntry[] } // new since the last
   | { type: 'past'; ask: number; view: PanelView }
@@ -255,7 +263,7 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T1. The live run in a worker | | |
+| T1. The live run in a worker | Done | |
 | T2. A timetable that repeats | | |
 | T3. Track circuits that fail, and trains stranded by a fault | | |
 | T4. The panel | | |
@@ -277,11 +285,11 @@ Before the panel, prove the network runs in a browser's worker, which decision 0
 
 **Done when** tests cover:
 
-- [ ] In Node, under Vitest, a run paced from a fake real clock moves the railway by real time × speed, caps a long gap at 250 ms, and doesn't move at all while paused.
-- [ ] One seed and script, run with paces of 16 ms, 33 ms, a mix, and 250 ms, gives the same plant record, entry for entry, and another seed doesn't.
-- [ ] Every message across the protocol is a JSON value.
-- [ ] In Chromium, the built page starts the run in a worker, the clock moves, trains run, and a pause stops the clock.
-- [ ] The page's main chunk contains no Troupe core, no Zod and no simulation.
+- [x] In Node, under Vitest, a run paced from a fake real clock moves the railway by real time × speed, caps a long gap at 250 ms, and doesn't move at all while paused.
+- [x] One seed and script, run with paces of 16 ms, 33 ms, a mix, and 250 ms, gives the same plant record, entry for entry, and another seed doesn't.
+- [x] Every message across the protocol is a JSON value.
+- [x] In Chromium, the built page starts the run in a worker, the clock moves, trains run, and a pause stops the clock.
+- [x] The page's main chunk contains no Troupe core, no Zod and no simulation.
 
 ### T2. A timetable that repeats
 

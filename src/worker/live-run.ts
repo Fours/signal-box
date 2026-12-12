@@ -1,0 +1,432 @@
+// The live run: the network, its timetable and the dispatcher on virtual time, paced from real
+// time (decision 0016). It names no worker globals: the worker's shell hands it how to post to the
+// page, how to read real time and how to wait a turn, so it runs under Vitest as in the browser.
+import { silentLogger, type Logger } from '@kylewillett/troupe';
+import { inMemoryPersistence } from '@kylewillett/troupe/persistence';
+import { ManualScheduler, seededRandom } from '@kylewillett/troupe/testkit';
+import type { RouteReply } from '../interlocking/index.js';
+import type { Incident } from '../plant/index.js';
+import {
+  createNetwork,
+  manualLoop,
+  type ClusterTimings,
+  type Loop,
+  type Network,
+} from '../sim/index.js';
+import type { TimetablePlan } from '../timetable/index.js';
+import type { Command, FromWorker, LogEntry, ScriptEntry, ToWorker } from './protocol.js';
+import { DAY_STARTS_AT, DEFAULT_SPEED, MAX_GAP_MS, SPEEDS, speedProblem } from './speeds.js';
+import { plantView } from './view.js';
+
+/** How long a route request waits for its area to answer, in ms of virtual time. */
+export const ROUTE_ASK_MS = 5_000;
+/** The real time the rate is measured over, in ms. */
+const RATE_WINDOW_MS = 1_000;
+/** The real time one pace may spend moving the railway, in ms, unless the options say otherwise. */
+export const DEFAULT_BUDGET_MS = 12;
+/** How far a pace moves virtual time between looks at its budget, in ms. */
+const SLICE_MS = 1_000;
+
+export interface LiveRunOptions {
+  /** The timetable to run, on its layout. */
+  readonly plan: TimetablePlan;
+  /** Sends a message to the page. */
+  readonly post: (message: FromWorker) => void;
+  /** Reads real time, in ms. In the worker, `performance.now()`. */
+  readonly now: () => number;
+  /**
+   * Waits one real turn of the event loop, so promises settle between steps. In the worker, a
+   * `MessageChannel` round trip, since browsers clamp nested `setTimeout(0)` (Troupe's 0022).
+   */
+  readonly turn: () => Promise<void>;
+  /** Where every system logs. Default silent. */
+  readonly logger?: Logger;
+  /** Membership and lease timings. Default Troupe's. */
+  readonly cluster?: ClusterTimings;
+  /**
+   * The real time one pace may spend moving the railway, in ms. A pace that runs out stops where
+   * it got to, and the rest of its virtual time is dropped, so a worker that falls behind runs the
+   * railway slower than asked, never in jumps, and still hears the page. Default 12, inside a
+   * frame.
+   */
+  readonly budgetMs?: number;
+}
+
+export interface StartOptions {
+  /** Any safe integer. Each system's random stream is drawn from it. */
+  readonly seed: number;
+  /** Default `DEFAULT_SPEED`. */
+  readonly speed?: number;
+  /** Commands to play, each at its time, as well as those the page sends. */
+  readonly script?: readonly ScriptEntry[];
+}
+
+/** The run going now, for tests to read. */
+export interface CurrentRun {
+  readonly seed: number;
+  readonly network: Network;
+  readonly scheduler: ManualScheduler;
+  /** Every command so far, with the virtual time it landed. */
+  readonly script: readonly ScriptEntry[];
+  readonly speed: number;
+}
+
+export interface LiveRun {
+  /** Takes a message from the page. Commands wait for the next pace. */
+  receive(message: ToWorker): void;
+  /**
+   * Starts a run, replacing any going, and posts `ready`.
+   * @throws RangeError if the seed isn't a safe integer or the speed isn't one the run takes.
+   */
+  start(options: StartOptions): void;
+  /**
+   * Moves the railway by the real time since the last pace, capped at `MAX_GAP_MS`, times the
+   * speed, one due time at a time, after applying the commands that came in since, for as long as
+   * `budgetMs` of real time allows. Then posts the
+   * view if anything moved, and the log if anything happened. One pace at a time: a pace called
+   * while one is going does nothing.
+   */
+  pace(): Promise<void>;
+  /** The run going now, or null before the first start or after a run failed. */
+  current(): CurrentRun | null;
+}
+
+interface Run {
+  readonly seed: number;
+  readonly network: Network;
+  readonly scheduler: ManualScheduler;
+  readonly loop: Loop;
+  readonly script: ScriptEntry[];
+  readonly toPlay: ScriptEntry[];
+  readonly pending: Command[];
+  readonly log: LogEntry[];
+  readonly incidents: (Incident & { readonly at: number })[];
+  readonly samples: { readonly real: number; readonly virtual: number }[];
+  speed: number;
+  /** The fraction of a virtual ms carried from one pace to the next. */
+  carry: number;
+  dispatcherOn: boolean;
+  /** How much of the plant's record has been read for incidents. */
+  recordRead: number;
+  /** Whether something changed that the last view doesn't show. */
+  changed: boolean;
+  lastRate: number;
+}
+
+/** A seed per stream name, drawn from the run's seed, so every system has its own. */
+export function streamSeed(seed: number, stream: string): number {
+  let hash = (seed ^ 0x9e3779b9) >>> 0;
+  for (const char of stream) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0;
+  return hash;
+}
+
+/** A log entry before it's given its time. */
+type Line = LogEntry extends infer E ? (E extends LogEntry ? Omit<E, 'at'> : never) : never;
+
+const quietly = (promise: Promise<unknown>): void => {
+  promise.catch(() => undefined);
+};
+
+/**
+ * A live run of `plan`'s timetable, idle until started.
+ * @throws TypeError if `post`, `now` or `turn` isn't a function.
+ */
+export function createLiveRun(options: LiveRunOptions): LiveRun {
+  const { plan, post, now, turn } = options;
+  for (const [name, f] of Object.entries({ post, now, turn })) {
+    if (typeof f !== 'function') throw new TypeError(`${name} must be a function`);
+  }
+  const budgetMs = options.budgetMs ?? DEFAULT_BUDGET_MS;
+  if (!Number.isFinite(budgetMs) || budgetMs <= 0) {
+    throw new RangeError(`budgetMs must be a positive number of ms, got ${String(budgetMs)}`);
+  }
+  const { layout } = plan;
+  let run: Run | null = null;
+  let lastReal = now();
+  let pacing = false;
+
+  /** Railway time: ms from the timetable's time 0, or 0 before it starts. */
+  const railwayAt = (r: Run): number => {
+    const startsAt = r.network.timetableStartsAt();
+    return startsAt === null ? 0 : Math.max(0, r.scheduler.now() - startsAt);
+  };
+
+  /** Logs a line with the railway time, or at once at 0 with no run to log it with. */
+  const log = (r: Run | null, line: Line): void => {
+    if (r === null) {
+      post({ type: 'log', entries: [{ at: 0, ...line }] });
+      return;
+    }
+    r.log.push({ at: railwayAt(r), ...line });
+    r.changed = true;
+  };
+
+  const ignore = (r: Run | null, asked: unknown, why: string): void => {
+    log(r, { kind: 'ignored', asked, why });
+  };
+
+  const route = (r: Run, command: Extract<Command, { route: string }>): void => {
+    const found = layout.routeTable.find((x) => x.id === command.route);
+    const area = found === undefined ? undefined : layout.signalAreas[found.entrance];
+    if (area === undefined) {
+      ignore(r, command, `The layout has no route ${command.route}`);
+      return;
+    }
+    const { type: request, route: id } = command;
+    r.network.areas
+      .ref(area)
+      .ask<RouteReply>((replyTo) => ({ type: request, route: id, replyTo }), {
+        timeoutMs: ROUTE_ASK_MS,
+      })
+      .then(
+        (reply) => {
+          log(r, { kind: 'route', request, route: id, reply });
+        },
+        () => {
+          log(r, { kind: 'route', request, route: id, reply: null });
+        },
+      );
+  };
+
+  const node = (r: Run, command: Extract<Command, { node: string }>): void => {
+    const { network } = r;
+    if (!network.names.includes(command.node)) {
+      ignore(r, command, `The cluster has no node ${command.node}`);
+      return;
+    }
+    const alive = network.node(command.node).alive;
+    if (command.type === 'killNode') {
+      if (!alive) {
+        ignore(r, command, `${command.node} is already dead`);
+        return;
+      }
+      network.killNode(command.node);
+    } else {
+      if (alive) {
+        ignore(r, command, `${command.node} is already running`);
+        return;
+      }
+      quietly(network.startNode(command.node));
+    }
+    log(r, { kind: 'node', node: command.node, alive: command.type === 'startNode' });
+  };
+
+  const apply = (r: Run, command: Command): void => {
+    r.script.push({ at: r.scheduler.now(), command });
+    r.changed = true;
+    switch (command.type) {
+      case 'setRoute':
+      case 'cancelRoute': {
+        route(r, command);
+        return;
+      }
+      case 'killNode':
+      case 'startNode': {
+        node(r, command);
+        return;
+      }
+      case 'dispatcher': {
+        if (r.network.dispatcher === null || typeof command.on !== 'boolean') {
+          ignore(r, command, 'There is no dispatcher to turn on or off');
+          return;
+        }
+        r.network.dispatcher.tell({ type: command.on ? 'resume' : 'pause' });
+        r.dispatcherOn = command.on;
+        log(r, { kind: 'dispatcher', on: command.on });
+        return;
+      }
+      case 'cutRadio': {
+        const { plant } = r.network;
+        if (!(command.train in plant.snapshot().trains) || typeof command.cut !== 'boolean') {
+          ignore(r, command, `${command.train} isn't on the railway`);
+          return;
+        }
+        plant.cutRadio(command.train, command.cut);
+        log(r, { kind: 'radio', train: command.train, cut: command.cut });
+        return;
+      }
+      default: {
+        ignore(r, command, 'Not a command the railway knows');
+        return;
+      }
+    }
+  };
+
+  const start = ({ seed, speed = DEFAULT_SPEED, script = [] }: StartOptions): void => {
+    if (!Number.isSafeInteger(seed)) {
+      throw new RangeError(`A seed is a safe integer, got ${String(seed)}`);
+    }
+    const problem = speedProblem(speed);
+    if (problem !== undefined) throw new RangeError(problem);
+    run?.network.plant.stop();
+    const scheduler = new ManualScheduler();
+    const network = createNetwork({
+      layout,
+      scheduler,
+      random: (stream) => seededRandom(streamSeed(seed, stream)),
+      persistence: inMemoryPersistence({ clock: () => scheduler.now() }),
+      logger: options.logger ?? silentLogger,
+      timetable: plan,
+      ...(options.cluster === undefined ? {} : { cluster: options.cluster }),
+    });
+    quietly(network.whenUp);
+    run = {
+      seed,
+      network,
+      scheduler,
+      loop: manualLoop(scheduler, { turn }),
+      script: [],
+      toPlay: [...script].sort((a, b) => a.at - b.at),
+      pending: [],
+      log: [],
+      incidents: [],
+      samples: [],
+      speed,
+      carry: 0,
+      dispatcherOn: true,
+      recordRead: 0,
+      changed: true,
+      lastRate: 0,
+    };
+    lastReal = now();
+    post({
+      type: 'ready',
+      layout,
+      seed,
+      nodes: network.names,
+      speeds: SPEEDS,
+      dayStartsAt: DAY_STARTS_AT,
+    });
+  };
+
+  /** The rate over the last second of real time. */
+  const rate = (r: Run, real: number): number => {
+    r.samples.push({ real, virtual: r.scheduler.now() });
+    while (r.samples.length > 2 && (r.samples[1]?.real ?? real) <= real - RATE_WINDOW_MS) {
+      r.samples.shift();
+    }
+    const first = r.samples[0];
+    if (first === undefined || first.real >= real) return 0;
+    return (r.scheduler.now() - first.virtual) / (real - first.real);
+  };
+
+  const report = (r: Run, real: number, movedFrom: number): void => {
+    // A run replaced while this pace was going says nothing more.
+    if (run !== r) return;
+    const { plant } = r.network;
+    for (; r.recordRead < plant.record.length; r.recordRead += 1) {
+      const entry = plant.record[r.recordRead];
+      if (entry?.type === 'incident') r.incidents.push(entry);
+    }
+    const achieved = rate(r, real);
+    const changedRate = Math.abs(achieved - r.lastRate) > 0.01;
+    if (r.scheduler.now() === movedFrom && !r.changed && !changedRate) return;
+    r.lastRate = achieved;
+    r.changed = false;
+    const view = plantView(plant, {
+      at: railwayAt(r),
+      rate: achieved,
+      speed: r.speed,
+      nodes: r.network.names.map((name) => ({ name, alive: r.network.node(name).alive })),
+      dispatcherOn: r.dispatcherOn,
+      incidents: [...r.incidents],
+    });
+    post({ type: 'view', view });
+    if (r.log.length > 0) post({ type: 'log', entries: r.log.splice(0) });
+  };
+
+  /**
+   * Moves virtual time to `target` a slice at a time, playing the script on the way, until it gets
+   * there or the pace's real time runs out at `deadline`. Says whether it got there.
+   */
+  const advance = async (r: Run, target: number, deadline: number): Promise<boolean> => {
+    for (;;) {
+      const sliceEnd = Math.min(target, r.scheduler.now() + SLICE_MS);
+      const next = r.toPlay[0];
+      if (next !== undefined && next.at <= sliceEnd) {
+        r.toPlay.shift();
+        await r.loop.advanceTo(next.at);
+        apply(r, next.command);
+        continue;
+      }
+      if (r.scheduler.now() >= target) return true;
+      if (now() >= deadline) return false;
+      await r.loop.advanceTo(sliceEnd);
+    }
+  };
+
+  const step = async (r: Run, real: number, gap: number): Promise<void> => {
+    const from = r.scheduler.now();
+    for (const command of r.pending.splice(0)) apply(r, command);
+    const ms = gap * r.speed + r.carry;
+    const whole = Math.floor(ms);
+    r.carry = ms - whole;
+    // Behind, the run drops what it didn't reach: slower than asked, never in jumps.
+    if (!(await advance(r, from + whole, real + budgetMs))) r.carry = 0;
+    // Paused, what the commands started still settles.
+    if (r.scheduler.now() === from) await r.loop.drain();
+    report(r, real, from);
+  };
+
+  return {
+    receive(message) {
+      switch (message.type) {
+        case 'start':
+          try {
+            start({ seed: message.seed, speed: message.speed });
+          } catch (error) {
+            post({
+              type: 'failed',
+              message: error instanceof Error ? error.message : String(error),
+            });
+          }
+          return;
+        case 'speed': {
+          const problem = speedProblem(message.speed);
+          if (problem !== undefined) {
+            ignore(run, message, problem);
+            return;
+          }
+          if (run !== null) {
+            run.speed = message.speed;
+            run.changed = true;
+          }
+          return;
+        }
+        case 'command':
+          if (run === null) {
+            ignore(run, message, 'No run has started');
+            return;
+          }
+          run.pending.push(message.command);
+          return;
+        default: {
+          ignore(run, message, 'Not a message the worker knows');
+          return;
+        }
+      }
+    },
+    start,
+    async pace() {
+      if (pacing) return;
+      pacing = true;
+      const real = now();
+      const gap = Math.min(Math.max(real - lastReal, 0), MAX_GAP_MS);
+      lastReal = real;
+      const r = run;
+      try {
+        if (r !== null) await step(r, real, gap);
+      } catch (error) {
+        if (run === r) run = null;
+        post({ type: 'failed', message: error instanceof Error ? error.message : String(error) });
+      } finally {
+        pacing = false;
+      }
+    },
+    current() {
+      if (run === null) return null;
+      const { seed, network, scheduler, script, speed } = run;
+      return { seed, network, scheduler, script, speed };
+    },
+  };
+}

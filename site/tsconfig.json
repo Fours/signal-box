@@ -1,0 +1,12 @@
+{
+  // The site's page, in a browser: the DOM and JSX. The worker's shell is checked again with the
+  // WebWorker lib by tsconfig.worker.json, since the two libs can't share one program.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client", "node"]
+  },
+  "include": ["."],
+  "exclude": ["dist"]
+}

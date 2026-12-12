@@ -42,6 +42,9 @@ describe('the import fences', () => {
     ['src/train/computer.ts', '../dispatcher/index.js'],
     ['src/plant/plant.ts', '../dispatcher/index.js'],
     ['src/plant/plant.ts', '../timetable/index.js'],
+    ['src/sim/sim.ts', '../worker/index.js'],
+    ['src/plant/plant.ts', '../worker/live-run.js'],
+    ['src/interlocking/area.ts', '../worker/index.js'],
   ])('%s may not import %s', async (path, target) => {
     const found = await problems(path, `import { x } from '${target}';\nexport const y = x;\n`);
     expect(found).toEqual([
@@ -68,6 +71,10 @@ describe('the import fences', () => {
     ['src/dispatcher/dispatcher.ts', '../interlocking/index.js'],
     ['src/sim/sim.ts', '../timetable/index.js'],
     ['src/sim/sim.ts', '../dispatcher/index.js'],
+    ['src/worker/live-run.ts', '../sim/index.js'],
+    ['src/worker/live-run.ts', '../plant/index.js'],
+    ['src/worker/live-run.ts', '../interlocking/index.js'],
+    ['src/worker/live-run.ts', '@kylewillett/troupe/testkit'],
   ])('%s may import %s', async (path, target) => {
     const found = await problems(path, `import { x } from '${target}';\nexport const y = x;\n`);
     expect(found).toEqual([]);
@@ -79,6 +86,9 @@ describe('the entry fence', () => {
     ['dev/runtime.ts', '../src/sim/index.js'],
     ['examples/outcome/outcome.ts', '../../src/index.ts'],
     ['scripts/schema.ts', '../src/layout/index.js'],
+    ['site/src/worker.ts', '../../src/index.ts'],
+    ['site/src/panel/protocol.ts', '../../../src/worker/protocol.js'],
+    ['e2e/live.spec.ts', '../src/worker/index.js'],
   ])('%s may not import %s', async (path, target) => {
     const found = await problems(path, `import { x } from '${target}';\nexport const y = x;\n`);
     expect(found).toEqual([expect.stringMatching(/^no-restricted-imports: .*'signal-box'/)]);
@@ -91,6 +101,47 @@ describe('the entry fence', () => {
       expect(await problems(path, code)).toEqual([]);
     },
   );
+});
+
+describe('the page fence', () => {
+  const PAGE = 'site/src/panel/protocol.ts';
+
+  it.each([
+    "import { createLiveRun } from 'signal-box';",
+    "import { createActorSystem } from '@kylewillett/troupe';",
+    "import { inMemoryPersistence } from '@kylewillett/troupe/persistence';",
+    "import { z } from 'zod';",
+  ])('the page may not load %s', async (line) => {
+    const found = await problems(PAGE, `${line}\nexport const y = 1;\n`);
+    expect(found).toEqual([
+      expect.stringMatching(
+        /^@typescript-eslint\/no-restricted-imports: .*only types from the app/,
+      ),
+    ]);
+  });
+
+  it.each([
+    "import type { PanelView } from 'signal-box';",
+    "import { type PanelView } from 'signal-box';",
+    "import type { ActorRef } from '@kylewillett/troupe';",
+    "import { mountBackstage } from '@kylewillett/troupe/backstage/ui';",
+    "import { clock } from './clock.ts';",
+  ])('the page may %s', async (line) => {
+    expect(await problems(PAGE, `${line}\nexport const y = 1;\n`)).toEqual([]);
+  });
+
+  it.each(['self.postMessage(1)', 'postMessage(1)', 'importScripts("x")'])(
+    "the page may not use the worker's global in %s",
+    async (expression) => {
+      const found = await problems(PAGE, `export const y = ${expression};\n`);
+      expect(found).toEqual([expect.stringMatching(/^no-restricted-globals: .*worker's shell/)]);
+    },
+  );
+
+  it("lets the worker's shell load the app and use the worker's globals", async () => {
+    const code = `import { createLiveRun } from 'signal-box';\nself.postMessage(createLiveRun);\n`;
+    expect(await problems('site/src/worker.ts', code)).toEqual([]);
+  });
 });
 
 describe('the runtime fences', () => {

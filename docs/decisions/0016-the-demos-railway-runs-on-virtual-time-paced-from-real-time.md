@@ -1,0 +1,56 @@
+# 0016. The demo's railway runs on virtual time in the worker, paced from real time, so pausing pauses the railway, and a run is its seed and its script
+
+- **Status:** Proposed
+- **Date:** 2026-12-12
+- **Milestone:** 3
+
+## Context
+
+The demo site runs the whole railway in the visitor's browser, in a Web Worker ([0008](0008-the-simulation-runs-in-a-web-worker.md)): the plant, three nodes of a Troupe cluster, the timetable and the dispatcher. Visitors need to pause it, slow it down to follow a failover, and speed it up to watch an hour go by. A railway on real time can't pause: its leases run out and its authorities lapse behind a frozen picture. And milestone 4's replay line has to name a run the panel can play, so the same inputs must tell the same story whatever the frame rate. The dev view ran the network on a `scaledScheduler` over the real clock, which can't pause and doesn't repeat.
+
+Troupe faced the same choice for its demo and drove virtual time from animation frames, one due time at a time, settling at each (Troupe's 0022). Its Rehearsal page then moved the run into a worker (Troupe's 0044).
+
+## Decision
+
+- **The railway runs on a `ManualScheduler`, driven by `manualLoop`,** with a `seededRandom` per stream drawn from the run's seed. `createLiveRun` in `src/worker/` builds it. It names no worker globals: it's handed how to post to the page, how to read real time and how to wait a turn, so it runs under Vitest as in the browser. `site/src/worker.ts` hands it `self.postMessage`, `performance.now()` and a `MessageChannel` turn, and paces it about every 16 ms.
+- **Each pace moves the railway by real time times the speed.** It takes the real time since the last pace, caps it at 250 ms so a backgrounded tab doesn't fast-forward, multiplies it by the speed, carries the fraction of a ms, and advances that far one due time at a time. Paused, the speed is 0 and nothing in the railway moves.
+- **A pace has a budget of 12 ms of real time.** It moves virtual time in slices of 1 s, and once its budget is spent it stops where it got to and drops the rest. So a worker that falls behind runs the railway slower than asked, never in jumps, and still hears the page between paces. The view says the rate the run achieved, over the last second, and the page shows it.
+- **Speeds:** pause, ¼×, 1×, 4×, 16× and 256×, with 4× by default, so an hour's timetable takes 15 minutes to watch. The worker takes any speed from 0 to 10,000, so the rate it can keep up with can be measured.
+- **Commands land between due times.** What the page sends waits for the next pace, and is applied at its start, at the virtual time the run has reached. The worker keeps each with that time, `{ at, command }`, as the run's script. A run started with a script plays each command at its time. So a run is its seed and its script, however real time was cut into paces.
+- **Every message across the boundary is a JSON value.** A command the worker can't carry out, such as cutting the radio of a train that has gone, is answered in the log, never by throwing.
+
+## Alternatives considered
+
+| Option | Why not |
+| --- | --- |
+| A `scaledScheduler` over the real clock, as the dev view runs | Can't pause: leases run out and authorities lapse while the picture is frozen. And the story depends on the machine's timing, so no run can be played again |
+| Commands applied the moment they arrive, mid-settle | Where a command lands among the railway's messages would depend on the frame rate, so the seed alone wouldn't say what happened |
+| No budget on a pace, only the 250 ms cap (T1's first plan) | At 100,000×, one pace ran for seconds. The railway jumped hours at a time, the rate read 0 between jumps, and a Pause took effect only once the pace had ended |
+| Pacing from the page's animation frames, as Troupe's demo does | The run is in the worker, which has no frames. Its own loop paces it, and the page only draws |
+
+## Evidence
+
+Proposed. T1 proves the pacing and the script, and measures the rate. T8's frame budget, with the network at top speed and Backstage open, proves the rest.
+
+- **Pacing (T1):** `test/worker/pacing.test.ts`, on a fake real clock. At 4×, 100 ms of real time moves the railway 400 ms. A gap of a minute moves it 250 ms × the speed. ¼× carries fractions of a ms. Paused for 20 paces, the virtual clock, the plant's record and its state don't change, and at 1× it moves on. A pace whose clock runs out stops short, and drops what it didn't reach.
+- **The script (T1):** `test/worker/script.test.ts` runs network-hour live for ten minutes of railway at 64×, in 16 ms paces, with a radio cut and restored, a route set and cancelled by hand, `node-2` killed and started again, and the dispatcher turned off and on. Played again from its seed and script, with paces of 16 ms, 33 ms, a mix of 7, 25, 13, 19, 1 and 40 ms, and 250 ms, it gives the same plant record, entry for entry, and seed 8 gives another.
+- **The protocol (T1):** `test/worker/protocol.test.ts` checks every message both ways with Troupe's `jsonProblem`, including the ones the worker ignores.
+- **In Chromium (T1):** `e2e/live.spec.ts` starts the built page, whose worker runs the run. The clock moves from 07:00, trains run at 16×, and paused, the clock stops and the rate falls to 0. `e2e/bundle.spec.ts` checks the page's main chunk holds no Troupe core, no Zod and nothing from `src/`, which all load in the worker.
+- **The rate (T1):** `npm run measure:rate` asks the worker for 10,000× on network-hour, seed 1, and samples the rate the page shows every second over the hour.
+  - **Setup:** Apple M5 Pro, Chromium 159.0.8154.6 under Playwright 1.65.1, `npm run measure:rate`
+  - **Results:**
+
+    | Railway time (s) | Real time (s) | Mean rate (×) | Lowest second (×) | Median second (×) | Highest second (×) |
+    | --- | --- | --- | --- | --- | --- |
+    | 4,151 | 6 | 689 | 607 | 691 | 825 |
+
+  - **Raw data:** [data/0016-rate-2026-12-12.json](data/0016-rate-2026-12-12.json)
+
+  The page's top speed is 256×, under half the lowest second, for a machine slower than this one, T2's repeating timetable, which runs more trains at once, and Backstage beside the panel in T8.
+
+## Consequences
+
+- Pausing, slowing down and speeding up are exact, and the unit tests describe what the worker does, since both drive the same loop.
+- A run can be played again from its seed and script, which milestone 4's replay line needs. Today's script names commands by virtual time from the run's start; the log and the view count railway time from the timetable's time 0.
+- At 256×, an hour of railway goes by in 14 s. If T2's repeating timetable or T8's Backstage costs more than the headroom, the rate shows it, and the top speed comes down.
+- The live run can't use anything that resolves on real time, since a settle assumes everything finishes within a few turns of the event loop.

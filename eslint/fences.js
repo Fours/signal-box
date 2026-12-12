@@ -7,9 +7,13 @@
 // - src/ runs on any runtime, from milestone 3 in a browser's Web Worker, so it uses no Node
 //   built-ins or globals.
 // - src/ reads time and chance only through what it's handed (decision 0003).
-// - dev/, examples/ and scripts/ reach src/ only through the app's own name, `signal-box`, so they
-//   use what it exports and nothing else.
+// - dev/, examples/, scripts/, site/ and e2e/ reach src/ only through the app's own name,
+//   `signal-box`, so they use what it exports and nothing else.
+// - The site's page imports only types from the app, and nothing of Troupe but Backstage's UI, so
+//   its bundle holds no Troupe core, no Zod and no simulation. Only the worker's shell,
+//   site/src/worker.ts, loads the app, and only it touches the worker's globals (milestone 3).
 import { builtinModules } from 'node:module';
+import tseslint from 'typescript-eslint';
 
 /** The folders of src/, and which of them each may import. */
 /** @type {Record<string, string[]>} */
@@ -22,6 +26,7 @@ const ALLOWED = {
   train: ['layout', 'field'],
   dispatcher: ['layout', 'timetable', 'interlocking'],
   sim: ['layout', 'timetable', 'field', 'plant', 'interlocking', 'train', 'dispatcher'],
+  worker: ['layout', 'timetable', 'field', 'plant', 'interlocking', 'train', 'dispatcher', 'sim'],
 };
 
 const FOLDERS = Object.keys(ALLOWED);
@@ -58,6 +63,8 @@ const time = 'Read time from the injected scheduler (decision 0003).';
 const chance = 'Draw chance from the injected random stream (decision 0003).';
 const schedule = 'Schedule work on the injected scheduler or actor timers (decision 0003).';
 const node = 'src/ must not use Node globals.';
+const page =
+  "The page imports only types from the app, and only Backstage's UI from Troupe: the railway runs in the worker.";
 
 /** @type {import('eslint').Linter.Config[]} */
 export const fences = [
@@ -92,7 +99,13 @@ export const fences = [
     rules: { 'no-restricted-imports': importsFor(folder) },
   })),
   {
-    files: ['dev/**/*.{ts,tsx}', 'examples/**/*.ts', 'scripts/**/*.ts'],
+    files: [
+      'dev/**/*.{ts,tsx}',
+      'examples/**/*.ts',
+      'scripts/**/*.ts',
+      'site/**/*.{ts,tsx}',
+      'e2e/**/*.ts',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -104,6 +117,35 @@ export const fences = [
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    files: ['site/src/**/*.{ts,tsx}'],
+    ignores: ['site/src/worker.ts'],
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'signal-box', message: page, allowTypeImports: true }],
+          patterns: [
+            {
+              // Troupe, except Backstage's UI, which the page loads when it's opened (T8).
+              regex: '^@kylewillett/troupe(?!/backstage/ui$)(/|$)',
+              message: page,
+              allowTypeImports: true,
+            },
+            { group: ['zod', 'zod/*'], message: page, allowTypeImports: true },
+          ],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        ...['self', 'postMessage', 'onmessage', 'importScripts'].map((name) => ({
+          name,
+          message: "Only the worker's shell, site/src/worker.ts, touches the worker's globals.",
+        })),
       ],
     },
   },

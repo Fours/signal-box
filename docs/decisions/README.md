@@ -35,3 +35,4 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0013](0013-areas-meet-at-the-fringe.md) | Areas meet at the fringe: each reads its neighbours' boundary sections, and locks overlaps in a neighbour by its consent | Accepted | 2 |
 | [0014](0014-the-dispatcher-is-one-entity-with-a-fixed-id.md) | The dispatcher is one sharded entity with a fixed id, and avoids deadlock by claiming single-line stretches | Accepted | 2 |
 | [0015](0015-the-plant-is-a-cluster-member-of-its-own.md) | The plant is a cluster member of its own, hosting the field, the cabs and the radio, and nothing of the control system | Accepted | 2 |
+| [0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md) | The demo's railway runs on virtual time in the worker, paced from real time, so pausing pauses the railway, and a run is its seed and its script | Proposed | 3 |

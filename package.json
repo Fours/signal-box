@@ -21,7 +21,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json --noEmit && tsc -p dev/tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json --noEmit && tsc -p dev/tsconfig.json --noEmit && tsc -p site/tsconfig.json --noEmit && tsc -p site/tsconfig.worker.json --noEmit",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
@@ -29,6 +29,11 @@
     "coverage": "vitest run --coverage",
     "schema": "npm run build --silent && node scripts/schema.ts",
     "dev": "vite --config dev/vite.config.ts",
+    "site": "vite --config site/vite.config.ts",
+    "site:build": "vite build --config site/vite.config.ts",
+    "site:preview": "vite preview --config site/vite.config.ts",
+    "test:e2e": "npm run site:build && playwright test",
+    "measure:rate": "npm run site:build && MEASURE_RATE=1 playwright test --project=rate",
     "example": "npm run build --silent && node examples/outcome/main.ts",
     "example:network": "npm run build --silent && node examples/network/main.ts"
   },
@@ -38,6 +43,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
