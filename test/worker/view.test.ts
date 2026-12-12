@@ -175,14 +175,12 @@ describe('the view, from what the railway recorded', { timeout: 180_000 }, () =>
   it('asks no entity anything: a run with a view every pace has the plant record of one with none', async () => {
     const train = [...plan.trains.keys()][0] ?? '';
     const section = layout.sections[5]?.id ?? '';
-    // The radio is cut for less than the train's 60 s authority: a longer cut can deadlock the
-    // single line, which is the spec's open question 9, for T6.
     const script: ScriptEntry[] = [
       { at: 120_000, command: { type: 'killNode', node: 'node-2' } },
       { at: 150_000, command: { type: 'cutRadio', train, cut: true } },
       { at: 180_000, command: { type: 'failTrackCircuit', section, failed: true } },
       { at: 240_000, command: { type: 'startNode', node: 'node-2' } },
-      { at: 190_000, command: { type: 'cutRadio', train, cut: false } },
+      { at: 260_000, command: { type: 'cutRadio', train, cut: false } },
       { at: 300_000, command: { type: 'failTrackCircuit', section, failed: false } },
     ];
     const END = 1_200_000;

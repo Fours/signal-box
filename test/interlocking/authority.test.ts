@@ -504,6 +504,31 @@ describe('stopping', () => {
     expect((await t.decisions()).map((e) => e.type)).toContain('trainStopped');
   });
 
+  it('releases a route for a train registered again at its exit, standing in its last section', async () => {
+    const t = authoritySetup({ overlapReleaseMs: 10_000 });
+    t.place('A');
+    await t.to(1_000);
+    await t.report('A');
+    await t.set('S1-S4');
+    await t.to(8_000);
+    // The radio goes quiet as A sets off: it stops in T9, the overlap goes on its timer, and A's
+    // authority lapses with the route still holding T9.
+    await t.run('A', 15, { section: 'T9', offset: 150 }, toS4, 80_000, false);
+    expect(t.odometry('A')).toMatchObject({ speed: 0, head: { section: 'T9' } });
+    expect((await t.decisions()).map((e) => e.type)).toContain('authorityLapsed');
+    expect(await t.phase('S1-S4')).toBe('releasing');
+    expect((await t.status()).sections.T9?.lockedBy).toEqual(['S1-S4']);
+    // Back on the radio, A registers at S4's berth with no route in its authority, and standing
+    // there lets the route go.
+    expect(await t.report('A')).toMatchObject({ end: { signal: 'S4' } });
+    expect((await t.decisions()).slice(-3)).toEqual([
+      { type: 'trainRegistered', train: 'A', berth: 'S4' },
+      { type: 'trainStopped', train: 'A', route: 'S1-S4', setting: 1 },
+      { type: 'routeReleased', route: 'S1-S4', setting: 1 },
+    ]);
+    expect(await t.phase('S1-S4')).toBe('unset');
+  });
+
   it('releases an approach-locked route at once for the only train in its approach, standing', async () => {
     const t = authoritySetup();
     t.place('A');

@@ -375,9 +375,10 @@ function coveredApproach(
 /**
  * What a train reported standing still releases at once: the overlap of a route of its authority
  * whose last section it stands in, occupied, facing the way the route runs; a route of its
- * authority that holds only that last section, its overlap gone, such as into a platform at
- * buffers or a loop where trains cross; and an approach-locked route no live authority reaches,
- * with only this train in its approach (`trainStopped`, then the releases). A route would otherwise
+ * authority, or one ending at the signal its authority ends at, that holds only that last section,
+ * its overlap gone, such as into a platform at buffers or a loop where trains cross; and an
+ * approach-locked route no live authority reaches, with only this train in its approach
+ * (`trainStopped`, then the releases). A route would otherwise
  * hold its last section until the train left it, and a route the other way that conflicts with it,
  * the route out of a platform, or the other train's route at a loop, could never be set. The
  * section stays occupied, so no route into it can clear.
@@ -395,7 +396,11 @@ function stoppedEvents(
   for (const [route, lock] of setRoutes(model, state)) {
     const at = { train: report.train, route: route.id, setting: lock.setting };
     const key = settingKey(route.id, lock.setting);
-    const standing = mine.has(key) ? standingIn(state, route, lock, report.head) : null;
+    const standing = mine.has(key)
+      ? standingIn(state, route, lock, report.head)
+      : atExitOf(train, route) && standingIn(state, route, lock, report.head) === 'route'
+        ? 'route'
+        : null;
     if (standing === 'overlap') {
       const stopped: InterlockingEvent[] = [
         { type: 'trainStopped', ...at },
@@ -419,11 +424,20 @@ function stoppedEvents(
 }
 
 /**
- * What a train standing with its head in a route of its authority lets go: the overlap, if its
+ * What a train standing with its head in a route lets go: the overlap, if its
  * head is in the route's last section, occupied, facing the way the route runs, and the route has
  * been entered; or the whole route, once it holds only that section and no overlap. Null if
  * neither.
  */
+/**
+ * Whether a train's authority ends at a route's exit signal. A train whose authority lapsed while it
+ * stood at the end of a route, and that registered again at the exit signal's berth, no longer holds
+ * the route; standing in its last section lets it go all the same.
+ */
+function atExitOf(train: TrainAuthority, route: Route): boolean {
+  return 'signal' in train.end && train.end.signal === route.exit;
+}
+
 function standingIn(
   state: AreaState,
   route: Route,

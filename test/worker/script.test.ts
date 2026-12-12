@@ -1,7 +1,8 @@
 // A run is its seed and its script (decision 0016). A live run takes commands from the page between
 // due times and keeps each with the virtual time it landed. Played again from its seed and script,
 // with real time cut into paces of 16 ms, 33 ms, a mix, or 250 ms, it gives the same plant record,
-// entry for entry. Another seed gives another.
+// entry for entry. Another seed gives another. And a radio cut longer than a train's authority, at
+// the loop on the single line, leaves the line working (the spec's open question 9).
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { PlantRecord } from '../../src/plant/index.js';
 import type { Command, ScriptEntry } from '../../src/worker/index.js';
@@ -79,5 +80,25 @@ describe('a run is its seed and its script', { timeout: 120_000 }, () => {
   it('gives another plant record on another seed', async () => {
     const other = await played(8, original.script, [16]);
     expect(other.record).not.toEqual(original.record);
+  });
+});
+
+describe('a radio cut longer than the authority', { timeout: 120_000 }, () => {
+  it('leaves the single line working: the train lets its route go once it is back', async () => {
+    // Seed 9 at 64×: u1 runs into the single line's loop at L_S3 just before its radio is cut,
+    // stops there and its authority lapses. Registered again at L_S3 with no route in its
+    // authority, it once held L_S1-L_S3 for ever, and the route the other way, for u2, was refused
+    // as conflicting with it: by 905 s every train stood still.
+    const script: ScriptEntry[] = [
+      { at: 150_000, command: { type: 'cutRadio', train: 'u1', cut: true } },
+      { at: 260_000, command: { type: 'cutRadio', train: 'u1', cut: false } },
+    ];
+    const s = liveSetup({ views: false });
+    s.run.start({ seed: 9, speed: SPEED, script });
+    await s.paceUntil(1_200_000, [16]);
+    const { record } = s.current().network.plant;
+    expect(record.filter((r) => r.type === 'incident')).toEqual([]);
+    const late = record.filter((r) => r.type === 'occupancy' && r.at > 1_000_000);
+    expect(late.length).toBeGreaterThan(10);
   });
 });
