@@ -322,7 +322,7 @@ Do these in order. Each one ends with passing tests.
 | T7. Handoff between areas | Done | bcc1b22 |
 | T8. Timetables and the dispatcher | Done | 328275c |
 | T9. The timetable on three nodes | Done | aa4303b |
-| T10. The dev view, the example and the README | Done | |
+| T10. The dev view, the example and the README | Done | 63a1dd8 |
 
 ### T1. Three nodes: milestone 1's railway, sharded
 
@@ -498,7 +498,7 @@ T10 settled or changed, beyond the list above:
 ## Definition of done
 
 - [x] T1 to T10 are complete.
-- [ ] `npm run lint`, `typecheck`, `test`, `coverage` and `build` all pass, locally and in CI.
+- [x] `npm run lint`, `typecheck`, `test`, `coverage` and `build` all pass, locally and in CI.
 - [x] Line coverage is at least 90% for `src/`.
 - [x] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed.
 - [x] `plant/` and the control system's folders never import each other, and `interlocking/` and `train/` never import each other.
