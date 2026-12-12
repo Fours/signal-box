@@ -1,10 +1,15 @@
 // The routes the dispatcher cancels, as a signaller would after a failure (decision 0014): one left
 // releasing by a train that ran through while its area was down, and one left cleared for a train
 // that has gone. Anything a train may still be in, or coming to, is left alone. T9 found both on
-// three nodes; here each is read from an area's status by hand.
+// three nodes; here each is read from an area's status by hand. And a working whose train no area
+// knows, which has left only if its authority ran off the railway (T3).
 import { describe, expect, it } from 'vitest';
 import { decide, viewOf } from '../../src/dispatcher/decide.js';
-import { INITIAL_DISPATCHER_STATE } from '../../src/dispatcher/index.js';
+import {
+  INITIAL_DISPATCHER_STATE,
+  onDispatcherEvent,
+  type DispatcherEvent,
+} from '../../src/dispatcher/index.js';
 import type { AreaStatus, TrainAuthority } from '../../src/interlocking/index.js';
 import { timetable } from './helpers.js';
 
@@ -36,6 +41,7 @@ function single(
         { version: 1, routes: [], steps: [], end: { signal: 'L_S1' }, replaced: null, ...t },
       ]),
     ),
+    trainLocks: {},
     reports: {},
   };
 }
@@ -119,5 +125,30 @@ describe('routes left with nothing to do', () => {
 
   it('reads only the areas that answered', () => {
     expect(viewOf(plan, [null, null, null]).stranded()).toEqual([]);
+  });
+});
+
+describe('a working whose train no area knows', () => {
+  // 2W02 leaves the railway at J_J7, with u4. Every area answers, and none knows u4.
+  const statuses = plan.layout.areas.map((a) => ({ ...single({}, {}), area: a.id }));
+  const after = (...events: DispatcherEvent[]) =>
+    events.reduce(onDispatcherEvent, INITIAL_DISPATCHER_STATE);
+  const ends = (state: ReturnType<typeof after>) =>
+    decide(plan, state, viewOf(plan, statuses), 600_000, new Set()).events.filter(
+      (e) => e.type === 'workingEnded' && e.working === '2W02',
+    );
+
+  it('hasn’t ended before it was leaving: its train’s authority has lapsed, and it’s still there', () => {
+    expect(plan.workings.get('2W02')?.forms).toBeNull();
+    expect(ends(after({ type: 'workingStarted', working: '2W02' }))).toEqual([]);
+  });
+
+  it('has ended once it was leaving: its train has left the railway', () => {
+    const leaving = after(
+      { type: 'workingStarted', working: '2W02' },
+      { type: 'leaving', working: '2W02' },
+    );
+    expect(leaving.workings['2W02']?.phase).toBe('leaving');
+    expect(ends(leaving)).toEqual([{ type: 'workingEnded', working: '2W02' }]);
   });
 });

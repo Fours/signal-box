@@ -9,7 +9,7 @@ import { isJsonValue, jsonProblem, type SystemEvent } from '@kylewillett/troupe'
 import { createTestKit } from '@kylewillett/troupe/testkit';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { DispatcherEvent } from '../src/dispatcher/index.js';
-import { areaStreamId } from '../src/interlocking/index.js';
+import { areaStreamId, type InterlockingEvent } from '../src/interlocking/index.js';
 import { DEFAULT_HOLD_MS } from '../src/plant/index.js';
 import {
   DEFAULT_TRAIN_HOLD_MS,
@@ -35,9 +35,13 @@ const track = trackModel(plan.layout);
  * Leases long enough that a killed node's trains stand still before their computers come back,
  * about 39 s for the slowest to stop from its top speed, and short enough that they come back
  * within the authority's 60 s. A computer that came back later would find its area had let the
- * authority lapse and forgotten the train, and a train standing off a berth can't register again.
+ * authority lapse and forgotten the train, and a train standing off a berth would have to register
+ * again on its approach.
  */
 const SLOW_LEASES = { ...FAST, leases: { ttlMs: 45_000, renewMs: 5_000, marginMs: 5_000 } };
+
+/** Leases longer than a train's authority, so a killed node's computers come back too late. */
+const LONG_LEASES = { ...FAST, leases: { ttlMs: 90_000, renewMs: 5_000, marginMs: 5_000 } };
 
 /** The calls the dispatcher saw, as `<working>@<signal>`, sorted. */
 const callsOf = (events: readonly DispatcherEvent[]): string[] =>
@@ -254,6 +258,74 @@ describe('killing nodes', () => {
     },
     180_000,
   );
+
+  it('ends the timetable with two nodes killed for two minutes and started again', async () => {
+    const t = await timetableSetup(plan);
+    try {
+      const watch = watchPlant(plan, t.plant);
+      await t.to(t.startsAt + 20 * 60_000);
+      const killedAt = t.scheduler.now();
+      t.net.killNode('node-1');
+      t.net.killNode('node-2');
+      // The plant's member and node-3 are half the cluster, and keep it by Troupe's tie rule, so
+      // everything fails over to node-3 within seconds.
+      await t.to(killedAt + 30_000);
+      expect(new Set(Object.values(await t.holders()))).toEqual(new Set(['node-3']));
+      await t.to(killedAt + 2 * 60_000);
+      await t.loop.until(t.net.startNode('node-1'), { maxMs: 60_000 });
+      await t.loop.until(t.net.startNode('node-2'), { maxMs: 60_000 });
+      await expectEndsWell(t, watch);
+    } finally {
+      await t.shutdown();
+    }
+  }, 180_000);
+
+  it('ends the timetable when computers come back after their authority has lapsed', async () => {
+    // Leases longer than the authority's 60 s: a killed node's computers are away long enough
+    // that an area on another node lets their trains' authority lapse, and forgets them. A train
+    // that braked to a stand between berths registers again on the approach of the signal ahead.
+    const t = await timetableSetup(plan, { cluster: LONG_LEASES });
+    try {
+      const watch = watchPlant(plan, t.plant);
+      // A train running, whose computer is on another node than its area.
+      let node: string | undefined;
+      while (node === undefined) {
+        expect(await t.finished()).toBe(false);
+        await t.loop.advance(1_000);
+        const holders = await t.holders();
+        for (const train of Object.values(t.plant.snapshot().trains)) {
+          if (train.speed < 10) continue;
+          const area = track.sections.get(train.steps.at(-1)?.section ?? '')?.area ?? '';
+          const computer = holders[`train ${train.id}`];
+          if (computer === null || computer === undefined) continue;
+          if (holders[`area ${area}`] === computer) continue;
+          node = computer;
+          break;
+        }
+      }
+      const killedAt = t.scheduler.now();
+      t.net.killNode(node);
+      await t.to(killedAt + 5 * 60_000);
+      await t.loop.until(t.net.startNode(node), { maxMs: 60_000 });
+      await expectEndsWell(t, watch);
+
+      const all = (
+        await Promise.all(
+          plan.layout.areas.map((area) =>
+            t.persistence.journal.read(areaStreamId(plan.layout, area.id), 1, 1_000_000),
+          ),
+        )
+      )
+        .flat()
+        .map((e) => e.event as InterlockingEvent);
+      expect(all.filter((e) => e.type === 'authorityLapsed')).not.toEqual([]);
+      expect(
+        all.filter((e) => e.type === 'trainRegistered' && e.sections !== undefined),
+      ).not.toEqual([]);
+    } finally {
+      await t.shutdown();
+    }
+  }, 180_000);
 
   it('lets a train run on through its area’s failover, on the authority it holds', async () => {
     const t = await timetableSetup(plan);

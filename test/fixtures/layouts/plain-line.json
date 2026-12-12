@@ -1,0 +1,79 @@
+{
+  "$schema": "../../../layouts/layout.schema.json",
+  "id": "plain-line",
+  "name": "Plain line",
+  "description": "A test layout: a straight line used both ways, with three plain sections, T2 to T4, between the signals each way. S2's approach runs back from its berth, T4, over T3 and T2 to S1, and S4's from T2 over T3 and T4 to S3, so a train stranded anywhere between them can register on the approach. Sections run west to east, so up is eastward.",
+  "lineSpeed": 20,
+  "areas": [{ "id": "line", "name": "Plain line" }],
+  "joints": [
+    { "id": "J1", "at": [0, 0] },
+    { "id": "J2", "at": [4, 0] },
+    { "id": "J3", "at": [7, 0] },
+    { "id": "J4", "at": [10, 0] },
+    { "id": "J5", "at": [13, 0] },
+    { "id": "J6", "at": [17, 0] }
+  ],
+  "sections": [
+    {
+      "id": "T1",
+      "area": "line",
+      "ends": ["J1", "J2"],
+      "length": 400,
+      "path": [
+        [0, 0],
+        [4, 0]
+      ]
+    },
+    {
+      "id": "T2",
+      "area": "line",
+      "ends": ["J2", "J3"],
+      "length": 300,
+      "path": [
+        [4, 0],
+        [7, 0]
+      ]
+    },
+    {
+      "id": "T3",
+      "area": "line",
+      "ends": ["J3", "J4"],
+      "length": 300,
+      "path": [
+        [7, 0],
+        [10, 0]
+      ]
+    },
+    {
+      "id": "T4",
+      "area": "line",
+      "ends": ["J4", "J5"],
+      "length": 300,
+      "path": [
+        [10, 0],
+        [13, 0]
+      ]
+    },
+    {
+      "id": "T5",
+      "area": "line",
+      "ends": ["J5", "J6"],
+      "length": 400,
+      "path": [
+        [13, 0],
+        [17, 0]
+      ]
+    }
+  ],
+  "points": [],
+  "crossings": [],
+  "signals": [
+    { "id": "S1", "section": "T1", "end": "J2", "label": "1" },
+    { "id": "S2", "section": "T4", "end": "J5", "label": "2" },
+    { "id": "S3", "section": "T5", "end": "J5", "label": "3" },
+    { "id": "S4", "section": "T2", "end": "J2", "label": "4" }
+  ],
+  "routes": [],
+  "overlap": 180,
+  "approach": 400
+}

@@ -51,12 +51,30 @@ export interface AreaModel {
    * registers (decision 0011). A boundary signal's berth is in the neighbour's track, the fringe.
    */
   readonly berths: ReadonlyMap<SignalId, Step>;
+  /**
+   * Each of the area's signals, with its approach: the run of the area's sections behind it, back
+   * to the signal before it facing the same way, a crossing, the area's edge, or points a walk back
+   * would have to choose a leg at. A train stranded anywhere on it may register there (decision
+   * 0011).
+   */
+  readonly approaches: ReadonlyMap<SignalId, Approach>;
   /** Every section's length in metres, the area's and its neighbours'. */
   readonly lengths: ReadonlyMap<SectionId, number>;
   /** The state before any event: every section and set of points unknown, no route set. */
   readonly initial: AreaState;
   /** Folds one event into the state. Pure. */
   readonly onEvent: (state: AreaState, event: InterlockingEvent) => AreaState;
+}
+
+/** A signal's approach, toward the signal, and the points a train must find in place on it. */
+export interface Approach {
+  /** The steps toward the signal, ending with its berth. */
+  readonly steps: readonly Step[];
+  /**
+   * The position each set of points the approach runs through from toe to leg must lie in. A train
+   * whose head hasn't passed the toe section needs them detected that way.
+   */
+  readonly points: PointsPositions;
 }
 
 /** What the area commands, derived from its state. */
@@ -94,6 +112,7 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
         },
       ]),
   );
+  const approaches = approachesOf(layout, area, berths);
   const routes = new Map(layout.routeTable.filter((r) => ours(r.entrance)).map((r) => [r.id, r]));
   const fringe = layout.fringes[area] ?? [];
   // Where each route's overlap runs out of its own area, the area it runs into. The checks keep
@@ -127,6 +146,7 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
     fringeHeld: {},
     trains: {},
     authorityVersion: 0,
+    trainLocks: {},
   };
 
   function onEvent(state: AreaState, event: InterlockingEvent): AreaState {
@@ -181,7 +201,7 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
       default:
         return isFringeEvent(event)
           ? onFringe(state, event)
-          : onTrainEvent({ routes, berths }, state, event);
+          : onTrainEvent({ routes, berths, approaches }, state, event);
     }
   }
 
@@ -287,10 +307,61 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
     points,
     signals,
     berths,
+    approaches,
     lengths: new Map(layout.sections.map((s) => [s.id, s.length])),
     initial,
     onEvent,
   };
+}
+
+/**
+ * Each signal's approach: from its berth, back through the area's own sections while each is a
+ * plain section, with no points and no crossing, and isn't the berth of a signal before it facing
+ * the same way. A boundary signal's berth, in the neighbour's track, is its whole approach. In
+ * order toward the signal.
+ */
+function approachesOf(
+  layout: Layout,
+  area: AreaId,
+  berths: ReadonlyMap<SignalId, Step>,
+): Map<SignalId, Approach> {
+  const sections = new Map(layout.sections.map((s) => [s.id, s]));
+  const onJoint = new Map<string, SectionId[]>();
+  for (const s of layout.sections) {
+    for (const joint of s.ends) onJoint.set(joint, [...(onJoint.get(joint) ?? []), s.id]);
+  }
+  const crossed = new Set(layout.crossings.flatMap((c) => c.sections));
+  const pointsAt = new Map(layout.points.map((p) => [p.joint, p]));
+  const signalAt = new Set(layout.signals.map((s) => `${s.section}@${s.end}`));
+  const open = (id: SectionId) => sections.get(id)?.area === area && !crossed.has(id);
+  // The section behind one, back through a joint: across points only from a leg to the toe, since
+  // from the toe a walk back would have to choose a leg.
+  const behind = (from: SectionId, joint: string): [SectionId, PointsPositions] | undefined => {
+    const p = pointsAt.get(joint);
+    if (p === undefined) return [(onJoint.get(joint) ?? []).find((id) => id !== from) ?? '', {}];
+    if (from === p.normal) return [p.toe, { [p.id]: 'normal' }];
+    if (from === p.reverse) return [p.toe, { [p.id]: 'reverse' }];
+    return undefined;
+  };
+  return new Map(
+    [...berths].map(([signal, berth]): [SignalId, Approach] => {
+      const steps: Step[] = [berth];
+      let points: PointsPositions = {};
+      for (let at = berth; open(at.section);) {
+        const section = sections.get(at.section);
+        const back = at.direction === 'up' ? section?.ends[0] : section?.ends[1];
+        const found = back === undefined ? undefined : behind(at.section, back);
+        if (back === undefined || found === undefined) break;
+        const [next, through] = found;
+        if (!open(next) || signalAt.has(`${next}@${back}`)) break;
+        if (steps.some((s) => s.section === next)) break;
+        at = { section: next, direction: sections.get(next)?.ends[1] === back ? 'up' : 'down' };
+        steps.unshift(at);
+        points = { ...points, ...through };
+      }
+      return [signal, { steps, points }];
+    }),
+  );
 }
 
 type FringeEvent = Extract<
@@ -368,6 +439,11 @@ export function refusalToSet(model: AreaModel, state: AreaState, id: RouteId): R
     (r) => state.routes[r] !== undefined || state.fringeLocks[r] !== undefined,
   );
   if (conflicting !== undefined) return { reason: 'conflict', with: conflicting };
+  const over = [...route.steps, ...(route.overlap?.steps ?? [])].map((s) => s.section);
+  for (const [train, sections] of Object.entries(state.trainLocks)) {
+    const section = sections.find((s) => over.includes(s));
+    if (section !== undefined) return { reason: 'heldByTrain', train, section };
+  }
 
   const toMove = Object.entries(pointsNeeded(route)).flatMap(([pointsId, position]) => {
     const points = model.points.get(pointsId);
@@ -546,6 +622,7 @@ export function statusOf(model: AreaModel, state: AreaState): Omit<AreaStatus, '
     fringeLocks: state.fringeLocks,
     fringeHeld: state.fringeHeld,
     trains: state.trains,
+    trainLocks: state.trainLocks,
   };
 }
 

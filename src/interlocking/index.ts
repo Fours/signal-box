@@ -1,6 +1,7 @@
 // The interlocking: one persistent actor per area (decisions 0002 and 0009).
 export {
   acceptEvents,
+  approachOf,
   authorityDownlink,
   berthOf,
   downlinkOf,

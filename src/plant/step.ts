@@ -51,6 +51,7 @@ export function initialState(layout: Layout, at: number): PlantState {
     trains: {},
     contacts: [],
     cutRadios: [],
+    failedTrackCircuits: [],
   };
 }
 
@@ -65,6 +66,7 @@ interface Draft {
   trains: Record<TrainId, TrainState>;
   contacts: PlantState['contacts'];
   cutRadios: PlantState['cutRadios'];
+  failedTrackCircuits: PlantState['failedTrackCircuits'];
   readonly changes: PlantRecord[];
 }
 
@@ -94,6 +96,7 @@ export function step(
     trains: { ...state.trains },
     contacts: state.contacts,
     cutRadios: state.cutRadios,
+    failedTrackCircuits: state.failedTrackCircuits,
     changes: [],
   };
   runMotors(draft, at - state.at);
@@ -106,8 +109,12 @@ export function step(
   recordCollisions(draft);
   expireHolds(draft);
   expireCabHolds(draft);
-  const { points, signals, sections, trains, contacts, cutRadios, changes } = draft;
-  return { state: { at, sections, points, signals, trains, contacts, cutRadios }, changes };
+  const { points, signals, sections, trains, contacts, cutRadios, failedTrackCircuits, changes } =
+    draft;
+  return {
+    state: { at, sections, points, signals, trains, contacts, cutRadios, failedTrackCircuits },
+    changes,
+  };
 }
 
 /** Moves every train on by `elapsed` ms, past the points as they now lie and the lamps as lit. */
@@ -185,6 +192,9 @@ function apply(draft: Draft, input: PlantInput, draw: () => number): void {
       return;
     case 'cutRadio':
       cutRadio(draft, input.train, input.cut);
+      return;
+    case 'failTrackCircuit':
+      failTrackCircuit(draft, input.section, input.failed);
       return;
     case 'throw': {
       const current = draft.points[input.points] as PointsState;
@@ -302,6 +312,14 @@ function cutRadio(draft: Draft, train: TrainId, cut: boolean): void {
     ? [...draft.cutRadios, train].sort()
     : draft.cutRadios.filter((t) => t !== train);
   draft.changes.push({ at: draft.at, type: 'radioCut', train, cut });
+}
+
+function failTrackCircuit(draft: Draft, section: SectionId, failed: boolean): void {
+  if (draft.failedTrackCircuits.includes(section) === failed) return;
+  draft.failedTrackCircuits = failed
+    ? [...draft.failedTrackCircuits, section].sort()
+    : draft.failedTrackCircuits.filter((s) => s !== section);
+  draft.changes.push({ at: draft.at, type: 'trackCircuit', section, failed });
 }
 
 /** A cab's controls set as the computer sent them, and its hold released. */

@@ -480,7 +480,9 @@ function areaLine(
     case 'fringeRefused':
       return `route ${event.route}'s overlap refused: it conflicts with ${event.with}`;
     case 'trainRegistered':
-      return `registers train ${event.train} at signal ${event.berth}`;
+      return event.sections === undefined
+        ? `registers train ${event.train} at signal ${event.berth}`
+        : `registers train ${event.train} on signal ${event.berth}'s approach, locking ${event.sections.join(', ')}`;
     case 'trainAccepted':
       return `handoff: accepts train ${event.train} from ${event.from} at signal ${event.at}`;
     case 'authorityGranted': {
@@ -515,6 +517,8 @@ function dispatcherLine(event: DispatcherEvent, train: string | undefined): stri
       return `${who(event.working)} calls at ${event.signal}`;
     case 'departed':
       return `${who(event.working)} departs from ${event.signal}`;
+    case 'leaving':
+      return `${who(event.working)} has authority off the railway`;
     case 'workingEnded':
       return `${who(event.working)} ends`;
     case 'claimed':
@@ -545,6 +549,8 @@ function refusalText(r: Refusal): string {
       return `refused, points ${r.points} are occupied`;
     case 'pointsUnknown':
       return `refused, points ${r.points} aren't detected`;
+    case 'heldByTrain':
+      return `refused, ${r.section} is held for train ${r.train}`;
     default:
       return `refused, ${r.reason}`;
   }

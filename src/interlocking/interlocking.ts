@@ -122,7 +122,7 @@ export const DEFAULT_TTL_MS = 60_000;
 export const DEFAULT_SLOWEST_BRAKING = 0.5;
 
 /** The version of `AreaState`'s shape in snapshots. Bump it whenever that shape changes. */
-export const AREA_SNAPSHOT_VERSION = 3;
+export const AREA_SNAPSHOT_VERSION = 4;
 
 const STARTED: InterlockingEvent = { type: 'started' };
 

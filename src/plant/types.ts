@@ -137,6 +137,8 @@ export interface PlantState {
   readonly contacts: readonly (readonly [TrainId, TrainId])[];
   /** The trains whose radio link is cut, in id order. */
   readonly cutRadios: readonly TrainId[];
+  /** The sections whose track circuit has failed, reporting occupied whatever is on them, in id order. */
+  readonly failedTrackCircuits: readonly SectionId[];
 }
 
 /** Why a lamp changed: it was commanded, or it went unrefreshed for `holdMs`. */
@@ -227,6 +229,8 @@ export type PlantRecord = { readonly at: number } & (
   | { readonly type: 'changeEndsIgnored'; readonly train: TrainId; readonly speed: number }
   /** A train's radio link was cut, or restored. */
   | { readonly type: 'radioCut'; readonly train: TrainId; readonly cut: boolean }
+  /** A section's track circuit failed, so the field reports it occupied, or it was repaired. */
+  | { readonly type: 'trackCircuit'; readonly section: SectionId; readonly failed: boolean }
   | Incident
 );
 
@@ -236,6 +240,7 @@ export type PlantInput = { readonly at: number } & (
   | CabControl
   | { readonly type: 'cutRadio'; readonly train: TrainId; readonly cut: boolean }
   | { readonly type: 'occupyByHand'; readonly section: SectionId; readonly occupied: boolean }
+  | { readonly type: 'failTrackCircuit'; readonly section: SectionId; readonly failed: boolean }
   | { readonly type: 'placeTrain'; readonly train: TrainState }
   | {
       readonly type: 'driveByHand';
@@ -276,6 +281,13 @@ export interface Plant {
    * @throws RangeError at once for an unknown train.
    */
   cutRadio(train: TrainId, cut: boolean): void;
+  /**
+   * Fails a section's track circuit to occupied from the next tick, or repairs it: while it's
+   * failed, the field reports the section occupied, whatever is on it. The truth isn't touched,
+   * so incidents are judged as before. A plant input, recorded, like `cutRadio`.
+   * @throws RangeError at once for an unknown section.
+   */
+  failTrackCircuit(section: SectionId, failed: boolean): void;
   /** The radio's view. The radio actor is its only user. */
   readonly radio: {
     /** Whether a train's radio link is cut, as of the last tick. */

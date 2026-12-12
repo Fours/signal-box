@@ -14,16 +14,19 @@ const SPEED = 64;
 
 const firstTrain = [...plan.trains.keys()][0] ?? '';
 const firstRoute = plan.layout.routeTable[0]?.id ?? '';
+const firstSection = plan.layout.sections[0]?.id ?? '';
 
 /** What the page sends, by pace: faults, the dispatcher, and a route set by hand. */
 const SENT: readonly (readonly [pace: number, command: Command])[] = [
   [100, { type: 'cutRadio', train: firstTrain, cut: true }],
   [120, { type: 'setRoute', route: firstRoute }],
+  [125, { type: 'failTrackCircuit', section: firstSection, failed: true }],
   [130, { type: 'killNode', node: 'node-2' }],
   [160, { type: 'cutRadio', train: firstTrain, cut: false }],
   [180, { type: 'dispatcher', on: false }],
   [200, { type: 'startNode', node: 'node-2' }],
   [210, { type: 'dispatcher', on: true }],
+  [215, { type: 'failTrackCircuit', section: firstSection, failed: false }],
   [220, { type: 'cancelRoute', route: firstRoute }],
 ];
 
@@ -61,9 +64,10 @@ describe('a run is its seed and its script', { timeout: 120_000 }, () => {
     expect(original.script.map((e) => e.command)).toEqual(SENT.map(([, c]) => c));
     // The commands did something: a node died and came back, and a radio was cut and restored.
     expect(original.s.log().map((e) => e.kind)).toEqual(
-      expect.arrayContaining(['radio', 'route', 'node', 'dispatcher']),
+      expect.arrayContaining(['radio', 'trackCircuit', 'route', 'node', 'dispatcher']),
     );
     expect(original.record.filter((r) => r.type === 'radioCut')).toHaveLength(2);
+    expect(original.record.filter((r) => r.type === 'trackCircuit')).toHaveLength(2);
     expect(original.record.length).toBeGreaterThan(200);
     for (const cuts of [[16], [33], [7, 25, 13, 19, 1, 40], [250]]) {
       const again = await played(7, original.script, cuts);

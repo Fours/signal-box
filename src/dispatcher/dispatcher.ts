@@ -14,7 +14,13 @@ import {
 } from '@kylewillett/troupe/persistence';
 import type { AreaStatus, InterlockingMsg, RouteReply } from '../interlocking/index.js';
 import type { AreaId, RouteId } from '../layout/index.js';
-import { workingAt, type TimetablePlan, type TimetableTrainId } from '../timetable/index.js';
+import {
+  workingAt,
+  type Headcode,
+  type TimetablePlan,
+  type TimetableTrainId,
+  type WorkingPlan,
+} from '../timetable/index.js';
 import { decide, viewOf } from './decide.js';
 import { INITIAL_DISPATCHER_STATE, onDispatcherEvent } from './fold.js';
 import type {
@@ -197,7 +203,7 @@ export function dispatcher(
     return ctx.persist(...events).thenRun(act);
   };
 
-  /** A route was set or refused: a route out of a call that was set is the train's departure. */
+  /** A route was set or refused: what a route set means for its working is journaled. */
   const answered = (
     state: DispatcherState,
     cmd: Extract<DispatcherMsg, { type: 'routeAnswered' }>,
@@ -213,11 +219,8 @@ export function dispatcher(
       });
       return ctx.none();
     }
-    const working = workingAt(plan, cmd.working);
-    const signal = working?.routes.find((r) => r.id === cmd.route)?.entrance;
-    const seen = signal === undefined ? undefined : state.workings[cmd.working]?.calls[signal];
-    if (signal === undefined || seen === undefined || seen.departed) return ctx.none();
-    return ctx.persist({ type: 'departed', working: cmd.working, signal });
+    const events = routeSetEvents(state, workingAt(plan, cmd.working), cmd.working, cmd.route);
+    return events.length === 0 ? ctx.none() : ctx.persist(...events);
   };
 
   return persistentActor<DispatcherMsg, DispatcherEvent, DispatcherState>({
@@ -257,4 +260,26 @@ export function dispatcher(
       ctx.timers.startPeriodic('poll', { type: 'poll' }, pollMs);
     },
   });
+}
+
+/**
+ * What a route set for a working means: a route out of a call the train was seen at is its
+ * departure, and the last route of a working that leaves the railway makes it leaving.
+ */
+function routeSetEvents(
+  state: DispatcherState,
+  working: WorkingPlan | undefined,
+  h: Headcode,
+  route: RouteId,
+): DispatcherEvent[] {
+  const progress = state.workings[h];
+  const signal = working?.routes.find((r) => r.id === route)?.entrance;
+  const seen = signal === undefined ? undefined : progress?.calls[signal];
+  const events: DispatcherEvent[] =
+    signal === undefined || seen === undefined || seen.departed
+      ? []
+      : [{ type: 'departed', working: h, signal }];
+  const last = working?.forms === null && working.routes.at(-1)?.id === route;
+  if (last && progress?.phase === 'started') events.push({ type: 'leaving', working: h });
+  return events;
 }

@@ -58,6 +58,12 @@ describe('the whole timetable', () => {
     // Every working started and ended, and every train left at an edge, none at a buffer stop.
     const ended = journal.flatMap((e) => (e.type === 'workingEnded' ? [e.working] : []));
     expect(new Set(ended)).toEqual(new Set(plan.workings.keys()));
+    // Each that leaves the railway was leaving first, once.
+    const leaves = [...plan.workings.values()].filter((w) => w.forms === null);
+    expect(journal.flatMap((e) => (e.type === 'leaving' ? [e.working] : []))).toEqual(
+      expect.arrayContaining(leaves.map((w) => w.headcode)),
+    );
+    expect(journal.filter((e) => e.type === 'leaving')).toHaveLength(leaves.length);
     expect(
       t
         .entries('trainGone')

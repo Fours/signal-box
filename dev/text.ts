@@ -11,6 +11,8 @@ export function refusalText(refusal: Refusal): string {
       return `points ${refusal.points} occupied`;
     case 'pointsUnknown':
       return `points ${refusal.points} not detected`;
+    case 'heldByTrain':
+      return `${refusal.section} is held for train ${refusal.train} until it passes the signal`;
     case 'unknownRoute':
       return 'no such route';
     case 'alreadySet':
@@ -54,6 +56,8 @@ export function recordText(r: PlantRecord): string {
       return `${r.train} can't change ends while moving`;
     case 'radioCut':
       return `${r.train}'s radio ${r.cut ? 'cut' : 'restored'}`;
+    case 'trackCircuit':
+      return `${r.section}'s track circuit ${r.failed ? 'failed' : 'repaired'}`;
     case 'incident':
       return `INCIDENT ${incidentText(r)}`;
   }

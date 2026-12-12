@@ -1,7 +1,7 @@
 // The fold of the area's train events (decision 0011): which trains it knows, and how far each may
 // go. Pure, as the rest of the fold is (decision 0009).
 import type { TrainId } from '../field/index.js';
-import type { Route, RouteId, SignalId, Step } from '../layout/index.js';
+import type { Route, RouteId, SectionId, SignalId, Step } from '../layout/index.js';
 import type { AreaState, Authority, TrainAuthority, TrainEvent } from './protocol.js';
 
 /** What the train fold needs of the area's model. */
@@ -9,6 +9,8 @@ export interface TrainFoldModel {
   readonly routes: ReadonlyMap<RouteId, Route>;
   /** Each of the area's signals, with the step right behind it, facing it: its berth. */
   readonly berths: ReadonlyMap<SignalId, Step>;
+  /** Each of the area's signals, with its approach's steps, ending with its berth. */
+  readonly approaches: ReadonlyMap<SignalId, { readonly steps: readonly Step[] }>;
 }
 
 /** Folds one train event into the state. */
@@ -19,7 +21,11 @@ export function onTrainEvent(
 ): AreaState {
   switch (event.type) {
     case 'trainRegistered':
-      return registered(model, state, event.train, event.berth);
+      return event.sections === undefined
+        ? registered(model, state, event.train, event.berth)
+        : onApproach(model, state, event.train, event.berth, event.sections);
+    case 'trainLockReleased':
+      return lockReleased(state, event.train, event.section);
     case 'trainAccepted':
       // Accepted once: a train the area already knows keeps the authority it has.
       return state.trains[event.train] === undefined
@@ -31,11 +37,8 @@ export function onTrainEvent(
       return shortened(model, state, event);
     case 'shorteningRefused':
       return refused(state, event);
-    case 'authorityAcknowledged': {
-      const train = state.trains[event.train];
-      if (train?.version !== event.version) return state;
-      return withTrain(state, event.train, { ...train, replaced: null });
-    }
+    case 'authorityAcknowledged':
+      return acknowledged(state, event);
     case 'trainStopped':
       // A record of why the releases that follow it were due. They change the state.
       return state;
@@ -70,6 +73,57 @@ function registered(
     end: { signal },
     replaced: null,
   });
+}
+
+/**
+ * A train registered on a signal's approach: authority to the signal over the approach from its
+ * head's section, and those sections locked for it.
+ */
+function onApproach(
+  model: TrainFoldModel,
+  state: AreaState,
+  train: TrainId,
+  signal: SignalId,
+  sections: readonly SectionId[],
+): AreaState {
+  const steps = (model.approaches.get(signal)?.steps ?? []).filter((s) =>
+    sections.includes(s.section),
+  );
+  if (steps.length === 0) return state;
+  const version = state.authorityVersion + 1;
+  const registeredHere = withTrain({ ...state, authorityVersion: version }, train, {
+    version,
+    routes: [],
+    steps,
+    end: { signal },
+    replaced: null,
+  });
+  return {
+    ...registeredHere,
+    trainLocks: { ...state.trainLocks, [train]: steps.map((s) => s.section) },
+  };
+}
+
+/**
+ * A section of a train's lock released behind it: gone from the lock, and from its authority with
+ * everything before it, which the train has passed. An empty lock is dropped.
+ */
+function lockReleased(state: AreaState, train: TrainId, section: SectionId): AreaState {
+  const lock = state.trainLocks[train];
+  if (lock?.includes(section) !== true) return state;
+  const left = lock.filter((s) => s !== section);
+  const trainLocks =
+    left.length === 0
+      ? Object.fromEntries(Object.entries(state.trainLocks).filter(([t]) => t !== train))
+      : { ...state.trainLocks, [train]: left };
+  const authority = state.trains[train];
+  if (authority === undefined) return { ...state, trainLocks };
+  const passed = <A extends Authority>(a: A): A => {
+    const at = a.steps.findIndex((s) => s.section === section);
+    return at === -1 ? a : { ...a, steps: a.steps.slice(at + 1) };
+  };
+  const replaced = authority.replaced === null ? null : passed(authority.replaced);
+  return withTrain({ ...state, trainLocks }, train, { ...passed(authority), replaced });
 }
 
 /** An authority extended over more routes, to a new end. */
@@ -113,6 +167,13 @@ function shortened(
     end: event.end,
     replaced: train.replaced ?? authorityOf(train),
   });
+}
+
+/** The train holds its shortened authority, so what it replaced is let go. */
+function acknowledged(state: AreaState, event: Event<'authorityAcknowledged'>): AreaState {
+  const train = state.trains[event.train];
+  if (train?.version !== event.version) return state;
+  return withTrain(state, event.train, { ...train, replaced: null });
 }
 
 /** A shortening the train refused: what it replaced is current again, under a new version. */
@@ -168,7 +229,9 @@ const withTrain = (state: AreaState, id: string, train: TrainAuthority): AreaSta
   trains: { ...state.trains, [id]: train },
 });
 
+/** The area forgets a train, and any lock it held for it. */
 const withoutTrain = (state: AreaState, id: string): AreaState => ({
   ...state,
   trains: Object.fromEntries(Object.entries(state.trains).filter(([t]) => t !== id)),
+  trainLocks: Object.fromEntries(Object.entries(state.trainLocks).filter(([t]) => t !== id)),
 });

@@ -169,11 +169,83 @@ export function berthOf(model: AreaModel, state: AreaState, report: RadioUplink)
 }
 
 /**
+ * Where a train the area doesn't know may register on a signal's approach, behind its berth: the
+ * signal, and the sections from its head's to the berth. Its head is on the approach, facing the
+ * signal, and (decision 0011):
+ *
+ * 1. its head's section is known occupied, and no other train's authority covers it, as at a berth;
+ * 2. every section between its head's and the signal is known clear;
+ * 3. none of those sections is locked, except by a route the train is already in: one whose steps
+ *    hold its head's section the way it faces, so its entrance is behind it, and through which no
+ *    train holds authority. Nor does any other train's authority cover them;
+ * 4. every set of points ahead of it, from the toe section on, is detected lying the way the
+ *    approach runs through them. Its lock on those sections then keeps any route from moving them.
+ *
+ * Null if it may not. A train at the berth itself registers there, by `berthOf`.
+ */
+export function approachOf(
+  model: AreaModel,
+  state: AreaState,
+  report: Pick<RadioUplink, 'train' | 'head'>,
+): { readonly berth: SignalId; readonly sections: readonly SectionId[] } | null {
+  const { head } = report;
+  for (const [signal, { steps, points }] of model.approaches) {
+    const at = steps.findIndex((s) => s.section === head.section && s.direction === head.direction);
+    if (at === -1 || at === steps.length - 1) continue;
+    const sections = steps.slice(at).map((s) => s.section);
+    const ahead = sections.slice(1);
+    if (occupancy(state, head.section) !== true) return null;
+    if (!ahead.every((s) => occupancy(state, s) === false)) return null;
+    const misplaced = Object.entries(points).some(
+      ([id, position]) =>
+        sections.includes(model.points.get(id)?.toe ?? '') &&
+        state.points[id]?.detected !== position,
+    );
+    if (misplaced) return null;
+    const taken = Object.entries(state.trains).some(
+      ([id, t]) =>
+        id !== report.train &&
+        held(t).some((a) => a.steps.some((s) => sections.includes(s.section))),
+    );
+    if (taken || sections.some((s) => lockedAgainst(model, state, s, head))) return null;
+    return { berth: signal, sections };
+  }
+  return null;
+}
+
+/**
+ * Whether a section is locked other than by a route a train with this head is already in: by
+ * another route, set or holding its overlap, by a lock this area holds for a neighbour, or by a
+ * train's lock.
+ */
+function lockedAgainst(
+  model: AreaModel,
+  state: AreaState,
+  section: SectionId,
+  head: TrainHead,
+): boolean {
+  const granted = grantedKeys(state);
+  const inIt = (route: Route, lock: RouteLock) =>
+    route.steps.some((s) => s.section === head.section && s.direction === head.direction) &&
+    !granted.has(settingKey(route.id, lock.setting));
+  const byRoute = setRoutes(model, state).some(
+    ([route, lock]) => sectionsHeld(route, lock).includes(section) && !inIt(route, lock),
+  );
+  const forNeighbour = Object.keys(state.fringeLocks).some((id) =>
+    model.layout.routeTable
+      .find((r) => r.id === id)
+      ?.overlap?.steps.some((s) => s.section === section),
+  );
+  const byTrain = Object.values(state.trainLocks).some((l) => l.includes(section));
+  return byRoute || forNeighbour || byTrain;
+}
+
+/**
  * What the area persists on a report: a registration, with any extension it brings, for a train
- * it doesn't know at a berth; and for one it knows, the answer to a pending shortening, then the
- * releases a train standing still allows. `live` is the trains whose authority is live on the
- * area's clock, the reporting train among them, and `overdue` the routes whose approach locking ran out while an authority held
- * them.
+ * it doesn't know at a berth or on an approach; and for one it knows, the answer to a pending
+ * shortening, then the releases a train standing still allows. `live` is the trains whose
+ * authority is live on the area's clock, the reporting train among them, and `overdue` the routes
+ * whose approach locking ran out while an authority held them.
  */
 export function reportEvents(
   model: AreaModel,
@@ -196,8 +268,14 @@ export function reportEvents(
   const turned = train === undefined ? null : turnedAt(model, state, train, report);
   if (train === undefined) {
     const berth = berthOf(model, state, report);
-    if (berth === null) return [];
-    apply([{ type: 'trainRegistered', train: report.train, berth }]);
+    const approach = berth === null ? approachOf(model, state, report) : null;
+    if (berth !== null) {
+      apply([{ type: 'trainRegistered', train: report.train, berth }]);
+    } else if (approach !== null) {
+      apply([{ type: 'trainRegistered', train: report.train, ...approach }]);
+    } else {
+      return [];
+    }
     apply(grantEvents(model, now));
   } else if (turned !== null) {
     apply([{ type: 'trainRegistered', train: report.train, berth: turned }]);

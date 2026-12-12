@@ -161,6 +161,12 @@ export function twoAreas(): Layout {
   return loadLayout(JSON.parse(readFileSync(file, 'utf8')));
 }
 
+/** The plain-line test layout: three plain sections between the signals each way. */
+export function plainLine(): Layout {
+  const file = new URL('../fixtures/layouts/plain-line.json', import.meta.url);
+  return loadLayout(JSON.parse(readFileSync(file, 'utf8')));
+}
+
 /** A sim on the two-area layout, with a way to ask each area, and to wait for late replies. */
 export function twoAreaSetup(kit: TestKit, options: SimSetupOptions = {}) {
   const t = simSetup(kit, twoAreas(), options);

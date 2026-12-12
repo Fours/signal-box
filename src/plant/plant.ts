@@ -170,6 +170,10 @@ export function createPlant(options: PlantOptions): Plant {
         accept({ ...control, at: scheduler.now() });
       },
     },
+    failTrackCircuit(section, failed) {
+      known('section', section, state.sections);
+      accept({ at: scheduler.now(), type: 'failTrackCircuit', section, failed });
+    },
     occupyByHand(section, occupied) {
       known('section', section, state.sections);
       accept({ at: scheduler.now(), type: 'occupyByHand', section, occupied });
@@ -233,10 +237,13 @@ function areaMembers(layout: Layout): ReadonlyMap<AreaId, AreaMembers> {
   );
 }
 
+/** What the field reports: a failed track circuit reads occupied, whatever is on the section. */
 function indications(state: PlantState, members: AreaMembers): Indication[] {
   const values: Indication[] = [];
+  const failed = new Set(state.failedTrackCircuits);
   for (const id of members.sections) {
-    values.push({ kind: 'section', id, occupied: state.sections[id]?.occupied ?? true });
+    const occupied = failed.has(id) || (state.sections[id]?.occupied ?? true);
+    values.push({ kind: 'section', id, occupied });
   }
   for (const id of members.points) {
     const lying = state.points[id]?.lying ?? 'moving';

@@ -248,6 +248,19 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
         log(r, { kind: 'radio', train: command.train, cut: command.cut });
         return;
       }
+      case 'failTrackCircuit': {
+        const { plant } = r.network;
+        if (
+          !(command.section in plant.snapshot().sections) ||
+          typeof command.failed !== 'boolean'
+        ) {
+          ignore(r, command, `There is no section ${command.section}`);
+          return;
+        }
+        plant.failTrackCircuit(command.section, command.failed);
+        log(r, { kind: 'trackCircuit', section: command.section, failed: command.failed });
+        return;
+      }
       default: {
         ignore(r, command, 'Not a command the railway knows');
         return;

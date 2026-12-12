@@ -61,6 +61,13 @@ export type DispatcherEvent =
     }
   /** The route out of a call was set, so the train has been let go. */
   | { readonly type: 'departed'; readonly working: Headcode; readonly signal: SignalId }
+  /**
+   * The train's authority runs to the end of the track, where the working leaves the railway. Once
+   * no area knows the train after this, it has left. Before it, a train no area knows has had its
+   * authority lapse, and stands somewhere on its working still (the spec's "Trains stranded by a
+   * fault").
+   */
+  | { readonly type: 'leaving'; readonly working: Headcode }
   /** The working has nothing more to do: its train has left, or has formed the next working. */
   | { readonly type: 'workingEnded'; readonly working: Headcode }
   /**
@@ -94,7 +101,8 @@ export interface Claim {
 
 /** How far a working has got. */
 export interface WorkingProgress {
-  readonly phase: 'started' | 'ended';
+  /** `leaving` once its train's authority runs to the end of the track it leaves by. */
+  readonly phase: 'started' | 'leaving' | 'ended';
   /** Each call the train has been seen standing at, with when, and whether it has left. */
   readonly calls: Readonly<Record<SignalId, { readonly at: number; readonly departed: boolean }>>;
 }

@@ -67,6 +67,25 @@ function nextRelease(
       return { type: 'overlapReleased', ...at };
     }
   }
+  return nextTrainLockRelease(before, state);
+}
+
+/**
+ * A train's lock releases as a route's sections do: its front section, when it goes from occupied
+ * to clear while the section ahead is occupied, the next one it locks, or past the berth, the next
+ * step of the train's authority, into the route it has been given from the signal.
+ */
+function nextTrainLockRelease(before: AreaState, state: AreaState): InterlockingEvent | null {
+  for (const [train, lock] of Object.entries(state.trainLocks)) {
+    const front = lock[0];
+    if (front === undefined || !wentClear(before, state, front)) continue;
+    const steps = state.trains[train]?.steps ?? [];
+    const ahead =
+      lock[1] ?? steps[steps.findIndex((s) => s.section === front) + 1]?.section ?? undefined;
+    if (ahead !== undefined && occupancy(state, ahead) === true) {
+      return { type: 'trainLockReleased', train, section: front };
+    }
+  }
   return null;
 }
 

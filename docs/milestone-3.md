@@ -179,7 +179,7 @@ Milestone 2 left this for the site. A timetable may say `"repeatsEvery": 3600`, 
 A visitor fails a track circuit, and the interlocking must see a section occupied that isn't:
 
 - `failTrackCircuit(section, failed)` on `Plant`, a plant input like `cutRadio`. While it's failed, the field reports the section occupied, whatever is on it. The truth isn't touched, which is how it differs from `occupyByHand`, and the record has a `trackCircuit` entry for each failure and repair.
-- **It fails to the safe side**, as any field object does ([0010](decisions/0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)): routes over it are refused `occupied`, a cleared route over it drops its signal to danger and moves to `releasing`, and a train held behind it waits. Nothing in the interlocking changes for this.
+- **It fails to the safe side**, as any field object does ([0010](decisions/0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)): a route over it is set but held at danger, one that must move points in it is refused `pointsOccupied`, a cleared route over it drops its signal to danger and moves to `releasing`, and a train held behind it waits. Nothing in the interlocking changes for this.
 - **A train already on its way** keeps the authority it holds, and runs over the failed section, which is in fact clear. Shortening authority for an occupation ahead of a train is milestone 5's (open question 6).
 - On repair the section reports clear, routes left `releasing` release by milestone 1's rules or the dispatcher's tidying ([0014](decisions/0014-the-dispatcher-is-one-entity-with-a-fixed-id.md)), and the railway runs on.
 
@@ -187,13 +187,14 @@ A visitor fails a track circuit, and the interlocking must see a section occupie
 
 Milestone 2 found that a train whose computer was away for longer than its authority, or whose radio was cut that long, can brake to a stand between berths. Its area lets the authority lapse and forgets it, and it can't register again, since a train registers only from a berth: its head in the section right behind a signal. Decision 0011 left it for a signaller to move by hand. On the site that's a train stuck for good after a visitor cuts its radio for two minutes, which breaks the outcome.
 
-**An area registers a train anywhere on a signal's approach** ([0011](decisions/0011-movement-authority-is-a-lease.md)). The approach is the run of sections behind a signal, back to the signal or points before it. A train the area doesn't know, reporting with its head on an approach, facing the signal, is registered if:
+**An area registers a train anywhere on a signal's approach** ([0011](decisions/0011-movement-authority-is-a-lease.md)). The approach is the run of sections behind a signal, back to the signal before it, a crossing, the area's edge, or points the walk back would have to choose a leg at. It runs back through points from a leg to the toe. A train the area doesn't know, reporting with its head on an approach, facing the signal, is registered if:
 
 1. its head's section is known occupied, and no other train's authority covers it, as at a berth;
 2. every section between its head's section and the signal is known clear;
-3. none of those sections is locked, except by a route the train is already in: one whose entrance signal is behind it, through which no train holds authority.
+3. none of those sections is locked, except by a route the train is already in: one whose entrance signal is behind it, through which no train holds authority;
+4. every set of points between its head and the signal is detected in the position the approach runs through them.
 
-It's given authority to the signal, over those sections, and the area locks them for it, as a route's are, until its tail has passed the signal, so no route can be set over them meanwhile. It journals `trainRegistered` with the approach's sections. Then it runs up to the signal and stands there, as a train registered at a berth does, and the dispatcher sets its route on.
+It's given authority to the signal, over those sections, and the area locks them for it, as a route's are, until its tail has passed the signal, so no route can be set over them, or move points in them, meanwhile. Any such route is refused `heldByTrain`. It journals `trainRegistered` with the approach's sections. Then it runs up to the signal and stands there, as a train registered at a berth does, and the dispatcher sets its route on.
 
 These are the berth's own checks, extended over track the interlocking can see is clear, so it trusts nothing more than milestone 2 did: occupancy and the train's report agree. A signaller could add only a look out of the window, which this railway doesn't have. Real railways would send the train on at caution past signals at danger, which is open question 4.
 
@@ -216,7 +217,7 @@ The panel takes a `PanelView` and the layout and draws them, with no state of it
 - **Setting a route:** click an entrance signal, then an exit signal. Each signal that has a route from the entrance lights as a candidate. Where two routes join the same pair, by different points, the panel offers both. Escape, or a click elsewhere, drops the entrance.
 - **Cancelling:** click the entrance signal of a set route, and confirm in the popover, which names the route.
 - **The keyboard:** signals are focusable in the panel's order, and Enter picks one, so routes can be set without a mouse.
-- **The log** tells each request and its reply in words: set, refused and why (`conflict` with the route it conflicts with, `occupied` with the section, and the rest), cancelled, and approach locked with how long. Beside the signaller's, it tells the dispatcher's refusals, faults started and cleared, nodes killed and started, and each area's failover.
+- **The log** tells each request and its reply in words: set, refused and why (`conflict` with the route it conflicts with, `pointsOccupied` with the points, `heldByTrain` with the train and section, and the rest), cancelled, and approach locked with how long. Beside the signaller's, it tells the dispatcher's refusals, faults started and cleared, nodes killed and started, and each area's failover.
 - **The dispatcher and the signaller.** With the dispatcher on, the signaller can still set routes. The dispatcher cancels a cleared route no train's authority reaches, as it does now ([0014](decisions/0014-the-dispatcher-is-one-entity-with-a-fixed-id.md)), and the log says it did, so a visitor who sets a route for no train sees why it went. With it off, routes stay as set, and trains wait at their first signal until the visitor routes them.
 
 ### Faults on the panel
@@ -264,8 +265,8 @@ Do these in order. Each one ends with passing tests.
 | Task | Status | Commit |
 | --- | --- | --- |
 | T1. The live run in a worker | Done | 6d8762f |
-| T2. A timetable that repeats | Done | |
-| T3. Track circuits that fail, and trains stranded by a fault | | |
+| T2. A timetable that repeats | Done | b1b7c7e |
+| T3. Track circuits that fail, and trains stranded by a fault | Done | |
 | T4. The panel | | |
 | T5. Working the panel | | |
 | T6. Faults on the panel | | |
@@ -322,11 +323,20 @@ What T2 found and decided:
 
 **Done when** tests cover:
 
-- [ ] A failed track circuit is reported occupied with nothing on it, the truth is unchanged, and each failure and repair is in the record.
-- [ ] A route over a failed section is refused `occupied`, a cleared route over one drops its signal, and after repair both set again.
-- [ ] A train stranded between berths, by cutting its radio for longer than `ttlMs`, registers on its approach once restored, runs to the signal, and carries on, with no incident.
-- [ ] A train isn't registered on an approach with a section ahead of it occupied or unknown, or locked by another route, and no route is set over the sections such a train holds while it holds them.
-- [ ] On network-hour on three nodes, two nodes killed for two minutes and started again, every train of the hour still ends its working.
+- [x] A failed track circuit is reported occupied with nothing on it, the truth is unchanged, and each failure and repair is in the record.
+- [x] A route over a failed section is held at danger, or refused `pointsOccupied` if it must move points there, a cleared route over one drops its signal, and after repair both set again.
+- [x] A train stranded between berths, by cutting its radio for longer than `ttlMs`, registers on its approach once restored, runs to the signal, and carries on, with no incident.
+- [x] A train isn't registered on an approach with a section ahead of it occupied or unknown, or locked by another route, and no route is set over the sections such a train holds while it holds them.
+- [x] On network-hour on three nodes, two nodes killed for two minutes and started again, every train of the hour still ends its working.
+
+What T3 found and decided:
+
+- **A failed section doesn't refuse a route by itself.** The interlocking sets a route over an occupied section and holds its signal at danger, as milestone 1 does for any occupation. It refuses only a route that must move points in it, `pointsOccupied`. The spec had said `occupied`, a refusal that doesn't exist, and now says what the interlocking does.
+- **`failTrackCircuit` is in the worker's commands now,** with a `trackCircuit` line in the log, so T6 only adds the panel's control.
+- **Two nodes killed for two minutes strands nothing.** The plant's member and node-3 are half the cluster, and keep it by Troupe's tie rule, so every area fails over to node-3 within seconds. To strand a train for real, a second run uses leases of 90 s and kills the node holding a running train's computer for five minutes. It found two things, both fixed:
+  - Train `u1` stood with its head in `J_T3`, the toe of `J_P1`, and approaches stopped at points, so it never registered again. Approaches now run back through points from a leg to the toe, and a train registers there only with the points detected in the position its way needs. Its lock on their section keeps any route from moving them.
+  - The dispatcher ended `2W02` when its train's authority lapsed, since no area knew the train, and took that to mean it had left the railway. A working that leaves is now `leaving` once its last route is set or its authority runs off the railway, and ends only after that ([0014](decisions/0014-the-dispatcher-is-one-entity-with-a-fixed-id.md)).
+- **Not every stranded train can register.** One standing on a crossing, short of trailing points with its head on a leg, or on a route to the end of the track, has no signal's approach to register on, and stays until a signaller can move it ([0011](decisions/0011-movement-authority-is-a-lease.md)). Berth registration is unchanged: no lock check, and no train lock.
 
 ### T4. The panel
 

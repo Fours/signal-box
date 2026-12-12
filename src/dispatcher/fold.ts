@@ -17,7 +17,7 @@ const NOT_STARTED: WorkingProgress = { phase: 'started', calls: {} };
 
 type WorkingEvent = Extract<
   DispatcherEvent,
-  { type: 'workingStarted' | 'called' | 'departed' | 'workingEnded' }
+  { type: 'workingStarted' | 'called' | 'departed' | 'leaving' | 'workingEnded' }
 >;
 type ClaimEvent = Extract<
   DispatcherEvent,
@@ -47,7 +47,7 @@ export function onDispatcherEvent(state: DispatcherState, event: DispatcherEvent
   }
 }
 
-/** A working's progress: started, a call seen or left, or ended. */
+/** A working's progress: started, a call seen or left, leaving, or ended. */
 function onWorkingEvent(state: DispatcherState, event: WorkingEvent): DispatcherState {
   switch (event.type) {
     case 'workingStarted':
@@ -62,12 +62,11 @@ function onWorkingEvent(state: DispatcherState, event: WorkingEvent): Dispatcher
       };
       return { ...state, workings: { ...state.workings, [event.working]: { ...progress, calls } } };
     }
+    case 'leaving':
     case 'workingEnded': {
       const progress = state.workings[event.working] ?? NOT_STARTED;
-      return {
-        ...state,
-        workings: { ...state.workings, [event.working]: { ...progress, phase: 'ended' } },
-      };
+      const phase = event.type === 'leaving' ? 'leaving' : 'ended';
+      return { ...state, workings: { ...state.workings, [event.working]: { ...progress, phase } } };
     }
   }
 }

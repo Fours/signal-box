@@ -25,7 +25,8 @@ export type Command =
   | { readonly type: 'setRoute' | 'cancelRoute'; readonly route: RouteId }
   | { readonly type: 'dispatcher'; readonly on: boolean }
   | { readonly type: 'killNode' | 'startNode'; readonly node: string }
-  | { readonly type: 'cutRadio'; readonly train: TrainId; readonly cut: boolean };
+  | { readonly type: 'cutRadio'; readonly train: TrainId; readonly cut: boolean }
+  | { readonly type: 'failTrackCircuit'; readonly section: SectionId; readonly failed: boolean };
 
 /** A command, with the time it landed: ms of the run's virtual time from its start. */
 export interface ScriptEntry {
@@ -64,6 +65,7 @@ export type LogEntry = { readonly at: number } & (
   | { readonly kind: 'dispatcher'; readonly on: boolean }
   | { readonly kind: 'node'; readonly node: string; readonly alive: boolean }
   | { readonly kind: 'radio'; readonly train: TrainId; readonly cut: boolean }
+  | { readonly kind: 'trackCircuit'; readonly section: SectionId; readonly failed: boolean }
   /** Something the page asked for that the worker couldn't do, and why. */
   | { readonly kind: 'ignored'; readonly asked: unknown; readonly why: string }
 );

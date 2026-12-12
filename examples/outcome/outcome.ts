@@ -223,6 +223,8 @@ function plantLine(r: PlantRecord): string | null {
       return `train ${r.train} can't change ends at ${r.speed.toFixed(1)} m/s`;
     case 'radioCut':
       return `train ${r.train}'s radio is ${r.cut ? 'cut' : 'restored'}`;
+    case 'trackCircuit':
+      return `${r.section}'s track circuit ${r.failed ? 'fails: it reads occupied' : 'is repaired'}`;
     case 'incident':
       return `INCIDENT: ${JSON.stringify(r)}`;
   }
@@ -263,7 +265,11 @@ function areaLine(event: InterlockingEvent, before: AreaState, starts: number): 
     case 'fringeRefused':
       return `route ${event.route}'s overlap refused: it conflicts with ${event.with}`;
     case 'trainRegistered':
-      return `registers train ${event.train} at signal ${event.berth}`;
+      return event.sections === undefined
+        ? `registers train ${event.train} at signal ${event.berth}`
+        : `registers train ${event.train} on signal ${event.berth}'s approach, locking ${event.sections.join(', ')}`;
+    case 'trainLockReleased':
+      return `releases ${event.section} behind train ${event.train}`;
     case 'trainAccepted':
       return `accepts train ${event.train} from ${event.from} at signal ${event.at}`;
     case 'authorityGranted':

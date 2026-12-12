@@ -31,6 +31,11 @@ export type Refusal =
   | { readonly reason: 'pointsLocked'; readonly points: PointsId; readonly by: RouteId }
   | { readonly reason: 'pointsOccupied'; readonly points: PointsId }
   | { readonly reason: 'pointsUnknown'; readonly points: PointsId }
+  /**
+   * The route runs over a section the area has locked for a train it registered on a signal's
+   * approach, until the train has passed the signal (decision 0011).
+   */
+  | { readonly reason: 'heldByTrain'; readonly train: TrainId; readonly section: SectionId }
   /** The area has restarted and hasn't had a full report from the field yet. */
   | { readonly reason: 'recovering' }
   /**
@@ -196,9 +201,18 @@ export type InterlockingEvent =
 export type TrainEvent =
   /**
    * A train reported from a berth, the section right behind one of the area's signals, facing it,
-   * and the area registered it there, with authority to that signal.
+   * and the area registered it there, with authority to that signal. A train registered further
+   * back on the signal's approach has `sections`: those from its head's to the berth, which the
+   * area locks for it until it has passed them (decision 0011).
    */
-  | { readonly type: 'trainRegistered'; readonly train: TrainId; readonly berth: SignalId }
+  | {
+      readonly type: 'trainRegistered';
+      readonly train: TrainId;
+      readonly berth: SignalId;
+      readonly sections?: readonly SectionId[];
+    }
+  /** A section locked for a train registered on an approach was released behind it. */
+  | { readonly type: 'trainLockReleased'; readonly train: TrainId; readonly section: SectionId }
   /**
    * A neighbour gave the train authority to one of this area's boundary signals, and this area
    * accepted it there: authority to that signal, over its berth, as a registration gives, before
@@ -327,6 +341,11 @@ export interface AreaState {
   readonly trains: Readonly<Record<TrainId, TrainAuthority>>;
   /** The last authority version the area gave. */
   readonly authorityVersion: number;
+  /**
+   * The sections locked for each train registered on a signal's approach, from its tail end to the
+   * berth. Released from the front, as a route's are, and dropped when the area forgets the train.
+   */
+  readonly trainLocks: Readonly<Record<TrainId, readonly SectionId[]>>;
 }
 
 /** A lock an area holds in its own track on a neighbour's boundary route's overlap. */
@@ -370,6 +389,8 @@ export interface AreaStatus {
   readonly fringeHeld: Readonly<Record<RouteId, number>>;
   /** Each train the area knows, and its authority. */
   readonly trains: Readonly<Record<TrainId, TrainAuthority>>;
+  /** The sections locked for trains registered on an approach, by train. */
+  readonly trainLocks: Readonly<Record<TrainId, readonly SectionId[]>>;
   /**
    * Each train's last report to this run of the area: where it was and how fast it was going. Per
    * run, not journaled, so empty after a restart until each train reports again.

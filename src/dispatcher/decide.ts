@@ -309,14 +309,16 @@ function startWorking(poll: Poll, train: TimetableTrainId, h: Headcode): void {
 
 /**
  * Whether the working has ended: one that forms another, once the train has authority from the
- * signal that one starts at; one that leaves, once every area has let its train go.
+ * signal that one starts at; one that leaves, once it's leaving and every area has let its train
+ * go. A train every area has let go before that has had its authority lapse, and is still there.
  */
 function hasEnded(poll: Poll, train: TimetableTrainId, w: WorkingPlan): boolean {
   if (w.forms !== null) {
     const berth = workingOf(poll, w.forms).signals[0] as SignalId;
     return poll.view.ends(train).some((e) => endsAt(e, berth));
   }
-  return poll.view.complete && !poll.view.known(train);
+  const leaving = poll.state.workings[w.headcode]?.phase === 'leaving';
+  return leaving && poll.view.complete && !poll.view.known(train);
 }
 
 /**
@@ -343,11 +345,14 @@ function callKept(
 }
 
 /**
- * At the buffer stop, where the working's routes end: it calls there, then the train changes ends
- * to the signal the working it forms starts at.
+ * Where the working's routes end. At the end of the track it leaves by, it's leaving. At a buffer
+ * stop it calls, then the train changes ends to the signal the working it forms starts at.
  */
 function turnRound(poll: Poll, train: TimetableTrainId, h: Headcode, w: WorkingPlan): void {
-  if (w.forms === null) return;
+  if (w.forms === null) {
+    if (poll.state.workings[h]?.phase !== 'leaving') add(poll, { type: 'leaving', working: h });
+    return;
+  }
   const berth = workingOf(poll, w.forms).signals[0] as SignalId;
   // A turnround is a call, of no dwell unless the timetable gives one.
   const call = w.calls.get(berth) ?? { signal: berth, dwell: 0 };
