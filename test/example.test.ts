@@ -2,7 +2,8 @@
 // it as the README writes it.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseDuration, runOutcome } from '../examples/outcome/outcome.ts';
+import { parseDuration } from '../examples/duration.ts';
+import { runOutcome } from '../examples/outcome/outcome.ts';
 
 const layoutJson: unknown = JSON.parse(
   readFileSync(new URL('../layouts/double-junction.json', import.meta.url), 'utf8'),

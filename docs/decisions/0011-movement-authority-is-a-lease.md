@@ -1,6 +1,6 @@
 # 0011. Movement authority is a lease the area grants and the train holds, and lineside signals are for trains driven by sight
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-11
 - **Milestone:** 2
 
@@ -35,7 +35,7 @@ The roadmap's open question 2 asked which signalling to model: lineside signals 
 
 ## Evidence
 
-Proposed. T5 built the area's side, T6 the train's, and T9 runs it on three nodes.
+Accepted. T5 built the area's side, T6 the train's, T9 ran it on three nodes, and T10's example runs it in CI.
 
 - **T5 (2026-12-11):** `src/interlocking/authority.ts` and `trains.ts`, pure, beside the fold, and the area actor, which answers reports over the radio. In `test/interlocking/authority.test.ts`, with the radio driven by hand:
   - A train registers at a berth and nowhere else.
@@ -57,6 +57,7 @@ Proposed. T5 built the area's side, T6 the train's, and T9 runs it on three node
 - **T8 (2026-12-11):** a train standing on the passing loop's main line, with its overlap gone, lets its route go, so the opposing train's route into the loop line can be set. Before this, the network's hour deadlocked at the loop ([0014](0014-the-dispatcher-is-one-entity-with-a-fixed-id.md)). An area also forgets a train's last report when it lets the train go. Otherwise a train coming back much later was answered from its old report, and given authority already over (`test/train/handoff.test.ts`).
 
 - **T9 (2026-12-11):** on three nodes, in `test/network.test.ts`, measured on an Apple M5 Pro with Node 26.12.1. A train running at speed, with authority far enough ahead, whose area's node is killed, runs on without its speed reaching 0 while the area fails over to another node and answers it again. With leases of 45 s, killing each node in turn, the killed node's trains brake to a stand within their authority and run on when their computers come back.
+- **T10 (2026-12-11):** `npm run example:network`, with and without `--kill node-2 --at 20m` narrates each authority granted, extended and shortened, and each handoff. With node-2 killed, the area it held fails over while its trains run on on the authority they hold, with no incident. Both runs are in CI (`test/example-network.test.ts`).
 
 ## Consequences
 

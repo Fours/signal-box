@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 // The dev view's smoke test: it renders each built-in layout, sets and cancels routes from clicks
-// on its signals, and shows refusals with their reasons. On a ManualScheduler, so time moves only
-// when the test moves it.
+// on its signals, and shows refusals with their reasons. It runs network-hour on three nodes, with
+// trains labelled by headcode and their ends of authority drawn, kills and restarts a node, and
+// turns the dispatcher off and on. On a ManualScheduler, so time moves only when the test moves it.
 import { ManualScheduler, seededRandom } from '@kylewillett/troupe/testkit';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { App } from './App.tsx';
-import { layouts } from './layouts.ts';
+import { layouts, timetables } from './layouts.ts';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -24,7 +25,9 @@ beforeEach(async () => {
   document.body.append(container);
   root = createRoot(container);
   await act(async () => {
-    root.render(<App layouts={layouts} base={base} random={seededRandom(1)} />);
+    root.render(
+      <App layouts={layouts} timetables={timetables} base={base} random={seededRandom(1)} />,
+    );
     await drain();
   });
 });
@@ -66,6 +69,15 @@ function find(selector: string): Element {
   const found = container.querySelector(selector);
   if (found === null) throw new Error(`Nothing matches ${selector}`);
   return found;
+}
+
+async function pick(label: string, value: string): Promise<void> {
+  await act(async () => {
+    const select = find(`select[aria-label="${label}"]`) as HTMLSelectElement;
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await drain();
+  });
 }
 
 async function fire(selector: string, type: 'click' | 'contextmenu'): Promise<void> {
@@ -181,3 +193,55 @@ it('places a train, runs faster, restarts the area, and logs the plant', async (
   expect(text()).toMatch(/t = (9\.\d|10\.\d) s/);
   expect(container.querySelectorAll('.log li.incident')).toHaveLength(0);
 });
+
+it('runs network-hour on three nodes, kills and restarts a node, and turns the dispatcher off and on', async () => {
+  expect(timetables.map((t) => t.timetable.id)).toEqual(['network-hour']);
+  await pick('Layout', 'timetable:network-hour');
+  await run(20_000);
+  expect(text()).toContain('Timetable network-hour');
+
+  // Trains labelled by headcode, each with its end of authority, and the node holding it.
+  expect(container.querySelectorAll('[data-train]').length).toBeGreaterThan(0);
+  expect(find('[data-train="u1"]').textContent).toContain('1T01');
+  expect(find('[data-eoa="u1"]')).toBeDefined();
+  expect(find('[data-train-row="u1"]').textContent).toMatch(
+    /1T01 \(u1\).*on node-\d, authority to /,
+  );
+
+  // Every area and the dispatcher is held by some node.
+  const nodes = () => [...container.querySelectorAll('[data-node]')];
+  const held = nodes()
+    .map((n) => n.textContent)
+    .join(' ');
+  for (const what of ['area junction', 'area single', 'area terminus', 'dispatcher']) {
+    expect(held).toContain(what);
+  }
+
+  // Kill the node that holds the junction: it's shown dead, and the junction comes back elsewhere.
+  const victim = nodes().find((n) => n.textContent.includes('area junction'));
+  const name = victim?.getAttribute('data-node') ?? '';
+  await fire(`button[aria-label="Kill ${name}"]`, 'click');
+  await run(200);
+  expect(find(`[data-node="${name}"]`).classList).toContain('dead');
+  expect(text()).toContain(`Killed ${name}`);
+  await run(40_000);
+  const holder = nodes().find((n) => n.textContent.includes('area junction'));
+  expect(holder?.getAttribute('data-node')).not.toBe(name);
+
+  // Started again, it rejoins.
+  await fire(`button[aria-label="Restart ${name}"]`, 'click');
+  await run(20_000);
+  expect(find(`[data-node="${name}"]`).classList).not.toContain('dead');
+  expect(text()).toContain(`${name} is back in the cluster`);
+
+  // The dispatcher off and on again.
+  await run(2_000);
+  expect(find('button[aria-label="Dispatcher"]').textContent).toBe('Dispatcher: on');
+  await fire('button[aria-label="Dispatcher"]', 'click');
+  await run(2_000);
+  expect(find('button[aria-label="Dispatcher"]').textContent).toBe('Dispatcher: off');
+  await fire('button[aria-label="Dispatcher"]', 'click');
+  await run(2_000);
+  expect(find('button[aria-label="Dispatcher"]').textContent).toBe('Dispatcher: on');
+  expect(container.querySelectorAll('.log li.incident')).toHaveLength(0);
+}, 120_000);

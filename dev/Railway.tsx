@@ -1,8 +1,18 @@
 // The layout drawn in SVG: sections coloured by the plant's truth and the area's locks, points
-// with the leg they lie in, signals as their lamps.
+// with the leg they lie in, signals as their lamps, and trains labelled by headcode, with the end
+// of the authority each computer holds where the view knows it.
 import type { MouseEvent } from 'react';
-import type { AreaId, AreaStatus, JointId, Layout, PlantState, SignalId } from 'signal-box';
-import { pathFrom, signalAt, towards, viewBox } from './geometry.ts';
+import type {
+  AreaId,
+  AreaStatus,
+  AuthorityEnd,
+  JointId,
+  Layout,
+  PlantState,
+  SignalId,
+  TrainId,
+} from 'signal-box';
+import { endAt, headAt, pathFrom, signalAt, towards, viewBox } from './geometry.ts';
 
 export interface RailwayProps {
   readonly layout: Layout;
@@ -13,6 +23,8 @@ export interface RailwayProps {
   readonly onSignal: (signal: SignalId) => void;
   readonly onCancel: (signal: SignalId) => void;
   readonly onEnd: (joint: JointId) => void;
+  /** Each train's end of authority, as its computer holds it, or null for none. Default none. */
+  readonly ends?: Readonly<Record<TrainId, AuthorityEnd | null>>;
 }
 
 export function Railway(props: RailwayProps) {
@@ -95,6 +107,31 @@ export function Railway(props: RailwayProps) {
               {signal.label}
             </text>
             <title>{`${signal.id}: ${lamp}`}</title>
+          </g>
+        );
+      })}
+      {Object.values(plant.trains).map((train) => {
+        const head = headAt(layout, train);
+        const end = props.ends?.[train.id];
+        const eoa = end === undefined || end === null ? null : endAt(layout, end);
+        return (
+          <g key={train.id} data-train={train.id} className="train">
+            {eoa === null ? null : (
+              <g className="eoa" data-eoa={train.id}>
+                {head === null ? null : <line x1={head[0]} y1={head[1]} x2={eoa[0]} y2={eoa[1]} />}
+                <rect x={eoa[0] - 0.12} y={eoa[1] - 0.35} width={0.24} height={0.7} />
+                <title>{`${train.headcode}'s end of authority`}</title>
+              </g>
+            )}
+            {head === null ? null : (
+              <>
+                <circle cx={head[0]} cy={head[1]} r={0.18} />
+                <text x={head[0] - 0.4} y={head[1] - 0.35}>
+                  {train.headcode}
+                </text>
+              </>
+            )}
+            <title>{`${train.headcode} (${train.id}): ${train.speed.toFixed(1)} m/s`}</title>
           </g>
         );
       })}

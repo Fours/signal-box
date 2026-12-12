@@ -321,8 +321,8 @@ Do these in order. Each one ends with passing tests.
 | T6. The on-board computer | Done | 7ed3539 |
 | T7. Handoff between areas | Done | bcc1b22 |
 | T8. Timetables and the dispatcher | Done | 328275c |
-| T9. The timetable on three nodes | Done | |
-| T10. The dev view, the example and the README | | |
+| T9. The timetable on three nodes | Done | aa4303b |
+| T10. The dev view, the example and the README | Done | |
 
 ### T1. Three nodes: milestone 1's railway, sharded
 
@@ -485,18 +485,24 @@ T9 settled or changed, beyond the list above:
 
 **Done when:**
 
-- [ ] `npm run example:network` runs the timetable and exits 0 with no incident, and with `--kill node-2 --at 20m` too, with the kill and the failover in its log.
-- [ ] `npm run dev` shows the network running the timetable on three nodes, and killing and restarting a node from the view works.
-- [ ] The README's commands work as written.
+- [x] `npm run example:network` runs the timetable and exits 0 with no incident, and with `--kill node-2 --at 20m` too, with the kill and the failover in its log.
+- [x] `npm run dev` shows the network running the timetable on three nodes, and killing and restarting a node from the view works.
+- [x] The README's commands work as written.
+
+T10 settled or changed, beyond the list above:
+
+- **The dispatcher on or off** is two new messages, `pause` and `resume`, journaled as `paused` and `resumed`, so a dispatcher that fails over while off stays off ([0014](decisions/0014-the-dispatcher-is-one-entity-with-a-fixed-id.md)). Paused, it polls nothing, so it sets and cancels no routes and turns no train round. Trains still enter on the timetable and wait at their first signal, and routes are set by hand in the dev view.
+- **The example kills on the kill tests' timings:** membership a tenth of Troupe's defaults, and 45 s leases, so the killed node's trains brake to a stand before their computers come back. The dev view uses Troupe's defaults, as the spec says. `--kill node-2 --at 20m` kills at the first moment from 20 minutes on that node-2 holds something. In network-hour it then holds the single line's area and the dispatcher, but no train, so the log shows the area fail over while the trains on the single line run on, on the authority they hold. Killing node-1 or node-3 at 5 or 30 minutes shows trains braking to a stand.
+- The dev view's built-in layouts keep `createSim`, one area on one system, and trains are labelled by headcode there too.
 
 ## Definition of done
 
-- [ ] T1 to T10 are complete.
+- [x] T1 to T10 are complete.
 - [ ] `npm run lint`, `typecheck`, `test`, `coverage` and `build` all pass, locally and in CI.
-- [ ] Line coverage is at least 90% for `src/`.
-- [ ] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed.
-- [ ] `plant/` and the control system's folders never import each other, and `interlocking/` and `train/` never import each other.
-- [ ] Records 0011 to 0015 are written, and 0006 is Accepted on the demo network.
+- [x] Line coverage is at least 90% for `src/`.
+- [x] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed.
+- [x] `plant/` and the control system's folders never import each other, and `interlocking/` and `train/` never import each other.
+- [x] Records 0011 to 0015 are written, and 0006 is Accepted on the demo network.
 
 ## Decision records
 

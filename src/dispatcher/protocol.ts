@@ -23,6 +23,13 @@ export type DispatcherMsg =
    * sends it again now and then in case one is lost.
    */
   | { readonly type: 'wake' }
+  /**
+   * Stops the dispatcher acting, or starts it again: while paused it sets and cancels no routes and
+   * turns no train round, so a signaller can work the railway by hand. Journaled, so a restarted
+   * dispatcher stays as it was. Saying it again does nothing.
+   */
+  | { readonly type: 'pause' }
+  | { readonly type: 'resume' }
   // Internal: from its own timer, and its piped asks. Exported so the type is complete.
   | { readonly type: 'poll' }
   | {
@@ -69,7 +76,10 @@ export type DispatcherEvent =
     }
   /** A claim let go: the train has passed the stretch, or left the place. */
   | { readonly type: 'stretchReleased'; readonly stretch: SingleLineId }
-  | { readonly type: 'placeReleased'; readonly place: SectionId };
+  | { readonly type: 'placeReleased'; readonly place: SectionId }
+  /** Told to stop acting, or to start again. */
+  | { readonly type: 'paused' }
+  | { readonly type: 'resumed' };
 
 /** A claim on a stretch or a place: whose it is, and for which working. */
 export interface Claim {
@@ -92,6 +102,8 @@ export interface DispatcherState {
   readonly stretches: Readonly<Record<SingleLineId, Claim>>;
   /** Each claimed place to stand: a loop line, a platform, or the track beyond a stretch. */
   readonly places: Readonly<Record<SectionId, Claim>>;
+  /** Whether it has been told to stop acting, and not yet to start again. */
+  readonly paused: boolean;
 }
 
 /** The dispatcher as `status` reports it, for tests, the dev view and milestone 3's panel. */

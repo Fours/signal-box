@@ -17,6 +17,7 @@ it('names only scripts that exist', () => {
     return match?.[1] === undefined ? [] : [match[1]];
   });
   expect(named).toContain('example');
+  expect(named).toContain('example:network');
   expect(named).toContain('dev');
   for (const name of named) {
     if (name === 'install') continue;
@@ -27,7 +28,12 @@ it('names only scripts that exist', () => {
 it('runs the example in CI as the README gives it', () => {
   const readme = read('README.md');
   const ci = read('.github/workflows/ci.yml');
-  for (const command of ['npm run example', 'npm run example -- --restart-at 40s']) {
+  for (const command of [
+    'npm run example',
+    'npm run example -- --restart-at 40s',
+    'npm run example:network',
+    'npm run example:network -- --kill node-2 --at 20m',
+  ]) {
     expect(readme).toContain(`\n${command}\n`);
     expect(ci).toContain(`- run: ${command}\n`);
   }

@@ -1,6 +1,6 @@
 # 0013. Areas meet at the fringe: each reads its neighbours' boundary sections, and locks overlaps in a neighbour by its consent
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-11
 - **Milestone:** 2
 
@@ -34,7 +34,7 @@ Milestone 1's layouts were one area each, and its checks forbade a route, an ove
 
 ## Evidence
 
-Proposed. T2 builds the layout side and T3 the fringe locks. T7 hands trains across a boundary, which proves it.
+Accepted. T2 built the layout side and T3 the fringe locks. T7 handed trains across a boundary, which proved it, and T9 did it on three nodes.
 
 - **T2 (2026-12-11):** `src/layout/` puts each signal in the area it faces into (`Layout.signalAreas`), keeps routes inside their entrance signal's area, lets approaches and overlaps cross, stops an overlap with points that crosses, and derives each area's fringe (`Layout.fringes`). `layouts/network.json` joins the three built-in layouts in three areas, with boundary signals both ways at each boundary. Its 41 routes, its fringes and its 169 conflicting pairs match lists written by hand from the drawing, both ways, including the boundary routes' conflicts with the neighbours' routes that meet their overlaps head-on. Tested in `test/layout/routes.test.ts` and `test/layout/checks.test.ts`, and on a small two-area test layout, `test/fixtures/layouts/two-areas.json`.
 - **T3 (2026-12-11):** `src/interlocking/fringe.ts`, pure, beside the fold, and the area actor, which takes its neighbours as refs, wired by `createSim` and `createNetwork`. The field reports each area's fringe with its own sections. In `test/interlocking/fringe.test.ts` on the two-area layout, a boundary route's signal stays at danger with its neighbour down, `setRoute` answers `neighbourUnavailable` after `fringeTimeoutMs` with the route still set, and the signal clears only after the neighbour journals `fringeLocked` and the wanting area `fringeHeld`. A train runs across, the boundary route's last section releases behind it on the fringe section's occupancy, the overlap on its timer, and the neighbour's lock with it. Each area refuses a route that conflicts with a lock it holds, and each refuses a lock that conflicts with a route it has set, which releases the boundary route at once with `fringeConflict`. In `test/interlocking/fringe-restarts.test.ts`, dropping the first `fringeWanted` or answer leaves both areas agreeing within two cycles, for locks and releases, and the crossing run once for each event of each area's journal, restarting that area right after it, never has the areas disagree for longer than two cycles, and ends as the uninterrupted run does, with no incident.
@@ -44,6 +44,7 @@ Proposed. T2 builds the layout side and T3 the fringe locks. T7 hands trains acr
   - The area behind keeps the train for as long as any of it is on its track. It journals `trainLeft` in the same append as the release of the boundary route's last section, while the overlap is still locked, and the train drops that area's authority after its next report.
   - The crossing, run once for each of the 27 events of west's journal and the 31 of east's, restarting that area right after the event, always ends with the train gone off the far end, both areas' routes released, and neither area knowing the train, with no incident, and no two trains ever holding authority to one signal.
   - An area ignores a train handed on by an area it doesn't meet, and refuses one at a signal that isn't a boundary into it. A train it accepts and never hears from lapses after `ttlMs`.
+- **T10 (2026-12-11):** `npm run example:network`, with and without `--kill node-2 --at 20m` narrates 20 handoffs at the two boundaries in network-hour, with no incident, with and without a node killed.
 
 ## Consequences
 

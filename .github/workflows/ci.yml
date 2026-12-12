@@ -27,3 +27,6 @@ jobs:
       # The milestone's outcome, narrated, as the README runs it. It exits 1 on any incident.
       - run: npm run example
       - run: npm run example -- --restart-at 40s
+      # Milestone 2's outcome: network-hour on three nodes, narrated, then with node-2 killed.
+      - run: npm run example:network
+      - run: npm run example:network -- --kill node-2 --at 20m

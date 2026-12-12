@@ -1,5 +1,5 @@
 // Words for the dev view: the plant's record and the area's refusals.
-import type { CabAuthority, PlantRecord, Refusal } from 'signal-box';
+import type { AuthorityEnd, CabAuthority, PlantRecord, Refusal } from 'signal-box';
 
 export function refusalText(refusal: Refusal): string {
   switch (refusal.reason) {
@@ -79,4 +79,11 @@ function incidentText(r: Extract<PlantRecord, { type: 'incident' }>): string {
 function authorityText(display: CabAuthority): string {
   if (display === null) return 'no authority';
   return `authority to ${'signal' in display.end ? display.end.signal : display.end.joint}`;
+}
+
+/** Where an end of authority is: a signal, a boundary signal into the next area, or the edge. */
+export function endText(end: AuthorityEnd): string {
+  if ('signal' in end) return end.signal;
+  if ('boundary' in end) return `${end.boundary}, into ${end.next}`;
+  return `the edge at ${end.joint}`;
 }

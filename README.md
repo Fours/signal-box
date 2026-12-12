@@ -1,10 +1,10 @@
 # Signal Box
 
-A railway signalling system on a [Troupe](https://github.com/Fours/troupe) cluster. Trains run on a simulated railway, the plant, and the control system keeps them apart: it sets routes, locks points, clears signals, and releases the track behind each train. From milestone 4, Rehearsal attacks it with faults and checks against the plant that no two trains ever meet.
+A railway signalling system on a [Troupe](https://github.com/Fours/troupe) cluster. Trains run on a simulated railway, the plant, and the control system keeps them apart: it sets routes, locks points, clears signals, grants each train permission to move, and releases the track behind it. From milestone 4, Rehearsal attacks it with faults and checks against the plant that no two trains ever meet.
 
 Troupe's own demos show a counter, a cart and a bank account. Signal Box puts the same guarantees under something people understand at a glance, where a broken invariant is a collision, not a wrong number. It's Troupe's second real user, after [Steadfast](https://github.com/Fours/steadfast).
 
-> **Status:** milestone 1 of 7, the interlocking in one process, is done: layouts, the plant, the field, and an interlocking per area that sets and releases routes and recovers from its journal. Trains, the dispatcher and areas across nodes come in milestone 2, and the signalling panel and the demo site in milestone 3. See the [roadmap](docs/roadmap.md), the [milestone 1 spec](docs/milestone-1.md) and the [decision records](docs/decisions/).
+> **Status:** milestones 1 and 2 of 7 are done. Milestone 1 built the interlocking in one process: layouts, the plant, the field, and an interlocking per area that sets and releases routes and recovers from its journal. Milestone 2 added trains driven by on-board computers on movement authority, a dispatcher that runs a timetable, and three areas on three nodes of a Troupe cluster that hand trains between them and survive a node being killed. The signalling panel and the demo site come in milestone 3. See the [roadmap](docs/roadmap.md), the specs for [milestone 1](docs/milestone-1.md) and [milestone 2](docs/milestone-2.md), and the [decision records](docs/decisions/).
 
 ## Try it
 
@@ -25,6 +25,47 @@ npm run example -- --restart-at 40s
 
 At 40 s the train is between S1 and S4, with S4 clear ahead of it. The area stops and starts again from its journal. Every signal goes to danger, the routes come back, and S4 clears again only once fresh indications from the field prove the way ahead is clear. Try other times: a restart while the train clears a section can leave that section locked, since nothing releases a lock on a guess, and the example then cancels the route so approach locking releases it.
 
+### The network on three nodes
+
+```bash
+npm run example:network
+```
+
+[`examples/network`](examples/network) runs milestone 2's outcome: the timetable `network-hour` on the demo network, on three nodes of a Troupe cluster in one process, on virtual time. The log tells each route the dispatcher sets and each one it's refused, each authority granted, extended or shortened, each handoff at a boundary, each crossing at the passing loop, and each train turning round at the terminus. It takes about 15 s, and exits 1 if the plant records any incident or a working never ends.
+
+Then kill a node mid-run:
+
+```bash
+npm run example:network -- --kill node-2 --at 20m
+```
+
+From 20 minutes in, once node-2 holds something, it dies as `kill -9` would: no goodbye, and no journal or shard store from that moment. Its areas' signals drop to danger on their own, any of its trains brake to a stand on their cabs, and its areas, trains and dispatcher start again on the other two nodes. The timetable carries on to its end. Try `node-1` or `node-3`, and other times.
+
+## The network
+
+The demo network, [`layouts/network.json`](layouts/network.json), joins milestone 1's three layouts into one railway of 47 sections in three areas:
+
+- **`junction`:** a double-track main line from the west, and a branch from the south joining it on the flat at a diamond.
+- **`single`:** east of the junction the two lines close to one, which runs through a passing loop, with a single-line stretch each side of it.
+- **`terminus`:** the single line opens out to three platforms at buffer stops.
+
+Each area is an interlocking of its own. Where two meet, a boundary signal faces into each, and a route may end at it. Its overlap runs on into the neighbour, which locks it only by its consent ([0013](docs/decisions/0013-areas-meet-at-the-fringe.md)).
+
+**The timetable**, [`timetables/network-hour.json`](timetables/network-hour.json), is data, checked by its own schema, as layouts are: 8 trains and 12 workings over an hour. Trains enter at the edges, call at the loop, cross there, turn round at the terminus and leave. The **dispatcher** runs it ([0014](docs/decisions/0014-the-dispatcher-is-one-entity-with-a-fixed-id.md)). It asks each area to set routes ahead of each train, holds a train whose route conflicts with another's by asking again on its next poll, and claims a single-line stretch for one train before it asks for a route onto it, so two trains never wait for each other face to face. It has no power a signaller lacks: it sets and cancels routes, and tells trains to change ends.
+
+**On a cluster** ([0015](docs/decisions/0015-the-plant-is-a-cluster-member-of-its-own.md)), the plant is a member of its own, hosting each area's field and each train's cab and radio. Three nodes host the areas, the trains' computers and the dispatcher, as Troupe sharded entities that journal to one shared store. Kill a node, and what it held starts on the others once its shards' leases run out.
+
+## Movement authority is a lease
+
+A train driven from its cab doesn't read the signals. Its on-board computer runs on **movement authority**: permission from the area to run up to an end, a signal, a boundary or the edge of the railway, until a deadline ([0011](docs/decisions/0011-movement-authority-is-a-lease.md)).
+
+- The computer reports over the radio every few seconds, and the area answers with the authority it holds for the train and a lease of 60 s. The train measures its deadline from when it sent the report, less a margin, so it's always earlier than the area's.
+- The authority grows only as routes ahead clear, and the area journals each grant before the train hears of it. Cancelling a route shortens the authority, and the area keeps the route locked until the train agrees it can stop short.
+- The computer keeps to a braking curve that stops the train at its end of authority, or by its deadline, whichever comes first. If renewal stops, because the radio is cut or the area or the computer has died, the train brakes to a stand within the authority it already holds. If the computer itself dies, the cab brakes on its own after 2 s.
+- At a boundary, the next area accepts the train before its authority reaches the boundary signal, so the train runs from one area into the next without stopping.
+
+**Why a lease:** it's the same idea that keeps one live instance of each Troupe entity. The area may only count an authority over once its lease has run out on its own clock, and the train stops by the lease's end on its clock, with a margin for the clocks drifting apart. So a train never holds authority the area has given to someone else, whatever dies, and no clocks are ever compared. The computer keeps nothing of its own ([0012](docs/decisions/0012-a-trains-computer-keeps-nothing.md)): it starts again on any node and learns what it may do from the area, and where it is from the cab.
+
 ## The dev view
 
 ```bash
@@ -37,6 +78,12 @@ It opens a rough SVG view of a built-in layout, for building and checking layout
 - Click an entrance signal, then an exit signal, or the square at the end of the track a route runs to, to set a route. Right-click an entrance to cancel its route. Refusals show beside the view, with their reasons.
 - Place a train at any signal. The lineside driver drives it, stopping at signals at danger.
 - Run time at 1× to 20×, restart an area, and watch the plant's record, with incidents in red.
+
+Pick **Demo network, timetable network-hour, on three nodes** to run the timetable on a cluster in the page, with Troupe's default membership and leases:
+
+- Trains are labelled by headcode, with a blue line to their end of authority, as their computers hold it.
+- The nodes list says which node holds each area, each train's computer and the dispatcher. **Kill** a node and watch its signals drop to danger, its trains brake, and what it held come back on the others. **Restart** it and it rejoins, and takes shards back.
+- Turn the **dispatcher** off to set routes by hand, as on the built-in layouts. Trains still enter on the timetable, and wait at their first signal until a route clears ahead of them.
 
 ## Develop
 
@@ -54,15 +101,19 @@ npm run schema      # build, then write layouts/layout.schema.json from the Zod 
 | `src/layout/` | The layout format: types, Zod schema, checks, and routes, overlaps and conflicts derived from the track |
 | `src/field/` | The messages between the plant and the control system |
 | `src/plant/` | The railway itself, and the field actor that fronts it |
-| `src/interlocking/` | The interlocking: a persistent Troupe actor per area |
-| `src/sim/` | Wires a plant and its areas onto one scheduler, and `scaledScheduler` for faster than real time |
-| `layouts/` | The built-in layouts, as JSON: a double junction, a passing loop and a terminus |
+| `src/interlocking/` | The interlocking: a persistent Troupe actor per area, with fringe locks, trains and their authority |
+| `src/train/` | The on-board computer: a train's driver, on its movement authority |
+| `src/timetable/` | The timetable format: types, Zod schema and checks |
+| `src/dispatcher/` | The dispatcher, which runs a timetable |
+| `src/sim/` | Wires the plant and the control system together: on one system (`createSim`), or as a cluster in one process (`createNetwork`), and `scaledScheduler` for faster than real time |
+| `layouts/` | The built-in layouts, as JSON: a double junction, a passing loop, a terminus, and the demo network that joins them |
+| `timetables/` | The built-in timetables, as JSON |
 | `dev/` | The dev view, on Vite and React |
-| `examples/` | `npm run example` |
+| `examples/` | `npm run example` and `npm run example:network` |
 
 Three rules hold everywhere, and lint enforces them:
 
-- **The plant and the control system are kept apart** ([0001](docs/decisions/0001-the-plant-and-the-control-system-are-kept-apart.md)). `src/interlocking/` and `src/plant/` never import each other, and meet only through the field. Safety is judged on the plant's record, never on what the interlocking believes.
+- **The plant and the control system are kept apart** ([0001](docs/decisions/0001-the-plant-and-the-control-system-are-kept-apart.md)). `src/plant/` never imports the control system, `src/interlocking/`, `src/train/` or `src/dispatcher/`, and none of them imports it. They meet only through the field, the cab and the radio. Safety is judged on the plant's record, never on what the interlocking believes.
 - **`src/` runs on any runtime.** No Node built-ins, no `process`, no DOM, since milestone 3 runs it in a Web Worker.
 - **Time and chance are injected** ([0003](docs/decisions/0003-every-source-of-time-and-chance-is-injected.md)). The same seed gives the same run, which is why the tests and the example run on virtual time.
 
@@ -78,6 +129,11 @@ These are the terms the code, the logs and the views use.
 - **Crossing:** two tracks that cross on the flat, at a diamond. Its two sections share one track circuit, so a train on either occupies both.
 - **Signal:** shows danger (red) or proceed. A signal shows proceed only while a route from it is set and locked, and every section on that route is clear.
 - **Area:** the part of a layout one interlocking controls. A route never crosses an area's boundary.
+- **Boundary signal:** a signal at the joint between two areas, facing into one of them. A route in the area behind may end at it, and its overlap runs on into the neighbour.
+- **Fringe:** a neighbour's sections that an area's approaches and overlaps run over. The area reads them, but never commands anything there.
+- **Fringe lock:** an overlap in a neighbour, locked by the neighbour at the wanting area's request, restated every cycle. A boundary route's signal clears only while its fringe lock is held.
+- **Single-line stretch:** track trains use both ways, with nowhere to pass. The dispatcher claims one for a train before it sets a route onto it.
+- **Passing loop:** two tracks side by side on a single line, where two trains going opposite ways cross.
 
 **Routes and locking**
 
@@ -97,14 +153,26 @@ These are the terms the code, the logs and the views use.
 - **Field cycle:** every 500 ms the field sends a full report, and the interlocking re-sends every output. A signal not commanded for 2 s drops to danger on its own, so a dead interlocking's signals fall safe.
 - **Stale indication:** an object the interlocking hasn't heard about for 2 s. It becomes unknown, and unknown counts as occupied, so the signals it protects go to danger.
 - **Interlocking:** the control system for one area: a persistent Troupe actor that journals what it learns and what it decides. On restart it keeps its routes but forgets what it knew about the railway, and every signal stays at danger until fresh indications prove it may clear.
-- **Lineside driver:** the plant's stand-in for a person in the cab. It drives at line speed, sees signals 400 m off, and stops short of any at danger. Milestone 2 replaces it with an on-board computer.
+- **Lineside driver:** the plant's stand-in for a person in the cab. It drives at line speed, sees signals 400 m off, and stops short of any at danger. Timetabled trains are driven by their on-board computers instead.
+- **Cab:** the plant's controls on a train: a speed demand, a brake, and a display of the end of authority. A cab nobody drives for 2 s brakes on its own.
+- **Radio:** the plant's channel between a train and the areas. The plant owns it, so milestone 4 can cut, delay and drop its messages.
+- **On-board computer:** a train's driver in the control system, one per train, as a sharded entity. It learns where its train is from the cab's odometry, and what it may do from the area.
+- **Headcode:** a working's name, such as `1T01`, shown on the train.
+- **Working:** one journey in a timetable: where a train starts, the routes it takes, where it calls and for how long, and the working it forms next.
+- **Call:** a stop at a signal for a dwell, such as at a platform or the loop.
+- **Changing ends:** a train turning round where it stands, its head becoming its tail, as at a terminus platform.
+- **Dispatcher:** the control system's timetable runner: one entity that sets routes ahead of trains, holds them, and claims single-line stretches.
+- **Node:** one member of the cluster that hosts the control system. A killed node's entities start on the others.
 - **The record:** the plant's own log of every change and every incident, judged on the truth, never on a sensor.
-- **Incident:** something that went wrong on the railway: a **collision**, **points moved under a train**, a **run-through** (a train passing trailing points set against it), a **derailment** (passing facing points that are moving), or a **SPAD**.
+- **Incident:** something that went wrong on the railway: a **collision**, **points moved under a train**, a **run-through** (a train passing trailing points set against it), a **derailment** (passing facing points that are moving), a **SPAD**, or an **authority overrun**.
 - **SPAD:** a signal passed at danger.
-- **Movement authority** (milestone 2): permission for a train to travel up to a point, the end of authority, until a deadline.
+- **Authority overrun:** a cab train running past the end of authority its cab shows, or moving while it shows none.
+- **Movement authority:** permission for a train to travel up to a point, the end of authority, until a deadline. A lease the area grants and the train renews.
+- **End of authority:** where a train's authority ends: a signal, a boundary signal into the next area, or the edge of the railway.
+- **Handoff:** a train passing from one area to the next. The next area accepts it, and grants it authority, before it reaches the boundary.
 - **Wrong-side failure** (milestone 5): a failure that makes things less safe, such as a track circuit that shows clear while a train is on it.
 
-**Timings.** Points take 3 to 5 s to throw, approach locking holds for 120 s, overlaps for 30 s, and indications go stale after 2 s. They're plausible, not any real railway's, and they're options so milestone 4 can vary them.
+**Timings.** Points take 3 to 5 s to throw, approach locking holds for 120 s, overlaps for 30 s, and indications go stale after 2 s. Authority lasts 60 s from each renewal, which comes every 5 s, and the dispatcher polls every second. They're plausible, not any real railway's, and they're options so milestone 4 can vary them.
 
 ## License
 

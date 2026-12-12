@@ -5,6 +5,7 @@ export const INITIAL_DISPATCHER_STATE: DispatcherState = {
   workings: {},
   stretches: {},
   places: {},
+  paused: false,
 };
 
 const without = <V>(record: Readonly<Record<string, V>>, key: string): Record<string, V> =>
@@ -12,8 +13,32 @@ const without = <V>(record: Readonly<Record<string, V>>, key: string): Record<st
 
 const NOT_STARTED: WorkingProgress = { phase: 'started', calls: {} };
 
+type WorkingEvent = Extract<
+  DispatcherEvent,
+  { type: 'workingStarted' | 'called' | 'departed' | 'workingEnded' }
+>;
+type ClaimEvent = Extract<
+  DispatcherEvent,
+  { type: 'claimed' | 'stretchReleased' | 'placeReleased' }
+>;
+
 /** Applies one event. Pure. */
 export function onDispatcherEvent(state: DispatcherState, event: DispatcherEvent): DispatcherState {
+  switch (event.type) {
+    case 'paused':
+    case 'resumed':
+      return { ...state, paused: event.type === 'paused' };
+    case 'claimed':
+    case 'stretchReleased':
+    case 'placeReleased':
+      return onClaimEvent(state, event);
+    default:
+      return onWorkingEvent(state, event);
+  }
+}
+
+/** A working's progress: started, a call seen or left, or ended. */
+function onWorkingEvent(state: DispatcherState, event: WorkingEvent): DispatcherState {
   switch (event.type) {
     case 'workingStarted':
       return { ...state, workings: { ...state.workings, [event.working]: NOT_STARTED } };
@@ -34,6 +59,12 @@ export function onDispatcherEvent(state: DispatcherState, event: DispatcherEvent
         workings: { ...state.workings, [event.working]: { ...progress, phase: 'ended' } },
       };
     }
+  }
+}
+
+/** A claim on a stretch or a place made, or let go. */
+function onClaimEvent(state: DispatcherState, event: ClaimEvent): DispatcherState {
+  switch (event.type) {
     case 'claimed': {
       const claim = { train: event.train, working: event.working };
       return {

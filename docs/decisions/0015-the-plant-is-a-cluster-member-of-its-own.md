@@ -1,6 +1,6 @@
 # 0015. The plant is a cluster member of its own, hosting the field, the cabs and the radio, and nothing of the control system
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-11
 - **Milestone:** 2
 
@@ -29,11 +29,12 @@ The nodes, `node-1` to `node-3`, host `area`, `train` and `dispatcher` with `rem
 
 ## Evidence
 
-Proposed. T1 builds the plant's member and the three nodes with milestone 1's areas and field, and T9 adds the trains' cabs and radios and runs the timetable on them.
+Accepted for milestone 2. T1 built the plant's member and the three nodes with milestone 1's areas and field, and T9 added the trains' cabs and radios and ran the timetable on them. Milestone 4 revisits where the plant lives, since Rehearsal must fault the control system without touching the plant (the spec's open question 1).
 
 - **T1 (2026-12-11):** `test/sim/network.test.ts` runs milestone 1's outcome on the double junction, with its area on one of three nodes and its field on the plant's member. Every message to a field or an area crosses between members, and each is a JSON value plus refs. Killing the node that holds the area drops its signals to danger within `holdMs`, the lineside driver stops its train short of S1, and the area recovers on another node from the shared journal, clears S1 again, and the train runs on with no incident. A killed node started again rejoins, and the cluster is three nodes and the plant once more.
 
 - **T9 (2026-12-11):** network-hour on three nodes, in `test/network.test.ts`, measured on an Apple M5 Pro with Node 26.12.1. Every message delivered to an entity on any member is a JSON value plus refs. `field`, `cab` and `radio` are delivered to on the plant's member only, and `area`, `train` and `dispatcher` on the nodes only. Killing each node in turn, at three minutes of the hour, twice over, ends the timetable with the same calls and no incident: the killed node's signals drop to danger within `holdMs`, its trains brake to a stand within their authority, its entities come back on the other two, and started again five minutes later it takes shards back. The hour on three nodes takes about 15 s of wall time, against 2 s in one process.
+- **T10 (2026-12-11):** `npm run example:network`, with and without `--kill node-2 --at 20m` runs on the plant's member and three nodes in CI, and the dev view runs the same cluster in the page, with Troupe's default membership and leases, and kills and restarts nodes from buttons.
 
 ## Consequences
 

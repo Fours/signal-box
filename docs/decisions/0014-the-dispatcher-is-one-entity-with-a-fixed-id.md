@@ -1,6 +1,6 @@
 # 0014. The dispatcher is one sharded entity with a fixed id, and avoids deadlock by claiming single-line stretches
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-11
 - **Milestone:** 2
 
@@ -15,6 +15,8 @@ Trains need routes set in front of them, in the order the timetable says, across
 **It polls, and decides from what the areas say.** Every `pollMs` (1 s) it asks each area for its status, piping each answer to itself on its own, with a timeout. An area that doesn't answer counts as down for that poll: its sections count as occupied, and nobody it knows has ended a working. Once every area has answered or timed out, a pure `decide` takes the statuses and the dispatcher's state, and returns events to journal, routes to ask for and trains to turn round. Trains go in timetable order of their current working, so the earliest-due asks first. A refused route is asked for again on the next poll, and that is holding.
 
 **It cancels routes left with nothing to do,** as a signaller would after a failure. On each poll it cancels, in each area that answered, any route `releasing` with no train's authority through it and every section it still locks known to be clear, and any route `cleared` with no train's authority through it or ending at its entrance. The first is left by a train that ran through while its area was down, so the area never saw its sections release: the cancel approach locks it, and its timer lets it go, by milestone 1's release rules in `src/interlocking/release.ts`. The second is left set for a train that has gone. Both are read afresh from the areas each poll, so nothing about them is journaled, and a cancel is asked again on every poll until the route moves on. Every train the dispatcher runs is driven from its cab, so a cleared route no authority reaches has nobody coming to it. A signaller's route for a train driven by sight would look the same, which milestone 3 must remember.
+
+**It can be paused,** for a signaller to work the railway by hand: told `pause`, it journals `paused` and polls nothing until told `resume`. Pausing is a decision, so it's journaled, and a restarted dispatcher stays paused.
 
 **It journals its decisions, not the railway.** It journals each working started and ended, each call it saw a train stand at and when, each departure from a call, and each claim made and released. It never journals where trains are or which routes are set. A restarted dispatcher learns that again from the areas on its first poll, and its journal tells it what it had already promised. A call's dwell runs from the journaled time, so a restart doesn't restart it.
 
@@ -37,7 +39,7 @@ The interlocking knows nothing of claims. A dispatcher that gets them wrong can 
 
 ## Evidence
 
-Proposed. T8 runs it in one process. T9 runs it on three nodes, as a sharded entity, through node failures.
+Accepted. T8 ran it in one process. T9 ran it on three nodes, as a sharded entity, through node failures.
 
 - **T8 (2026-12-11):** `src/dispatcher/` and `src/timetable/`, on the demo network, measured on an Apple M5 Pro with Node 26.12.1 (`npx vitest run test/dispatcher`).
   - **The whole hour.** `timetables/network-hour.json` has 8 trains and 12 workings. It runs to its end at 3,395 s of virtual time, in about 2 s of wall time, with 112 dispatcher events. The checks, all made on the plant's record (`test/dispatcher/dispatcher.test.ts`):
@@ -56,6 +58,7 @@ Proposed. T8 runs it in one process. T9 runs it on three nodes, as a sharded ent
   - network-hour runs to its end on three nodes with the same calls as in one process, every call kept for its dwell, no claim doubled, no stretch faced both ways, and no incident, in about 15 s of wall time.
   - Killing each node in turn and starting it again, twice over at different minutes, the dispatcher and everything else on the killed node come back on the other two, and the timetable ends with the same calls and no incident.
   - **What the kills found.** A train ran through two boundary routes while their area was down, which left both `releasing` for good and blocked the trains behind it. And the area, back again, asked its neighbour to expect a train that had already crossed and left the railway. The neighbour accepted it, the dispatcher set routes for it, and they stayed cleared after its authority lapsed, blocking another train. Before the dispatcher cancelled such routes, the hour never ended (`test/dispatcher/stranded.test.ts` reads both from an area's status).
+- **T10 (2026-12-11):** the dev view turns the dispatcher off and on with `pause` and `resume`, journaled as `paused` and `resumed`, so a restarted dispatcher stays off. Paused, it polls nothing, so it sets and cancels no routes and turns no train round, and a signaller sets routes by hand (`test/dispatcher/pause.test.ts`). `npm run example:network`, with and without `--kill node-2 --at 20m` narrates each route set and each refused, each claim, and each crossing.
 
 ## Consequences
 

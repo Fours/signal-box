@@ -29,6 +29,7 @@ Accepted. Milestone 1 built the area as one persistent actor, and T6 to T8 prove
 - **T6 (2026-12-10):** the area is one persistent actor, `interlocking(options)` in `src/interlocking/`. Setting a route is one command: it checks the route against every route set in the area and its points, and persists `routeSet` or refuses with a reason, so two conflicting routes are never both set. Tested in `test/interlocking/interlocking.test.ts`.
 
 - **T8 (2026-12-10):** the area recovers on its own from its journal, or from a snapshot and the events after it, on any start, so a node that picks it up after another dies can run it with nothing but the journal and the field. `createSim` can stop, start and restart an area, which milestone 2's node kills stand in for. Tested in `test/interlocking/recovery.test.ts` and `test/outcome-restarts.test.ts`.
+- **Milestone 2 (2026-12-11):** areas are a sharded entity type, `area`, with `remember: true`, on three nodes of a cluster (`createNetwork` in `src/sim/network.ts`). Routes stay inside one area, and areas meet only at the fringe ([0013](0013-areas-meet-at-the-fringe.md)). In `test/sim/network.test.ts` (T1) and `test/network.test.ts` (T9), killing the node that holds an area drops its signals to danger within `holdMs`, and the area recovers on another node from the shared journal. network-hour then ends with the same calls as in one process, and no incident. T10's example, `npm run example:network`, with and without `--kill node-2 --at 20m`, runs it in CI.
 
 ## Consequences
 

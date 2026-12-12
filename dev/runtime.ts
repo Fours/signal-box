@@ -22,7 +22,11 @@ export interface Runtime {
   /** The scheduler's time when the sim started, so the view can count from there. */
   readonly startedAt: number;
   /** Asks an area to set or cancel a route. */
-  request(type: 'setRoute' | 'cancelRoute', area: AreaId, route: RouteId): Promise<RouteReply>;
+  readonly request: (
+    type: 'setRoute' | 'cancelRoute',
+    area: AreaId,
+    route: RouteId,
+  ) => Promise<RouteReply>;
   /** Every area's status, by area id. An area that doesn't answer, such as one restarting, is left out. */
   statuses(): Promise<Record<AreaId, AreaStatus>>;
   /** Stops the plant and the actor system. */

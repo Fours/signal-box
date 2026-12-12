@@ -1,6 +1,6 @@
 # 0006. Layouts are sized for the signalling, not for a renderer
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 - **Milestone:** 1
 
@@ -23,9 +23,10 @@ Milestone 1's built-in layouts are a double junction, a passing loop and a termi
 
 ## Evidence
 
-Proposed. Milestone 1 builds the three layouts at this size. Milestone 2 joins them into the demo network, and proves this when the network shows every behaviour above with 6 to 12 trains.
+Accepted. Milestone 1 built the three layouts at this size, and milestone 2 joined them into the demo network, which shows every behaviour above with 8 trains.
 
 - **Milestone 2's T2 (2026-12-11):** the demo network, `layouts/network.json`, is 47 sections in three areas, with 25 signals and 41 routes: a double junction, a single line with a passing loop and two single-line stretches, and a terminus, joined at two boundaries. Its trains come in T8.
+- **Milestone 2's T8 to T10 (2026-12-11):** network-hour runs 8 trains and 12 workings over it. In one hour they cross at the loop, turn round at the terminus, hand off at both boundaries, and wait at the diamond and the single line. The hour takes about 2 s of wall time in one process, and 13 to 15 s on three nodes, on an Apple M5 Pro with Node 26.12.1. That's quick enough to run the whole hour in CI: four times in `test/network.test.ts`, twice in `test/example-network.test.ts`, and twice in CI's own `npm run example:network` steps, with and without `--kill node-2 --at 20m`.
 
 ## Consequences
 

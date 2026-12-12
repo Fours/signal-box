@@ -29,7 +29,8 @@
     "coverage": "vitest run --coverage",
     "schema": "npm run build --silent && node scripts/schema.ts",
     "dev": "vite --config dev/vite.config.ts",
-    "example": "npm run build --silent && node examples/outcome/main.ts"
+    "example": "npm run build --silent && node examples/outcome/main.ts",
+    "example:network": "npm run build --silent && node examples/network/main.ts"
   },
   "dependencies": {
     "@kylewillett/troupe": "^1.6.0",

@@ -2,7 +2,8 @@
 // `-- --restart-at 40s` to restart the area mid-run. Exits 1 if the run went wrong.
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { parseDuration, runOutcome } from './outcome.ts';
+import { parseDuration } from '../duration.ts';
+import { runOutcome } from './outcome.ts';
 
 const USAGE = 'Usage: npm run example [-- --restart-at <time>], with a time such as 40s or 1500ms';
 

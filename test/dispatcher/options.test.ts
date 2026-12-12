@@ -134,6 +134,12 @@ describe('the dispatcher reaching areas', () => {
     await kit.advance(5_000);
     const status = ref.ask((replyTo) => ({ type: 'status', replyTo }));
     await kit.settle();
-    expect(await status).toEqual({ workings: {}, stretches: {}, places: {}, node: null });
+    expect(await status).toEqual({
+      workings: {},
+      stretches: {},
+      places: {},
+      paused: false,
+      node: null,
+    });
   });
 });

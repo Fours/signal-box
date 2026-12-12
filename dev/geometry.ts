@@ -1,6 +1,6 @@
 // Where things go on the drawing: a layout's coordinates are grid units, drawn as they are, with
 // y growing downwards.
-import type { JointId, Layout, Section, Signal } from 'signal-box';
+import type { AuthorityEnd, JointId, Layout, Section, Signal, TrainState } from 'signal-box';
 
 export type Point = readonly [number, number];
 
@@ -46,4 +46,43 @@ export function signalAt(layout: Layout, signal: Signal): Point {
   const length = Math.hypot(dx, dy) || 1;
   // Facing the signal, a train comes from `next` towards `end`; its left is this side.
   return [back[0] - (dy / length) * 0.35, back[1] + (dx / length) * 0.35];
+}
+
+/** The point `fraction` of the way along a path, by length. */
+export function along(path: readonly Point[], fraction: number): Point {
+  const lengths = path.slice(1).map((p, i) => {
+    const q = path[i] ?? p;
+    return Math.hypot(p[0] - q[0], p[1] - q[1]);
+  });
+  let left = Math.min(Math.max(fraction, 0), 1) * lengths.reduce((a, b) => a + b, 0);
+  for (const [i, length] of lengths.entries()) {
+    const a = path[i];
+    const b = path[i + 1];
+    if (a === undefined || b === undefined) break;
+    if (left <= length || i === lengths.length - 1) return towards(a, b, left);
+    left -= length;
+  }
+  return path[0] ?? [0, 0];
+}
+
+/** Where a train's head is on the drawing, from the plant's truth, or null if it's off it. */
+export function headAt(layout: Layout, train: TrainState): Point | null {
+  const step = train.steps.at(-1);
+  const section = layout.sections.find((s) => s.id === step?.section);
+  if (step === undefined || section === undefined) return null;
+  // The offset runs in the train's direction: up from the section's first end, down from its last.
+  const from = step.direction === 'up' ? section.ends[0] : section.ends[1];
+  return along(pathFrom(section, from), train.offset / section.length);
+}
+
+/** Where an end of authority is on the drawing: at its signal, or at the joint at the edge. */
+export function endAt(layout: Layout, end: AuthorityEnd): Point | null {
+  const id = 'signal' in end ? end.signal : 'boundary' in end ? end.boundary : null;
+  if (id === null) {
+    const joint = 'joint' in end ? end.joint : '';
+    return layout.joints.find((j) => j.id === joint)?.at ?? null;
+  }
+  const signal = layout.signals.find((s) => s.id === id);
+  if (signal === undefined) return null;
+  return layout.joints.find((j) => j.id === signal.end)?.at ?? null;
 }

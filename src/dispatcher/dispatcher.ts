@@ -1,7 +1,8 @@
 // The dispatcher: one persistent actor that runs a timetable (decision 0014). Every `pollMs` it asks
 // each area for its status, and from that and its journal decides which routes to ask for, which
 // single-line stretches to claim, which trains to turn round, and which routes left releasing by a
-// train that ran through while its area was down to cancel. It never commands the plant, and has
+// train that ran through while its area was down to cancel. Paused, it polls nothing and so does
+// nothing, until it's told to resume. It never commands the plant, and has
 // no power a signaller lacks: a `setRoute`, a `cancelRoute`, or a train's `changeEnds`.
 import type { ActorDef, ActorRef } from '@kylewillett/troupe';
 import {
@@ -232,8 +233,15 @@ export function dispatcher(
           return ctx.reply<DispatcherStatus>(cmd.replyTo, { ...state, node });
         case 'wake':
           return ctx.none();
+        case 'pause':
+        case 'resume': {
+          const paused = cmd.type === 'pause';
+          if (state.paused === paused) return ctx.none();
+          ctx.log.info(paused ? 'Paused' : 'Resumed');
+          return ctx.persist({ type: paused ? 'paused' : 'resumed' });
+        }
         case 'poll':
-          return poll(run, ctx);
+          return state.paused ? ctx.none() : poll(run, ctx);
         case 'statusAnswered':
           return statusAnswered(state, cmd, run, ctx);
         case 'routeAnswered':

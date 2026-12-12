@@ -2,13 +2,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
-import { layouts } from './layouts.ts';
+import { layouts, timetables } from './layouts.ts';
 import './style.css';
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('No #root element');
 createRoot(root).render(
   <StrictMode>
-    <App layouts={layouts} />
+    <App layouts={layouts} timetables={timetables} />
   </StrictMode>,
 );

@@ -1,6 +1,6 @@
 # 0012. A train's computer keeps nothing: the area knows what it may do, and the plant where it is
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-11
 - **Milestone:** 2
 
@@ -40,7 +40,7 @@ Until an area has answered one of this run's reports, it drives nothing at all, 
 
 ## Evidence
 
-Proposed. T6 proves it on one area, and T9 on three nodes, where computers die with their nodes.
+Accepted. T6 proved it on one area, and T9 on three nodes, where computers die with their nodes.
 
 - **T6 (2026-12-11):** `src/train/`, in `test/train/computer.test.ts` and `test/train/curve.test.ts`:
   - A train registers, waits 20 m short of the signal ahead, and runs through each route as it's set, standing between 20 and 21 m short of each end, with no incident. It reports as soon as it stands, so its route's overlap is released at once.
@@ -51,6 +51,7 @@ Proposed. T6 proves it on one area, and T9 on three nodes, where computers die w
 - **T9 (2026-12-11):** each computer is a sharded `train` entity with `remember: true` on three nodes, in `test/network.test.ts`, measured on an Apple M5 Pro with Node 26.12.1:
   - Killed with its node, a computer's train brakes to a stand within its authority, and the computer starts on another node, picks up the authority the area remembers, and the train runs on. Every working ends with the same calls as in one process.
   - **What it found.** A restarted node takes shards back by handoff, which stops each computer on its old node and starts it on the new one while its train is running. On start the computer used to drive at 0 with nothing on the display at once, before the area had answered, so the cab showed no authority on a moving train, and the plant recorded `authorityOverrun`. T6's restart test hadn't seen it, because its train had already stopped. Now a computer drives nothing until an area answers (`test/train/computer.test.ts`).
+- **T10 (2026-12-11):** in `npm run example:network`, with and without `--kill node-2 --at 20m`, a killed node's trains brake to a stand on their cabs, and their computers come back on the other nodes and drive them on from what the areas know. The dev view draws each train's end of authority from its computer's status.
 
 ## Consequences
 

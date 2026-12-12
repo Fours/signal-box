@@ -9,6 +9,7 @@
   --cleared: #3ecf6e;
   --approach: #f0a630;
   --occupied: #e5484d;
+  --authority: #5ab0f2;
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-size: 14px;
   color: var(--fg);
@@ -141,6 +142,49 @@ ol {
 .end {
   fill: var(--approach);
   cursor: pointer;
+}
+
+.train {
+  pointer-events: none;
+}
+
+.train circle {
+  fill: var(--fg);
+}
+
+.train text {
+  font-weight: bold;
+}
+
+.eoa line {
+  stroke: var(--authority);
+  stroke-width: 0.05;
+  stroke-dasharray: 0.15 0.1;
+}
+
+.eoa rect {
+  fill: var(--authority);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.nodes li,
+.trains li {
+  margin-bottom: 4px;
+}
+
+.nodes .dead {
+  color: var(--occupied);
+}
+
+.nodes button {
+  margin-left: 6px;
 }
 
 .log ol {
