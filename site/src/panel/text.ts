@@ -105,9 +105,11 @@ export function endText(end: AuthorityEnd): string {
 export type PageLogEntry =
   LogEntry | { readonly at: number; readonly kind: 'note'; readonly text: string };
 
-/** How long, in words: 2 min, or 30 s. */
-const duration = (ms: number): string =>
-  ms % 60_000 === 0 ? `${String(ms / 60_000)} min` : `${String(Math.round(ms / 1_000))} s`;
+/** How long, in words: 100 hours, 2 min, or 30 s. */
+const duration = (ms: number): string => {
+  if (ms % 3_600_000 === 0) return `${String(ms / 3_600_000)} hours`;
+  return ms % 60_000 === 0 ? `${String(ms / 60_000)} min` : `${String(Math.round(ms / 1_000))} s`;
+};
 
 /** Whether a log line tells of something that went wrong or was refused, to mark it. */
 export function logRefused(entry: PageLogEntry): boolean {
@@ -174,6 +176,8 @@ export function logText(entry: PageLogEntry, layout?: Layout): string {
       return `${entry.section}'s track circuit ${entry.failed ? 'failed' : 'repaired'}`;
     case 'incident':
       return `INCIDENT: ${incidentText(entry.incident)}. The railway stopped here: pick a speed to go on`;
+    case 'freshRun':
+      return `A fresh run, on seed ${String(entry.seed)}: the last, on seed ${String(entry.previous)}, ran ${duration(entry.after)} of railway time, as much as a tab should hold`;
     case 'ignored':
       return `Not done: ${entry.why}`;
     case 'note':

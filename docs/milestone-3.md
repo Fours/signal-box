@@ -273,7 +273,7 @@ Do these in order. Each one ends with passing tests.
 | T4. The panel | Done | 61fcce6 |
 | T5. Working the panel | Done | 0bf7e06 |
 | T6. Faults on the panel | Done | 5edb22e |
-| T7. The timeline | Done | |
+| T7. The timeline | Done | 80ca08d |
 | T8. Backstage beside the panel | | |
 | T9. The demo site | | |
 
@@ -425,6 +425,7 @@ What T7 found and decided:
 - **An incident stops the clock** within a second of railway time of when it happened, is drawn on the panel where it happened (its section, its points, its signal, or the train), and has a line in the log and a mark on the timeline. The view's incidents now carry railway time, as the log does. It moves again when the visitor picks a speed.
 - **The panel in the past is read only**: no routes, no faults, no Kill or Start, with a dashed outline, and the clock showing the moment drawn.
 - **The page keeps the marks apart from the log,** which keeps only its last 200 lines: an hour of the dispatcher's refusals would push older marks out.
+- **A long visit starts a fresh run** after 100 hours of railway time, at the same speed, on a seed drawn from the last one's, and the log says so (open question 5).
 - **Not done:** the log as it stood at the moment scrubbed to. The log keeps showing everything, and only the marks follow the span.
 
 ### T8. Backstage beside the panel
@@ -484,7 +485,7 @@ Updates: 0005 (timetables may repeat), 0007 (Accepted: the panel draws the whole
 
    **T2 measured it** with `npm run measure:memory`: the live run headless in Node 26 on an Apple M5 Pro, network-hour repeating, at 4×, seed 1, with the heap read after a full collection each hour of railway time. The heap grows steadily by about 1.2 MB an hour, from 14.5 MB at the start to 22.1 MB after six hours. Each hour adds about 1,430 entries to the plant's record, about 500, 650 and 370 events to the three areas' journals, and 116 to the dispatcher's. Every cycle adds the same. At that rate 200 MB is about 150 hours of railway time: about 37 hours of a visit at 4×, but only about 35 minutes at 256×. So a long visit at top speed needs the fresh run, or the journals trimmed behind their snapshots. T7 measures again with the timeline's samples, and decides.
 
-   **T7 measured it again** with the timeline's history, the same way: the heap went from 14.7 MB at the start to 18.7 MB after the first hour and 25.0 MB after six, still about 1.2 MB an hour after the first. The history holds 3,601 samples, 61 checkpoints and 11 to 19 placings each hour, and no more after the first: it costs about 3 MB, once. What grows is the plant's record and the journals, as T2 found. So 200 MB is still about 145 hours of railway time: about 36 hours of a visit at 4×, but about 34 minutes at 256×.
+   **T7 measured it again** with the timeline's history, the same way: the heap went from 14.7 MB at the start to 18.7 MB after the first hour and 25.0 MB after six, still about 1.2 MB an hour after the first. The history holds 3,601 samples, 61 checkpoints and 11 to 19 placings each hour, and no more after the first: it costs about 3 MB, once. What grows is the plant's record and the journals, as T2 found. So 200 MB is still about 145 hours of railway time: about 36 hours of a visit at 4×, but about 34 minutes at 256×. **Decided in T7:** a run goes on for 100 hours of railway time, then the worker starts a fresh one at the same speed, on a seed drawn from the last one's, so runs still repeat, and the log says so. The page starts over with the new run: its log, its marks and the timeline. That's about 130 MB at most, 25 hours of a visit at 4× and 23 minutes at 256×. Trimming the journals behind their snapshots would need Troupe to delete events, which it never does, so it isn't done here.
 6. **An occupation ahead of a train's authority.** A section ahead of a train that suddenly shows occupied, with the train's authority over it, doesn't shorten that authority. On the site, that's a failed track circuit, which is safe, since the section is clear. With milestone 5's lying track circuits and real obstructions it matters, so milestone 5's spec decides whether the area shortens authority, and how, when it can't be sure the train can stop.
 7. **Small screens.** The panel is too dense for a phone, and it needs a pointer to set routes. A notice with the how-it-works page is the floor. A read-only panel, zoomed to one area, is better, and could come in milestone 6 with the 3D close-up, which faces the same question.
 8. **Timings on the site.** Troupe's default membership and leases, as the dev view uses, fail over in about 10 s, well inside the 60 s authority, so a single kill strands nothing. T6 checks that on the panel, and that the trains of a killed node visibly stop. **Checked in T6:** an area fails over in 9 to 11 s, and a single kill strands nothing. A killed node's trains don't stop, though: their computers fail over inside the 60 s authority, and each runs on to the end of the authority it had. What the visitor sees stop is the area's signals, which drop to danger with rings. Trains visibly stop when their radio is cut, which is the fault for that.

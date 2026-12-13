@@ -156,6 +156,20 @@ describe('the timeline', () => {
     expect(lived).toBe(1);
   });
 
+  it('tells a fresh run in the log, and makes no mark for it', () => {
+    const line: PageLogEntry = {
+      at: 0,
+      kind: 'freshRun',
+      seed: 42,
+      previous: 7,
+      after: 360_000_000,
+    };
+    expect(logText(line)).toBe(
+      'A fresh run, on seed 42: the last, on seed 7, ran 100 hours of railway time, as much as a tab should hold',
+    );
+    expect(marksOf([line], 0)).toEqual([]);
+  });
+
   it('tells an incident in the log, as something that went wrong', () => {
     const line = log[9] as PageLogEntry;
     expect(logRefused(line)).toBe(true);

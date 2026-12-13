@@ -76,8 +76,12 @@ export function App() {
     w.onmessage = (event: MessageEvent<FromWorker>) => {
       const message = event.data;
       if (message.type === 'ready') {
+        // A new run, the visitor's or a fresh one after a long visit: nothing of the last is kept.
         readied.current = message;
         setReady(message);
+        setLog([]);
+        setMarks([]);
+        goLive();
       } else if (message.type === 'view') {
         const live = message.view;
         setView(live);
@@ -137,9 +141,6 @@ export function App() {
             type="button"
             onClick={() => {
               setFailed(null);
-              setLog([]);
-              setMarks([]);
-              goLive();
               send({ type: 'start', seed: fromUrl().seed, speed: DEFAULT_SPEED });
             }}
           >

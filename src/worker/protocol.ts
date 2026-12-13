@@ -127,6 +127,16 @@ export type LogEntry = { readonly at: number } & (
    * again once the visitor picks a speed.
    */
   | { readonly kind: 'incident'; readonly incident: Incident }
+  /**
+   * The run before this one went on for `after` ms of railway time, as much as a tab should hold,
+   * so this one started fresh on `seed`, drawn from the last one's.
+   */
+  | {
+      readonly kind: 'freshRun';
+      readonly seed: number;
+      readonly previous: number;
+      readonly after: number;
+    }
   /** Something the page asked for that the worker couldn't do, and why. */
   | { readonly kind: 'ignored'; readonly asked: unknown; readonly why: string }
 );

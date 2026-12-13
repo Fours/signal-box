@@ -31,6 +31,12 @@ import {
 } from './record.js';
 import { buildView } from './view.js';
 
+/** How much railway time a run goes on for before a fresh one starts, unless told otherwise. */
+export const FRESH_AFTER_MS = 100 * 3_600_000;
+
+/** The seed of the fresh run that follows a run on `seed`: drawn from it, so runs repeat. */
+export const freshSeed = (seed: number): number => streamSeed(seed, 'fresh');
+
 /** How long a route request waits for its area to answer, in ms of virtual time. */
 export const ROUTE_ASK_MS = 5_000;
 /** The real time the rate is measured over, in ms. */
@@ -86,6 +92,13 @@ export interface LiveRunOptions {
    * Nothing is kept with `views` off.
    */
   readonly historyMs?: number;
+  /**
+   * How much railway time a run goes on for before the worker starts a fresh one, on a seed drawn
+   * from its own, at the same speed, and says so. Default `FRESH_AFTER_MS`, 100 hours. The plant's
+   * record and the journals grow about 1.2 MB an hour, so this keeps a tab well under 200 MB
+   * (the milestone 3 spec's open question 5).
+   */
+  readonly freshAfterMs?: number;
 }
 
 export interface StartOptions {
@@ -235,6 +248,12 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
   const historyMs = options.historyMs ?? HISTORY_MS;
   if (!Number.isFinite(historyMs) || historyMs <= 0) {
     throw new RangeError(`historyMs must be a positive number of ms, got ${String(historyMs)}`);
+  }
+  const freshAfterMs = options.freshAfterMs ?? FRESH_AFTER_MS;
+  if (!Number.isFinite(freshAfterMs) || freshAfterMs <= 0) {
+    throw new RangeError(
+      `freshAfterMs must be a positive number of ms, got ${String(freshAfterMs)}`,
+    );
   }
   let run: Run | null = null;
   let lastReal = now();
@@ -658,6 +677,14 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     // Paused, what the commands started still settles.
     if (r.scheduler.now() === from) await r.loop.drain();
     await report(r, real, from);
+    if (run === r && railwayAt(r) >= freshAfterMs) fresh(r);
+  };
+
+  /** Starts a fresh run after this one, on a seed drawn from its own, at its speed, and says so. */
+  const fresh = (r: Run): void => {
+    const seed = freshSeed(r.seed);
+    start({ seed, speed: r.speed });
+    log(run, { kind: 'freshRun', seed, previous: r.seed, after: freshAfterMs });
   };
 
   return {

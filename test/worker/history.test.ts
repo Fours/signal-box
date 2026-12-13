@@ -2,9 +2,9 @@
 // faults and kills included, is the live view captured then, marked as the past; asking for one
 // pauses the run, and back to live resumes it at its speed, with the railway where it was; what's
 // older than the span kept is dropped, and the oldest view left is still right; and an incident
-// stops the run where it happened.
+// stops the run where it happened. And a long visit starts a fresh run, and says so.
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_MS } from '../../src/worker/index.js';
+import { freshSeed, SAMPLE_MS } from '../../src/worker/index.js';
 import type { PanelView, ScriptEntry } from '../../src/worker/index.js';
 import { liveSetup } from './helpers.js';
 
@@ -216,5 +216,33 @@ describe('an incident', { timeout: 60_000 }, () => {
     s.run.receive({ type: 'speed', speed: 4 });
     await s.pace(SECOND_AT_4X);
     expect(s.virtual()).toBeGreaterThan(stoppedAt);
+  });
+});
+
+describe('a long visit', { timeout: 60_000 }, () => {
+  it('starts a fresh run once the last has gone on long enough, on a seed drawn from it, and says so', async () => {
+    const s = liveSetup({ freshAfterMs: 120_000 });
+    s.run.start({ seed: 1, speed: 16 });
+    const readies = () => s.posted.filter((m) => m.type === 'ready');
+    for (let i = 0; i < 400 && readies().length < 2; i += 1) await s.pace(SECOND_AT_4X);
+    expect(readies()).toHaveLength(2);
+    expect(readies()[1]).toMatchObject({ seed: freshSeed(1) });
+    expect(freshSeed(1)).not.toBe(1);
+    expect(Number.isSafeInteger(freshSeed(1))).toBe(true);
+    // The fresh run goes on at the speed the last had, from its start.
+    expect(s.current()).toMatchObject({ seed: freshSeed(1), speed: 16 });
+    await s.pace(SECOND_AT_4X);
+    expect(s.virtual()).toBe(4_000);
+    expect(s.log().at(-1)).toEqual({
+      at: 0,
+      kind: 'freshRun',
+      seed: freshSeed(1),
+      previous: 1,
+      after: 120_000,
+    });
+  });
+
+  it('throws at once for a limit that is not one', () => {
+    expect(() => liveSetup({ freshAfterMs: -1 })).toThrow(RangeError);
   });
 });
