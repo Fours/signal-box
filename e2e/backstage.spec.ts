@@ -14,6 +14,15 @@ const row = (page: Page, name: string) =>
   tree(page).getByRole('treeitem', { name: new RegExp(`^${name}, `) });
 const system = (page: Page) => pane(page).getByLabel('System');
 
+/** Seconds after midnight, from the clock's \`hh:mm:ss\`. */
+const seconds = (shown: string | null): number => {
+  const [h = '0', m = '0', s = '0'] = (shown ?? '').split(':');
+  return Number(h) * 3_600 + Number(m) * 60 + Number(s);
+};
+
+/** 07:00:10, by when the cluster has spread the shards over its nodes. */
+const SETTLED = 7 * 3_600 + 10;
+
 async function open(page: Page, errors: string[], speed = 16) {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`/?seed=1&speed=${String(speed)}`);
@@ -91,8 +100,15 @@ test('clicking an area selects its entity, and selecting a train marks it', asyn
 
   // The single line's interlocking, on whichever node holds it.
   const label = panel(page).locator('[data-area-label="single"]');
-  // Once the cluster has placed it.
-  await expect(label.locator('.area-node')).toHaveText(/^node-\d$/, { timeout: 15_000 });
+  // Once the cluster has settled: on seed 1, the shards are placed on node-1 as it starts, and
+  // spread over the nodes once all three have joined, the single line moving to node-2 at
+  // 07:00:03. Ten seconds of railway time is past that however fast the runner keeps up.
+  await expect
+    .poll(async () => seconds(await page.getByLabel('Railway time').textContent()), {
+      timeout: 15_000,
+    })
+    .toBeGreaterThanOrEqual(SETTLED);
+  await expect(label.locator('.area-node')).toHaveText(/^node-\d$/);
   const holder = (await label.locator('.area-node').textContent()) ?? '';
   await panel(page)
     .getByRole('button', { name: /^Single line: .*Backstage/ })

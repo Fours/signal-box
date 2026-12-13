@@ -275,7 +275,7 @@ Do these in order. Each one ends with passing tests.
 | T6. Faults on the panel | Done | 5edb22e |
 | T7. The timeline | Done | 80ca08d |
 | T8. Backstage beside the panel | Done | 29122af |
-| T9. The demo site | Done | |
+| T9. The demo site | Done | 36c4543 |
 
 ### T1. The live run in a worker
 
@@ -473,6 +473,7 @@ What T9 found and decided:
 - **The notice is gated in script,** on `(max-width: 1024px), (hover: none) and (pointer: coarse)`, so on a phone the panel never renders and the worker never starts. `e2e/phone.spec.ts`, in a `phone` project at 375 × 812 with touch, checks that, and that the how-it-works page is no wider than the screen, with its text at 16 px or more.
 - **The how-it-works page is plain HTML,** with no React and none of the panel (`e2e/bundle.spec.ts`), and its key uses the panel's own colours, from `site/src/tokens.css`. Folder URLs such as `/how-it-works/` are served by rate-limiter's CloudFront Function, shared with Troupe's and Steadfast's sites ([DEPLOY.md](../DEPLOY.md)).
 - **PostHog waits a frame, then for the page to be idle.** On the first deploy it waited only for the idle callback, and on the deployed site its chunk was requested at 315 ms, 5 ms before the first contentful paint, in the same task as the first render's frame. It now waits for the next animation frame first, so the first render's frame is committed before the chunk is asked for. On the deployed how-it-works page, in Chromium with the page visible, the chunk was asked for at 258 ms, after DOMContentLoaded at 242 ms and a frame later, and the first paint is timed at 304 ms, which Chromium stamps when the compositor presents the frame. So PostHog never holds up the first render, though its request can start before the paint is presented. The pageview went to `us.i.posthog.com/e/` about 200 ms after the page loaded, from a browser not under automation.
+- **CI's first e2e run found a race in `e2e/backstage.spec.ts`.** On seed 1, the cluster places every area on `node-1` as it starts, and spreads them once all three nodes have joined, the single line moving to `node-2` at 07:00:03. On GitHub's runner the test read the area's node before the move and clicked after it, so Backstage rightly opened on `node-2`. The test now waits until 07:00:10 before it reads the holder. The same run had the worker at 110× to 154× when asked for 256×, against 255× to 256× on an Apple M5 Pro. The railway ran slower than asked, not in jumps, and no frame took 50 ms, as [0016](decisions/0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md) intends.
 - **The live site runs the same e2e suite.** With `E2E_BASE_URL`, as `npm run test:e2e:live` sets it, Playwright serves nothing and drives the deployed site, except `e2e/bundle.spec.ts`, which reads the local build's chunk list. After the deploy, all 20 of the rest passed against `signalbox.kylewillett.com` (2026-12-13), the frame budget at 256× with Backstage open among them, with the worker at 254.7× to 256×.
 
 ## Definition of done
