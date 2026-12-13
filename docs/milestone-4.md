@@ -55,7 +55,7 @@ Design for these without building them. In particular:
 
 ### Changes from the roadmap
 
-The roadmap's scope for this milestone was written before milestones 2 and 3 settled how trains are driven. Three things change, and the roadmap should be brought in line when this spec is accepted:
+The roadmap's scope for this milestone was written before milestones 2 and 3 settled how trains are driven. Three things change, and the roadmap now says so:
 
 - **`noAuthorityPastDanger` becomes `noUnsafeAuthority`, judged on what the cabs show.** A cancelled route drops its signal to danger in the same append as the shortening of the authority through it, and the train hears of the shortening a radio round trip later. A train that can't stop short refuses the shortening and keeps running, which is approach locking working as it should ([0011](decisions/0011-movement-authority-is-a-lease.md)). So a cab can rightly show authority past a signal at danger, and an invariant against the lamps, which milestone 2's open question 5 suggested, would fail on correct runs. What must never happen is a cab showing authority over track another train is on, or over points that are moving or lie against it. That's judged on the plant alone.
 - **`noSpad` becomes `noOverrun`.** Every timetabled train is a cab train, which doesn't read lamps. The plant records `authorityOverrun` for a cab train that passes the end its cab shows, and `spad` for a train driven by sight that passes a signal at danger. `noOverrun` reports both, and marks one `expected` only when the train's own late braking explains it.

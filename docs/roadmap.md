@@ -101,22 +101,25 @@ Scope:
 
 ### 4. Rehearsal
 
-**Outcome:** a test runs thousands of seeded simulations of the railway and its cluster under node, network, clock, disk and railway faults, and checks every run against safety invariants on the plant. Any failure shrinks to a one-line replay, and pasting that line into the demo site plays the run on the panel, with a scrubber, up to the moment it went wrong.
+**Outcome:** `npm run hunt` runs thousands of seeded simulations of the railway and its cluster under node, network, clock, disk and railway faults, and checks every run against safety invariants on the plant. Any failure shrinks to a one-line replay, and pasting that line into the demo site plays the run on the panel, with a scrubber, up to the moment it went wrong. A `/hunt/` page on the site lists what the hunt found, and plays each failing run.
 
 Scope:
 
-- A scenario: the cluster's nodes, the areas and trains as sharded entity types, the plant on simulated time, and the dispatcher's timetable as the workload.
-- Safety invariants, checked on the plant's history:
+- A scenario: the cluster's nodes, the areas and trains as sharded entity types, the plant on simulated time in a world beside the nodes that faults don't touch, and a rush timetable as the workload.
+- Safety invariants, checked on the plant's record:
   - `noCollision`: never two trains in one section;
   - `noPointsUnderTrain`: points never move while a train is over them;
-  - `noRunThrough`: no train runs onto points set against it;
-  - `noConflictingRoutes`: two conflicting routes are never set at once;
-  - `noAuthorityPastDanger`: no train holds authority past a signal at danger;
-  - `noSpad`: no train passes a signal at danger, unless a fault of the train's own caused it.
+  - `noRunThrough`: no train runs onto points set against it or moving;
+  - `noOverrun`: no train passes the end of the authority its cab shows, or a signal at danger if it's driven by sight, unless its own late braking explains it;
+  - `noUnsafeAuthority`: no cab shows authority over a section another train is on, or across points that are moving or lie against it.
+- One invariant on the interlocking's journals, `noConflictingRoutes`: two conflicting routes are never set at once. It says where the claim broke when one of the plant's invariants fails.
 - Liveness invariants: once the faults end, every train reaches its next stop within a bound, and no routes stay locked with no train to use them.
-- Faults of the railway's own, through Rehearsal's `faults.own`: radio loss and delay to a train, a points motor that fails to move or to detect, a signal lamp that fails, a track circuit that fails to occupied, and a train that brakes late.
-- The hunt: a million seeds or more, and a write-up of each bug found, with its replay line and what fixed it, as Troupe's milestone 5 did.
-- Replay in the browser: a replay line opens the run on the panel.
+- Faults of the railway's own, through Rehearsal's `faults.own`: radio cuts, loss and delay to a train, a points motor that fails to move or to detect, a track circuit that fails to occupied, and a train that brakes late, by no more than the overlap allows.
+- Planted bugs, one or more per invariant, each found from random seeds by the invariant that names it.
+- The hunt: a million seeds or more, and a write-up of each bug found, with its replay line and what fixed it, as Troupe's milestone 5 did. Each bug's failing run is recorded before its fix, so the site can still play it.
+- Replay in the browser: a replay line, pasted or in a link, opens the run on the panel.
+
+Changed by the spec, since milestones 2 and 3 made every timetabled train a cab train: `noAuthorityPastDanger` became `noUnsafeAuthority`, because a cab can rightly show authority past a signal at danger when its train can't stop short; `noSpad` became `noOverrun`; and signal lamps that fail were dropped, because a cab train never reads a lamp. They come back if milestone 5 adds trains driven by sight to the hunt.
 
 ### 5. Wrong-side failures and defence in depth
 
@@ -159,7 +162,7 @@ Scope:
 
 Signal Box may need things Troupe doesn't do yet. Raise each in Troupe's roadmap, as Steadfast did, when a milestone finds it needs one.
 
-- **A plant that faults don't touch.** The railway isn't a node: killing a node shouldn't stop the trains, which keep rolling until their brakes act. Rehearsal's scenario has nodes and clients, and the plant may need a third kind, stepped on simulation time and never killed or partitioned. Find out in milestone 4's spec whether a client can carry it.
+- **A plant that faults don't touch.** The railway isn't a node: killing a node shouldn't stop the trains, which keep rolling until their brakes act. Milestone 4's spec found that a Rehearsal client can't carry it: a client downs itself and restarts when it's cut off, its clock drifts and dies with it, and `recovers` expects every shard on a member that isn't a client. It asks for a scenario `world` instead: built once per run on simulation time and never faulted, handed to every member's `setup`, a place the run's own faults can land, and `recovers` judging each shard among the members that host its type.
 - **A public way to tell which node owns an entity**, already asked by Steadfast, so a test can kill the node that holds a given area.
 - **A cluster singleton**, for the dispatcher. One sharded entity with a fixed ID may be enough.
 - **Per-run state beside a persistent actor's journaled state**, which a restart resets: raised in Troupe's roadmap in milestone 1, T8. An area keeps when it last heard each object and whether it has had a full report since it started, in a map outside Troupe's model, and persists `started` through a message it tells itself, since `onSignal` can't persist.
