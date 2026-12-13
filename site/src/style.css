@@ -309,3 +309,128 @@ button[aria-pressed='true'] {
     stroke-dasharray: 0.3 0.2;
   }
 }
+
+/* Working the panel: the entrance picked, the exits it reaches, and the ends of the track. */
+.panel .drawing {
+  position: relative;
+}
+
+.panel .pick-hint {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.signal[role='button'],
+.end[role='button'] {
+  cursor: pointer;
+  outline: none;
+}
+
+.signal .hit,
+.points .hit,
+.end.candidate {
+  fill: transparent;
+}
+
+.signal .pick {
+  fill: none;
+  stroke: var(--authority);
+  stroke-width: 0.07;
+}
+
+.signal.entrance .pick {
+  stroke: var(--fg);
+  stroke-width: 0.1;
+}
+
+.signal.candidate .pick {
+  stroke-dasharray: 0.2 0.12;
+}
+
+.signal:focus-visible .lamp,
+.end:focus-visible {
+  stroke: var(--authority);
+  stroke-width: 0.12;
+}
+
+.end.candidate {
+  stroke: var(--authority);
+  stroke-width: 0.08;
+  stroke-dasharray: 0.2 0.12;
+}
+
+.popover {
+  position: absolute;
+  transform: translate(-50%, 14px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+  max-width: 320px;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--authority);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 50%);
+}
+
+.popover p {
+  margin: 0 0 2px;
+}
+
+.popover button {
+  text-align: left;
+}
+
+.popover button.quiet {
+  color: var(--muted);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--authority);
+  outline-offset: 1px;
+}
+
+.dispatcher button[aria-checked='false'] {
+  color: var(--unknown);
+}
+
+.dispatcher .where {
+  margin-left: 6px;
+  color: var(--muted);
+}
+
+/* The log, beside the panel, newest first. */
+.log {
+  margin-top: 16px;
+}
+
+.log ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 420px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.log li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.log li time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.log li.refused {
+  color: var(--unknown);
+}
+
+.log .empty {
+  color: var(--muted);
+  font-size: 12px;
+}

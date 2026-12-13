@@ -1,11 +1,22 @@
 // The signalling panel: the whole network drawn from its layout's grid, lit by a view (decision
 // 0007). Sections show what their area's interlocking believes, points lie where the plant has
 // them, signals show their lamps, and trains are boxes with their headcode and a line to the end
-// of authority their cab displays. It keeps no state but what's hovered, so a live view and one
-// from the timeline draw the same way.
-import { useState } from 'react';
-import type { AreaId, Layout, PanelView, SignalView, TrainView } from 'signal-box';
+// of authority their cab displays. It keeps no state but what's hovered or focused, so a live view
+// and one from the timeline draw the same way. Given route picking, its signals are buttons, in the
+// panel's order from left to right, for the mouse and the keyboard alike.
+import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import type {
+  AreaId,
+  JointId,
+  Layout,
+  PanelView,
+  SignalId,
+  SignalView,
+  TrainView,
+} from 'signal-box';
 import { endAt, headAt, pathFrom, signalAt, towards, type Point } from './geometry.ts';
+import { ChooseRoute, ConfirmCancel } from './Popovers.tsx';
+import { routeHint, type RoutePicking } from './routes.ts';
 import {
   pointsWords,
   sectionLight,
@@ -18,7 +29,27 @@ import {
 export interface PanelProps {
   readonly layout: Layout;
   readonly view: PanelView;
+  /** Route picking, for working the panel. Without it, the panel only draws. */
+  readonly picking?: RoutePicking;
 }
+
+/** What hovering or focusing an element does: says its words below the drawing. */
+type Hover = (
+  key: string,
+  words: string,
+) => {
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+  onFocus: () => void;
+  onBlur: () => void;
+};
+
+/** Enter or Space on a focused button of the drawing does what a click does. */
+const pressed = (act: () => void) => (e: KeyboardEvent) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  act();
+};
 
 /** Room above the track for the areas' names, in grid units. */
 const TOP = 3.3;
@@ -55,157 +86,333 @@ function areaLabels(layout: Layout, top: number) {
 const dropped = (signal: SignalView | undefined): boolean =>
   signal?.aspect === 'proceed' && signal.lamp === 'danger';
 
-export function Panel({ layout, view }: PanelProps) {
+export function Panel({ layout, view, picking }: PanelProps) {
+  // What's hovered or focused is kept by its key, and its words read from this render's, so they
+  // follow the view as it changes underneath.
   const [hovered, setHovered] = useState<string | null>(null);
+  const said = new Map<string, string>();
+  const svg = useRef<SVGSVGElement>(null);
   const box = bounds(layout);
   const sectionArea = new Map(layout.sections.map((s) => [s.id, s.area]));
-  const hover = (words: string) => ({
-    onMouseEnter: () => {
-      setHovered(words);
-    },
-    onMouseLeave: () => {
-      setHovered((now) => (now === words ? null : now));
-    },
-  });
+  const show = (key: string) => () => {
+    setHovered(key);
+  };
+  const forget = (key: string) => () => {
+    setHovered((now) => (now === key ? null : now));
+  };
+  const hover: Hover = (key, words) => {
+    said.set(key, words);
+    return {
+      onMouseEnter: show(key),
+      onMouseLeave: forget(key),
+      onFocus: show(key),
+      onBlur: forget(key),
+    };
+  };
   const dark = (area: AreaId | undefined) => view.areas[area ?? '']?.node === null;
+  const label = (id: SignalId | null) =>
+    id === null ? '' : (layout.signals.find((s) => s.id === id)?.label ?? id);
+
+  /** Gives the focus back to a signal, once a popover over it closes. */
+  const focusSignal = (id: SignalId | null) => {
+    if (id === null) return;
+    svg.current?.querySelector<SVGGElement>(`[data-signal="${id}"]`)?.focus();
+  };
+  /** Drops what's being picked, and gives the focus back to the signal it started from. */
+  const drop = () => {
+    const back = picking?.cancelling?.signal ?? picking?.entrance ?? null;
+    picking?.drop();
+    focusSignal(back);
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') drop();
+  };
+  // A click anywhere on the drawing but a signal or an end of the track drops the entrance.
+  const onClick = (e: MouseEvent) => {
+    const target = e.target as Element;
+    if (target.closest('[data-signal], [data-end]') === null) picking?.drop();
+  };
+
+  /** Where to open a popover: at a signal, as a share of the drawing. */
+  const at = (id: SignalId | null) => {
+    const signal = layout.signals.find((s) => s.id === id);
+    if (signal === undefined) return {};
+    const [x, y] = signalAt(layout, signal, 0.5);
+    return {
+      left: `${String(((x - box.minX) / box.width) * 100)}%`,
+      top: `${String(((y - box.minY) / box.height) * 100)}%`,
+    };
+  };
+  // Left to right, then top to bottom: the order the keyboard goes through them.
+  const signals = [...layout.signals].sort((a, b) => {
+    const [ax, ay] = signalAt(layout, a, 0.5);
+    const [bx, by] = signalAt(layout, b, 0.5);
+    return ax - bx || ay - by;
+  });
 
   return (
-    <figure className="panel">
-      <svg
-        viewBox={`${String(box.minX)} ${String(box.minY)} ${String(box.width)} ${String(box.height)}`}
-        role="img"
-        aria-label={`Signalling panel: ${layout.name}`}
-      >
-        {areaLabels(layout, box.top).map(({ area, at }) => {
-          const node = view.areas[area.id]?.node ?? null;
-          return (
-            <g
-              key={area.id}
-              className={`area-label${node === null ? ' dark' : ''}`}
-              data-area-label={area.id}
-            >
-              <text x={at[0]} y={at[1]} className="area-name">
-                {area.name}
-              </text>
-              <text x={at[0]} y={at[1] + 0.65} className="area-node">
-                {node ?? 'no interlocking running'}
-              </text>
-            </g>
-          );
-        })}
-
-        {layout.sections.map((section) => {
-          const s = view.sections[section.id];
-          if (s === undefined) return null;
-          const light = sectionLight(s);
-          const words = sectionWords(layout, view, section.id);
-          return (
-            <polyline
-              key={section.id}
-              data-section={section.id}
-              data-light={light}
-              data-failed={s.failed ? '' : undefined}
-              className={`section ${light}${s.failed ? ' failed' : ''}${dark(section.area) ? ' dark' : ''}`}
-              points={section.path.map((p) => p.join(',')).join(' ')}
-              {...hover(words)}
-            >
-              <title>{words}</title>
-            </polyline>
-          );
-        })}
-
-        {layout.points.map((points) => {
-          const p = view.points[points.id];
-          const joint = layout.joints.find((j) => j.id === points.joint);
-          if (p === undefined || joint === undefined) return null;
-          const locked = p.lockedBy.length > 0;
-          const words = pointsWords(view, points.id);
-          const leg = (which: 'normal' | 'reverse') => {
-            const section = layout.sections.find((s) => s.id === points[which]);
-            const next = section === undefined ? undefined : pathFrom(section, joint.id)[1];
-            if (next === undefined) return null;
-            const [x2, y2] = towards(joint.at, next, 0.9);
-            const state = p.lying === 'moving' ? 'moving' : p.lying === which ? 'lit' : 'off';
+    <figure className="panel" onKeyDown={onKeyDown}>
+      {picking === undefined ? null : (
+        <p className="pick-hint">{routeHint(picking.entrance, true)}</p>
+      )}
+      <div className="drawing">
+        <svg
+          ref={svg}
+          viewBox={`${String(box.minX)} ${String(box.minY)} ${String(box.width)} ${String(box.height)}`}
+          // A picture to read, or, worked, a group of the signals to press: an image's children
+          // are hidden from assistive technology, its buttons included.
+          role={picking === undefined ? 'img' : 'group'}
+          aria-label={`Signalling panel: ${layout.name}`}
+          onClick={onClick}
+        >
+          {areaLabels(layout, box.top).map(({ area, at }) => {
+            const node = view.areas[area.id]?.node ?? null;
             return (
-              <line
-                key={which}
-                className={`leg ${state}`}
-                data-leg={which}
-                x1={joint.at[0]}
-                y1={joint.at[1]}
-                x2={x2}
-                y2={y2}
-              />
+              <g
+                key={area.id}
+                className={`area-label${node === null ? ' dark' : ''}`}
+                data-area-label={area.id}
+              >
+                <text x={at[0]} y={at[1]} className="area-name">
+                  {area.name}
+                </text>
+                <text x={at[0]} y={at[1] + 0.65} className="area-node">
+                  {node ?? 'no interlocking running'}
+                </text>
+              </g>
             );
-          };
-          return (
-            <g
-              key={points.id}
-              data-points={points.id}
-              data-lying={p.lying}
-              data-locked={locked ? '' : undefined}
-              className={`points${dark(sectionArea.get(points.section)) ? ' dark' : ''}`}
-              {...hover(words)}
-            >
-              <title>{words}</title>
-              {leg('normal')}
-              {leg('reverse')}
-              {locked ? (
-                <rect
-                  className="lock"
-                  x={joint.at[0] - 0.18}
-                  y={joint.at[1] - 0.18}
-                  width={0.36}
-                  height={0.36}
+          })}
+
+          {layout.sections.map((section) => {
+            const s = view.sections[section.id];
+            if (s === undefined) return null;
+            const light = sectionLight(s);
+            const words = sectionWords(layout, view, section.id);
+            return (
+              <polyline
+                key={section.id}
+                data-section={section.id}
+                data-light={light}
+                data-failed={s.failed ? '' : undefined}
+                className={`section ${light}${s.failed ? ' failed' : ''}${dark(section.area) ? ' dark' : ''}`}
+                points={section.path.map((p) => p.join(',')).join(' ')}
+                {...hover(`section ${section.id}`, words)}
+              >
+                <title>{words}</title>
+              </polyline>
+            );
+          })}
+
+          {layout.points.map((points) => {
+            const p = view.points[points.id];
+            const joint = layout.joints.find((j) => j.id === points.joint);
+            if (p === undefined || joint === undefined) return null;
+            const locked = p.lockedBy.length > 0;
+            const words = pointsWords(view, points.id);
+            const leg = (which: 'normal' | 'reverse') => {
+              const section = layout.sections.find((s) => s.id === points[which]);
+              const next = section === undefined ? undefined : pathFrom(section, joint.id)[1];
+              if (next === undefined) return null;
+              const [x2, y2] = towards(joint.at, next, 0.9);
+              const state = p.lying === 'moving' ? 'moving' : p.lying === which ? 'lit' : 'off';
+              return (
+                <line
+                  key={which}
+                  className={`leg ${state}`}
+                  data-leg={which}
+                  x1={joint.at[0]}
+                  y1={joint.at[1]}
+                  x2={x2}
+                  y2={y2}
                 />
-              ) : null}
-            </g>
-          );
-        })}
+              );
+            };
+            return (
+              <g
+                key={points.id}
+                data-points={points.id}
+                data-lying={p.lying}
+                data-locked={locked ? '' : undefined}
+                className={`points${dark(sectionArea.get(points.section)) ? ' dark' : ''}`}
+                {...hover(`points ${points.id}`, words)}
+              >
+                <title>{words}</title>
+                {leg('normal')}
+                {leg('reverse')}
+                {locked ? (
+                  <rect
+                    className="lock"
+                    x={joint.at[0] - 0.18}
+                    y={joint.at[1] - 0.18}
+                    width={0.36}
+                    height={0.36}
+                  />
+                ) : null}
+                {/* On top, so the points are easy to hover. */}
+                <circle className="hit" cx={joint.at[0]} cy={joint.at[1]} r={0.45} />
+              </g>
+            );
+          })}
 
-        {layout.signals.map((signal) => {
-          const s = view.signals[signal.id];
-          const [x, y] = signalAt(layout, signal, 0.5);
-          const [lx, ly] = signalAt(layout, signal, 1.15);
-          const words = signalWords(layout, view, signal.id);
-          const isDropped = dropped(s);
-          return (
-            <g
-              key={signal.id}
-              data-signal={signal.id}
-              data-lamp={s?.lamp ?? 'danger'}
-              data-dropped={isDropped ? '' : undefined}
-              className={`signal${dark(layout.signalAreas[signal.id]) ? ' dark' : ''}`}
-              {...hover(words)}
-            >
-              <title>{words}</title>
-              {isDropped ? <circle className="ring" cx={x} cy={y} r={0.42} /> : null}
-              <circle className={`lamp ${s?.lamp ?? 'danger'}`} cx={x} cy={y} r={0.24} />
-              <text className="signal-label" x={lx} y={ly + 0.18}>
-                {signal.label}
-              </text>
-            </g>
-          );
-        })}
+          {picking?.ends.map((joint) => (
+            <End
+              key={joint}
+              layout={layout}
+              joint={joint}
+              entrance={label(picking.entrance)}
+              onEnd={picking.onEnd}
+              hovering={hover(`end ${joint}`, endWords(joint, label(picking.entrance)))}
+            />
+          ))}
 
-        {view.trains.map((train) => (
-          <Train key={train.id} layout={layout} train={train} hover={hover} />
-        ))}
-      </svg>
+          {signals.map((signal) => {
+            const s = view.signals[signal.id];
+            const [x, y] = signalAt(layout, signal, 0.5);
+            const [lx, ly] = signalAt(layout, signal, 1.15);
+            const isDropped = dropped(s);
+            const entrance = picking?.entrance === signal.id;
+            const candidate = picking?.exits.has(signal.id) === true;
+            const words = [
+              signalWords(layout, view, signal.id),
+              ...(entrance ? ['Picked as the entrance: pick an exit, or press Escape.'] : []),
+              ...(candidate
+                ? [`Click to set a route from ${label(picking.entrance)} to here.`]
+                : []),
+            ].join(' ');
+            const pick =
+              picking === undefined
+                ? {}
+                : {
+                    tabIndex: 0,
+                    role: 'button',
+                    'aria-label': words,
+                    onClick: () => {
+                      picking.onSignal(signal.id);
+                    },
+                    onKeyDown: pressed(() => {
+                      picking.onSignal(signal.id);
+                    }),
+                  };
+            return (
+              <g
+                key={signal.id}
+                data-signal={signal.id}
+                data-lamp={s?.lamp ?? 'danger'}
+                data-dropped={isDropped ? '' : undefined}
+                data-entrance={entrance ? '' : undefined}
+                data-candidate={candidate ? '' : undefined}
+                className={`signal${dark(layout.signalAreas[signal.id]) ? ' dark' : ''}${entrance ? ' entrance' : ''}${candidate ? ' candidate' : ''}`}
+                {...hover(`signal ${signal.id}`, words)}
+                {...pick}
+              >
+                {picking === undefined ? null : (
+                  // Wider than the lamp, over its label too, so it's easy to hit.
+                  <circle className="hit" cx={(x + lx) / 2} cy={(y + ly) / 2} r={0.62} />
+                )}
+                {entrance || candidate ? <circle className="pick" cx={x} cy={y} r={0.5} /> : null}
+                <title>{words}</title>
+                {isDropped ? <circle className="ring" cx={x} cy={y} r={0.42} /> : null}
+                <circle className={`lamp ${s?.lamp ?? 'danger'}`} cx={x} cy={y} r={0.24} />
+                <text className="signal-label" x={lx} y={ly + 0.18}>
+                  {signal.label}
+                </text>
+              </g>
+            );
+          })}
+
+          {view.trains.map((train) => (
+            <Train
+              key={train.id}
+              layout={layout}
+              train={train}
+              hovering={hover(`train ${train.id}`, trainWords(layout, train))}
+            />
+          ))}
+        </svg>
+        {picking?.choices == null ? null : (
+          <ChooseRoute
+            layout={layout}
+            routes={picking.choices}
+            style={at(picking.entrance)}
+            onChoose={(route) => {
+              const back = picking.entrance;
+              picking.choose(route);
+              focusSignal(back);
+            }}
+            onDrop={drop}
+          />
+        )}
+        {picking?.cancelling == null ? null : (
+          <ConfirmCancel
+            layout={layout}
+            routes={picking.cancelling.routes}
+            style={at(picking.cancelling.signal)}
+            onConfirm={() => {
+              const back = picking.cancelling?.signal ?? null;
+              picking.confirmCancel();
+              focusSignal(back);
+            }}
+            onDrop={drop}
+          />
+        )}
+      </div>
       <figcaption className="hover" aria-live="polite">
-        {hovered ?? 'Hover over anything on the panel to read what it shows.'}
+        {(hovered === null ? undefined : said.get(hovered)) ??
+          'Hover over anything on the panel to read what it shows.'}
       </figcaption>
     </figure>
+  );
+}
+
+interface EndProps {
+  readonly layout: Layout;
+  readonly joint: JointId;
+  /** The entrance's label. */
+  readonly entrance: string;
+  readonly onEnd: (joint: JointId) => void;
+  readonly hovering: ReturnType<Hover>;
+}
+
+/** What an end of the track says, as a candidate for a route from `entrance`. */
+const endWords = (joint: JointId, entrance: string): string =>
+  `The end of the track at ${joint}. Click to set a route from ${entrance} to here.`;
+
+/** An end of the track a route from the entrance runs to: a candidate, like an exit signal. */
+function End({ layout, joint, entrance, onEnd, hovering }: EndProps) {
+  const at = layout.joints.find((j) => j.id === joint)?.at;
+  if (at === undefined) return null;
+  const words = endWords(joint, entrance);
+  return (
+    <rect
+      data-end={joint}
+      className="end candidate"
+      x={at[0] - 0.3}
+      y={at[1] - 0.3}
+      width={0.6}
+      height={0.6}
+      tabIndex={0}
+      role="button"
+      aria-label={words}
+      onClick={() => {
+        onEnd(joint);
+      }}
+      onKeyDown={pressed(() => {
+        onEnd(joint);
+      })}
+      {...hovering}
+    >
+      <title>{words}</title>
+    </rect>
   );
 }
 
 interface TrainProps {
   readonly layout: Layout;
   readonly train: TrainView;
-  readonly hover: (words: string) => { onMouseEnter: () => void; onMouseLeave: () => void };
+  readonly hovering: ReturnType<Hover>;
 }
 
-function Train({ layout, train, hover }: TrainProps) {
+function Train({ layout, train, hovering }: TrainProps) {
   const head = headAt(
     layout,
     { section: train.sections.at(-1) ?? '', direction: train.direction },
@@ -222,7 +429,7 @@ function Train({ layout, train, hover }: TrainProps) {
       data-radio-cut={train.radioCut ? '' : undefined}
       data-standing={standing(train) ? '' : undefined}
       className={`train${standing(train) ? ' standing' : ''}`}
-      {...hover(words)}
+      {...hovering}
     >
       <title>{words}</title>
       {end === null ? null : (

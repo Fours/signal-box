@@ -12,6 +12,7 @@ import {
   type NetworkStatuses,
 } from './network-runtime.ts';
 import { Railway } from './Railway.tsx';
+import { ChooseRoute } from '../site/src/panel/Popovers.tsx';
 import { routeHint, useRoutePicking } from '../site/src/panel/routes.ts';
 import { askRoute, isSet } from './ask.ts';
 import { endText } from '../site/src/panel/text.ts';
@@ -155,6 +156,14 @@ export function NetworkView({ plan, base, random, speed }: NetworkViewProps) {
         <span className="clock">t = {seconds(rt?.scheduler.now() ?? 0)}</span>
       </div>
       <p className="hint">{routeHint(picking.entrance)}</p>
+      {picking.choices === null ? null : (
+        <ChooseRoute
+          layout={layout}
+          routes={picking.choices}
+          onChoose={picking.choose}
+          onDrop={picking.drop}
+        />
+      )}
       <main>
         {view === null ? (
           <p>Starting…</p>

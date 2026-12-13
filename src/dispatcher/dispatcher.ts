@@ -58,6 +58,17 @@ export interface DispatcherOptions {
 export const DEFAULT_POLL_MS = 1_000;
 export const DEFAULT_ROUTE_TIMEOUT_MS = 5_000;
 
+/**
+ * What the dispatcher logs that a signaller wants to hear, as a contract: the demo's log tells
+ * them (milestone 3, T5). `refused` comes with `{ working, route, reply }`, the reply null if none
+ * came in time, on every poll the route is refused; `cancelling` with `{ route, area }`, on every
+ * poll it's left with nothing to do.
+ */
+export const DISPATCHER_LOG = {
+  refused: 'A route was not set',
+  cancelling: 'Cancelling a route left with nothing to do',
+} as const;
+
 /** What one run of the dispatcher knows that its journal doesn't: what it's waiting for. */
 interface Run {
   /** The poll waiting for the areas' answers, or null between polls. */
@@ -189,7 +200,7 @@ export function dispatcher(
         }));
       }
       for (const { route, area } of cancels) {
-        ctx.log.info('Cancelling a route left with nothing to do', { route, area });
+        ctx.log.info(DISPATCHER_LOG.cancelling, { route, area });
         (areas[area] as ActorRef<InterlockingMsg>).tell({ type: 'cancelRoute', route });
       }
       for (const { train, berth } of changeEnds) {
@@ -212,7 +223,7 @@ export function dispatcher(
   ): DispatcherEffect => {
     run.pending.delete(cmd.route);
     if (cmd.reply === null || !cmd.reply.ok) {
-      ctx.log.debug('A route was not set', {
+      ctx.log.debug(DISPATCHER_LOG.refused, {
         working: cmd.working,
         route: cmd.route,
         reply: cmd.reply,

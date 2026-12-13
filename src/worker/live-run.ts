@@ -4,7 +4,12 @@
 import { silentLogger, type Logger } from '@kylewillett/troupe';
 import { inMemoryPersistence, type Persistence } from '@kylewillett/troupe/persistence';
 import { ManualScheduler, seededRandom } from '@kylewillett/troupe/testkit';
-import type { RouteReply } from '../interlocking/index.js';
+import { DISPATCHER_LOG } from '../dispatcher/index.js';
+import {
+  DEFAULT_APPROACH_RELEASE_MS,
+  type Refusal,
+  type RouteReply,
+} from '../interlocking/index.js';
 import type { Incident } from '../plant/index.js';
 import {
   createNetwork,
@@ -27,6 +32,11 @@ const RATE_WINDOW_MS = 1_000;
 export const DEFAULT_BUDGET_MS = 12;
 /** How far a pace moves virtual time between looks at its budget, in ms. */
 const SLICE_MS = 1_000;
+/**
+ * How long a dispatcher's line must have gone unsaid to be told again, in ms of virtual time. It
+ * says the same refusal on every poll, every second, while it keeps asking.
+ */
+export const REPEAT_MS = 5_000;
 
 export interface LiveRunOptions {
   /** The timetable to run, on its layout. */
@@ -140,6 +150,38 @@ const quietly = (promise: Promise<unknown>): void => {
 };
 
 /**
+ * A logger that writes to `base`, and hears the dispatcher's refusals and cancels in what it logs
+ * (`DISPATCHER_LOG`), each with a key that's the same when the line is.
+ */
+function dispatcherListener(base: Logger, hear: (key: string, line: Line) => void): Logger {
+  const listen = (msg: string, fields: Record<string, unknown> = {}): void => {
+    const { route, working, reply } = fields;
+    if (typeof route !== 'string') return;
+    if (msg === DISPATCHER_LOG.cancelling) {
+      hear(`cancelled ${route}`, { kind: 'dispatcherCancelled', route });
+      return;
+    }
+    if (msg !== DISPATCHER_LOG.refused || typeof working !== 'string') return;
+    const answer = reply as RouteReply | null | undefined;
+    if (answer?.ok === true) return;
+    const refusal: Refusal | null = answer?.refusal ?? null;
+    hear(`refused ${working} ${route} ${JSON.stringify(refusal)}`, {
+      kind: 'dispatcherRefused',
+      working,
+      route,
+      refusal,
+    });
+  };
+  const level =
+    (name: keyof Logger) =>
+    (msg: string, fields?: Record<string, unknown>): void => {
+      base[name](msg, fields);
+      listen(msg, fields);
+    };
+  return { debug: level('debug'), info: level('info'), warn: level('warn'), error: level('error') };
+}
+
+/**
  * A live run of `plan`'s timetable, idle until started.
  * @throws TypeError if `post`, `now` or `turn` isn't a function.
  */
@@ -165,12 +207,12 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
   };
 
   /** Logs a line with the railway time, or at once at 0 with no run to log it with. */
-  const log = (r: Run | null, line: Line): void => {
+  const log = (r: Run | null, line: Line, at?: number): void => {
     if (r === null) {
       post({ type: 'log', entries: [{ at: 0, ...line }] });
       return;
     }
-    r.log.push({ at: railwayAt(r), ...line });
+    r.log.push({ at: at ?? railwayAt(r), ...line });
     r.changed = true;
   };
 
@@ -286,12 +328,22 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     run?.network.plant.stop();
     const scheduler = new ManualScheduler();
     const persistence = inMemoryPersistence({ clock: () => scheduler.now() });
+    // The run, once it's made, for what the dispatcher says and the journals hold to be logged.
+    let made: Run | null = null;
+    const said = new Map<string, number>();
+    const hear = (key: string, line: Line): void => {
+      if (made === null || run !== made) return;
+      const at = scheduler.now();
+      const last = said.get(key);
+      said.set(key, at);
+      if (last === undefined || at - last >= REPEAT_MS) log(made, line);
+    };
     const network = createNetwork({
       layout,
       scheduler,
       random: (stream) => seededRandom(streamSeed(seed, stream)),
       persistence,
-      logger: options.logger ?? silentLogger,
+      logger: dispatcherListener(options.logger ?? silentLogger, hear),
       timetable: plan,
       ...(options.cluster === undefined ? {} : { cluster: options.cluster }),
     });
@@ -308,7 +360,22 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       persistence,
       scheduler,
       loop: manualLoop(scheduler, { turn }),
-      reader: recordReader({ layout, plan, persistence, store: network.store, nodeOf }),
+      reader: recordReader({
+        layout,
+        plan,
+        persistence,
+        store: network.store,
+        nodeOf,
+        onAreaEvent: (_area, event, at) => {
+          if (made === null || event.type !== 'routeCancelled' || !event.approachLocked) return;
+          const startsAt = network.timetableStartsAt() ?? at;
+          log(
+            made,
+            { kind: 'approachLocked', route: event.route, ms: DEFAULT_APPROACH_RELEASE_MS },
+            Math.max(0, at - startsAt),
+          );
+        },
+      }),
       script: [],
       toPlay: [...script].sort((a, b) => a.at - b.at),
       pending: [],
@@ -322,6 +389,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       changed: true,
       lastRate: 0,
     };
+    made = run;
     lastReal = now();
     post({
       type: 'ready',

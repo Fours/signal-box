@@ -18,6 +18,7 @@ import {
   type AreaModel,
   type AreaState,
   type AreaStatus,
+  type InterlockingEvent,
 } from '../interlocking/index.js';
 import type { AreaId, Layout } from '../layout/index.js';
 import type { PlantState } from '../plant/index.js';
@@ -54,6 +55,11 @@ export interface RecordReaderOptions {
    * dead node, or an earlier start of one, whose lease hasn't run out yet.
    */
   readonly nodeOf: (holder: string) => string | null;
+  /**
+   * Hears each area's event as it's read, with the time it was journaled on the run's clock, so the
+   * log can tell what only the journal says. Default none.
+   */
+  readonly onAreaEvent?: (area: AreaId, event: InterlockingEvent, at: number) => void;
 }
 
 export interface RecordReader {
@@ -80,12 +86,14 @@ async function readOn<S>(
   folded: Folded<S>,
   // The journal holds what the fold's own actor wrote, so its events are the fold's.
   onEvent: (state: S, event: never) => S,
+  heard?: (event: never, at: number) => void,
 ): Promise<boolean> {
   let changed = false;
   for (;;) {
     const events = await persistence.journal.read(stream, folded.seq + 1, READ_LIMIT);
     for (const stored of events) {
       folded.state = onEvent(folded.state, stored.event as never);
+      heard?.(stored.event as never, stored.timestamp);
       folded.seq = stored.seq;
       changed = true;
     }
@@ -95,7 +103,7 @@ async function readOn<S>(
 
 /** A reader that folds each journal on from where it last read. */
 export function recordReader(options: RecordReaderOptions): RecordReader {
-  const { layout, plan, persistence, store, nodeOf } = options;
+  const { layout, plan, persistence, store, nodeOf, onAreaEvent } = options;
   const areas = layout.areas.map((a) => {
     const model: AreaModel = areaModel(layout, a.id);
     const folded: Folded<AreaState> = { state: model.initial, seq: 0 };
@@ -139,7 +147,20 @@ export function recordReader(options: RecordReaderOptions): RecordReader {
     async read() {
       await Promise.all([
         ...areas.map(async (area) => {
-          if (await readOn<AreaState>(persistence, area.stream, area.folded, area.model.onEvent)) {
+          const heard =
+            onAreaEvent === undefined
+              ? undefined
+              : (event: InterlockingEvent, at: number) => {
+                  onAreaEvent(area.id, event, at);
+                };
+          const read = await readOn<AreaState>(
+            persistence,
+            area.stream,
+            area.folded,
+            area.model.onEvent,
+            heard,
+          );
+          if (read) {
             area.record = statusOf(area.model, area.folded.state);
           }
         }),

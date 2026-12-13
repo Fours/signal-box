@@ -1,7 +1,7 @@
 // What crosses between the page and the live run in its worker. Every message is a JSON value, so
 // it crosses the worker's boundary as it is, and a run's script can be kept and played again.
 import type { Aspect, CabAuthority, Detection, TrainId } from '../field/index.js';
-import type { AreaStatus, Occupancy, RouteReply } from '../interlocking/index.js';
+import type { AreaStatus, Occupancy, Refusal, RouteReply } from '../interlocking/index.js';
 import type {
   AreaId,
   Direction,
@@ -64,7 +64,24 @@ export type LogEntry = { readonly at: number } & (
       /** The area's reply, or null if it didn't answer in time. */
       readonly reply: RouteReply | null;
     }
+  /**
+   * A cancelled route was approach locked, since a train may have seen its signal clear: it's
+   * released after `ms`, or sooner behind the train. From the area's journal.
+   */
+  | { readonly kind: 'approachLocked'; readonly route: RouteId; readonly ms: number }
   | { readonly kind: 'dispatcher'; readonly on: boolean }
+  /**
+   * The dispatcher asked for a route for a working and was refused, or had no answer in time, with
+   * the refusal null. Told once while it keeps asking.
+   */
+  | {
+      readonly kind: 'dispatcherRefused';
+      readonly working: string;
+      readonly route: RouteId;
+      readonly refusal: Refusal | null;
+    }
+  /** The dispatcher cancelled a route left with nothing to do: no train is coming to it. */
+  | { readonly kind: 'dispatcherCancelled'; readonly route: RouteId }
   | { readonly kind: 'node'; readonly node: string; readonly alive: boolean }
   | { readonly kind: 'radio'; readonly train: TrainId; readonly cut: boolean }
   | { readonly kind: 'trackCircuit'; readonly section: SectionId; readonly failed: boolean }

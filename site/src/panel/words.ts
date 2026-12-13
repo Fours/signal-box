@@ -83,7 +83,27 @@ export function signalWords(layout: Layout, view: PanelView, id: SignalId): stri
       'Its area commanded proceed, but the lamp has dropped to danger: the area went quiet.',
     );
   }
+  const set = layout.routeTable.filter(
+    (r) => r.entrance === id && (view.routes[r.id]?.phase ?? 'unset') !== 'unset',
+  );
+  for (const route of set) {
+    words.push(`Route ${route.id} is ${phaseWords(view.routes[route.id]?.phase)} from it.`);
+  }
   return words.join(' ');
+}
+
+/** A set route's phase, in words. */
+function phaseWords(phase: PanelView['routes'][string]['phase'] | undefined): string {
+  switch (phase) {
+    case 'cleared':
+      return 'set and cleared';
+    case 'approachLocked':
+      return 'cancelled but approach locked';
+    case 'releasing':
+      return 'releasing';
+    default:
+      return 'set';
+  }
 }
 
 /** Where an end of authority is, in words. */

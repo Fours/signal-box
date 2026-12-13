@@ -15,6 +15,7 @@ export {
 export {
   DEFAULT_POLL_MS,
   DEFAULT_ROUTE_TIMEOUT_MS,
+  DISPATCHER_LOG,
   dispatcher,
   dispatcherStreamId,
   type DispatcherOptions,

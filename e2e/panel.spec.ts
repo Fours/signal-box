@@ -29,7 +29,7 @@ test('draws the whole network running the timetable, and pauses it', async ({ pa
   expect(workers).toEqual([expect.stringMatching(/worker/) as unknown]);
 
   // Every part of the layout is drawn.
-  const panel = page.getByRole('img', { name: 'Signalling panel: Demo network' });
+  const panel = page.getByRole('group', { name: 'Signalling panel: Demo network' });
   await expect(panel).toBeVisible();
   const ids = async (attribute: string) => {
     const drawn = await panel.locator(`[${attribute}]`).all();

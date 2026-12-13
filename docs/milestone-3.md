@@ -269,7 +269,7 @@ Do these in order. Each one ends with passing tests.
 | T2. A timetable that repeats | Done | b1b7c7e |
 | T3. Track circuits that fail, and trains stranded by a fault | Done | 7ab75d2 |
 | T4. The panel | Done | 61fcce6 |
-| T5. Working the panel | | |
+| T5. Working the panel | Done | |
 | T6. Faults on the panel | | |
 | T7. The timeline | | |
 | T8. Backstage beside the panel | | |
@@ -362,10 +362,21 @@ What T3 found and decided:
 
 **Done when** tests cover:
 
-- [ ] In Chromium, with the dispatcher off, a route set by clicking two signals clears, a conflicting one is refused with the log naming the conflict, and cancelling the first lets the second set.
-- [ ] A route can be set and cancelled from the keyboard alone.
-- [ ] With the dispatcher on, a route the visitor sets for no train is cancelled by the dispatcher, and the log says so.
-- [ ] Hovering each kind of object says in words what the panel shows.
+- [x] In Chromium, with the dispatcher off, a route set by clicking two signals clears, a conflicting one is refused with the log naming the conflict, and cancelling the first lets the second set.
+- [x] A route can be set and cancelled from the keyboard alone.
+- [x] With the dispatcher on, a route the visitor sets for no train is cancelled by the dispatcher, and the log says so.
+- [x] Hovering each kind of object says in words what the panel shows.
+
+What T5 found and decided:
+
+- **The dispatcher's lines come from its log, under names it exports** (open question 3). `DISPATCHER_LOG` names the two messages, a route refused and a route cancelled, and the live run wraps the logger it hands the network to hear them. The dispatcher says a refusal on every poll while it keeps asking, so the worker tells a line again only once it has gone unsaid for 5 s of railway time. Journaling them instead would have added events and state to the dispatcher only to say each once.
+- **Approach locking is read from the area's journal.** A `routeCancelled` event with `approachLocked` is logged as approach locked for up to the area's approach release time, at the time the area journaled it, whoever asked for the cancel.
+- **The dispatcher's switch shows what was asked until its journal agrees.** The view reads the dispatcher from its journal, and paused, or before the cluster is up, the dispatcher hasn't started, so a click wouldn't otherwise move the switch.
+- **A route to the end of the track** has a target at the end, drawn only while it's a candidate, so the panel stays clean the rest of the time. Where two routes join the same pair, the popover names each by the points it sets differently.
+- **The panel, worked, is a group, not an image,** since an image's children, its signal buttons among them, are hidden from assistive technology. Signals and points have hit areas wider than their lamp and their joint, which Chromium's clicks found: the middle of a signal, between its lamp and its label, was empty.
+- **The words below the panel follow the view.** What's hovered or focused is kept by its key, so the words change as the railway does underneath, and focusing says what hovering does.
+- **Milestone 2's example doesn't hear the dispatcher's refusals,** as open question 3 said it did. The worker is the first to.
+- **The log showed the dispatcher cancelling every boundary route a train has just crossed** (open question 10).
 
 ### T6. Faults on the panel
 
@@ -444,7 +455,7 @@ Updates: 0005 (timetables may repeat), 0007 (Accepted: the panel draws the whole
 
 1. **Backstage on four systems.** The cluster is four systems in one worker, and Backstage inspects one at a time, as festival night's page does. That's fine for the demo. If a visitor would rather see the cluster as one, that's an ask of Troupe, not something to build here.
 2. **The dispatcher's failover pause.** Milestone 2's open question 4: the dispatcher is an entity with a fixed id, so when its node dies, routes stop being set for as long as an area's failover, about 10 s on Troupe's defaults. T6 watches it on the panel. If it looks wrong, raise a cluster singleton with Troupe.
-3. **The dispatcher's refusals come from its log.** Milestone 2's example hears them through the logger, and so does the worker. A logger is an observer, so it doesn't break the script, but it's a weak contract. If T5 finds it awkward, make holding part of the dispatcher's state, folded from its journal, so the view reads it like everything else.
+3. **The dispatcher's refusals come from its log.** The worker hears them through the logger. A logger is an observer, so it doesn't break the script, but it's a weak contract. If T5 finds it awkward, make holding part of the dispatcher's state, folded from its journal, so the view reads it like everything else. **Settled in T5:** the logger, with the two messages named by `DISPATCHER_LOG`, so the contract is a name the dispatcher exports rather than a string the worker copies, and the worker tells each line once while it repeats ([0014](decisions/0014-the-dispatcher-is-one-entity-with-a-fixed-id.md)). T7's timeline keeps the log, so it keeps these lines too.
 4. **Moves on sight.** Real railways move a train past a signal at danger, or through a failed track circuit, with the driver going at caution, able to stop short of anything they see. Signal Box's trains have no driver, and the plant's lineside driver reads lamps, not trains. Registering on the approach covers what the site's faults strand. A move on sight would need the plant to model a driver who sees obstructions, and an authority the interlocking grants without knowing the line is clear. Not planned unless milestone 4 or 5 strands a train this can't reach.
 5. **Memory over a long visit.** The plant's record, the in-memory journals and the shard store grow with the run, and the timeline adds an hour of samples. Milestone 2 measured about 280 to 360 events per area per train-hour. T2 and T7 measure the worker's heap over six hours of railway time. If it grows past what a tab should hold, about 200 MB, the site starts a fresh run with a new seed after some hours, and says so.
 
@@ -453,3 +464,4 @@ Updates: 0005 (timetables may repeat), 0007 (Accepted: the panel draws the whole
 7. **Small screens.** The panel is too dense for a phone, and it needs a pointer to set routes. A notice with the how-it-works page is the floor. A read-only panel, zoomed to one area, is better, and could come in milestone 6 with the 3D close-up, which faces the same question.
 8. **Timings on the site.** Troupe's default membership and leases, as the dev view uses, fail over in about 10 s, well inside the 60 s authority, so a single kill strands nothing. T6 checks that on the panel, and that the trains of a killed node visibly stop.
 9. **A long radio cut can deadlock the single line.** Found in T4: on network-hour, seed 9, at 64×, with train `u1`'s radio cut from 150 s to 260 s of virtual time, longer than its 60 s authority, every train stands at a signal from about 905 s on and never moves again. `u1` (1T01) waits at `L_S3` with route `L_S1-L_S3` stuck in `releasing`; `u2` (2W00) waits at `L_S8`, holding the claim on single line `SL2`. Cuts shorter than the authority recover. T3's stranded trains start again on their own, so this looks like the dispatcher's claims, or the route's overlap release, not allowing for a train that lost its authority partway. T6 cuts radios from the panel, so it must be settled by then: reproduce it in a dispatcher test, and fix it where it lies. **Settled after T4:** it lay in the interlocking, not the dispatcher. `u1` stopped at `L_S3` while its radio was cut, and its authority lapsed with `L_S1-L_S3` holding only `L_T5`, its overlap gone. Registered again at `L_S3`, `u1` held no route, so standing there didn't release the route, as it does for a train that holds it, and `u2`'s route the other way was refused as conflicting, every time. A train whose authority ends at a route's exit now releases it the same way ([0011](decisions/0011-movement-authority-is-a-lease.md)), and the run keeps going with no incident.
+10. **The dispatcher cancels boundary routes a train has just crossed.** Found in T5, by the log: on network-hour, seed 1, the dispatcher cancels `J_S2-L_S7` at 72 s, half a second after 1T01's tail clears it, then `L_S3-T_S7` and `L_S6-J_S10` the same way. Each is still `releasing` when the area behind lets the train go, so it has nothing in it and no authority through it, which is the rule for a route a train ran through while its area was down ([0014](decisions/0014-the-dispatcher-is-one-entity-with-a-fixed-id.md)). The area approach locks it for up to 2 min. Nothing is unsafe, and the log's words are true, but the visitor reads a cancel and an approach lock after every crossing, and the track may be held longer than the area's own release would hold it. Find out whether the area would have released the route a cycle later, and if so, have the dispatcher leave a `releasing` route alone for a cycle or two after the area last knew a train, before T6 puts the faults on the panel that this rule is for.

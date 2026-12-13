@@ -1,9 +1,13 @@
-// The demo site's page: starts the live run in its worker and draws what it posts on the panel.
-// It imports only types from the app, since the railway runs in the worker.
+// The demo site's page: starts the live run in its worker, draws what it posts on the panel, and
+// sends the visitor's routes and switches back as commands. It imports only types from the app,
+// since the railway runs in the worker.
 import { useEffect, useRef, useState } from 'react';
-import type { FromWorker, Layout, PanelView, ToWorker } from 'signal-box';
+import type { Command, FromWorker, Layout, PanelView, ToWorker } from 'signal-box';
 import { Clock, Dispatcher, NodeList, SpeedControl } from './panel/Controls.tsx';
+import { Log, LOG_LENGTH } from './panel/Log.tsx';
 import { Panel } from './panel/Panel.tsx';
+import { useRoutePicking } from './panel/routes.ts';
+import type { PageLogEntry } from './panel/text.ts';
 
 /** The speed a visit starts at unless `?speed=` says otherwise: an hour's timetable in 15 minutes. */
 const DEFAULT_SPEED = 4;
@@ -31,9 +35,16 @@ export function App() {
   const [ready, setReady] = useState<Ready | null>(null);
   const [view, setView] = useState<PanelView | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [log, setLog] = useState<readonly PageLogEntry[]>([]);
 
   const send = (message: ToWorker) => {
     worker.current?.postMessage(message);
+  };
+  const command = (c: Command) => {
+    send({ type: 'command', command: c });
+  };
+  const addLog = (entries: readonly PageLogEntry[]) => {
+    setLog((old) => [...old, ...entries].slice(-LOG_LENGTH));
   };
 
   useEffect(() => {
@@ -43,7 +54,8 @@ export function App() {
       const message = event.data;
       if (message.type === 'ready') setReady(message);
       else if (message.type === 'view') setView(message.view);
-      else if (message.type === 'failed') setFailed(message.message);
+      else if (message.type === 'log') addLog(message.entries);
+      else setFailed(message.message);
     };
     w.postMessage({ type: 'start', ...fromUrl() } satisfies ToWorker);
     return () => {
@@ -66,7 +78,12 @@ export function App() {
                 send({ type: 'speed', speed });
               }}
             />
-            <Dispatcher view={view} />
+            <Dispatcher
+              view={view}
+              onDispatcher={(on) => {
+                command({ type: 'dispatcher', on });
+              }}
+            />
           </>
         )}
         <span className="seed">
@@ -80,6 +97,7 @@ export function App() {
             type="button"
             onClick={() => {
               setFailed(null);
+              setLog([]);
               send({ type: 'start', seed: fromUrl().seed, speed: DEFAULT_SPEED });
             }}
           >
@@ -90,14 +108,48 @@ export function App() {
       {view === null || ready === null ? (
         <p className="starting">Starting the railway…</p>
       ) : (
-        <div className="desk">
-          <Panel layout={ready.layout} view={view} />
-          <aside>
-            <h2>Nodes</h2>
-            <NodeList layout={ready.layout} view={view} />
-          </aside>
-        </div>
+        <Desk
+          ready={ready}
+          view={view}
+          log={log}
+          command={command}
+          note={(text) => {
+            addLog([{ at: view.at, kind: 'note', text }]);
+          }}
+        />
       )}
     </main>
+  );
+}
+
+interface DeskProps {
+  readonly ready: Ready;
+  readonly view: PanelView;
+  readonly log: readonly PageLogEntry[];
+  readonly command: (command: Command) => void;
+  readonly note: (text: string) => void;
+}
+
+/** The panel, worked by clicks and the keyboard, with the nodes and the log beside it. */
+function Desk({ ready, view, log, command, note }: DeskProps) {
+  const { layout } = ready;
+  const picking = useRoutePicking(
+    layout,
+    (route) => (view.routes[route]?.phase ?? 'unset') !== 'unset',
+    (type, route) => {
+      command({ type, route: route.id });
+    },
+    note,
+    { cancelByClick: true },
+  );
+  return (
+    <div className="desk">
+      <Panel layout={layout} view={view} picking={picking} />
+      <aside>
+        <h2>Nodes</h2>
+        <NodeList layout={layout} view={view} />
+        <Log entries={log} dayStartsAt={ready.dayStartsAt} />
+      </aside>
+    </div>
   );
 }

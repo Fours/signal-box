@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AreaId, AreaStatus, Layout, PlantState, SignalId } from 'signal-box';
 import { Log, Notes, type Note } from './Log.tsx';
 import { Railway } from './Railway.tsx';
+import { ChooseRoute } from '../site/src/panel/Popovers.tsx';
 import { routeHint, useRoutePicking } from '../site/src/panel/routes.ts';
 import { askRoute, isSet } from './ask.ts';
 import { startRuntime, type Runtime } from './runtime.ts';
@@ -144,6 +145,14 @@ export function LayoutView({ layout, base, random, speed }: LayoutViewProps) {
         <span className="clock">t = {seconds(rt?.scheduler.now() ?? 0)}</span>
       </div>
       <p className="hint">{routeHint(picking.entrance)}</p>
+      {picking.choices === null ? null : (
+        <ChooseRoute
+          layout={layout}
+          routes={picking.choices}
+          onChoose={picking.choose}
+          onDrop={picking.drop}
+        />
+      )}
       <main>
         {view === null ? (
           <p>Starting…</p>

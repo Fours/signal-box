@@ -1,5 +1,5 @@
-// Words for the dev view: the plant's record and the area's refusals.
-import type { AuthorityEnd, CabAuthority, PlantRecord, Refusal } from 'signal-box';
+// Words for the dev view and the panel: the plant's record, the area's refusals, and the log.
+import type { AuthorityEnd, CabAuthority, LogEntry, PlantRecord, Refusal } from 'signal-box';
 
 export function refusalText(refusal: Refusal): string {
   switch (refusal.reason) {
@@ -90,4 +90,60 @@ export function endText(end: AuthorityEnd): string {
   if ('signal' in end) return end.signal;
   if ('boundary' in end) return `${end.boundary}, into ${end.next}`;
   return `the edge at ${end.joint}`;
+}
+
+/** A line of the page's log: the worker's, or a note of the page's own, such as a click that did nothing. */
+export type PageLogEntry =
+  LogEntry | { readonly at: number; readonly kind: 'note'; readonly text: string };
+
+/** How long, in words: 2 min, or 30 s. */
+const duration = (ms: number): string =>
+  ms % 60_000 === 0 ? `${String(ms / 60_000)} min` : `${String(Math.round(ms / 1_000))} s`;
+
+/** Whether a log line tells of something that went wrong or was refused, to mark it. */
+export function logRefused(entry: PageLogEntry): boolean {
+  switch (entry.kind) {
+    case 'route':
+      return entry.reply?.ok !== true;
+    case 'dispatcherRefused':
+    case 'ignored':
+    case 'note':
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** A line of the log, in words. */
+export function logText(entry: PageLogEntry): string {
+  switch (entry.kind) {
+    case 'route': {
+      const verb = entry.request === 'setRoute' ? 'Set' : 'Cancel';
+      if (entry.reply === null) return `${verb} ${entry.route}: the area didn't answer in time`;
+      if (entry.reply.ok) {
+        return entry.request === 'setRoute' ? `Set ${entry.route}` : `Cancelled ${entry.route}`;
+      }
+      return `${verb} ${entry.route} refused: ${refusalText(entry.reply.refusal)}`;
+    }
+    case 'approachLocked':
+      return `${entry.route} approach locked: a train may have seen its signal clear, so it releases in up to ${duration(entry.ms)}, or once the train has stopped or passed`;
+    case 'dispatcher':
+      return `Dispatcher ${entry.on ? 'on' : 'off'}`;
+    case 'dispatcherRefused':
+      return entry.refusal === null
+        ? `The dispatcher asked for ${entry.route}, for ${entry.working}, and had no answer in time`
+        : `The dispatcher was refused ${entry.route}, for ${entry.working}: ${refusalText(entry.refusal)}`;
+    case 'dispatcherCancelled':
+      return `The dispatcher cancelled ${entry.route}: no train is coming to it`;
+    case 'node':
+      return `${entry.node} ${entry.alive ? 'started' : 'killed'}`;
+    case 'radio':
+      return `${entry.train}'s radio ${entry.cut ? 'cut' : 'restored'}`;
+    case 'trackCircuit':
+      return `${entry.section}'s track circuit ${entry.failed ? 'failed' : 'repaired'}`;
+    case 'ignored':
+      return `Not done: ${entry.why}`;
+    case 'note':
+      return entry.text;
+  }
 }

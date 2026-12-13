@@ -1,5 +1,6 @@
 // Above the panel: the railway's clock and the rate it's running at, the speed control, the
-// dispatcher, the seed, and the cluster's nodes with what each runs.
+// dispatcher and its switch, the seed, and the cluster's nodes with what each runs.
+import { useEffect, useState } from 'react';
 import type { Layout, PanelView } from 'signal-box';
 import { clock, speedLabel } from './clock.ts';
 
@@ -68,12 +69,50 @@ export function NodeList({ layout, view }: { layout: Layout; view: PanelView }) 
   );
 }
 
-export function Dispatcher({ view }: { view: PanelView }) {
+export interface DispatcherProps {
+  readonly view: PanelView;
+  /** Turns the dispatcher on or off. Without it, the panel only says which it is. */
+  readonly onDispatcher?: (on: boolean) => void;
+}
+
+/**
+ * The dispatcher, on or off, and where it runs: a switch, when it can be turned. The view reads
+ * it from the dispatcher's journal, so the switch shows what was asked until the journal agrees:
+ * paused, or before the dispatcher has started, that's a while.
+ */
+export function Dispatcher({ view, onDispatcher }: DispatcherProps) {
   const { on, node } = view.dispatcher;
+  const [asked, setAsked] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (asked === on) setAsked(null);
+  }, [asked, on]);
+  const where = node === null ? ', not running' : `, on ${node}`;
+  if (onDispatcher === undefined) {
+    return (
+      <span className="dispatcher" data-on={on ? '' : undefined}>
+        Dispatcher {on ? 'on' : 'off'}
+        {where}
+      </span>
+    );
+  }
+  const shown = asked ?? on;
   return (
     <span className="dispatcher" data-on={on ? '' : undefined}>
-      Dispatcher {on ? 'on' : 'off'}
-      {node === null ? ', not running' : `, on ${node}`}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={shown}
+        aria-label="Dispatcher"
+        onClick={() => {
+          setAsked(!shown);
+          onDispatcher(!shown);
+        }}
+      >
+        Dispatcher {shown ? 'on' : 'off'}
+      </button>
+      <span className="where">
+        {asked !== null && asked !== on ? 'waiting for the dispatcher' : where.slice(2)}
+      </span>
     </span>
   );
 }
