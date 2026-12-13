@@ -1,7 +1,8 @@
-// What the railway recorded, read for the panel's view (decision 0017): each area's and the
-// dispatcher's journal, folded with their own pure folds, and the shard store's leases and the
-// entities each shard remembers. Reading changes nothing in the run: no entity is asked anything,
-// so the run's script still says everything that happened.
+// What the railway recorded, read for the panel's view (decision 0017): the plant's state, as a
+// picture of what the view draws, each area's and the dispatcher's journal, folded with their own
+// pure folds, and the shard store's leases and the entities each shard remembers. Reading changes
+// nothing in the run: no entity is asked anything, so the run's script still says everything that
+// happened. The history folds the same journals, and replays the plant's record, to any moment.
 import type { ShardStore } from '@kylewillett/troupe/cluster';
 import type { Persistence } from '@kylewillett/troupe/persistence';
 import {
@@ -10,7 +11,7 @@ import {
   onDispatcherEvent,
   type DispatcherState,
 } from '../dispatcher/index.js';
-import type { TrainId } from '../field/index.js';
+import type { Aspect, CabAuthority, TrainId } from '../field/index.js';
 import {
   areaModel,
   areaStreamId,
@@ -20,8 +21,16 @@ import {
   type AreaStatus,
   type InterlockingEvent,
 } from '../interlocking/index.js';
-import type { AreaId, Layout } from '../layout/index.js';
-import type { PlantState } from '../plant/index.js';
+import type {
+  AreaId,
+  Layout,
+  PointsId,
+  PointsPosition,
+  SectionId,
+  SignalId,
+  Step,
+} from '../layout/index.js';
+import type { PlantRecord, PlantState } from '../plant/index.js';
 import type { TimetablePlan } from '../timetable/index.js';
 
 /** What an area's interlocking knows and decided, as `statusOf` draws it from its state. */
@@ -34,9 +43,123 @@ export interface Holders {
   readonly dispatcher: string | null;
 }
 
+/** A train as the view draws it: where it is, how fast, and what its cab displays. */
+export interface TrainPicture {
+  readonly id: TrainId;
+  readonly headcode: string;
+  /** The sections under it, from tail to head, with the way it runs along each. */
+  readonly steps: readonly Step[];
+  readonly offset: number;
+  readonly speed: number;
+  /** The end of authority its cab displays, or null for none, or a train driven by sight. */
+  readonly authority: CabAuthority;
+}
+
+/** What the plant records discretely: every change to these is an entry in its record. */
+export interface PlantDiscrete {
+  /** Whether anything is really on each section. */
+  readonly sections: Readonly<Record<SectionId, boolean>>;
+  readonly points: Readonly<Record<PointsId, PointsPosition | 'moving'>>;
+  readonly signals: Readonly<Record<SignalId, Aspect>>;
+  /** In id order, as the plant keeps them. */
+  readonly cutRadios: readonly TrainId[];
+  readonly failedTrackCircuits: readonly SectionId[];
+}
+
+/** The plant as the view draws it: its discrete state, and its trains, in the plant's order. */
+export interface PlantPicture extends PlantDiscrete {
+  readonly trains: readonly TrainPicture[];
+}
+
+/** The trains of the plant's state, as the view draws them. */
+export function trainsPicture(plant: PlantState): TrainPicture[] {
+  return Object.values(plant.trains).map((t) => ({
+    id: t.id,
+    headcode: t.headcode,
+    steps: t.steps,
+    offset: t.offset,
+    speed: t.speed,
+    authority: t.driver.kind === 'cab' ? t.driver.display : null,
+  }));
+}
+
+/** The plant's state, as the view draws it. */
+export function plantPicture(plant: PlantState): PlantPicture {
+  const map = <V, R>(record: Readonly<Record<string, V>>, f: (v: V) => R): Record<string, R> =>
+    Object.fromEntries(Object.entries(record).map(([id, v]) => [id, f(v)]));
+  return {
+    sections: map(plant.sections, (s) => s.occupied),
+    points: map(plant.points, (p) => p.lying),
+    signals: map(plant.signals, (s) => s.lamp),
+    cutRadios: plant.cutRadios,
+    failedTrackCircuits: plant.failedTrackCircuits,
+    trains: trainsPicture(plant),
+  };
+}
+
+/** The plant's discrete state as it starts: every section clear, points normal, signals at danger. */
+export function initialDiscrete(layout: Layout): PlantDiscrete {
+  return {
+    sections: Object.fromEntries(layout.sections.map((s) => [s.id, false])),
+    points: Object.fromEntries(layout.points.map((p) => [p.id, 'normal'])),
+    signals: Object.fromEntries(layout.signals.map((s) => [s.id, 'danger'])),
+    cutRadios: [],
+    failedTrackCircuits: [],
+  };
+}
+
+/** A sorted list with `id` in it or out of it, as the plant keeps its cut radios and failed circuits. */
+function toggled<T extends string>(list: readonly T[], id: T, on: boolean): readonly T[] {
+  if (list.includes(id) === on) return list;
+  return on ? [...list, id].sort() : list.filter((x) => x !== id);
+}
+
+/**
+ * The discrete state `from` was, moved on by the plant's record from entry `index`, up to and
+ * including the entries at `until`. Pure: `from` isn't touched.
+ */
+export function replayPlant(
+  from: PlantDiscrete,
+  record: readonly PlantRecord[],
+  index: number,
+  until: number,
+): PlantDiscrete {
+  const sections = { ...from.sections };
+  const points = { ...from.points };
+  const signals = { ...from.signals };
+  let { cutRadios, failedTrackCircuits } = from;
+  for (let i = index; i < record.length; i += 1) {
+    const entry = record[i] as PlantRecord;
+    if (entry.at > until) break;
+    switch (entry.type) {
+      case 'occupancy':
+        sections[entry.section] = entry.occupied;
+        break;
+      case 'pointsMoving':
+        points[entry.points] = 'moving';
+        break;
+      case 'pointsDetected':
+        points[entry.points] = entry.position;
+        break;
+      case 'lamp':
+        signals[entry.signal] = entry.lamp;
+        break;
+      case 'radioCut':
+        cutRadios = toggled(cutRadios, entry.train, entry.cut);
+        break;
+      case 'trackCircuit':
+        failedTrackCircuits = toggled(failedTrackCircuits, entry.section, entry.failed);
+        break;
+      default:
+        break;
+    }
+  }
+  return { sections, points, signals, cutRadios, failedTrackCircuits };
+}
+
 /** Everything a view is built from, at one moment. Plain values, so a history can keep them. */
 export interface RecordParts {
-  readonly plant: PlantState;
+  readonly plant: PlantPicture;
   readonly areas: Readonly<Record<AreaId, AreaRecord>>;
   readonly dispatcher: DispatcherState;
   readonly holders: Holders;
@@ -62,9 +185,28 @@ export interface RecordReaderOptions {
   readonly onAreaEvent?: (area: AreaId, event: InterlockingEvent, at: number) => void;
 }
 
+/** A journal stream folded so far: its state, and the last event read. */
+export interface Folded<S> {
+  readonly state: S;
+  readonly seq: number;
+}
+
+/** Every journal the view reads, folded so far: a checkpoint for the history to fold on from. */
+export interface Folds {
+  readonly areas: Readonly<Record<AreaId, Folded<AreaState>>>;
+  readonly dispatcher: Folded<DispatcherState>;
+}
+
 export interface RecordReader {
   /** Reads what's new in the journals, and the shard store as it is now. */
   read(): Promise<Omit<RecordParts, 'plant'>>;
+  /** The journals as folded by the last read. */
+  folds(): Folds;
+  /**
+   * The journals folded on from `from` to the events journaled at or before `until`, on the run's
+   * clock, as `read` would have drawn them then. Reads the journals and changes nothing.
+   */
+  foldTo(from: Folds, until: number): Promise<Pick<RecordParts, 'areas' | 'dispatcher'>>;
 }
 
 /** How many events one read of a journal takes at a time. */
@@ -73,25 +215,31 @@ const READ_LIMIT = 1_000;
 /** The entity types whose holders the view shows, by their lease names' prefix. */
 const TYPES = { area: 'area/', train: 'train/', dispatcher: 'dispatcher/' } as const;
 
-/** A journal stream folded so far: its state, and the last event read. */
-interface Folded<S> {
+/** A stream folded so far, as a reader keeps it. */
+interface Folding<S> {
   state: S;
   seq: number;
 }
 
-/** Folds a stream on from where it was read to, and says whether anything was new. */
+/**
+ * Folds a stream on from where it was read to, up to the events journaled at `until`, and says
+ * whether anything was new.
+ */
 async function readOn<S>(
   persistence: Persistence,
   stream: string,
-  folded: Folded<S>,
+  folded: Folding<S>,
   // The journal holds what the fold's own actor wrote, so its events are the fold's.
   onEvent: (state: S, event: never) => S,
   heard?: (event: never, at: number) => void,
+  until = Number.POSITIVE_INFINITY,
 ): Promise<boolean> {
   let changed = false;
   for (;;) {
     const events = await persistence.journal.read(stream, folded.seq + 1, READ_LIMIT);
     for (const stored of events) {
+      // The clock never goes back, so nothing after this one was journaled sooner.
+      if (stored.timestamp > until) return changed;
       folded.state = onEvent(folded.state, stored.event as never);
       heard?.(stored.event as never, stored.timestamp);
       folded.seq = stored.seq;
@@ -106,7 +254,7 @@ export function recordReader(options: RecordReaderOptions): RecordReader {
   const { layout, plan, persistence, store, nodeOf, onAreaEvent } = options;
   const areas = layout.areas.map((a) => {
     const model: AreaModel = areaModel(layout, a.id);
-    const folded: Folded<AreaState> = { state: model.initial, seq: 0 };
+    const folded: Folding<AreaState> = { state: model.initial, seq: 0 };
     return {
       id: a.id,
       stream: areaStreamId(layout, a.id),
@@ -115,7 +263,7 @@ export function recordReader(options: RecordReaderOptions): RecordReader {
       record: statusOf(model, folded.state),
     };
   });
-  const dispatcher: Folded<DispatcherState> = { state: INITIAL_DISPATCHER_STATE, seq: 0 };
+  const dispatcher: Folding<DispatcherState> = { state: INITIAL_DISPATCHER_STATE, seq: 0 };
   const dispatcherStream = dispatcherStreamId(plan);
 
   const holders = async (): Promise<Holders> => {
@@ -171,6 +319,41 @@ export function recordReader(options: RecordReaderOptions): RecordReader {
         dispatcher: dispatcher.state,
         holders: await holders(),
       };
+    },
+    folds() {
+      return {
+        areas: Object.fromEntries(
+          areas.map((a) => [a.id, { state: a.folded.state, seq: a.folded.seq }]),
+        ),
+        dispatcher: { state: dispatcher.state, seq: dispatcher.seq },
+      };
+    },
+    async foldTo(from, until) {
+      const folded = await Promise.all(
+        areas.map(async (area) => {
+          const start = from.areas[area.id] ?? { state: area.model.initial, seq: 0 };
+          const folding: Folding<AreaState> = { ...start };
+          await readOn<AreaState>(
+            persistence,
+            area.stream,
+            folding,
+            area.model.onEvent,
+            undefined,
+            until,
+          );
+          return [area.id, statusOf(area.model, folding.state)] as const;
+        }),
+      );
+      const d: Folding<DispatcherState> = { ...from.dispatcher };
+      await readOn<DispatcherState>(
+        persistence,
+        dispatcherStream,
+        d,
+        onDispatcherEvent,
+        undefined,
+        until,
+      );
+      return { areas: Object.fromEntries(folded), dispatcher: d.state };
     },
   };
 }

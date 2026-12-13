@@ -1,6 +1,7 @@
 // Every message across the worker's boundary is a JSON value, both ways, as the field's messages
 // are: what the page sends, and everything the run posts back over a run with every command, the
-// faults and the failovers they cause, and requests the worker can't carry out.
+// faults and the failovers they cause, a view from the timeline, and requests the worker can't
+// carry out.
 import { isJsonValue, jsonProblem } from '@kylewillett/troupe';
 import { describe, expect, it } from 'vitest';
 import type { ToWorker } from '../../src/worker/index.js';
@@ -30,6 +31,8 @@ const SENT: readonly (readonly [pace: number, message: ToWorker])[] = [
   [95, { type: 'command', command: { type: 'nonsense' } as never }],
   [96, { type: 'nonsense' } as never],
   [97, { type: 'speed', speed: -3 }],
+  [98, { type: 'viewAt', at: 30_000, ask: 1 }],
+  [99, { type: 'live' }],
   [100, { type: 'speed', speed: 0 }],
 ];
 
@@ -45,7 +48,7 @@ describe('the protocol', () => {
     s.run.receive({ type: 'start', seed: Number.NaN, speed: 1 });
 
     const kinds = new Set(s.posted.map((m) => m.type));
-    expect([...kinds].sort()).toEqual(['failed', 'log', 'ready', 'view']);
+    expect([...kinds].sort()).toEqual(['failed', 'log', 'past', 'ready', 'view']);
     const log = s.log();
     expect(log.filter((e) => e.kind === 'ignored')).toHaveLength(10);
     expect(log.filter((e) => e.kind === 'route').map((e) => e.kind)).toHaveLength(2);

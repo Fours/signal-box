@@ -2,6 +2,7 @@
 import type {
   AuthorityEnd,
   CabAuthority,
+  Incident,
   Layout,
   LogEntry,
   PlantRecord,
@@ -71,7 +72,7 @@ export function recordText(r: PlantRecord): string {
 }
 
 /** An incident the plant recorded, in words. */
-export function incidentText(r: Extract<PlantRecord, { type: 'incident' }>): string {
+export function incidentText(r: Incident): string {
   switch (r.kind) {
     case 'collision':
       return `collision: ${r.trains.join(' and ')} on ${r.sections.join(', ')}`;
@@ -114,6 +115,7 @@ export function logRefused(entry: PageLogEntry): boolean {
     case 'route':
       return entry.reply?.ok !== true;
     case 'dispatcherRefused':
+    case 'incident':
     case 'ignored':
     case 'note':
       return true;
@@ -170,6 +172,8 @@ export function logText(entry: PageLogEntry, layout?: Layout): string {
       return `${entry.headcode}'s radio ${entry.cut ? 'cut' : 'restored'}`;
     case 'trackCircuit':
       return `${entry.section}'s track circuit ${entry.failed ? 'failed' : 'repaired'}`;
+    case 'incident':
+      return `INCIDENT: ${incidentText(entry.incident)}. The railway stopped here: pick a speed to go on`;
     case 'ignored':
       return `Not done: ${entry.why}`;
     case 'note':

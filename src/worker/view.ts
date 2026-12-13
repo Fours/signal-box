@@ -23,7 +23,7 @@ export interface ViewContext {
   readonly speed: number;
   readonly live: boolean;
   readonly nodes: readonly NodeView[];
-  /** Every incident in the plant's record so far. */
+  /** Every incident in the plant's record so far, at railway time. */
   readonly incidents: readonly (Incident & { readonly at: number })[];
 }
 
@@ -33,7 +33,7 @@ function sectionsOf(layout: Layout, { plant, areas }: RecordParts): Record<strin
   for (const s of layout.sections) {
     const known = areas[s.area]?.sections[s.id];
     sections[s.id] = {
-      occupied: plant.sections[s.id]?.occupied ?? false,
+      occupied: plant.sections[s.id] ?? false,
       indication: known?.occupied ?? 'unknown',
       lockedBy: known?.lockedBy ?? [],
       failed: failed.has(s.id),
@@ -48,7 +48,7 @@ function pointsOf(layout: Layout, { plant, areas }: RecordParts): Record<string,
   for (const p of layout.points) {
     const known = areas[sectionArea.get(p.section) ?? '']?.points[p.id];
     points[p.id] = {
-      lying: plant.points[p.id]?.lying ?? 'moving',
+      lying: plant.points[p.id] ?? 'moving',
       detected: known?.detected ?? 'unknown',
       lockedBy: known?.lockedBy ?? [],
       wanted: known?.wanted ?? null,
@@ -62,7 +62,7 @@ function signalsOf(layout: Layout, { plant, areas }: RecordParts): Record<string
   for (const s of layout.signals) {
     const area = layout.signalAreas[s.id] ?? '';
     signals[s.id] = {
-      lamp: plant.signals[s.id]?.lamp ?? 'danger',
+      lamp: plant.signals[s.id] ?? 'danger',
       aspect: areas[area]?.signals[s.id]?.aspect ?? 'danger',
     };
   }
@@ -80,14 +80,14 @@ function routesOf(layout: Layout, { areas }: RecordParts): Record<string, RouteV
 
 function trainsOf({ plant, holders }: RecordParts): TrainView[] {
   const cut = new Set(plant.cutRadios);
-  return Object.values(plant.trains).map((t) => ({
+  return plant.trains.map((t) => ({
     id: t.id,
     headcode: t.headcode,
     sections: t.steps.map((s) => s.section),
     direction: t.steps.at(-1)?.direction ?? 'up',
     offset: t.offset,
     speed: t.speed,
-    authority: t.driver.kind === 'cab' ? t.driver.display : null,
+    authority: t.authority,
     radioCut: cut.has(t.id),
     node: holders.trains[t.id] ?? null,
   }));

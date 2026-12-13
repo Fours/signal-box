@@ -468,3 +468,130 @@ button:focus-visible {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* An incident, which should never happen, marked where the plant recorded it. */
+.panel .incident .burst {
+  fill: none;
+  stroke: var(--danger);
+  stroke-width: 0.16;
+  animation: burst 0.8s ease-in-out infinite alternate;
+}
+
+.panel .incident text {
+  fill: var(--danger);
+  font-size: 0.9px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+@keyframes burst {
+  from {
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel .incident .burst {
+    animation: none;
+  }
+}
+
+/* A moment from the timeline: the panel drawn as it was, read only. */
+.desk.past .panel {
+  outline: 2px dashed var(--authority);
+  outline-offset: 4px;
+}
+
+/* The timeline, below the panel: the span kept, its marks, and back to live. */
+.timeline {
+  margin-top: 16px;
+  padding: 10px 12px 6px;
+  background: var(--desk);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.timeline-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.timeline-head h2 {
+  margin: 0;
+}
+
+.timeline-head output {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline.past .timeline-head output {
+  color: var(--authority);
+}
+
+.timeline .track {
+  position: relative;
+  margin-top: 6px;
+}
+
+.timeline input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--authority);
+}
+
+.timeline .marks {
+  position: relative;
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  height: 14px;
+}
+
+.timeline .marks li {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+
+.timeline .mark {
+  display: block;
+  width: 8px;
+  height: 12px;
+  padding: 0;
+  border-radius: 2px;
+  border: none;
+  background: var(--muted);
+}
+
+.timeline .mark.fault {
+  background: var(--unknown);
+}
+
+.timeline .mark.cleared {
+  background: var(--proceed);
+}
+
+.timeline .mark.node {
+  background: var(--authority);
+}
+
+.timeline .mark.refused {
+  background: var(--track);
+}
+
+.timeline .mark.incident {
+  background: var(--danger);
+}
+
+.timeline .ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}

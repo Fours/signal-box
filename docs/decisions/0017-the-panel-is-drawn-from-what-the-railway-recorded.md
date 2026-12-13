@@ -15,7 +15,13 @@ The panel shows what each interlocking knows and decided, as well as the plant's
   - **Each area's journal**, read on from the last event it read with the journal's public `read`, folded with the area's own pure `onEvent` from `areaModel`, and drawn with `statusOf`, as milestone 1 built them. This gives what the interlocking knows and decided.
   - **The dispatcher's journal**, folded with `onDispatcherEvent`, for whether it's on.
   - **The shard store**: `holders('')` for every live lease, and `remembered(lease)` for the areas, trains and dispatcher each `area/`, `train/` and `dispatcher/` shard holds. A holder counts only if it is a node's current, live start, `<name>#<uid>`. So an area whose node has died has no node from the kill until it fails over, though the dead node's lease hasn't run out yet.
-- **One pure function, `buildView(layout, parts, context)`,** turns these parts into a `PanelView`. Anything an area hasn't journaled counts as unknown, every signal it commands nothing for as at danger, and every route as unset ([0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)). T7 keeps the parts and builds past views with the same function, so live and past can't drift.
+- **One pure function, `buildView(layout, parts, context)`,** turns these parts into a `PanelView`. Anything an area hasn't journaled counts as unknown, every signal it commands nothing for as at danger, and every route as unset ([0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)). The plant goes in as a `PlantPicture`, just what the view draws, so the live view and the history give it the same shape.
+- **The history keeps what it takes to build those parts again, at any moment of the last hour** (T7), and past views go through the same `buildView`, so live and past can't drift:
+  - **Trains**, sampled every second of the run's clock, on a grid the pace's slices end on.
+  - **A checkpoint a minute**: the plant's discrete state (occupancy, how points lie, lamps, cut radios, failed track circuits) with how far into its record it reached, and each journal's folded state with its last `seq`. A view at `t` replays the record on from the checkpoint before `t`, and folds each journal on from there, with its own fold, up to the events journaled at `t`. Troupe never deletes events after a snapshot, so the journals are there to fold.
+  - **Placings**: the holders and which nodes are alive, kept whenever a live view reads them changed, and at the moment a node is killed or started, since whatever ran on a dead node runs nowhere from then.
+  - **The span**: an hour of the run's clock. What's older is dropped, but for the last checkpoint and placing before it, which later moments fold on from.
+  - **A past view stands still**: `live: false`, at rate 0 and speed 0, since asking for one pauses the run ([0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md)).
 - **The panel draws what the control system knows, and the trains as the plant has them.** A section is lit by its area's belief, a failed track circuit flashes, and a train is drawn wherever the plant has it, whatever the interlocking shows. An area with no interlocking running is greyed, with what it last journaled.
 - **The panel keeps no state but what's hovered.** It takes a layout and a view and draws them, so a component test draws hand-written views.
 
@@ -30,13 +36,14 @@ The panel shows what each interlocking knows and decided, as well as the plant's
 
 ## Evidence
 
-Proposed. T4 proves the live view. T7 proves that a view from history equals the live view captured then.
+Proposed. T4 proves the live view. T7 proves that a view from history equals the live view captured then. T9 moves it to Accepted.
 
 - **The fold (T4):** `test/worker/view.test.ts` runs network-hour live at 64× for 15 minutes of railway, with `node-1` killed and started again. At every pace, each area's part of the view, folded from its journal, equals `statusOf` of the area's live state, which the test reads with a Backstage source on the node that holds it, since Backstage only watches. Over 80% of area-paces are compared, all but those failing over.
 - **The holders (T4):** the same file asks every area and train for its `status` while the railway runs, and the view names the same node for each. After the node holding an area is killed, the view names no node for its areas on the next pace, and once they have failed over it names their new node, as their statuses do.
 - **Nothing is asked (T4):** a run of network-hour with a node killed and started, a radio cut and restored, and a track circuit failed and repaired, with a view built every pace, has the same plant record, entry for entry, as the same seed and script with no views at all (`views: false`).
 - **Fail safe (T4):** `buildView` with no area journaled shows every section unknown, every signal at danger and every route unset.
 - **The panel (T4):** `site/src/panel/Panel.test.tsx` draws hand-written views: each section state, points moving and locked, a dropped lamp, a train with its authority and with its radio cut, one standing with no authority, and a greyed area. `e2e/panel.spec.ts` checks, in Chromium, that every section, set of points and signal of the network is drawn, that trains move with their headcodes and ends of authority, and that the track lights.
+- **The history (T7):** `test/worker/history.test.ts` runs network-hour at 4× for six minutes, a second a pace, with the dispatcher turned off and on, `node-2` killed and started again, a track circuit failed and repaired and a radio cut and restored. At each of its 300 and more railway times, the view from history equals the last live view captured then, but for `live`, `rate` and `speed`. At each fault's line in the log, the view from history shows the fault: the node dead and nothing running on it, the track circuit failed or repaired, the radio cut or restored. With a span of two minutes, after almost seven, it keeps 121 samples and the checkpoints to fold them, and the oldest view left still equals the live one captured then. `e2e/timeline.spec.ts` clicks each mark in Chromium and sees the panel at its moment.
 - **The cost (T4):** reading the record takes about 40 in-memory reads a pace. `npm run measure:rate` with it is in [0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md).
 
 ## Consequences
@@ -45,4 +52,5 @@ Proposed. T4 proves the live view. T7 proves that a view from history equals the
 - The panel shows a dead node's areas as they last were, greyed, which is the honest picture: the plant's lamps drop to danger on their own while the journal still says what was commanded, so the panel rings each dropped lamp.
 - The view reads the journals the areas write, so a change to an area's events or its fold changes the panel too. That's the point: there is one fold.
 - Which train each node runs comes from the store's `remembered` list, which `remember: true` keeps. A type that stopped remembering would show no node for its entities.
-- The worker keeps every area's folded state alongside the journals. T7 measures what an hour of checkpoints costs.
+- The worker keeps every area's folded state alongside the journals, and the history keeps a minute's checkpoints of them. T7's cost is in the milestone 3 spec's open question 5.
+- A fault's line in the log is told when the plant records it, not when the command landed, so a mark on the timeline is the moment the fault shows (T7).

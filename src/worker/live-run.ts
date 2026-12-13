@@ -19,9 +19,16 @@ import {
   type Network,
 } from '../sim/index.js';
 import type { TimetablePlan } from '../timetable/index.js';
-import type { Command, FromWorker, LogEntry, ScriptEntry, ToWorker } from './protocol.js';
+import type { Command, FromWorker, LogEntry, NodeView, ScriptEntry, ToWorker } from './protocol.js';
 import { DAY_STARTS_AT, DEFAULT_SPEED, MAX_GAP_MS, SPEEDS, speedProblem } from './speeds.js';
-import { recordReader, type Holders, type RecordParts, type RecordReader } from './record.js';
+import { createHistory, HISTORY_MS, SAMPLE_MS, type History } from './history.js';
+import {
+  plantPicture,
+  recordReader,
+  type Holders,
+  type RecordParts,
+  type RecordReader,
+} from './record.js';
 import { buildView } from './view.js';
 
 /** How long a route request waits for its area to answer, in ms of virtual time. */
@@ -74,6 +81,11 @@ export interface LiveRunOptions {
    * a test can show that building views changes nothing in the railway.
    */
   readonly views?: boolean;
+  /**
+   * How much of the run the timeline keeps, in ms of virtual time. Default `HISTORY_MS`, an hour.
+   * Nothing is kept with `views` off.
+   */
+  readonly historyMs?: number;
 }
 
 export interface StartOptions {
@@ -97,6 +109,8 @@ export interface CurrentRun {
   readonly speed: number;
   /** What the last view posted was built from, or null before the first. */
   readonly recorded: RecordParts | null;
+  /** What the timeline keeps, or null with views off. */
+  readonly history: History | null;
 }
 
 export interface LiveRun {
@@ -126,6 +140,13 @@ interface Run {
   readonly scheduler: ManualScheduler;
   readonly loop: Loop;
   readonly reader: RecordReader;
+  readonly history: History | null;
+  /** When the trains are next sampled for the history, on the run's clock. */
+  nextSample: number;
+  /** The speed to go back to once the timeline has paused the run, or null if it hasn't. */
+  resume: number | null;
+  /** The headcode of each train whose radio the page cut or restored, for the log's line. */
+  readonly headcodes: Map<string, string>;
   readonly script: ScriptEntry[];
   readonly toPlay: ScriptEntry[];
   readonly pending: Command[];
@@ -211,15 +232,21 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
   }
   const { layout } = plan;
   const views = options.views ?? true;
+  const historyMs = options.historyMs ?? HISTORY_MS;
+  if (!Number.isFinite(historyMs) || historyMs <= 0) {
+    throw new RangeError(`historyMs must be a positive number of ms, got ${String(historyMs)}`);
+  }
   let run: Run | null = null;
   let lastReal = now();
   let pacing = false;
 
-  /** Railway time: ms from the timetable's time 0, or 0 before it starts. */
-  const railwayAt = (r: Run): number => {
+  /** Railway time at `at` on the run's clock: ms from the timetable's time 0, or 0 before it. */
+  const railwayAtTime = (r: Run, at: number): number => {
     const startsAt = r.network.timetableStartsAt();
-    return startsAt === null ? 0 : Math.max(0, r.scheduler.now() - startsAt);
+    return startsAt === null ? 0 : Math.max(0, at - startsAt);
   };
+  /** Railway time now. */
+  const railwayAt = (r: Run): number => railwayAtTime(r, r.scheduler.now());
 
   /** Logs a line with the railway time, or at once at 0 with no run to log it with. */
   const log = (r: Run | null, line: Line, at?: number): void => {
@@ -230,6 +257,9 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     r.log.push({ at: at ?? railwayAt(r), ...line });
     r.changed = true;
   };
+
+  const nodesOf = (r: Run): NodeView[] =>
+    r.network.names.map((name) => ({ name, alive: r.network.node(name).alive }));
 
   const ignore = (r: Run | null, asked: unknown, why: string): void => {
     log(r, { kind: 'ignored', asked, why });
@@ -273,6 +303,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       quietly(network.startNode(command.node));
       r.faulted = true;
       log(r, { kind: 'node', node: command.node, alive: true });
+      r.history?.nodes(r.scheduler.now(), nodesOf(r));
       return;
     }
     const living = () => network.names.filter((name) => network.node(name).alive);
@@ -287,6 +318,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     network.killNode(command.node);
     r.faulted = true;
     log(r, { kind: 'node', node: command.node, alive: false, left: living() });
+    r.history?.nodes(r.scheduler.now(), nodesOf(r));
   };
 
   const apply = (r: Run, command: Command): void => {
@@ -319,8 +351,9 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
           ignore(r, command, `${command.train} isn't on the railway`);
           return;
         }
+        // Told once the plant has cut or restored it, from its record.
+        r.headcodes.set(train.id, train.headcode);
         plant.cutRadio(command.train, command.cut);
-        log(r, { kind: 'radio', train: train.id, headcode: train.headcode, cut: command.cut });
         return;
       }
       case 'failTrackCircuit': {
@@ -332,8 +365,8 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
           ignore(r, command, `There is no section ${command.section}`);
           return;
         }
+        // Told once the plant has failed or repaired it, from its record.
         plant.failTrackCircuit(command.section, command.failed);
-        log(r, { kind: 'trackCircuit', section: command.section, failed: command.failed });
         return;
       }
       default: {
@@ -378,28 +411,41 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
         const n = network.node(name);
         return n.alive && holder === `${name}#${String(n.cluster.self.uid)}`;
       }) ?? null;
+    const reader = recordReader({
+      layout,
+      plan,
+      persistence,
+      store: network.store,
+      nodeOf,
+      onAreaEvent: (_area, event, at) => {
+        if (made === null || event.type !== 'routeCancelled' || !event.approachLocked) return;
+        const startsAt = network.timetableStartsAt() ?? at;
+        log(
+          made,
+          { kind: 'approachLocked', route: event.route, ms: DEFAULT_APPROACH_RELEASE_MS },
+          Math.max(0, at - startsAt),
+        );
+      },
+    });
     run = {
       seed,
       network,
       persistence,
       scheduler,
       loop: manualLoop(scheduler, { turn }),
-      reader: recordReader({
-        layout,
-        plan,
-        persistence,
-        store: network.store,
-        nodeOf,
-        onAreaEvent: (_area, event, at) => {
-          if (made === null || event.type !== 'routeCancelled' || !event.approachLocked) return;
-          const startsAt = network.timetableStartsAt() ?? at;
-          log(
-            made,
-            { kind: 'approachLocked', route: event.route, ms: DEFAULT_APPROACH_RELEASE_MS },
-            Math.max(0, at - startsAt),
-          );
-        },
-      }),
+      reader,
+      history: views
+        ? createHistory({
+            layout,
+            plant: network.plant,
+            reader,
+            nodes: network.names,
+            keepMs: historyMs,
+          })
+        : null,
+      nextSample: scheduler.now(),
+      resume: null,
+      headcodes: new Map(),
       script: [],
       toPlay: [...script].sort((a, b) => a.at - b.at),
       pending: [],
@@ -424,6 +470,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       nodes: network.names,
       speeds: SPEEDS,
       dayStartsAt: DAY_STARTS_AT,
+      keeps: historyMs,
     });
   };
 
@@ -457,14 +504,63 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     }
   };
 
+  /**
+   * Reads the plant's record on, and logs the faults it started and cleared, at the moment it did,
+   * and each incident, which should never happen. Says whether there were any new incidents.
+   */
+  const readRecord = (r: Run): boolean => {
+    const { record } = r.network.plant;
+    let found = false;
+    for (; r.recordRead < record.length; r.recordRead += 1) {
+      const entry = record[r.recordRead];
+      if (entry?.type === 'radioCut') {
+        const { train, cut } = entry;
+        const headcode = r.headcodes.get(train) ?? train;
+        log(r, { kind: 'radio', train, headcode, cut }, railwayAtTime(r, entry.at));
+        continue;
+      }
+      if (entry?.type === 'trackCircuit') {
+        const { section, failed } = entry;
+        log(r, { kind: 'trackCircuit', section, failed }, railwayAtTime(r, entry.at));
+        continue;
+      }
+      if (entry?.type !== 'incident') continue;
+      const { at, ...rest } = entry;
+      // The incident without its time on the run's clock: the log and the view give railway time.
+      const incident: Incident = rest;
+      const railway = railwayAtTime(r, at);
+      r.incidents.push({ ...incident, at: railway });
+      log(r, { kind: 'incident', incident }, railway);
+      found = true;
+    }
+    return found;
+  };
+
+  /** Stops the run where the plant recorded an incident, so the visitor sees it where it happened. */
+  const stopForIncident = (r: Run): boolean => {
+    if (!readRecord(r)) return false;
+    r.speed = 0;
+    r.resume = null;
+    r.carry = 0;
+    return true;
+  };
+
+  /** Samples the trains for the history if a sample is due, and says when the next one is. */
+  const sampled = (r: Run): number => {
+    const at = r.scheduler.now();
+    if (r.history === null) return at + SLICE_MS;
+    if (at >= r.nextSample) {
+      r.history.sample(at);
+      r.nextSample = (Math.floor(at / SAMPLE_MS) + 1) * SAMPLE_MS;
+    }
+    return r.nextSample;
+  };
+
   const report = async (r: Run, real: number, movedFrom: number): Promise<void> => {
     // A run replaced while this pace was going says nothing more.
     if (run !== r) return;
     const { plant } = r.network;
-    for (; r.recordRead < plant.record.length; r.recordRead += 1) {
-      const entry = plant.record[r.recordRead];
-      if (entry?.type === 'incident') r.incidents.push(entry);
-    }
+    readRecord(r);
     const achieved = rate(r, real);
     const changedRate = Math.abs(achieved - r.lastRate) > 0.01;
     if (r.scheduler.now() === movedFrom && !r.changed && !changedRate) return;
@@ -474,16 +570,21 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       if (r.log.length > 0) post({ type: 'log', entries: r.log.splice(0) });
       return;
     }
-    const parts: RecordParts = { plant: plant.snapshot(), ...(await r.reader.read()) };
+    const parts: RecordParts = {
+      plant: plantPicture(plant.snapshot()),
+      ...(await r.reader.read()),
+    };
     if (run !== r) return;
     r.recorded = parts;
     failovers(r, parts.holders);
+    const nodes = nodesOf(r);
+    r.history?.keep(r.scheduler.now(), parts, nodes);
     const view = buildView(layout, parts, {
       at: railwayAt(r),
       rate: achieved,
       speed: r.speed,
       live: true,
-      nodes: r.network.names.map((name) => ({ name, alive: r.network.node(name).alive })),
+      nodes,
       incidents: [...r.incidents],
     });
     post({ type: 'view', view });
@@ -492,22 +593,58 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
 
   /**
    * Moves virtual time to `target` a slice at a time, playing the script on the way, until it gets
-   * there or the pace's real time runs out at `deadline`. Says whether it got there.
+   * there or the pace's real time runs out at `deadline`. Says whether it got there, or stopped
+   * for an incident. With a history, the slices end on its samples' times, and each is sampled.
    */
   const advance = async (r: Run, target: number, deadline: number): Promise<boolean> => {
     for (;;) {
-      const sliceEnd = Math.min(target, r.scheduler.now() + SLICE_MS);
+      const sliceEnd = Math.min(target, sampled(r));
       const next = r.toPlay[0];
       if (next !== undefined && next.at <= sliceEnd) {
         r.toPlay.shift();
         await r.loop.advanceTo(next.at);
+        if (stopForIncident(r)) return true;
         apply(r, next.command);
         continue;
       }
       if (r.scheduler.now() >= target) return true;
       if (now() >= deadline) return false;
       await r.loop.advanceTo(sliceEnd);
+      if (stopForIncident(r)) {
+        sampled(r);
+        return true;
+      }
     }
+  };
+
+  /** Answers the timeline with the view at railway time `at`, pausing the run until `live`. */
+  const past = (r: Run, message: Extract<ToWorker, { type: 'viewAt' }>): void => {
+    const { history } = r;
+    if (history === null || !Number.isFinite(message.at)) {
+      ignore(r, message, history === null ? 'This run keeps no history' : 'Not a time');
+      return;
+    }
+    if (r.resume === null) {
+      r.resume = r.speed;
+      r.speed = 0;
+      r.changed = true;
+    }
+    const startsAt = r.network.timetableStartsAt() ?? 0;
+    history
+      .viewAt(startsAt + message.at, {
+        railwayAt: (at) => railwayAtTime(r, at),
+        incidents: [...r.incidents],
+      })
+      .then(
+        (view) => {
+          if (run !== r) return;
+          if (view === null) ignore(r, message, 'Nothing is kept yet');
+          else post({ type: 'past', ask: message.ask, view });
+        },
+        (error: unknown) => {
+          ignore(r, message, error instanceof Error ? error.message : String(error));
+        },
+      );
   };
 
   const step = async (r: Run, real: number, gap: number): Promise<void> => {
@@ -544,10 +681,25 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
           }
           if (run !== null) {
             run.speed = message.speed;
+            run.resume = null;
             run.changed = true;
           }
           return;
         }
+        case 'viewAt':
+          if (run === null) {
+            ignore(run, message, 'No run has started');
+            return;
+          }
+          past(run, message);
+          return;
+        case 'live':
+          if (run?.resume !== undefined && run.resume !== null) {
+            run.speed = run.resume;
+            run.resume = null;
+            run.changed = true;
+          }
+          return;
         case 'command':
           if (run === null) {
             ignore(run, message, 'No run has started');
@@ -580,8 +732,8 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     },
     current() {
       if (run === null) return null;
-      const { seed, network, persistence, scheduler, script, speed, recorded } = run;
-      return { seed, network, persistence, scheduler, script, speed, recorded };
+      const { seed, network, persistence, scheduler, script, speed, recorded, history } = run;
+      return { seed, network, persistence, scheduler, script, speed, recorded, history };
     },
   };
 }

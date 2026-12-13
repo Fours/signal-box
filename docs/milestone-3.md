@@ -104,7 +104,8 @@ export type ToWorker =
   | { type: 'start'; seed: number; speed: number }
   | { type: 'speed'; speed: number } // 0 pauses
   | { type: 'command'; command: Command }
-  | { type: 'viewAt'; at: number; ask: number } // a view from history, for the timeline
+  | { type: 'viewAt'; at: number; ask: number } // a view from history, for the timeline; pauses the run
+  | { type: 'live' } // back to live, at the speed before the timeline paused it
   | { type: 'backstage'; request: BackstageWorkerRequest };
 
 /** What a visitor can do to the railway. Each lands at a virtual time and goes in the script. */
@@ -124,6 +125,7 @@ export type FromWorker =
       nodes: readonly string[];
       speeds: readonly number[];
       dayStartsAt: number; // the timetable's time 0 as a time of day, for the clock
+      keeps: number; // how much of the run the timeline keeps, in ms
     }
   | { type: 'view'; view: PanelView } // after every pace that moved anything
   | { type: 'log'; entries: readonly LogEntry[] } // new since the last
@@ -270,8 +272,8 @@ Do these in order. Each one ends with passing tests.
 | T3. Track circuits that fail, and trains stranded by a fault | Done | 7ab75d2 |
 | T4. The panel | Done | 61fcce6 |
 | T5. Working the panel | Done | 0bf7e06 |
-| T6. Faults on the panel | Done | |
-| T7. The timeline | | |
+| T6. Faults on the panel | Done | 5edb22e |
+| T7. The timeline | Done | |
 | T8. Backstage beside the panel | | |
 | T9. The demo site | | |
 
@@ -409,10 +411,21 @@ What T6 found and decided:
 
 **Done when** tests cover:
 
-- [ ] The view from history at every sampled time of a run, faults and kills included, equals the live view captured then.
-- [ ] Scrubbing pauses the run, and back to live resumes it at its speed, with the railway where it was.
-- [ ] A view older than an hour isn't kept, and the next oldest is still right.
-- [ ] In Chromium, clicking a mark draws the panel at that moment.
+- [x] The view from history at every sampled time of a run, faults and kills included, equals the live view captured then.
+- [x] Scrubbing pauses the run, and back to live resumes it at its speed, with the railway where it was.
+- [x] A view older than an hour isn't kept, and the next oldest is still right.
+- [x] In Chromium, clicking a mark draws the panel at that moment.
+
+What T7 found and decided:
+
+- **A view from history stands still.** It's the live view captured at that moment, marked `live: false`, at rate 0 and speed 0, since looking back pauses the run. The test compares everything else.
+- **The worker pauses for the timeline, not the page.** `viewAt` sets the speed to 0 and keeps the speed it had, and a new message, `live`, resumes at it. A speed picked while looking back goes back to live at that speed. So the Node tests cover pausing and resuming, and the page only sends what the visitor did.
+- **A fault's line is told when the plant records it.** A track circuit fails, or a radio is cut, at the plant's next tick, up to 100 ms after the command lands. With the line told when the command landed, its mark was the moment just before the fault showed, and clicking it showed nothing wrong. Now the line comes from the plant's record, so the mark shows the fault. While the run is paused, the fault waits for the railway to move, and its line waits with it. A node kill or start is put in the history the moment it lands, since its areas run nowhere from then, and the holders are only read with the next view.
+- **Samples sit on whole seconds of the run's clock,** and a pace's slices end on them. With views off, nothing is kept, and `viewAt` is answered in the log.
+- **An incident stops the clock** within a second of railway time of when it happened, is drawn on the panel where it happened (its section, its points, its signal, or the train), and has a line in the log and a mark on the timeline. The view's incidents now carry railway time, as the log does. It moves again when the visitor picks a speed.
+- **The panel in the past is read only**: no routes, no faults, no Kill or Start, with a dashed outline, and the clock showing the moment drawn.
+- **The page keeps the marks apart from the log,** which keeps only its last 200 lines: an hour of the dispatcher's refusals would push older marks out.
+- **Not done:** the log as it stood at the moment scrubbed to. The log keeps showing everything, and only the marks follow the span.
 
 ### T8. Backstage beside the panel
 
@@ -470,6 +483,8 @@ Updates: 0005 (timetables may repeat), 0007 (Accepted: the panel draws the whole
 5. **Memory over a long visit.** The plant's record, the in-memory journals and the shard store grow with the run, and the timeline adds an hour of samples. Milestone 2 measured about 280 to 360 events per area per train-hour. T2 and T7 measure the worker's heap over six hours of railway time. If it grows past what a tab should hold, about 200 MB, the site starts a fresh run with a new seed after some hours, and says so.
 
    **T2 measured it** with `npm run measure:memory`: the live run headless in Node 26 on an Apple M5 Pro, network-hour repeating, at 4×, seed 1, with the heap read after a full collection each hour of railway time. The heap grows steadily by about 1.2 MB an hour, from 14.5 MB at the start to 22.1 MB after six hours. Each hour adds about 1,430 entries to the plant's record, about 500, 650 and 370 events to the three areas' journals, and 116 to the dispatcher's. Every cycle adds the same. At that rate 200 MB is about 150 hours of railway time: about 37 hours of a visit at 4×, but only about 35 minutes at 256×. So a long visit at top speed needs the fresh run, or the journals trimmed behind their snapshots. T7 measures again with the timeline's samples, and decides.
+
+   **T7 measured it again** with the timeline's history, the same way: the heap went from 14.7 MB at the start to 18.7 MB after the first hour and 25.0 MB after six, still about 1.2 MB an hour after the first. The history holds 3,601 samples, 61 checkpoints and 11 to 19 placings each hour, and no more after the first: it costs about 3 MB, once. What grows is the plant's record and the journals, as T2 found. So 200 MB is still about 145 hours of railway time: about 36 hours of a visit at 4×, but about 34 minutes at 256×.
 6. **An occupation ahead of a train's authority.** A section ahead of a train that suddenly shows occupied, with the train's authority over it, doesn't shorten that authority. On the site, that's a failed track circuit, which is safe, since the section is clear. With milestone 5's lying track circuits and real obstructions it matters, so milestone 5's spec decides whether the area shortens authority, and how, when it can't be sure the train can stop.
 7. **Small screens.** The panel is too dense for a phone, and it needs a pointer to set routes. A notice with the how-it-works page is the floor. A read-only panel, zoomed to one area, is better, and could come in milestone 6 with the 3D close-up, which faces the same question.
 8. **Timings on the site.** Troupe's default membership and leases, as the dev view uses, fail over in about 10 s, well inside the 60 s authority, so a single kill strands nothing. T6 checks that on the panel, and that the trains of a killed node visibly stop. **Checked in T6:** an area fails over in 9 to 11 s, and a single kill strands nothing. A killed node's trains don't stop, though: their computers fail over inside the 60 s authority, and each runs on to the end of the authority it had. What the visitor sees stop is the area's signals, which drop to danger with rings. Trains visibly stop when their radio is cut, which is the fault for that.

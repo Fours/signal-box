@@ -20,6 +20,7 @@ import type { TrainStatus } from '../../src/train/index.js';
 import {
   buildView,
   INITIAL_DISPATCHER_STATE,
+  initialDiscrete,
   type PanelView,
   type ScriptEntry,
 } from '../../src/index.js';
@@ -203,15 +204,10 @@ describe('the view, from what the railway recorded', { timeout: 180_000 }, () =>
 describe('buildView', () => {
   it('counts what no area has journaled as unknown, and every signal it commands nothing for as at danger', () => {
     const plant = {
-      at: 0,
-      sections: Object.fromEntries(layout.sections.map((x) => [x.id, { occupied: false }])),
-      points: Object.fromEntries(layout.points.map((x) => [x.id, { lying: 'normal' }])),
-      signals: Object.fromEntries(layout.signals.map((x) => [x.id, { lamp: 'danger' }])),
-      trains: {},
-      contacts: [],
-      cutRadios: [],
+      ...initialDiscrete(layout),
+      trains: [],
       failedTrackCircuits: [layout.sections[0]?.id ?? ''],
-    } as never;
+    };
     const view: PanelView = buildView(
       layout,
       {

@@ -1,8 +1,8 @@
 // `npm run measure:memory`: the worker's memory over six hours of railway time (the milestone 3
 // spec's open question 5). It runs the live run headless, as the worker does, on network-hour
 // repeating, at the default speed, paced from a fake real clock, and each hour of railway time
-// reports the heap after a full collection, the plant's record, each journal's events, and the
-// live run's log. The run is the same however real time is cut (T1), so the clock moves in 250 ms
+// reports the heap after a full collection, the plant's record, each journal's events, the live
+// run's log, and what the timeline's history keeps: samples, checkpoints and placings. The run is the same however real time is cut (T1), so the clock moves in 250 ms
 // gaps, a second of railway time a pace, and six hours take a few minutes, not an hour and a half.
 // Builds first, and needs `--expose-gc`, which the npm script passes.
 import { readFileSync } from 'node:fs';
@@ -52,7 +52,7 @@ gc();
 const baseline = process.memoryUsage().heapUsed;
 console.log(`network-hour, repeating, at ${String(DEFAULT_SPEED)}×, for ${String(HOURS)} hours`);
 console.log(`heap at the start: ${mb(baseline)} MB`);
-console.log('hour  heap MB  record  journals (areas…, dispatcher)  log  trains');
+console.log('hour  heap MB  record  journals (areas…, dispatcher)  log  trains  history');
 const started = performance.now();
 for (let hour = 1; hour <= HOURS; hour += 1) {
   const startsAt = () => current().network.timetableStartsAt();
@@ -69,6 +69,7 @@ for (let hour = 1; hour <= HOURS; hour += 1) {
     streams.map(async (s) => (await persistence.journal.read(s, 1, 1e9)).length),
   );
   const trains = Object.keys(network.plant.snapshot().trains).length;
+  const kept = current().history?.size();
   console.log(
     [
       String(hour).padStart(4),
@@ -77,6 +78,9 @@ for (let hour = 1; hour <= HOURS; hour += 1) {
       `  ${journals.join(', ')}`.padEnd(30),
       String(logged).padStart(4),
       String(trains).padStart(7),
+      kept === undefined
+        ? '  none'
+        : `  ${String(kept.samples)} samples, ${String(kept.checkpoints)} checkpoints, ${String(kept.placings)} placings`,
     ].join(' '),
   );
 }

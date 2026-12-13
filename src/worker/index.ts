@@ -1,5 +1,5 @@
 // The live run for the demo site's worker: pacing, commands, the script, the protocol and the view
-// (milestone 3). Nothing else in src/ imports it.
+// (milestone 3), and the history the timeline draws from. Nothing else in src/ imports it.
 export {
   createLiveRun,
   DEFAULT_BUDGET_MS,
@@ -21,7 +21,25 @@ export {
   speedProblem,
 } from './speeds.js';
 export {
+  CHECKPOINT_MS,
+  createHistory,
+  HISTORY_MS,
+  SAMPLE_MS,
+  type History,
+  type HistoryOptions,
+  type PastContext,
+} from './history.js';
+export {
+  initialDiscrete,
+  plantPicture,
   recordReader,
+  replayPlant,
+  trainsPicture,
+  type Folded,
+  type Folds,
+  type PlantDiscrete,
+  type PlantPicture,
+  type TrainPicture,
   type AreaRecord,
   type Holders,
   type RecordParts,

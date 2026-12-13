@@ -20,7 +20,15 @@ export type ToWorker =
   | { readonly type: 'start'; readonly seed: number; readonly speed: number }
   /** Sets the speed, as a multiple of real time. 0 pauses. */
   | { readonly type: 'speed'; readonly speed: number }
-  | { readonly type: 'command'; readonly command: Command };
+  | { readonly type: 'command'; readonly command: Command }
+  /**
+   * Asks for the view at a moment of the run's history, at railway time, for the timeline, held to
+   * the span the worker keeps. The worker answers `past` with the same `ask`. It pauses the run,
+   * if it isn't already, until `live`.
+   */
+  | { readonly type: 'viewAt'; readonly at: number; readonly ask: number }
+  /** Back to live: the run moves again at the speed it had before the timeline paused it. */
+  | { readonly type: 'live' };
 
 /** What a visitor can do to the railway. Each lands at a virtual time and goes in the script. */
 export type Command =
@@ -47,11 +55,15 @@ export type FromWorker =
       readonly speeds: readonly number[];
       /** The timetable's time 0 as a time of day, in ms after midnight, for the clock. */
       readonly dayStartsAt: number;
+      /** How much of the run the timeline keeps, in ms of railway time. */
+      readonly keeps: number;
     }
   /** After every pace that moved anything. */
   | { readonly type: 'view'; readonly view: PanelView }
   /** What happened since the last. */
   | { readonly type: 'log'; readonly entries: readonly LogEntry[] }
+  /** The view `viewAt` asked for, marked as not live. */
+  | { readonly type: 'past'; readonly ask: number; readonly view: PanelView }
   /** The run threw, and has stopped: the page says so and offers a new seed. */
   | { readonly type: 'failed'; readonly message: string };
 
@@ -110,6 +122,11 @@ export type LogEntry = { readonly at: number } & (
       readonly cut: boolean;
     }
   | { readonly kind: 'trackCircuit'; readonly section: SectionId; readonly failed: boolean }
+  /**
+   * The plant recorded an incident, which should never happen, and the run stopped there: it moves
+   * again once the visitor picks a speed.
+   */
+  | { readonly kind: 'incident'; readonly incident: Incident }
   /** Something the page asked for that the worker couldn't do, and why. */
   | { readonly kind: 'ignored'; readonly asked: unknown; readonly why: string }
 );
@@ -209,6 +226,6 @@ export interface PanelView {
   readonly nodes: readonly NodeView[];
   /** Whether the dispatcher is on, from its journal, and the node it runs on, or null for none. */
   readonly dispatcher: { readonly on: boolean; readonly node: string | null };
-  /** Every incident the plant has recorded, which should be none. */
+  /** Every incident the plant has recorded, which should be none, at railway time. */
   readonly incidents: readonly (Incident & { readonly at: number })[];
 }

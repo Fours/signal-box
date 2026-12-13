@@ -5,10 +5,12 @@
 // and one from the timeline draw the same way. Given route picking, its signals are buttons, in the
 // panel's order from left to right, for the mouse and the keyboard alike. Given faults, a click on a
 // section fails or repairs its track circuit, and one on a train, or Enter on it, cuts or restores
-// its radio.
+// its radio. Any incident the plant recorded, which should never happen, is marked where it
+// happened.
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import type {
   AreaId,
+  Incident,
   JointId,
   Layout,
   PanelView,
@@ -18,9 +20,10 @@ import type {
   TrainId,
   TrainView,
 } from 'signal-box';
-import { endAt, headAt, pathFrom, signalAt, towards, type Point } from './geometry.ts';
+import { along, endAt, headAt, pathFrom, signalAt, towards, type Point } from './geometry.ts';
 import { ChooseRoute, ConfirmCancel, RadioFault, TrackCircuitFault } from './Popovers.tsx';
 import { routeHint, type RoutePicking } from './routes.ts';
+import { incidentText } from './text.ts';
 import {
   pointsWords,
   sectionLight,
@@ -411,6 +414,26 @@ export function Panel({ layout, view, picking, faults }: PanelProps) {
               />
             );
           })}
+
+          {view.incidents.map((incident, i) => {
+            const point = incidentAt(layout, view, incident);
+            if (point === null) return null;
+            const words = `Incident: ${incidentText(incident)}. This should never happen.`;
+            return (
+              <g
+                key={`${String(incident.at)} ${String(i)}`}
+                className="incident"
+                data-incident={incident.kind}
+                {...hover(`incident ${String(i)}`, words)}
+              >
+                <title>{words}</title>
+                <circle className="burst" cx={point[0]} cy={point[1]} r={0.75} />
+                <text x={point[0]} y={point[1] + 0.3}>
+                  !
+                </text>
+              </g>
+            );
+          })}
         </svg>
         {picking?.choices == null ? null : (
           <ChooseRoute
@@ -532,6 +555,34 @@ function Fault({ view, faulting, faults, place, onDrop }: FaultProps) {
       onDrop={onDrop}
     />
   );
+}
+
+/** Where an incident happened on the drawing, or null if it can't be placed. */
+function incidentAt(layout: Layout, view: PanelView, incident: Incident): Point | null {
+  const sectionAt = (id: SectionId) => {
+    const section = layout.sections.find((s) => s.id === id);
+    return section === undefined ? null : along(section.path, 0.5);
+  };
+  const pointsAt = (id: string) => {
+    const joint = layout.points.find((p) => p.id === id)?.joint;
+    return layout.joints.find((j) => j.id === joint)?.at ?? null;
+  };
+  switch (incident.kind) {
+    case 'collision':
+      return sectionAt(incident.sections[0]);
+    case 'pointsMovedUnderTrain':
+    case 'runThrough':
+    case 'derailment':
+      return pointsAt(incident.points);
+    case 'spad': {
+      const signal = layout.signals.find((s) => s.id === incident.signal);
+      return signal === undefined ? null : signalAt(layout, signal, 0.5);
+    }
+    case 'authorityOverrun': {
+      const train = view.trains.find((t) => t.id === incident.train);
+      return train === undefined ? null : trainHead(layout, train);
+    }
+  }
 }
 
 /** Where a train's head is drawn, or null if it isn't on the layout's track. */
