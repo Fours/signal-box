@@ -21,7 +21,7 @@ import {
 import type { TimetablePlan } from '../timetable/index.js';
 import type { Command, FromWorker, LogEntry, ScriptEntry, ToWorker } from './protocol.js';
 import { DAY_STARTS_AT, DEFAULT_SPEED, MAX_GAP_MS, SPEEDS, speedProblem } from './speeds.js';
-import { recordReader, type RecordParts, type RecordReader } from './record.js';
+import { recordReader, type Holders, type RecordParts, type RecordReader } from './record.js';
 import { buildView } from './view.js';
 
 /** How long a route request waits for its area to answer, in ms of virtual time. */
@@ -37,6 +37,14 @@ const SLICE_MS = 1_000;
  * says the same refusal on every poll, every second, while it keeps asking.
  */
 export const REPEAT_MS = 5_000;
+
+/**
+ * Why the last node running isn't killed. Alone, the plant's member is a side of one, which never
+ * keeps the cluster (Troupe's 0042): it downs itself, and takes the field, the cabs and the radios
+ * with it, which the railway never gets back.
+ */
+export const LAST_NODE = (node: string): string =>
+  `${node} is the last node running. Alone, the plant's member would down itself, and the field with it`;
 
 export interface LiveRunOptions {
   /** The timetable to run, on its layout. */
@@ -133,6 +141,13 @@ interface Run {
   /** Whether something changed that the last view doesn't show. */
   changed: boolean;
   lastRate: number;
+  /** The node each area, by id, and the dispatcher last ran on, once each has run on one. */
+  readonly held: Map<string, string | null>;
+  /**
+   * Whether a node has been killed or started yet. Until then, the cluster is placing what it runs
+   * as its nodes join, which isn't failover, and the log doesn't tell it.
+   */
+  faulted: boolean;
 }
 
 /** A seed per stream name, drawn from the run's seed, so every system has its own. */
@@ -250,20 +265,28 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       return;
     }
     const alive = network.node(command.node).alive;
-    if (command.type === 'killNode') {
-      if (!alive) {
-        ignore(r, command, `${command.node} is already dead`);
-        return;
-      }
-      network.killNode(command.node);
-    } else {
+    if (command.type === 'startNode') {
       if (alive) {
         ignore(r, command, `${command.node} is already running`);
         return;
       }
       quietly(network.startNode(command.node));
+      r.faulted = true;
+      log(r, { kind: 'node', node: command.node, alive: true });
+      return;
     }
-    log(r, { kind: 'node', node: command.node, alive: command.type === 'startNode' });
+    const living = () => network.names.filter((name) => network.node(name).alive);
+    if (!alive) {
+      ignore(r, command, `${command.node} is already dead`);
+      return;
+    }
+    if (living().length === 1) {
+      ignore(r, command, LAST_NODE(command.node));
+      return;
+    }
+    network.killNode(command.node);
+    r.faulted = true;
+    log(r, { kind: 'node', node: command.node, alive: false, left: living() });
   };
 
   const apply = (r: Run, command: Command): void => {
@@ -291,12 +314,13 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       }
       case 'cutRadio': {
         const { plant } = r.network;
-        if (!(command.train in plant.snapshot().trains) || typeof command.cut !== 'boolean') {
+        const train = plant.snapshot().trains[command.train];
+        if (train === undefined || typeof command.cut !== 'boolean') {
           ignore(r, command, `${command.train} isn't on the railway`);
           return;
         }
         plant.cutRadio(command.train, command.cut);
-        log(r, { kind: 'radio', train: command.train, cut: command.cut });
+        log(r, { kind: 'radio', train: train.id, headcode: train.headcode, cut: command.cut });
         return;
       }
       case 'failTrackCircuit': {
@@ -388,6 +412,8 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       recordRead: 0,
       changed: true,
       lastRate: 0,
+      held: new Map(),
+      faulted: false,
     };
     made = run;
     lastReal = now();
@@ -412,6 +438,25 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     return (r.scheduler.now() - first.virtual) / (real - first.real);
   };
 
+  /**
+   * Logs each area and the dispatcher whose node changed since the last read, once a node has been
+   * killed or started.
+   */
+  const failovers = (r: Run, holders: Holders): void => {
+    const now: readonly (readonly ['area' | 'dispatcher', string, string | null])[] = [
+      ...layout.areas.map((a) => ['area', a.id, holders.areas[a.id] ?? null] as const),
+      ...(r.network.dispatcher === null
+        ? []
+        : [['dispatcher', 'dispatcher', holders.dispatcher] as const]),
+    ];
+    for (const [entity, id, to] of now) {
+      const from = r.held.get(id);
+      if (from === to || (from === undefined && to === null)) continue;
+      r.held.set(id, to);
+      if (from !== undefined && r.faulted) log(r, { kind: 'failover', entity, id, from, to });
+    }
+  };
+
   const report = async (r: Run, real: number, movedFrom: number): Promise<void> => {
     // A run replaced while this pace was going says nothing more.
     if (run !== r) return;
@@ -432,6 +477,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     const parts: RecordParts = { plant: plant.snapshot(), ...(await r.reader.read()) };
     if (run !== r) return;
     r.recorded = parts;
+    failovers(r, parts.holders);
     const view = buildView(layout, parts, {
       at: railwayAt(r),
       rate: achieved,

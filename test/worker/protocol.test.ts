@@ -1,6 +1,6 @@
 // Every message across the worker's boundary is a JSON value, both ways, as the field's messages
 // are: what the page sends, and everything the run posts back over a run with every command, the
-// faults, and requests the worker can't carry out.
+// faults and the failovers they cause, and requests the worker can't carry out.
 import { isJsonValue, jsonProblem } from '@kylewillett/troupe';
 import { describe, expect, it } from 'vitest';
 import type { ToWorker } from '../../src/worker/index.js';
@@ -49,6 +49,7 @@ describe('the protocol', () => {
     const log = s.log();
     expect(log.filter((e) => e.kind === 'ignored')).toHaveLength(10);
     expect(log.filter((e) => e.kind === 'route').map((e) => e.kind)).toHaveLength(2);
+    expect(log.filter((e) => e.kind === 'failover').length).toBeGreaterThan(0);
     expect(log.filter((e) => e.kind === 'trackCircuit')).toEqual([
       expect.objectContaining({ section, failed: true }),
       expect.objectContaining({ section, failed: false }),

@@ -3,7 +3,7 @@
 // since the railway runs in the worker.
 import { useEffect, useRef, useState } from 'react';
 import type { Command, FromWorker, Layout, PanelView, ToWorker } from 'signal-box';
-import { Clock, Dispatcher, NodeList, SpeedControl } from './panel/Controls.tsx';
+import { Clock, Dispatcher, Incidents, NodeList, SpeedControl } from './panel/Controls.tsx';
 import { Log, LOG_LENGTH } from './panel/Log.tsx';
 import { Panel } from './panel/Panel.tsx';
 import { useRoutePicking } from './panel/routes.ts';
@@ -84,6 +84,7 @@ export function App() {
                 command({ type: 'dispatcher', on });
               }}
             />
+            <Incidents view={view} />
           </>
         )}
         <span className="seed">
@@ -130,7 +131,10 @@ interface DeskProps {
   readonly note: (text: string) => void;
 }
 
-/** The panel, worked by clicks and the keyboard, with the nodes and the log beside it. */
+/**
+ * The panel, worked by clicks and the keyboard, with its faults, and the nodes, to kill and start,
+ * and the log beside it.
+ */
 function Desk({ ready, view, log, command, note }: DeskProps) {
   const { layout } = ready;
   const picking = useRoutePicking(
@@ -144,11 +148,29 @@ function Desk({ ready, view, log, command, note }: DeskProps) {
   );
   return (
     <div className="desk">
-      <Panel layout={layout} view={view} picking={picking} />
+      <Panel
+        layout={layout}
+        view={view}
+        picking={picking}
+        faults={{
+          onTrackCircuit: (section, failed) => {
+            command({ type: 'failTrackCircuit', section, failed });
+          },
+          onRadio: (train, cut) => {
+            command({ type: 'cutRadio', train, cut });
+          },
+        }}
+      />
       <aside>
         <h2>Nodes</h2>
-        <NodeList layout={layout} view={view} />
-        <Log entries={log} dayStartsAt={ready.dayStartsAt} />
+        <NodeList
+          layout={layout}
+          view={view}
+          onNode={(node, start) => {
+            command({ type: start ? 'startNode' : 'killNode', node });
+          }}
+        />
+        <Log entries={log} dayStartsAt={ready.dayStartsAt} layout={layout} />
       </aside>
     </div>
   );

@@ -3,19 +3,23 @@
 // them, signals show their lamps, and trains are boxes with their headcode and a line to the end
 // of authority their cab displays. It keeps no state but what's hovered or focused, so a live view
 // and one from the timeline draw the same way. Given route picking, its signals are buttons, in the
-// panel's order from left to right, for the mouse and the keyboard alike.
-import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+// panel's order from left to right, for the mouse and the keyboard alike. Given faults, a click on a
+// section fails or repairs its track circuit, and one on a train, or Enter on it, cuts or restores
+// its radio.
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import type {
   AreaId,
   JointId,
   Layout,
   PanelView,
+  SectionId,
   SignalId,
   SignalView,
+  TrainId,
   TrainView,
 } from 'signal-box';
 import { endAt, headAt, pathFrom, signalAt, towards, type Point } from './geometry.ts';
-import { ChooseRoute, ConfirmCancel } from './Popovers.tsx';
+import { ChooseRoute, ConfirmCancel, RadioFault, TrackCircuitFault } from './Popovers.tsx';
 import { routeHint, type RoutePicking } from './routes.ts';
 import {
   pointsWords,
@@ -31,7 +35,23 @@ export interface PanelProps {
   readonly view: PanelView;
   /** Route picking, for working the panel. Without it, the panel only draws. */
   readonly picking?: RoutePicking;
+  /** The faults a visitor can start and clear. Without them, sections and trains only draw. */
+  readonly faults?: PanelFaults;
 }
+
+export interface PanelFaults {
+  readonly onTrackCircuit: (section: SectionId, failed: boolean) => void;
+  readonly onRadio: (train: TrainId, cut: boolean) => void;
+}
+
+/**
+ * The section or train whose fault popover is open, and where it opened: it stays there, so it
+ * doesn't run off with a moving train.
+ */
+type Faulting = (
+  | { readonly kind: 'section'; readonly id: SectionId }
+  | { readonly kind: 'train'; readonly id: TrainId }
+) & { readonly at: Point | null };
 
 /** What hovering or focusing an element does: says its words below the drawing. */
 type Hover = (
@@ -86,10 +106,11 @@ function areaLabels(layout: Layout, top: number) {
 const dropped = (signal: SignalView | undefined): boolean =>
   signal?.aspect === 'proceed' && signal.lamp === 'danger';
 
-export function Panel({ layout, view, picking }: PanelProps) {
+export function Panel({ layout, view, picking, faults }: PanelProps) {
   // What's hovered or focused is kept by its key, and its words read from this render's, so they
   // follow the view as it changes underneath.
   const [hovered, setHovered] = useState<string | null>(null);
+  const [faulting, setFaulting] = useState<Faulting | null>(null);
   const said = new Map<string, string>();
   const svg = useRef<SVGSVGElement>(null);
   const box = bounds(layout);
@@ -124,25 +145,43 @@ export function Panel({ layout, view, picking }: PanelProps) {
     picking?.drop();
     focusSignal(back);
   };
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') drop();
+  /** Opens a fault's popover, dropping any route being picked. */
+  const openFault = (open: Faulting) => {
+    picking?.drop();
+    setFaulting(open);
   };
-  // A click anywhere on the drawing but a signal or an end of the track drops the entrance.
+  /** Closes the fault's popover, and gives the focus back to a train it was opened from. */
+  const dropFault = () => {
+    const back = faulting;
+    setFaulting(null);
+    if (back?.kind === 'train') {
+      svg.current?.querySelector<SVGGElement>(`[data-train="${back.id}"]`)?.focus();
+    }
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    drop();
+    if (faulting !== null) dropFault();
+  };
+  // A click anywhere on the drawing but a signal or an end of the track drops the entrance, and
+  // one anywhere but a section or a train drops a fault's popover.
   const onClick = (e: MouseEvent) => {
     const target = e.target as Element;
     if (target.closest('[data-signal], [data-end]') === null) picking?.drop();
+    if (target.closest('[data-section-hit], [data-train]') === null) setFaulting(null);
   };
 
-  /** Where to open a popover: at a signal, as a share of the drawing. */
+  /** Where to open a popover: at a point of the drawing, as a share of it. */
+  const place = ([x, y]: Point) => ({
+    left: `${String(((x - box.minX) / box.width) * 100)}%`,
+    top: `${String(((y - box.minY) / box.height) * 100)}%`,
+  });
+  /** Where to open a popover at a signal. */
   const at = (id: SignalId | null) => {
     const signal = layout.signals.find((s) => s.id === id);
-    if (signal === undefined) return {};
-    const [x, y] = signalAt(layout, signal, 0.5);
-    return {
-      left: `${String(((x - box.minX) / box.width) * 100)}%`,
-      top: `${String(((y - box.minY) / box.height) * 100)}%`,
-    };
+    return signal === undefined ? {} : place(signalAt(layout, signal, 0.5));
   };
+  const heads = new Map(view.trains.map((t) => [t.id, trainHead(layout, t)]));
   // Left to right, then top to bottom: the order the keyboard goes through them.
   const signals = [...layout.signals].sort((a, b) => {
     const [ax, ay] = signalAt(layout, a, 0.5);
@@ -202,6 +241,34 @@ export function Panel({ layout, view, picking }: PanelProps) {
               </polyline>
             );
           })}
+
+          {faults === undefined
+            ? null
+            : layout.sections.map((section) => {
+                const s = view.sections[section.id];
+                if (s === undefined) return null;
+                const words = `${sectionWords(layout, view, section.id)} Click to ${s.failed ? 'repair' : 'fail'} its track circuit.`;
+                return (
+                  // Wider than the track, under the points and signals, so it's easy to hit.
+                  <polyline
+                    key={section.id}
+                    data-section-hit={section.id}
+                    className="section-hit"
+                    points={section.path.map((p) => p.join(',')).join(' ')}
+                    onClick={() => {
+                      const path = section.path;
+                      openFault({
+                        kind: 'section',
+                        id: section.id,
+                        at: path[Math.floor((path.length - 1) / 2)] ?? null,
+                      });
+                    }}
+                    {...hover(`section ${section.id}`, words)}
+                  >
+                    <title>{words}</title>
+                  </polyline>
+                );
+              })}
 
           {layout.points.map((points) => {
             const p = view.points[points.id];
@@ -287,9 +354,11 @@ export function Panel({ layout, view, picking }: PanelProps) {
                     role: 'button',
                     'aria-label': words,
                     onClick: () => {
+                      setFaulting(null);
                       picking.onSignal(signal.id);
                     },
                     onKeyDown: pressed(() => {
+                      setFaulting(null);
                       picking.onSignal(signal.id);
                     }),
                   };
@@ -320,14 +389,28 @@ export function Panel({ layout, view, picking }: PanelProps) {
             );
           })}
 
-          {view.trains.map((train) => (
-            <Train
-              key={train.id}
-              layout={layout}
-              train={train}
-              hovering={hover(`train ${train.id}`, trainWords(layout, train))}
-            />
-          ))}
+          {view.trains.map((train) => {
+            const words = [
+              trainWords(layout, train),
+              ...(faults === undefined
+                ? []
+                : [`Click to ${train.radioCut ? 'restore' : 'cut'} its radio.`]),
+            ].join(' ');
+            const open = () => {
+              openFault({ kind: 'train', id: train.id, at: heads.get(train.id) ?? null });
+            };
+            return (
+              <Train
+                key={train.id}
+                head={heads.get(train.id) ?? null}
+                layout={layout}
+                train={train}
+                words={words}
+                hovering={hover(`train ${train.id}`, words)}
+                {...(faults === undefined ? {} : { onOpen: open })}
+              />
+            );
+          })}
         </svg>
         {picking?.choices == null ? null : (
           <ChooseRoute
@@ -354,6 +437,9 @@ export function Panel({ layout, view, picking }: PanelProps) {
             }}
             onDrop={drop}
           />
+        )}
+        {faults === undefined || faulting === null ? null : (
+          <Fault view={view} faulting={faulting} faults={faults} place={place} onDrop={dropFault} />
         )}
       </div>
       <figcaption className="hover" aria-live="polite">
@@ -406,30 +492,91 @@ function End({ layout, joint, entrance, onEnd, hovering }: EndProps) {
   );
 }
 
-interface TrainProps {
-  readonly layout: Layout;
-  readonly train: TrainView;
-  readonly hovering: ReturnType<Hover>;
+interface FaultProps {
+  readonly view: PanelView;
+  readonly faulting: Faulting;
+  readonly faults: PanelFaults;
+  readonly place: (at: Point) => CSSProperties;
+  readonly onDrop: () => void;
 }
 
-function Train({ layout, train, hovering }: TrainProps) {
-  const head = headAt(
+/** The popover for the section or train picked: a track circuit to fail or repair, a radio to cut. */
+function Fault({ view, faulting, faults, place, onDrop }: FaultProps) {
+  const style = faulting.at === null ? {} : place(faulting.at);
+  if (faulting.kind === 'section') {
+    return (
+      <TrackCircuitFault
+        section={faulting.id}
+        failed={view.sections[faulting.id]?.failed ?? false}
+        style={style}
+        onFail={(fail) => {
+          faults.onTrackCircuit(faulting.id, fail);
+          onDrop();
+        }}
+        onDrop={onDrop}
+      />
+    );
+  }
+  const train = view.trains.find((t) => t.id === faulting.id);
+  // A train that has left the railway has nothing to cut.
+  if (train === undefined) return null;
+  return (
+    <RadioFault
+      headcode={train.headcode}
+      cut={train.radioCut}
+      style={style}
+      onCut={(cut) => {
+        faults.onRadio(train.id, cut);
+        onDrop();
+      }}
+      onDrop={onDrop}
+    />
+  );
+}
+
+/** Where a train's head is drawn, or null if it isn't on the layout's track. */
+function trainHead(layout: Layout, train: TrainView): Point | null {
+  return headAt(
     layout,
     { section: train.sections.at(-1) ?? '', direction: train.direction },
     train.offset,
   );
+}
+
+interface TrainProps {
+  readonly layout: Layout;
+  readonly train: TrainView;
+  readonly head: Point | null;
+  readonly words: string;
+  readonly hovering: ReturnType<Hover>;
+  /** Opens the train's radio popover. Without it, the train only draws. */
+  readonly onOpen?: () => void;
+}
+
+function Train({ layout, train, head, words, hovering, onOpen }: TrainProps) {
   if (head === null) return null;
   const end = train.authority === null ? null : endAt(layout, train.authority.end);
-  const words = trainWords(layout, train);
   const [x, y] = head;
+  const open =
+    onOpen === undefined
+      ? {}
+      : {
+          tabIndex: 0,
+          role: 'button',
+          'aria-label': words,
+          onClick: onOpen,
+          onKeyDown: pressed(onOpen),
+        };
   return (
     <g
       data-train={train.id}
       data-headcode={train.headcode}
       data-radio-cut={train.radioCut ? '' : undefined}
       data-standing={standing(train) ? '' : undefined}
+      data-moving={train.speed > 0 ? '' : undefined}
       className={`train${standing(train) ? ' standing' : ''}`}
       {...hovering}
+      {...open}
     >
       <title>{words}</title>
       {end === null ? null : (

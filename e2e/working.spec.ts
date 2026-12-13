@@ -79,7 +79,7 @@ test('sets, refuses and cancels routes by clicks, with the dispatcher off', asyn
   // on the line.
   await panel(page).locator('[data-section="L_T9"]').hover({ force: true });
   await expect(caption).toHaveText(
-    'Section L_T9, in Single line. The interlocking believes it clear.',
+    'Section L_T9, in Single line. The interlocking believes it clear. Click to fail its track circuit.',
   );
   await panel(page).locator('[data-points="L_P2"] .hit').hover();
   await expect(caption).toHaveText(

@@ -89,6 +89,16 @@ button[aria-pressed='true'] {
 }
 
 .rate,
+.incidents {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.incidents[role='alert'] {
+  color: var(--danger);
+  font-weight: 600;
+}
+
 .seed {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -126,11 +136,24 @@ button[aria-pressed='true'] {
 }
 
 .nodes li {
+  position: relative;
   padding: 6px 0;
   border-bottom: 1px solid var(--rule);
 }
 
 .nodes li.dead strong {
+  color: var(--danger);
+}
+
+.nodes .node-action {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  font-size: 12px;
+  padding: 1px 8px;
+}
+
+.nodes li.alive .node-action:not(:disabled) {
   color: var(--danger);
 }
 
@@ -206,6 +229,15 @@ button[aria-pressed='true'] {
 
 .section.failed {
   animation: flash 0.8s steps(2, jump-none) infinite;
+}
+
+/* A section's hit line: wider than the track and invisible, to click for its track circuit. */
+.section-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 0.6;
+  pointer-events: stroke;
+  cursor: pointer;
 }
 
 /* An area with no interlocking running: what it last journaled, greyed. */
@@ -322,7 +354,8 @@ button[aria-pressed='true'] {
 }
 
 .signal[role='button'],
-.end[role='button'] {
+.end[role='button'],
+.train[role='button'] {
   cursor: pointer;
   outline: none;
 }
@@ -349,7 +382,8 @@ button[aria-pressed='true'] {
 }
 
 .signal:focus-visible .lamp,
-.end:focus-visible {
+.end:focus-visible,
+.train:focus-visible .box {
   stroke: var(--authority);
   stroke-width: 0.12;
 }

@@ -3,6 +3,7 @@
 export {
   createLiveRun,
   DEFAULT_BUDGET_MS,
+  LAST_NODE,
   ROUTE_ASK_MS,
   streamSeed,
   type CurrentRun,

@@ -298,14 +298,14 @@ describe('the log', () => {
     { at, kind: 'dispatcherRefused', working: '2W00', route: 'L_S8-L_S2', refusal: null },
     { at, kind: 'dispatcherCancelled', route: 'L_S1-L_S3' },
     { at, kind: 'node', node: 'node-1', alive: false },
-    { at, kind: 'radio', train: 'u1', cut: true },
+    { at, kind: 'radio', train: 'u1', headcode: '1T01', cut: true },
     { at, kind: 'trackCircuit', section: 'L_T3', failed: true },
     { at, kind: 'ignored', asked: {}, why: 'The layout has no route X' },
     { at, kind: 'note', text: 'No route starts at L_S9' },
   ];
 
   it('tells each line in words', () => {
-    expect(entries.map(logText)).toEqual([
+    expect(entries.map((e) => logText(e))).toEqual([
       'Set L_S1-L_S3',
       'Set L_S2-L_S4 refused: conflicts with L_S1-L_S3',
       'Cancelled L_S1-L_S3',
@@ -317,7 +317,7 @@ describe('the log', () => {
       'The dispatcher asked for L_S8-L_S2, for 2W00, and had no answer in time',
       'The dispatcher cancelled L_S1-L_S3: no train is coming to it',
       'node-1 killed',
-      "u1's radio cut",
+      "1T01's radio cut",
       "L_T3's track circuit failed",
       'Not done: The layout has no route X',
       'No route starts at L_S9',

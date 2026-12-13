@@ -82,8 +82,33 @@ export type LogEntry = { readonly at: number } & (
     }
   /** The dispatcher cancelled a route left with nothing to do: no train is coming to it. */
   | { readonly kind: 'dispatcherCancelled'; readonly route: RouteId }
-  | { readonly kind: 'node'; readonly node: string; readonly alive: boolean }
-  | { readonly kind: 'radio'; readonly train: TrainId; readonly cut: boolean }
+  /** A node killed or started. A kill says which nodes are left alive. */
+  | {
+      readonly kind: 'node';
+      readonly node: string;
+      readonly alive: boolean;
+      readonly left?: readonly string[];
+    }
+  /**
+   * The node an area's interlocking, or the dispatcher, runs on changed, from the shard store's
+   * holders: `to` null when its node went, `from` null when it came up again on another. Not told
+   * for the first node each runs on.
+   */
+  | {
+      readonly kind: 'failover';
+      readonly entity: 'area' | 'dispatcher';
+      /** The area's id, or `dispatcher`. */
+      readonly id: string;
+      readonly from: string | null;
+      readonly to: string | null;
+    }
+  | {
+      readonly kind: 'radio';
+      readonly train: TrainId;
+      /** The train's headcode, as the panel labels it. */
+      readonly headcode: string;
+      readonly cut: boolean;
+    }
   | { readonly kind: 'trackCircuit'; readonly section: SectionId; readonly failed: boolean }
   /** Something the page asked for that the worker couldn't do, and why. */
   | { readonly kind: 'ignored'; readonly asked: unknown; readonly why: string }

@@ -1,5 +1,12 @@
 // Words for the dev view and the panel: the plant's record, the area's refusals, and the log.
-import type { AuthorityEnd, CabAuthority, LogEntry, PlantRecord, Refusal } from 'signal-box';
+import type {
+  AuthorityEnd,
+  CabAuthority,
+  Layout,
+  LogEntry,
+  PlantRecord,
+  Refusal,
+} from 'signal-box';
 
 export function refusalText(refusal: Refusal): string {
   switch (refusal.reason) {
@@ -63,7 +70,8 @@ export function recordText(r: PlantRecord): string {
   }
 }
 
-function incidentText(r: Extract<PlantRecord, { type: 'incident' }>): string {
+/** An incident the plant recorded, in words. */
+export function incidentText(r: Extract<PlantRecord, { type: 'incident' }>): string {
   switch (r.kind) {
     case 'collision':
       return `collision: ${r.trains.join(' and ')} on ${r.sections.join(', ')}`;
@@ -114,8 +122,23 @@ export function logRefused(entry: PageLogEntry): boolean {
   }
 }
 
-/** A line of the log, in words. */
-export function logText(entry: PageLogEntry): string {
+/** Who failed over, in words: an area's interlocking, by its name on `layout`, or the dispatcher. */
+function failoverWho(entry: Extract<LogEntry, { kind: 'failover' }>, layout?: Layout): string {
+  if (entry.entity === 'dispatcher') return 'The dispatcher';
+  return `${layout?.areas.find((a) => a.id === entry.id)?.name ?? entry.id}'s interlocking`;
+}
+
+function nodeText(entry: Extract<LogEntry, { kind: 'node' }>): string {
+  if (entry.alive) return `${entry.node} started`;
+  const [last, ...others] = entry.left ?? [];
+  // Of four members, the plant's and one node are half the cluster, or more once the others are
+  // downed, and keep it either way: the plant's member is its first seed (Troupe's 0042).
+  if (last === undefined || others.length > 0) return `${entry.node} killed`;
+  return `${entry.node} killed: ${last} and the plant's member keep the cluster, since the plant's member is its first seed, and ${last} takes on everything`;
+}
+
+/** A line of the log, in words, with areas named as `layout` names them. */
+export function logText(entry: PageLogEntry, layout?: Layout): string {
   switch (entry.kind) {
     case 'route': {
       const verb = entry.request === 'setRoute' ? 'Set' : 'Cancel';
@@ -136,9 +159,15 @@ export function logText(entry: PageLogEntry): string {
     case 'dispatcherCancelled':
       return `The dispatcher cancelled ${entry.route}: no train is coming to it`;
     case 'node':
-      return `${entry.node} ${entry.alive ? 'started' : 'killed'}`;
+      return nodeText(entry);
+    case 'failover': {
+      const who = failoverWho(entry, layout);
+      if (entry.to === null) return `${who} went down with ${entry.from ?? 'its node'}`;
+      if (entry.from === null) return `${who} failed over to ${entry.to}`;
+      return `${who} moved from ${entry.from} to ${entry.to}`;
+    }
     case 'radio':
-      return `${entry.train}'s radio ${entry.cut ? 'cut' : 'restored'}`;
+      return `${entry.headcode}'s radio ${entry.cut ? 'cut' : 'restored'}`;
     case 'trackCircuit':
       return `${entry.section}'s track circuit ${entry.failed ? 'failed' : 'repaired'}`;
     case 'ignored':

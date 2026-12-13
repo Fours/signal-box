@@ -1,5 +1,6 @@
 // The two questions route picking asks: which of two routes that join the same pair to set, and
-// whether to cancel the route set from an entrance. Plain HTML, so the panel places them over its
+// whether to cancel the route set from an entrance; and the faults a section and a train take: a
+// track circuit failed or repaired, a radio cut or restored. Plain HTML, so the panel places them over its
 // drawing and the dev view shows them inline. Each takes the focus when it opens, so the keyboard
 // goes on from it, and Escape drops it.
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
@@ -100,6 +101,86 @@ export function ConfirmCancel(
       </button>
       <button type="button" className="quiet" onClick={onDrop}>
         Keep it
+      </button>
+    </div>
+  );
+}
+
+/** Fails a section's track circuit, or repairs it: from a click on the section. */
+export function TrackCircuitFault(
+  props: Omit<PopoverProps, 'layout'> & {
+    readonly section: string;
+    readonly failed: boolean;
+    readonly onFail: (failed: boolean) => void;
+  },
+) {
+  const { section, failed, onFail, onDrop } = props;
+  const ref = useFirstFocus();
+  return (
+    <div
+      ref={ref}
+      className="popover"
+      role="dialog"
+      aria-label="Track circuit"
+      style={props.style}
+      onKeyDown={escape(onDrop)}
+    >
+      <p>
+        {failed
+          ? `${section}'s track circuit has failed: it reports occupied whatever is on it.`
+          : `${section}'s track circuit reports what is on it.`}
+      </p>
+      <button
+        type="button"
+        data-track-circuit={failed ? 'repair' : 'fail'}
+        onClick={() => {
+          onFail(!failed);
+        }}
+      >
+        {failed ? 'Repair the track circuit' : 'Fail the track circuit'}
+      </button>
+      <button type="button" className="quiet" onClick={onDrop}>
+        Leave it
+      </button>
+    </div>
+  );
+}
+
+/** Cuts a train's radio, or restores it: from a click on the train. */
+export function RadioFault(
+  props: Omit<PopoverProps, 'layout'> & {
+    readonly headcode: string;
+    readonly cut: boolean;
+    readonly onCut: (cut: boolean) => void;
+  },
+) {
+  const { headcode, cut, onCut, onDrop } = props;
+  const ref = useFirstFocus();
+  return (
+    <div
+      ref={ref}
+      className="popover"
+      role="dialog"
+      aria-label="Train radio"
+      style={props.style}
+      onKeyDown={escape(onDrop)}
+    >
+      <p>
+        {cut
+          ? `${headcode}'s radio is cut: its computer can't reach its cab, so it brakes before its authority runs out.`
+          : `${headcode}'s radio is working.`}
+      </p>
+      <button
+        type="button"
+        data-radio={cut ? 'restore' : 'cut'}
+        onClick={() => {
+          onCut(!cut);
+        }}
+      >
+        {cut ? 'Restore the radio' : 'Cut the radio'}
+      </button>
+      <button type="button" className="quiet" onClick={onDrop}>
+        Leave it
       </button>
     </div>
   );
