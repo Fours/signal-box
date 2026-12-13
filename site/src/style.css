@@ -1,22 +1,11 @@
 /*
  * The panel's look: a dark desk with the track in dim grey, lit by what the interlocking knows.
  * White is locked in a route, red is occupied, amber is unknown. Lengths inside the panel's SVG
- * are in the layout's grid units.
+ * are in the layout's grid units. The colours are in tokens.css, which how-it-works shares.
  */
+@import './tokens.css';
+
 :root {
-  --bg: #0f1115;
-  --desk: #171a20;
-  --rule: #262a33;
-  --fg: #d8dae0;
-  --muted: #7d8290;
-  --track: #3c414c;
-  --locked: #f3f1ea;
-  --occupied: #ef4f4f;
-  --unknown: #f0a530;
-  --proceed: #34d17e;
-  --danger: #ef4f4f;
-  --train: #2f6fd6;
-  --authority: #7fc4ff;
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-size: 14px;
   color: var(--fg);
@@ -674,4 +663,61 @@ button:focus-visible {
 .train.selected .box {
   stroke: var(--authority);
   stroke-width: 0.14;
+}
+
+/* The notice a small or touch-only screen gets instead of the panel. */
+.small-screen {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.small-screen-card {
+  max-width: 420px;
+  padding: 28px 24px;
+  background: var(--desk);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.small-screen h1 {
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+.small-screen p {
+  margin: 0 0 12px;
+}
+
+.small-screen p:last-child {
+  margin-bottom: 0;
+}
+
+.small-screen a {
+  color: var(--authority);
+}
+
+.small-screen-signal {
+  display: block;
+  width: 120px;
+  margin-bottom: 16px;
+}
+
+.small-screen-track {
+  stroke: var(--track);
+  stroke-width: 4;
+}
+
+.small-screen-post {
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.small-screen-lamp {
+  fill: var(--danger);
 }

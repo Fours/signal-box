@@ -1,6 +1,6 @@
 # 0017. The panel is drawn from what the railway recorded, never by asking the control system, and live and past views are built by one function
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-12
 - **Milestone:** 3
 
@@ -36,7 +36,7 @@ The panel shows what each interlocking knows and decided, as well as the plant's
 
 ## Evidence
 
-Proposed. T4 proves the live view. T7 proves that a view from history equals the live view captured then. T9 moves it to Accepted.
+Accepted in milestone 3, T9. T4 proved the live view, and T7 that a view from history equals the live view captured then. T9 draws both on the deployed site.
 
 - **The fold (T4):** `test/worker/view.test.ts` runs network-hour live at 64× for 15 minutes of railway, with `node-1` killed and started again. At every pace, each area's part of the view, folded from its journal, equals `statusOf` of the area's live state, which the test reads with a Backstage source on the node that holds it, since Backstage only watches. Over 80% of area-paces are compared, all but those failing over.
 - **The holders (T4):** the same file asks every area and train for its `status` while the railway runs, and the view names the same node for each. After the node holding an area is killed, the view names no node for its areas on the next pace, and once they have failed over it names their new node, as their statuses do.
@@ -44,6 +44,7 @@ Proposed. T4 proves the live view. T7 proves that a view from history equals the
 - **Fail safe (T4):** `buildView` with no area journaled shows every section unknown, every signal at danger and every route unset.
 - **The panel (T4):** `site/src/panel/Panel.test.tsx` draws hand-written views: each section state, points moving and locked, a dropped lamp, a train with its authority and with its radio cut, one standing with no authority, and a greyed area. `e2e/panel.spec.ts` checks, in Chromium, that every section, set of points and signal of the network is drawn, that trains move with their headcodes and ends of authority, and that the track lights.
 - **The history (T7):** `test/worker/history.test.ts` runs network-hour at 4× for six minutes, a second a pace, with the dispatcher turned off and on, `node-2` killed and started again, a track circuit failed and repaired and a radio cut and restored. At each of its 300 and more railway times, the view from history equals the last live view captured then, but for `live`, `rate` and `speed`. At each fault's line in the log, the view from history shows the fault: the node dead and nothing running on it, the track circuit failed or repaired, the radio cut or restored. With a span of two minutes, after almost seven, it keeps 121 samples and the checkpoints to fold them, and the oldest view left still equals the live one captured then. `e2e/timeline.spec.ts` clicks each mark in Chromium and sees the panel at its moment.
+- **On the deployed site (T9):** `npm run test:e2e:live` drives the deployed site, [signalbox.kylewillett.com](https://signalbox.kylewillett.com/): the panel lights from the record, and the timeline's marks draw the panel as it was, as they do on the local build.
 - **The cost (T4):** reading the record takes about 40 in-memory reads a pace. `npm run measure:rate` with it is in [0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md).
 
 ## Consequences

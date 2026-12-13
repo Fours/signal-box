@@ -274,8 +274,8 @@ Do these in order. Each one ends with passing tests.
 | T5. Working the panel | Done | 0bf7e06 |
 | T6. Faults on the panel | Done | 5edb22e |
 | T7. The timeline | Done | 80ca08d |
-| T8. Backstage beside the panel | Done | |
-| T9. The demo site | | |
+| T8. Backstage beside the panel | Done | 29122af |
+| T9. The demo site | Done | |
 
 ### T1. The live run in a worker
 
@@ -462,20 +462,28 @@ What T8 found and decided:
 
 **Done when:**
 
-- [ ] `npm run deploy` publishes the site, and `signalbox.kylewillett.com` runs the timetable with every control working.
-- [ ] PostHog records the first pageview, and loads after the first render.
-- [ ] The how-it-works page reads on a phone, and the panel page there shows the notice.
-- [ ] The README's commands work as written.
+- [x] `npm run deploy` publishes the site, and `signalbox.kylewillett.com` runs the timetable with every control working.
+- [x] PostHog records the first pageview, and loads after the first render.
+- [x] The how-it-works page reads on a phone, and the panel page there shows the notice.
+- [x] The README's commands work as written.
+
+What T9 found and decided:
+
+- **PostHog never loads under automation,** as on Steadfast's site, rather than e2e building with a fake key and catching its requests. `navigator.webdriver` is set under Playwright, so neither the local suite nor `npm run test:e2e:live` against the deployed site counts a visit, and nothing in the tests leaves the site. `site/src/analytics.test.ts` checks the rest in Node: nothing without a key or under automation, posthog-js loaded only after the next frame, once the page is idle, with the pageview on, and the panel's events kept until it has loaded. `e2e/site.spec.ts` checks the built pages: PostHog isn't among either page's scripts or preloads, the chunk both share imports it dynamically, and the deployed build carries the key. `e2e/bundle.spec.ts` checks posthog-js is a chunk of its own. The four events are `route_set`, `fault_started`, `backstage_opened` and `timeline_scrubbed`, once a drag, and name only routes, nodes, trains and sections.
+- **The notice is gated in script,** on `(max-width: 1024px), (hover: none) and (pointer: coarse)`, so on a phone the panel never renders and the worker never starts. `e2e/phone.spec.ts`, in a `phone` project at 375 × 812 with touch, checks that, and that the how-it-works page is no wider than the screen, with its text at 16 px or more.
+- **The how-it-works page is plain HTML,** with no React and none of the panel (`e2e/bundle.spec.ts`), and its key uses the panel's own colours, from `site/src/tokens.css`. Folder URLs such as `/how-it-works/` are served by rate-limiter's CloudFront Function, shared with Troupe's and Steadfast's sites ([DEPLOY.md](../DEPLOY.md)).
+- **PostHog waits a frame, then for the page to be idle.** On the first deploy it waited only for the idle callback, and on the deployed site its chunk was requested at 315 ms, 5 ms before the first contentful paint, in the same task as the first render's frame. It now waits for the next animation frame first, so the first render's frame is committed before the chunk is asked for. On the deployed how-it-works page, in Chromium with the page visible, the chunk was asked for at 258 ms, after DOMContentLoaded at 242 ms and a frame later, and the first paint is timed at 304 ms, which Chromium stamps when the compositor presents the frame. So PostHog never holds up the first render, though its request can start before the paint is presented. The pageview went to `us.i.posthog.com/e/` about 200 ms after the page loaded, from a browser not under automation.
+- **The live site runs the same e2e suite.** With `E2E_BASE_URL`, as `npm run test:e2e:live` sets it, Playwright serves nothing and drives the deployed site, except `e2e/bundle.spec.ts`, which reads the local build's chunk list. After the deploy, all 20 of the rest passed against `signalbox.kylewillett.com` (2026-12-13), the frame budget at 256× with Backstage open among them, with the worker at 254.7× to 256×.
 
 ## Definition of done
 
-- [ ] T1 to T9 are complete.
-- [ ] `npm run lint`, `typecheck`, `test`, `coverage`, `build` and `test:e2e` all pass, locally and in CI.
-- [ ] Line coverage is at least 90% for `src/`.
-- [ ] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed. The worker's globals are touched only in `site/src/worker.ts`.
-- [ ] `plant/` and the control system's folders never import each other, and the page imports only types from `signal-box`.
-- [ ] The site is live at `signalbox.kylewillett.com`.
-- [ ] Records 0016 and 0017 are written, and 0007 and 0008 are Accepted.
+- [x] T1 to T9 are complete.
+- [x] `npm run lint`, `typecheck`, `test`, `coverage`, `build` and `test:e2e` all pass, locally and in CI.
+- [x] Line coverage is at least 90% for `src/`.
+- [x] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed. The worker's globals are touched only in `site/src/worker.ts`.
+- [x] `plant/` and the control system's folders never import each other, and the page imports only types from `signal-box`.
+- [x] The site is live at `signalbox.kylewillett.com`.
+- [x] Records 0016 and 0017 are written, and 0007 and 0008 are Accepted.
 
 ## Decision records
 

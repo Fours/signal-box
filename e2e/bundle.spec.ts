@@ -1,10 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { LOCAL } from './site.ts';
 
 // The page imports only types from the app, so its main chunk holds no Troupe core, no Zod and no
 // simulation: they load in the worker only (milestone 3, "Repo shape"). The site's build lists
 // which modules went into which chunk in site/dist/.vite/chunks.json. Backstage's UI, with React
-// inside it, is a chunk of its own, which the page loads only when Backstage is opened (T8).
+// inside it, is a chunk of its own, which the page loads only when Backstage is opened (T8). The
+// how-it-works page loads none of the panel, and posthog-js is a chunk of its own (T9). The chunk
+// list is the local build's, so against the live site there's nothing here to check.
+
+test.skip(!LOCAL, "the chunk list is the local build's");
 
 interface ChunkList {
   readonly build: 'page' | 'worker';
@@ -23,7 +28,9 @@ const zod = (m: string) => m.startsWith('node_modules/zod/');
 const app = (m: string) => m.startsWith('src/');
 
 test("the page's main chunk holds no Troupe core, no Zod and no simulation", () => {
-  const main = chunks.filter((c) => c.build === 'page' && c.entry);
+  const main = chunks.filter(
+    (c) => c.build === 'page' && c.entry && c.file.startsWith('assets/index-'),
+  );
   expect(main.map((c) => c.file)).toEqual([
     expect.stringMatching(/^assets\/index-.*\.js$/) as unknown,
   ]);
@@ -32,6 +39,26 @@ test("the page's main chunk holds no Troupe core, no Zod and no simulation", () 
   expect(modules.filter(zod)).toEqual([]);
   expect(modules.filter(app)).toEqual([]);
   expect(modules).toContain('site/src/panel/Panel.tsx');
+});
+
+test('the how-it-works page loads none of the panel, nor React', () => {
+  const entries = chunks.filter((c) => c.build === 'page' && c.entry);
+  expect(entries.map((c) => c.file).sort()).toEqual([
+    expect.stringMatching(/^assets\/howItWorks-.*\.js$/) as unknown,
+    expect.stringMatching(/^assets\/index-.*\.js$/) as unknown,
+  ]);
+  const page = entries.find((c) => c.file.startsWith('assets/howItWorks-'));
+  expect(page?.modules.filter((m) => m.startsWith('node_modules/'))).toEqual([]);
+  expect(page?.modules.filter((m) => m.includes('/panel/'))).toEqual([]);
+});
+
+test('posthog-js is a chunk of its own, in neither page', () => {
+  const posthog = (m: string) => m.startsWith('node_modules/posthog-js/');
+  const own = chunks.filter((c) => c.build === 'page' && c.modules.some(posthog));
+  expect(own.map((c) => [c.file, c.entry])).toEqual([
+    [expect.stringMatching(/^assets\/posthog-.*\.js$/) as unknown, false],
+  ]);
+  expect(own[0]?.modules.every(posthog)).toBe(true);
 });
 
 test("Backstage's UI is a chunk of its own, loaded only once it's opened", () => {

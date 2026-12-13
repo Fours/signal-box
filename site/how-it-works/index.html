@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How it works · Signal Box</title>
+    <meta
+      name="description"
+      content="How Signal Box keeps trains apart: a simulated railway, an interlocking on a Troupe cluster, routes, locking, and movement authority as a lease."
+    />
+    <link rel="canonical" href="https://signalbox.kylewillett.com/how-it-works/" />
+    <meta property="og:title" content="How Signal Box works" />
+    <meta
+      property="og:description"
+      content="A railway signalling system on a Troupe cluster, in your browser: the plant and the control system kept apart, routes and locking, and movement authority as a lease."
+    />
+    <meta property="og:url" content="https://signalbox.kylewillett.com/how-it-works/" />
+    <meta property="og:type" content="article" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="article">
+      <nav class="top"><a href="/">← The signalling panel</a></nav>
+
+      <h1>How Signal Box works</h1>
+      <p class="lede">
+        Signal Box is a railway signalling system running on a
+        <a href="https://github.com/Fours/troupe">Troupe</a> cluster, in your browser. Trains run on
+        a simulated railway, and the cluster keeps them apart: it sets routes, locks points, clears
+        signals, and gives each train permission to move. You can watch it run a timetable, work it
+        by hand, and break it: kill a node, cut a train's radio, fail a track circuit. It should
+        never let two trains meet.
+      </p>
+      <p>
+        You don't need to know anything about railways to follow this page. The
+        <a href="#glossary">glossary</a> at the end explains the words in bold.
+      </p>
+
+      <h2 id="apart">The railway and the system that controls it are kept apart</h2>
+      <p>
+        There are two halves. The <strong>plant</strong> is the simulated railway itself: the track,
+        the points, the signal lamps and the trains, and where each train really is. The
+        <strong>control system</strong> is what a signal box would hold: an
+        <strong>interlocking</strong> for each <strong>area</strong> of the railway, a computer on
+        each train, and a <strong>dispatcher</strong> that runs the timetable.
+      </p>
+      <p>
+        They never reach into each other. They meet only at the <strong>field</strong>, as a real
+        signal box meets the railway through cables: the plant reports what its track circuits
+        detect and where its points lie, and the interlocking sends back which way to throw points
+        and what each signal should show. So the control system only ever knows what its sensors
+        tell it, and safety is judged on the plant's own record of what really happened, never on
+        what the control system believes.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0001-the-plant-and-the-control-system-are-kept-apart.md"
+          >Decision 0001</a
+        >
+      </p>
+      <p>
+        Anything the interlocking isn't sure of counts against the trains. A section it hasn't heard
+        about for 2 seconds is treated as occupied, and a signal it stops commanding drops to danger
+        on its own. A failure makes the railway stop, not crash.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md"
+          >Decision 0010</a
+        >
+      </p>
+
+      <h2 id="routes">Routes and locking</h2>
+      <p>
+        A train moves from signal to signal. Before a signal can show green, the interlocking sets a
+        <strong>route</strong> from it to the next signal: it throws the points the route needs,
+        waits until the plant detects them in place, locks them, and locks every section of track on
+        the route. Two routes that share track or need the points different ways
+        <strong>conflict</strong>, and only one can be set. The signal clears only while its route
+        is locked and every section on it is clear.
+      </p>
+      <p>
+        Once a signal has shown green, a train may already be braking for it, so cancelling the
+        route doesn't free the track at once: <strong>approach locking</strong> holds it for two
+        minutes. As the train runs through, each section behind it is released as its tail clears
+        it, so the next route can be set sooner.
+      </p>
+      <p>
+        On the panel you can do this yourself. Turn the dispatcher off, click an entrance signal,
+        then an exit signal. If the interlocking refuses, the log says why: a conflicting route,
+        points that are occupied, or track held for a train.
+      </p>
+
+      <h2 id="authority">Movement authority is a lease</h2>
+      <p>
+        The trains here don't read the signals. Each train's computer runs on
+        <strong>movement authority</strong>: permission from the area to run up to a point, until a
+        deadline. The computer reports over the radio every 5 seconds, and the area answers with the
+        authority it holds for the train, good for 60 seconds. If the answers stop, because the
+        radio is cut or the node running the area has died, the train brakes to a stand inside the
+        authority it already has.
+      </p>
+      <p>
+        This is the same idea Troupe uses to make sure only one copy of each entity runs at a time:
+        a
+        <strong>lease</strong>. The holder may act only until its lease runs out on its own clock,
+        and the giver may hand the thing to someone else only once the lease has run out on
+        <em>its</em> clock, with a margin for the clocks drifting apart. So a train never holds
+        authority over track the area has given to another train, whatever dies, and no two clocks
+        are ever compared.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0011-movement-authority-is-a-lease.md"
+          >Decision 0011</a
+        >
+      </p>
+
+      <h2 id="nodes">When a node dies</h2>
+      <p>
+        The control system runs on three <strong>nodes</strong> of a Troupe cluster. Each area's
+        interlocking, each train's computer and the dispatcher is a sharded entity: it lives on one
+        node at a time, and writes a journal of what it learned and what it decided to a store all
+        the nodes share. The plant is a fourth member of the cluster, hosting the field, the trains'
+        cabs and the radio, and none of the control system.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0015-the-plant-is-a-cluster-member-of-its-own.md"
+          >Decision 0015</a
+        >
+      </p>
+      <p>
+        Kill a node on the panel and watch. Its areas go grey and their signals drop to danger,
+        because nothing is commanding them. About 10 seconds later, once its leases have run out,
+        the areas start again on the other nodes from their journals. They keep the routes they had
+        set, but forget what they knew about the track, so every signal stays at danger until fresh
+        reports prove it may clear. Trains that were moving run on inside the authority they hold,
+        which lasts longer than the failover, and nothing has to be tidied up by hand.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md"
+          >Decision 0009</a
+        >
+      </p>
+
+      <h2 id="browser">All of it in your browser</h2>
+      <p>
+        There is no server behind the site. The plant, the three nodes, the timetable and the
+        dispatcher run in a Web Worker, on virtual time paced from real time. That's why you can
+        pause the railway, or run it at up to 256 times real time, and why a run is fully described
+        by its <strong>seed</strong> and the list of things you did, each at the moment it landed.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md"
+          >Decision 0016</a
+        >
+      </p>
+      <p>
+        The panel is drawn from what the railway recorded, never by asking the control system: the
+        plant's state, the journals, and which node holds each entity. So the timeline under the
+        panel can show the railway as it was at any moment of the last hour, drawn by the same code
+        as the live view.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0017-the-panel-is-drawn-from-what-the-railway-recorded.md"
+          >Decision 0017</a
+        >
+        Open Backstage beside the panel to see the cluster from inside: its actors, their state and
+        their journals.
+      </p>
+
+      <h2 id="key">Reading the panel</h2>
+      <ul class="key">
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <line class="k-track" x1="2" y1="6" x2="38" y2="6" />
+          </svg>
+          <span><strong>Dim grey track</strong> is clear, as far as the interlocking knows.</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <line class="k-track k-locked" x1="2" y1="6" x2="38" y2="6" />
+          </svg>
+          <span><strong>White</strong> is locked in a route.</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <line class="k-track k-occupied" x1="2" y1="6" x2="38" y2="6" />
+          </svg>
+          <span><strong>Red</strong> is occupied: a track circuit detects a train there.</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <line class="k-track k-unknown" x1="2" y1="6" x2="38" y2="6" />
+          </svg>
+          <span
+            ><strong>Amber</strong> is unknown: the interlocking hasn't heard, so it treats the
+            track as occupied.</span
+          >
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <line class="k-track k-occupied k-flash" x1="2" y1="6" x2="38" y2="6" />
+          </svg>
+          <span
+            ><strong>Flashing red</strong> is a failed track circuit. It shows occupied whether or
+            not a train is there.</span
+          >
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <circle class="k-lamp k-proceed" cx="12" cy="6" r="4" />
+            <circle class="k-lamp k-danger" cx="28" cy="6" r="4" />
+          </svg>
+          <span><strong>Signals</strong> show green for proceed and red for danger.</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <circle class="k-ring" cx="20" cy="6" r="5.2" />
+            <circle class="k-lamp k-danger" cx="20" cy="6" r="3.2" />
+          </svg>
+          <span
+            ><strong>A ring</strong> round a red signal means the area asked for green, but went
+            quiet, so the lamp dropped to danger on its own.</span
+          >
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <rect class="k-train" x="2" y="2" width="16" height="8" rx="1.5" />
+            <line class="k-authority" x1="18" y1="6" x2="37" y2="6" />
+            <line class="k-authority" x1="37" y1="2" x2="37" y2="10" />
+          </svg>
+          <span
+            ><strong>A train</strong> is a blue box with its headcode, with a line ahead of it to
+            the end of its movement authority. Outlined, it's standing with no authority.</span
+          >
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <line class="k-track k-dark" x1="2" y1="6" x2="38" y2="6" />
+          </svg>
+          <span
+            ><strong>Greyed out</strong>, an area has no interlocking running for it, for example
+            while it fails over.</span
+          >
+        </li>
+      </ul>
+      <p>Hover anything on the panel and it says in words what it shows.</p>
+
+      <h2 id="glossary">Glossary</h2>
+      <dl class="glossary">
+        <dt>Plant</dt>
+        <dd>The simulated railway: what's really there, and where each train really is.</dd>
+        <dt>Control system</dt>
+        <dd>The interlockings, the trains' computers and the dispatcher, on the cluster.</dd>
+        <dt>Field</dt>
+        <dd>The only link between the two: reports from the track one way, commands the other.</dd>
+        <dt>Section</dt>
+        <dd>
+          A length of track whose occupancy a track circuit detects. The interlocking only knows
+          where trains are through these.
+        </dd>
+        <dt>Points</dt>
+        <dd>
+          A switch between two tracks. They may move only when no train is over them and no route
+          holds them.
+        </dd>
+        <dt>Signal</dt>
+        <dd>
+          Shows danger (red) or proceed (green). It shows proceed only while its route is set,
+          locked and clear.
+        </dd>
+        <dt>Area</dt>
+        <dd>
+          The part of the railway one interlocking controls. This network has three: the junction,
+          the single line and the terminus.
+        </dd>
+        <dt>Interlocking</dt>
+        <dd>
+          The control system for one area. It journals what it learns and what it decides, and
+          recovers from its journal after a failure.
+        </dd>
+        <dt>Route</dt>
+        <dd>
+          A path from an entrance signal to an exit signal. Setting it moves and locks its points
+          and locks its track.
+        </dd>
+        <dt>Conflict</dt>
+        <dd>
+          Two routes that share track, or need points set different ways. Only one can be set.
+        </dd>
+        <dt>Approach locking</dt>
+        <dd>
+          Once a signal has shown green, cancelling its route holds the track for a while, since a
+          train may already be braking for it.
+        </dd>
+        <dt>Single line</dt>
+        <dd>
+          Track used in both directions, with nowhere to pass. The dispatcher claims it for one
+          train at a time, so two trains never wait for each other face to face.
+        </dd>
+        <dt>Movement authority</dt>
+        <dd>
+          A train's permission to run up to a point, until a deadline: a lease the area grants and
+          the train renews.
+        </dd>
+        <dt>Headcode</dt>
+        <dd>A train's name in the timetable, such as 1T01, shown on the train.</dd>
+        <dt>Dispatcher</dt>
+        <dd>
+          The timetable runner. It asks areas to set routes ahead of trains, and has no power a
+          signaller lacks.
+        </dd>
+        <dt>Node</dt>
+        <dd>
+          One member of the cluster that hosts the control system. A killed node's work starts again
+          on the others.
+        </dd>
+        <dt>Lease</dt>
+        <dd>
+          Permission that runs out on its own unless it's renewed, so whoever holds it stops in time
+          if the giver goes quiet.
+        </dd>
+        <dt>Seed</dt>
+        <dd>
+          The number every chance in a run is drawn from. The same seed, and the same things done at
+          the same times, give the same run.
+        </dd>
+        <dt>Incident</dt>
+        <dd>
+          Something that should never happen: a collision, a signal passed at danger, points moved
+          under a train. The panel marks one where it happened and stops the clock.
+        </dd>
+      </dl>
+
+      <h2 id="more">More</h2>
+      <p>
+        The code, the full glossary and the plan are on
+        <a href="https://github.com/Fours/signal-box">GitHub</a>, and every design choice above has
+        a
+        <a href="https://github.com/Fours/signal-box/tree/main/docs/decisions">decision record</a>
+        with the alternatives and the evidence. Signal Box is the second real user of
+        <a href="https://github.com/Fours/troupe">Troupe</a>, an actor framework for TypeScript.
+      </p>
+      <p><a href="/">Open the signalling panel</a></p>
+    </main>
+    <script type="module" src="../src/how-it-works/main.ts"></script>
+  </body>
+</html>

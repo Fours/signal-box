@@ -15,7 +15,7 @@ Signal Box is a railway signalling system on a Troupe cluster (`@kylewillett/tro
 | --- | --- | --- |
 | 1 | The interlocking in one process: layouts, the plant, routes, locking and release | Done — [spec](docs/milestone-1.md) |
 | 2 | Trains, movement authority, the dispatcher, and areas across nodes | Done — [spec](docs/milestone-2.md) |
-| 3 | The signalling panel and the demo site | |
+| 3 | The signalling panel and the demo site | Done — [spec](docs/milestone-3.md) |
 | 4 | Rehearsal: safety invariants on the plant, railway faults, and the hunt | |
 | 5 | Wrong-side failures and defence in depth | |
 | 6 | A 3D close-up of one area | |

@@ -1,9 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
+import { BASE_URL, LOCAL, PORT } from './e2e/site.ts';
 
 // The built demo site in Chromium, served by `vite preview`. `npm run test:e2e` builds it first.
-// `npm run measure:rate` adds the `rate` project, which measures the fastest rate the worker keeps
-// up with, for decision 0016.
-const PORT = 4180;
+// With E2E_BASE_URL set, as `npm run test:e2e:live` does, the tests run against the deployed site
+// instead, and nothing is served locally. `npm run measure:rate` adds the `rate` project, which
+// measures the fastest rate the worker keeps up with, for decision 0016.
 const CI = process.env.CI !== undefined;
 
 export default defineConfig({
@@ -11,17 +12,34 @@ export default defineConfig({
   forbidOnly: CI,
   retries: 0,
   reporter: CI ? [['list'], ['github']] : 'list',
-  use: { baseURL: `http://localhost:${String(PORT)}/` },
+  use: { baseURL: BASE_URL },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /rate\.spec/ },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: [/rate\.spec/, /phone\.spec/],
+    },
+    // A phone: narrow, and touch only, where the panel page shows its notice (T9).
+    {
+      name: 'phone',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 375, height: 812 },
+        isMobile: true,
+        hasTouch: true,
+      },
+      testMatch: /phone\.spec/,
+    },
     ...(process.env.MEASURE_RATE === undefined
       ? []
       : [{ name: 'rate', use: { ...devices['Desktop Chrome'] }, testMatch: /rate\.spec/ }]),
   ],
-  webServer: {
-    command: `npm run site:preview -- --port ${String(PORT)} --strictPort`,
-    url: `http://localhost:${String(PORT)}/`,
-    reuseExistingServer: !CI,
-    timeout: 30_000,
-  },
+  webServer: LOCAL
+    ? {
+        command: `npm run site:preview -- --port ${String(PORT)} --strictPort`,
+        url: BASE_URL,
+        reuseExistingServer: !CI,
+        timeout: 30_000,
+      }
+    : [],
 });

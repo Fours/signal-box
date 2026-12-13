@@ -33,10 +33,12 @@
     "site:build": "vite build --config site/vite.config.ts",
     "site:preview": "vite preview --config site/vite.config.ts",
     "test:e2e": "npm run site:build && playwright test",
+    "test:e2e:live": "E2E_BASE_URL=https://signalbox.kylewillett.com playwright test",
     "measure:rate": "npm run site:build && MEASURE_RATE=1 playwright test --project=rate",
     "measure:memory": "npm run build --silent && node --expose-gc scripts/measure-memory.ts",
     "example": "npm run build --silent && node examples/outcome/main.ts",
-    "example:network": "npm run build --silent && node examples/network/main.ts"
+    "example:network": "npm run build --silent && node examples/network/main.ts",
+    "deploy": "bash scripts/deploy.sh"
   },
   "dependencies": {
     "@kylewillett/troupe": "^1.6.0",
@@ -53,6 +55,7 @@
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "jsdom": "^31.1.0",
+    "posthog-js": "^1.458.10",
     "prettier": "^3.10.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

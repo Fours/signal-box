@@ -4,7 +4,11 @@ A railway signalling system on a [Troupe](https://github.com/Fours/troupe) clust
 
 Troupe's own demos show a counter, a cart and a bank account. Signal Box puts the same guarantees under something people understand at a glance, where a broken invariant is a collision, not a wrong number. It's Troupe's second real user, after [Steadfast](https://github.com/Fours/steadfast).
 
-> **Status:** milestones 1 and 2 of 7 are done. Milestone 1 built the interlocking in one process: layouts, the plant, the field, and an interlocking per area that sets and releases routes and recovers from its journal. Milestone 2 added trains driven by on-board computers on movement authority, a dispatcher that runs a timetable, and three areas on three nodes of a Troupe cluster that hand trains between them and survive a node being killed. The signalling panel and the demo site come in milestone 3. See the [roadmap](docs/roadmap.md), the specs for [milestone 1](docs/milestone-1.md) and [milestone 2](docs/milestone-2.md), and the [decision records](docs/decisions/).
+**Try it in your browser: [signalbox.kylewillett.com](https://signalbox.kylewillett.com/)**, and read [how it works](https://signalbox.kylewillett.com/how-it-works/).
+
+[![The signalling panel: the demo network's three areas, lit by what each interlocking knows, with trains labelled by headcode and the log beside it](docs/images/panel.png)](https://signalbox.kylewillett.com/)
+
+> **Status:** milestones 1 to 3 of 7 are done. Milestone 1 built the interlocking in one process: layouts, the plant, the field, and an interlocking per area that sets and releases routes and recovers from its journal. Milestone 2 added trains driven by on-board computers on movement authority, a dispatcher that runs a timetable, and three areas on three nodes of a Troupe cluster that hand trains between them and survive a node being killed. Milestone 3 put it all in a Web Worker behind the signalling panel, on the demo site, where a visitor runs the timetable, works the railway by hand, kills nodes, cuts radios and fails track circuits, scrubs back through the last hour, and watches the cluster from inside with Backstage. Rehearsal comes in milestone 4. See the [roadmap](docs/roadmap.md), the specs for milestones [1](docs/milestone-1.md), [2](docs/milestone-2.md) and [3](docs/milestone-3.md), and the [decision records](docs/decisions/).
 
 ## Try it
 
@@ -12,6 +16,22 @@ Signal Box needs Node 26 (see `.nvmrc`).
 
 ```bash
 npm install
+npm run site
+```
+
+That serves the demo site with Vite, at the address it prints: the signalling panel, running the timetable `network-hour` on three nodes in a Web Worker, as the deployed site does. Everything runs in the page, with nothing behind it ([0016](docs/decisions/0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md)).
+
+- **Watch.** The clock shows the railway's time of day. Pause it, or run it from ¼× to 256×. Each run has a seed, shown at the top, and `?seed=` picks one.
+- **Work it by hand.** Turn the dispatcher off, click an entrance signal, then an exit signal, to set a route, and click a set route's entrance to cancel it. The log says what the interlocking refused, and why.
+- **Break it.** Kill a node and start it again, cut a train's radio from its popover, or fail a track circuit from a section's. Signals drop to danger and trains stop, and once the fault clears, every train starts again.
+- **Look back.** Drag the timeline under the panel to see it as it was at any moment of the last hour, then go back to live.
+- **Look inside.** Open **Backstage** to see a node's actors, their state and their journals, and click an area or a train on the panel to select it there.
+
+The panel is drawn from what the railway recorded, never by asking the control system ([0017](docs/decisions/0017-the-panel-is-drawn-from-what-the-railway-recorded.md)). The [how-it-works page](https://signalbox.kylewillett.com/how-it-works/) has the key to its colours.
+
+### The examples
+
+```bash
 npm run example
 ```
 
@@ -72,7 +92,7 @@ A train driven from its cab doesn't read the signals. Its on-board computer runs
 npm run dev
 ```
 
-It opens a rough SVG view of a built-in layout, for building and checking layouts. It isn't the signalling panel, which is milestone 3's.
+It opens a rough SVG view of a built-in layout, for building and checking layouts, with the railway on the page's main thread for debugging ([0008](docs/decisions/0008-the-simulation-runs-in-a-web-worker.md)). It isn't the signalling panel, which is the site's.
 
 - Pick a layout. Sections are red where the plant has a train, green on a route whose signal has cleared, white on a route that's set or releasing, amber while approach locked, and dashed while the area doesn't know.
 - Click an entrance signal, then an exit signal, or the square at the end of the track a route runs to, to set a route. Right-click an entrance to cancel its route. Refusals show beside the view, with their reasons.
@@ -94,7 +114,13 @@ npm test
 npm run coverage    # enforces 90% lines on src/
 npm run build       # tsc → dist/
 npm run schema      # build, then write layouts/layout.schema.json from the Zod schema
+npm run site        # the demo site, served by Vite from site/
+npm run site:build  # the demo site, built to site/dist/
+npm run test:e2e    # build the site, then drive it in Chromium with Playwright, on a desktop and a phone
+npm run deploy      # build the site and publish it to signalbox.kylewillett.com (DEPLOY.md)
 ```
+
+`npm run test:e2e` needs Playwright's Chromium once: `npx playwright install chromium`. After a deploy, `npm run test:e2e:live` runs the same tests against the deployed site. [DEPLOY.md](DEPLOY.md) has the one-time setup.
 
 | Folder | What's in it |
 | --- | --- |
@@ -105,16 +131,20 @@ npm run schema      # build, then write layouts/layout.schema.json from the Zod 
 | `src/train/` | The on-board computer: a train's driver, on its movement authority |
 | `src/timetable/` | The timetable format: types, Zod schema and checks |
 | `src/dispatcher/` | The dispatcher, which runs a timetable |
+| `src/worker/` | The live run behind the site: pacing on virtual time, commands and the script, views built from the record, the timeline's history, and Backstage's bridge. It names no worker globals |
 | `src/sim/` | Wires the plant and the control system together: on one system (`createSim`), or as a cluster in one process (`createNetwork`), and `scaledScheduler` for faster than real time |
 | `layouts/` | The built-in layouts, as JSON: a double junction, a passing loop, a terminus, and the demo network that joins them |
 | `timetables/` | The built-in timetables, as JSON |
+| `site/` | The demo site, on Vite and React: the panel at `/`, `how-it-works/`, and the worker's shell, the only file that touches the worker's globals |
+| `e2e/` | Playwright tests of the built site |
 | `dev/` | The dev view, on Vite and React |
 | `examples/` | `npm run example` and `npm run example:network` |
+| `scripts/` | The schema's writer, the memory measure, and the deploy |
 
 Three rules hold everywhere, and lint enforces them:
 
 - **The plant and the control system are kept apart** ([0001](docs/decisions/0001-the-plant-and-the-control-system-are-kept-apart.md)). `src/plant/` never imports the control system, `src/interlocking/`, `src/train/` or `src/dispatcher/`, and none of them imports it. They meet only through the field, the cab and the radio. Safety is judged on the plant's record, never on what the interlocking believes.
-- **`src/` runs on any runtime.** No Node built-ins, no `process`, no DOM, since milestone 3 runs it in a Web Worker.
+- **`src/` runs on any runtime.** No Node built-ins, no `process`, no DOM, since the site runs it in a Web Worker.
 - **Time and chance are injected** ([0003](docs/decisions/0003-every-source-of-time-and-chance-is-injected.md)). The same seed gives the same run, which is why the tests and the example run on virtual time.
 
 ## Glossary

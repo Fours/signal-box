@@ -30,3 +30,18 @@ jobs:
       # Milestone 2's outcome: network-hour on three nodes, narrated, then with node-2 killed.
       - run: npm run example:network
       - run: npm run example:network -- --kill node-2 --at 20m
+
+  # The demo site (milestone 3, T9): built, then driven in Chromium, on a desktop and a phone.
+  # Its own job, since the browser wants the runner to itself: e2e/frames.spec.ts measures frames.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

@@ -1,6 +1,6 @@
 # 0016. The demo's railway runs on virtual time in the worker, paced from real time, so pausing pauses the railway, and a run is its seed and its script
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-12
 - **Milestone:** 3
 
@@ -34,7 +34,7 @@ Troupe faced the same choice for its demo and drove virtual time from animation 
 
 ## Evidence
 
-Proposed. T1 proves the pacing and the script, and measures the rate. T8's frame budget, with the network at top speed and Backstage open, proves the rest.
+Accepted in milestone 3, T9. T1 proved the pacing and the script, and measured the rate. T8's frame budget, with the network at top speed and Backstage open, proved the rest, and T9 runs it on the deployed site.
 
 - **Pacing (T1):** `test/worker/pacing.test.ts`, on a fake real clock. At 4×, 100 ms of real time moves the railway 400 ms. A gap of a minute moves it 250 ms × the speed. ¼× carries fractions of a ms. Paused for 20 paces, the virtual clock, the plant's record and its state don't change, and at 1× it moves on. A pace whose clock runs out stops short, and drops what it didn't reach.
 - **The script (T1):** `test/worker/script.test.ts` runs network-hour live for ten minutes of railway at 64×, in 16 ms paces, with a radio cut and restored, a route set and cancelled by hand, `node-2` killed and started again, and the dispatcher turned off and on. Played again from its seed and script, with paces of 16 ms, 33 ms, a mix of 7, 25, 13, 19, 1 and 40 ms, and 250 ms, it gives the same plant record, entry for entry, and seed 8 gives another.
@@ -63,6 +63,7 @@ Proposed. T1 proves the pacing and the script, and measures the rate. T8's frame
 
   The page's top speed is 256×, under half the lowest second, for a machine slower than this one, T2's repeating timetable, which runs more trains at once, and Backstage beside the panel in T8.
 - **Backstage at the top speed (T8):** with Backstage attached to the node holding the junction, and its details and journal drawing, the worker kept up with 256× in every second of three 15 s runs, the lowest at 254.9×, and no animation frame took 50 ms or more ([0008](0008-the-simulation-runs-in-a-web-worker.md)). `site/src/panel/backstage-client.test.ts` checks that a run inspected throughout gives the same plant record as one that isn't, so Backstage leaves the script whole.
+- **On the deployed site (T9):** the deployed site, [signalbox.kylewillett.com](https://signalbox.kylewillett.com/) runs the timetable this way in a visitor's browser, from static files. `npm run test:e2e:live` runs the whole e2e suite against it, pausing, speeds and the frame budget at 256× with Backstage open included, and CI runs the same suite against each build in Chromium.
 
 ## Consequences
 

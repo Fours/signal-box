@@ -50,6 +50,17 @@ export default defineConfig({
     alias: { 'signal-box': fileURLToPath(new URL('../src/index.ts', import.meta.url)) },
   },
   worker: { format: 'es', plugins: () => [listChunks('worker')] },
-  build: { outDir, emptyOutDir: true },
+  build: {
+    outDir,
+    emptyOutDir: true,
+    rolldownOptions: {
+      // Two pages: the panel, and the how-it-works page, which loads none of it.
+      input: { index: join(root, 'index.html'), howItWorks: join(root, 'how-it-works/index.html') },
+      // posthog-js in a chunk of its own, loaded only once the page is idle (src/analytics.ts).
+      output: {
+        codeSplitting: { groups: [{ name: 'posthog', test: /node_modules[\\/]posthog-js[\\/]/ }] },
+      },
+    },
+  },
   server: { fs: { allow: ['..'] } },
 });

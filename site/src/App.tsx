@@ -13,6 +13,8 @@ import {
   type ReactNode,
 } from 'react';
 import type { AreaId, Command, FromWorker, Layout, PanelView, ToWorker, TrainId } from 'signal-box';
+import { eventOf } from './analytics.ts';
+import { analytics } from './browser-analytics.ts';
 import { BackstagePane } from './panel/Backstage.tsx';
 import { entityOf, workerBackstage, type EntityKind } from './panel/backstage-client.ts';
 import { Clock, Dispatcher, Incidents, NodeList, SpeedControl } from './panel/Controls.tsx';
@@ -88,6 +90,8 @@ export function App() {
   }, []);
   const command = (c: Command) => {
     send({ type: 'command', command: c });
+    const event = eventOf(c);
+    if (event !== null) analytics.track(event);
   };
   const addLog = (entries: readonly PageLogEntry[]) => {
     setLog((old) => [...old, ...entries].slice(-LOG_LENGTH));
@@ -96,11 +100,16 @@ export function App() {
   };
   // The run's ready message, for what the worker posts before React has rendered it.
   const readied = useRef<Ready | null>(null);
+  // Whether the visitor has scrubbed since the panel was last live, so a drag counts once.
+  const scrubbed = useRef(false);
   const scrub = (at: number) => {
+    if (!scrubbed.current) analytics.track({ event: 'timeline_scrubbed' });
+    scrubbed.current = true;
     asked.current += 1;
     send({ type: 'viewAt', at, ask: asked.current });
   };
   const goLive = () => {
+    scrubbed.current = false;
     drawn.current = asked.current;
     setPast(null);
   };
@@ -172,7 +181,8 @@ export function App() {
               className="open-backstage"
               aria-pressed={inspecting}
               onClick={() => {
-                setInspecting((open) => !open);
+                if (!inspecting) analytics.track({ event: 'backstage_opened' });
+                setInspecting(!inspecting);
               }}
             >
               Backstage
