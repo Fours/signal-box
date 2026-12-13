@@ -140,6 +140,61 @@ describe('the timeline', () => {
     expect(scrubbed).toEqual([120_000]);
   });
 
+  it('keeps the live thumb at the end, between whole seconds too', () => {
+    // At 1×, the live end moves on by a fraction of a second each pace.
+    for (const to of [148, 931, 200_500, 3_600_999]) {
+      act(() => {
+        root.render(
+          <Timeline
+            from={Math.max(0, to - 3_600_000)}
+            to={to}
+            at={null}
+            marks={[]}
+            dayStartsAt={DAY}
+            onScrub={(t) => scrubbed.push(t)}
+            onLive={() => (lived += 1)}
+          />,
+        );
+      });
+      const slider = one('input[type="range"]') as HTMLInputElement;
+      // jsdom doesn't snap a range's value to its steps, as Chromium does: e2e/timeline.spec.ts
+      // watches the thumb itself. Here, the ends are on whole seconds, so there's nothing to snap.
+      expect(Number(slider.min) % 1_000, `min at ${String(to)}`).toBe(0);
+      expect(Number(slider.max) % 1_000, `max at ${String(to)}`).toBe(0);
+      expect(slider.value, `live at ${String(to)}`).toBe(slider.max);
+      expect(Number(slider.max)).toBeGreaterThanOrEqual(to);
+      expect(Number(slider.max) - to).toBeLessThan(1_000);
+    }
+  });
+
+  it('asks for no moment past the live end, nor before the oldest kept', () => {
+    // From a moment in the past, as a drag to either end would start.
+    act(() => {
+      root.render(
+        <Timeline
+          from={500}
+          to={200_500}
+          at={120_000}
+          marks={[]}
+          dayStartsAt={DAY}
+          onScrub={(t) => scrubbed.push(t)}
+          onLive={() => (lived += 1)}
+        />,
+      );
+    });
+    const slider = one('input[type="range"]') as HTMLInputElement;
+    expect([slider.min, slider.max, slider.value]).toEqual(['0', '201000', '120000']);
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    for (const value of ['201000', '0']) {
+      act(() => {
+        set?.call(slider, value);
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+    expect(scrubbed).toEqual([200_500, 500]);
+  });
+
   it('says live, and offers back to live only in the past', () => {
     draw(null);
     expect(one('output').textContent).toBe('Live');

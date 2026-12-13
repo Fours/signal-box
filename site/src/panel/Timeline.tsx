@@ -59,10 +59,18 @@ export interface TimelineProps {
   readonly onLive: () => void;
 }
 
+/** The slider's step: the history samples the trains every second. */
+const STEP = 1_000;
+
 export function Timeline({ from, to, at, marks, dayStartsAt, onScrub, onLive }: TimelineProps) {
-  const span = Math.max(to - from, 1);
+  // The slider's ends lie on whole seconds, around the span kept. A range input snaps its value
+  // to its steps, counted from its min, so with the live end, `to`, as its max and value, the thumb
+  // sat at the last whole second, short of the end by up to a second's share of the span, and
+  // jumped to it each time the clock passed one. Live, it sits at the max.
+  const low = Math.floor(from / STEP) * STEP;
+  const high = Math.max(Math.ceil(to / STEP) * STEP, low + STEP);
   const shown = (time: number) => clock(dayStartsAt + time);
-  const share = (time: number) => `${String(((time - from) / span) * 100)}%`;
+  const share = (time: number) => `${String(((time - low) / (high - low)) * 100)}%`;
   const live = at === null;
   return (
     <section className={`timeline${live ? '' : ' past'}`} aria-label="Timeline">
@@ -80,12 +88,13 @@ export function Timeline({ from, to, at, marks, dayStartsAt, onScrub, onLive }: 
           type="range"
           aria-label="Scrub through the last hour"
           aria-valuetext={live ? `Live, ${shown(to)}` : shown(at)}
-          min={from}
-          max={to}
-          step={1_000}
-          value={at ?? to}
+          min={low}
+          max={high}
+          step={STEP}
+          value={at ?? high}
           onChange={(e) => {
-            onScrub(Number(e.target.value));
+            // Never past the live end, nor before the oldest moment kept.
+            onScrub(Math.min(Math.max(Number(e.target.value), from), to));
           }}
         />
         <ol className="marks">

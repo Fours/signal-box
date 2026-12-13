@@ -100,3 +100,31 @@ test('clicking a mark draws the panel at that moment, and back to live resumes',
   await expect(page.locator('.incidents')).toHaveText('No incidents');
   expect(errors).toEqual([]);
 });
+
+// Live, the slider's thumb stays at the far end. At 1× the live end moves on by a fraction of a
+// second each pace, and a range snaps its value to its steps of a second: with its max at the live
+// end, the thumb sat short of it, by most of the track in the first seconds, and jumped back each
+// time the clock passed a whole second.
+test('live, the thumb stays at the end at 1×', async ({ page }) => {
+  await page.goto('/?seed=1&speed=1');
+  await expect(timeline(page).getByLabel('Scrub through the last hour')).toBeVisible();
+  await expect(said(page)).toHaveText('Live');
+  await wait(page, 1);
+  const samples: string[] = [];
+  for (let i = 0; i < 16; i += 1) {
+    // In the page's own words, since the e2e config has no DOM types.
+    samples.push(
+      await page.evaluate<string>(
+        `(() => { const el = document.querySelector('input[aria-label="Scrub through the last hour"]'); return el.value + ' of ' + el.min + ' to ' + el.max; })()`,
+      ),
+    );
+    await page.waitForTimeout(150);
+  }
+  for (const sample of samples) {
+    const [value, , min, , max] = sample.split(' ');
+    expect(value, sample).toBe(max);
+    expect(Number(max)).toBeGreaterThan(Number(min));
+  }
+  // The live end moved on while it watched, so the thumb was asked to keep up.
+  expect(new Set(samples).size).toBeGreaterThan(1);
+});
