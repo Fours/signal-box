@@ -97,6 +97,23 @@ describe('the dispatcher beside the signaller', () => {
     expect((cancelled[0]?.at ?? Infinity) - (set?.at ?? 0)).toBeLessThan(3_000);
   });
 
+  it('leaves the boundary routes trains cross to their areas', { timeout: 60_000 }, async () => {
+    // Each is left releasing behind the train, waiting on its overlap's timer, until the area
+    // releases it: nothing to cancel, and nothing for the log to say (milestone 3, open question
+    // 10). On seed 1, 1T01 crosses at J2, L3 and L6 in the first eight minutes.
+    const s = liveSetup();
+    s.run.start({ seed: 1, speed: 16 });
+    await s.paceUntil(500_000, [250]);
+    const crossed = s
+      .views()
+      .flatMap((v) => Object.entries(v.routes).filter(([, r]) => r.phase === 'releasing'))
+      .map(([route]) => route);
+    for (const route of ['J_S2-L_S7', 'L_S3-T_S7', 'L_S6-J_S10']) expect(crossed).toContain(route);
+    expect(lines(s, 'dispatcherCancelled')).toEqual([]);
+    expect(lines(s, 'approachLocked')).toEqual([]);
+    expect(s.lastView().incidents).toEqual([]);
+  });
+
   it('tells each refusal once while the dispatcher keeps asking', { timeout: 60_000 }, async () => {
     const said: string[] = [];
     const logger: Logger = {

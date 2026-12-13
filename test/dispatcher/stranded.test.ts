@@ -99,6 +99,17 @@ describe('routes left with nothing to do', () => {
       expect(stranded(status)).toEqual([]);
   });
 
+  it('leaves a releasing route that locks nothing here to its overlap timer', () => {
+    // J_S2-L_S7 just crossed: its train has left the junction, and only its overlap, held in the
+    // single line, is left, which the area releases by its timer.
+    const crossed = {
+      ...single({ 'J_S2-L_S7': 'releasing' }, { J_T5: { occupied: false, lockedBy: [] } }),
+      area: 'junction',
+      fringeHeld: { 'J_S2-L_S7': 1 },
+    };
+    expect(stranded(crossed)).toEqual([]);
+  });
+
   it('cancels a cleared route nobody has authority to or through, and leaves one somebody has', () => {
     const route = plan.layout.routeTable.find((r) => r.id === 'L_S5-T_S7');
     expect(route?.entrance).toBe('L_S5');

@@ -41,9 +41,12 @@ export interface View {
    * The routes left with nothing to do, in each area that answered, in route id order, which only
    * a cancel lets go:
    *
-   * - `releasing`, with no train's authority there running through it, and every section it still
-   *   locks known to be clear. A train ran through while its area was down, so the area never saw
-   *   its sections release. The cancel approach locks it, and its timer releases it.
+   * - `releasing`, with no train's authority there running through it, still locking a section,
+   *   and every section it still locks known to be clear. A train ran through while its area was
+   *   down, so the area never saw its sections release. The cancel approach locks it, and its
+   *   timer releases it. One that locks no section any more waits only on its overlap's timer,
+   *   which the area runs from its state, through restarts, so it's left to the area: a boundary
+   *   route, just crossed, waits so for its overlap in the neighbour (milestone 3, T5).
    * - `cleared`, with no train's authority there running through it or ending at its entrance. It
    *   was set for a train that has gone, such as one a neighbour asked the area to expect after
    *   the train had passed, whose authority lapsed. The cancel releases it at once if its approach
@@ -99,6 +102,7 @@ export function viewOf(plan: TimetablePlan, statuses: readonly (AreaStatus | nul
         const through = new Set(authorities.flatMap((a) => a.routes.map((r) => r.route)));
         const sections = Object.values(status.sections);
         const nothingIn = (route: RouteId) =>
+          sections.some((s) => s.lockedBy.includes(route)) &&
           sections.every((s) => s.occupied === false || !s.lockedBy.includes(route));
         const nobodyFor = (route: RouteId) => {
           const signal = entrance.get(route) ?? '';
