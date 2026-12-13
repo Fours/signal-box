@@ -5,8 +5,9 @@
 // and one from the timeline draw the same way. Given route picking, its signals are buttons, in the
 // panel's order from left to right, for the mouse and the keyboard alike. Given faults, a click on a
 // section fails or repairs its track circuit, and one on a train, or Enter on it, cuts or restores
-// its radio. Any incident the plant recorded, which should never happen, is marked where it
-// happened.
+// its radio. Given Backstage, a click on an area's name, or on a train, selects its entity there,
+// and what Backstage has selected is marked. Any incident the plant recorded, which should never
+// happen, is marked where it happened.
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import type {
   AreaId,
@@ -40,6 +41,15 @@ export interface PanelProps {
   readonly picking?: RoutePicking;
   /** The faults a visitor can start and clear. Without them, sections and trains only draw. */
   readonly faults?: PanelFaults;
+  /** Backstage, when it's open: what a click selects there, and what it has selected. */
+  readonly inspect?: PanelInspect;
+}
+
+export interface PanelInspect {
+  readonly onArea: (area: AreaId) => void;
+  readonly onTrain: (train: TrainId) => void;
+  /** The entity selected in Backstage, an area or a train, to mark on the panel, or null. */
+  readonly selected: { readonly kind: string; readonly id: string } | null;
 }
 
 export interface PanelFaults {
@@ -109,7 +119,7 @@ function areaLabels(layout: Layout, top: number) {
 const dropped = (signal: SignalView | undefined): boolean =>
   signal?.aspect === 'proceed' && signal.lamp === 'danger';
 
-export function Panel({ layout, view, picking, faults }: PanelProps) {
+export function Panel({ layout, view, picking, faults, inspect }: PanelProps) {
   // What's hovered or focused is kept by its key, and its words read from this render's, so they
   // follow the view as it changes underneath.
   const [hovered, setHovered] = useState<string | null>(null);
@@ -134,6 +144,8 @@ export function Panel({ layout, view, picking, faults }: PanelProps) {
     };
   };
   const dark = (area: AreaId | undefined) => view.areas[area ?? '']?.node === null;
+  const selected = (kind: string, id: string) =>
+    inspect?.selected?.kind === kind && inspect.selected.id === id;
   const label = (id: SignalId | null) =>
     id === null ? '' : (layout.signals.find((s) => s.id === id)?.label ?? id);
 
@@ -209,12 +221,39 @@ export function Panel({ layout, view, picking, faults }: PanelProps) {
         >
           {areaLabels(layout, box.top).map(({ area, at }) => {
             const node = view.areas[area.id]?.node ?? null;
+            const words = `${area.name}: ${node === null ? 'no interlocking running' : `its interlocking runs on ${node}`}.`;
+            const select = () => {
+              inspect?.onArea(area.id);
+            };
+            const button =
+              inspect === undefined
+                ? {}
+                : {
+                    tabIndex: 0,
+                    role: 'button',
+                    'aria-label': `${words} Click to select it in Backstage.`,
+                    onClick: select,
+                    onKeyDown: pressed(select),
+                  };
             return (
               <g
                 key={area.id}
-                className={`area-label${node === null ? ' dark' : ''}`}
+                className={`area-label${node === null ? ' dark' : ''}${selected('area', area.id) ? ' selected' : ''}`}
                 data-area-label={area.id}
+                data-selected={selected('area', area.id) ? '' : undefined}
+                {...button}
               >
+                {inspect === undefined ? null : (
+                  // The names' text takes no clicks, so the label has a box of its own to hit.
+                  <rect
+                    className="area-hit"
+                    x={at[0] - 3}
+                    y={at[1] - 0.75}
+                    width={6}
+                    height={1.6}
+                    rx={0.15}
+                  />
+                )}
                 <text x={at[0]} y={at[1]} className="area-name">
                   {area.name}
                 </text>
@@ -398,9 +437,13 @@ export function Panel({ layout, view, picking, faults }: PanelProps) {
               ...(faults === undefined
                 ? []
                 : [`Click to ${train.radioCut ? 'restore' : 'cut'} its radio.`]),
+              ...(inspect === undefined ? [] : ['Click to select its computer in Backstage.']),
             ].join(' ');
             const open = () => {
-              openFault({ kind: 'train', id: train.id, at: heads.get(train.id) ?? null });
+              if (faults !== undefined) {
+                openFault({ kind: 'train', id: train.id, at: heads.get(train.id) ?? null });
+              }
+              inspect?.onTrain(train.id);
             };
             return (
               <Train
@@ -410,7 +453,8 @@ export function Panel({ layout, view, picking, faults }: PanelProps) {
                 train={train}
                 words={words}
                 hovering={hover(`train ${train.id}`, words)}
-                {...(faults === undefined ? {} : { onOpen: open })}
+                selected={selected('train', train.id)}
+                {...(faults === undefined && inspect === undefined ? {} : { onOpen: open })}
               />
             );
           })}
@@ -600,11 +644,13 @@ interface TrainProps {
   readonly head: Point | null;
   readonly words: string;
   readonly hovering: ReturnType<Hover>;
-  /** Opens the train's radio popover. Without it, the train only draws. */
+  /** Whether Backstage has its computer selected. */
+  readonly selected: boolean;
+  /** Opens the train's radio popover, or selects it in Backstage. Without it, the train only draws. */
   readonly onOpen?: () => void;
 }
 
-function Train({ layout, train, head, words, hovering, onOpen }: TrainProps) {
+function Train({ layout, train, head, words, hovering, selected, onOpen }: TrainProps) {
   if (head === null) return null;
   const end = train.authority === null ? null : endAt(layout, train.authority.end);
   const [x, y] = head;
@@ -625,7 +671,8 @@ function Train({ layout, train, head, words, hovering, onOpen }: TrainProps) {
       data-radio-cut={train.radioCut ? '' : undefined}
       data-standing={standing(train) ? '' : undefined}
       data-moving={train.speed > 0 ? '' : undefined}
-      className={`train${standing(train) ? ' standing' : ''}`}
+      data-selected={selected ? '' : undefined}
+      className={`train${standing(train) ? ' standing' : ''}${selected ? ' selected' : ''}`}
       {...hovering}
       {...open}
     >

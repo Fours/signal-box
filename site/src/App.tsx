@@ -1,12 +1,23 @@
 // The demo site's page: starts the live run in its worker, draws what it posts on the panel, and
 // sends the visitor's routes and switches back as commands. The timeline below asks the worker for
-// views from its history, and the panel draws them, read only, until back to live. It imports only
-// types from the app, since the railway runs in the worker.
-import { useEffect, useRef, useState } from 'react';
-import type { Command, FromWorker, Layout, PanelView, ToWorker } from 'signal-box';
+// views from its history, and the panel draws them, read only, until back to live. Backstage opens
+// beside the panel, on a client over the worker, with the selection linked both ways. It imports
+// only types from the app, since the railway runs in the worker.
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+import type { AreaId, Command, FromWorker, Layout, PanelView, ToWorker, TrainId } from 'signal-box';
+import { BackstagePane } from './panel/Backstage.tsx';
+import { entityOf, workerBackstage, type EntityKind } from './panel/backstage-client.ts';
 import { Clock, Dispatcher, Incidents, NodeList, SpeedControl } from './panel/Controls.tsx';
 import { Log, LOG_LENGTH } from './panel/Log.tsx';
-import { Panel } from './panel/Panel.tsx';
+import { Panel, type PanelInspect } from './panel/Panel.tsx';
 import { useRoutePicking } from './panel/routes.ts';
 import type { PageLogEntry } from './panel/text.ts';
 import { marksOf, Timeline, type Mark } from './panel/Timeline.tsx';
@@ -17,6 +28,7 @@ const DEFAULT_SPEED = 4;
 interface Ready {
   readonly layout: Layout;
   readonly seed: number;
+  readonly systems: readonly string[];
   readonly speeds: readonly number[];
   readonly dayStartsAt: number;
   readonly keeps: number;
@@ -47,10 +59,33 @@ export function App() {
   // draws each as it comes, and those still coming after back to live are dropped.
   const asked = useRef(0);
   const drawn = useRef(0);
+  // Backstage: whether it's open, the system it shows, and what's selected in it. The panel asks
+  // for an entity by kind and id, and its path is found once that system's hello has come.
+  const [inspecting, setInspecting] = useState(false);
+  const [system, setSystem] = useState('node-1');
+  const [want, setWant] = useState<{ kind: EntityKind; id: string } | null>(null);
+  const [path, setPath] = useState<string | undefined>(undefined);
 
   const send = (message: ToWorker) => {
     worker.current?.postMessage(message);
   };
+  const hub = useMemo(
+    () =>
+      workerBackstage((request) => {
+        worker.current?.postMessage({ type: 'backstage', request } satisfies ToWorker);
+      }),
+    [],
+  );
+  // A new client for each system picked, so Backstage starts over from its hello.
+  const client = useMemo(() => hub.client(system), [hub, system]);
+  const wanted = useSyncExternalStore(hub.subscribe, () =>
+    want === null ? undefined : client.entityPath(want.kind, want.id),
+  );
+  const selected = want === null ? path : wanted;
+  const onSelect = useCallback((picked: string) => {
+    setWant(null);
+    setPath(picked);
+  }, []);
   const command = (c: Command) => {
     send({ type: 'command', command: c });
   };
@@ -82,6 +117,9 @@ export function App() {
         setLog([]);
         setMarks([]);
         goLive();
+        // Backstage's connection follows its system into the new run, but nothing selected does.
+        setWant(null);
+        setPath(undefined);
       } else if (message.type === 'view') {
         const live = message.view;
         setView(live);
@@ -96,6 +134,7 @@ export function App() {
           setPast(message.view);
         }
       } else if (message.type === 'log') addLog(message.entries);
+      else if (message.type === 'backstage') hub.receive(message.frame);
       else setFailed(message.message);
     };
     w.postMessage({ type: 'start', ...fromUrl() } satisfies ToWorker);
@@ -128,6 +167,16 @@ export function App() {
               }}
             />
             <Incidents view={past ?? view} />
+            <button
+              type="button"
+              className="open-backstage"
+              aria-pressed={inspecting}
+              onClick={() => {
+                setInspecting((open) => !open);
+              }}
+            >
+              Backstage
+            </button>
           </>
         )}
         <span className="seed">
@@ -160,6 +209,58 @@ export function App() {
             note={(text) => {
               addLog([{ at: view.at, kind: 'note', text }]);
             }}
+            {...(inspecting
+              ? {
+                  inspect: {
+                    selected: want ?? (selected === undefined ? null : entityOf(selected)),
+                    onArea: (area: AreaId) => {
+                      const node = view.areas[area]?.node ?? null;
+                      const name = ready.layout.areas.find((a) => a.id === area)?.name ?? area;
+                      if (node === null) {
+                        addLog([
+                          {
+                            at: view.at,
+                            kind: 'note',
+                            text: `No interlocking is running for ${name}, so Backstage has nothing to select.`,
+                          },
+                        ]);
+                        return;
+                      }
+                      setSystem(node);
+                      setWant({ kind: 'area', id: area });
+                    },
+                    onTrain: (train: TrainId) => {
+                      const found = view.trains.find((t) => t.id === train);
+                      if (found?.node == null) {
+                        addLog([
+                          {
+                            at: view.at,
+                            kind: 'note',
+                            text: `${found?.headcode ?? train}'s computer isn't running on any node, so Backstage has nothing to select.`,
+                          },
+                        ]);
+                        return;
+                      }
+                      setSystem(found.node);
+                      setWant({ kind: 'train', id: train });
+                    },
+                  },
+                  beside: (
+                    <BackstagePane
+                      hub={hub}
+                      systems={ready.systems}
+                      client={client}
+                      onSystem={(picked) => {
+                        setSystem(picked);
+                        setWant(null);
+                        setPath(undefined);
+                      }}
+                      selected={selected}
+                      onSelect={onSelect}
+                    />
+                  ),
+                }
+              : {})}
           />
           <Timeline
             from={Math.max(0, view.at - ready.keeps)}
@@ -185,13 +286,17 @@ interface DeskProps {
   readonly log: readonly PageLogEntry[];
   readonly command: (command: Command) => void;
   readonly note: (text: string) => void;
+  /** Backstage's selection, when it's open. */
+  readonly inspect?: PanelInspect;
+  /** Backstage, beside the panel and the log, when it's open. */
+  readonly beside?: ReactNode;
 }
 
 /**
  * The panel, worked by clicks and the keyboard, with its faults, and the nodes, to kill and start,
  * and the log beside it. A view from the past is drawn read only: nothing on it can be worked.
  */
-function Desk({ ready, view, log, command, note }: DeskProps) {
+function Desk({ ready, view, log, command, note, inspect, beside }: DeskProps) {
   const { layout } = ready;
   const picking = useRoutePicking(
     layout,
@@ -203,12 +308,13 @@ function Desk({ ready, view, log, command, note }: DeskProps) {
     { cancelByClick: true },
   );
   return (
-    <div className={`desk${view.live ? '' : ' past'}`}>
+    <div className={`desk${view.live ? '' : ' past'}${beside === undefined ? '' : ' inspecting'}`}>
       {view.live ? (
         <Panel
           layout={layout}
           view={view}
           picking={picking}
+          {...(inspect === undefined ? {} : { inspect })}
           faults={{
             onTrackCircuit: (section, failed) => {
               command({ type: 'failTrackCircuit', section, failed });
@@ -236,6 +342,7 @@ function Desk({ ready, view, log, command, note }: DeskProps) {
         />
         <Log entries={log} dayStartsAt={ready.dayStartsAt} layout={layout} />
       </aside>
+      {beside}
     </div>
   );
 }

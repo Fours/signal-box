@@ -1,5 +1,6 @@
 // What crosses between the page and the live run in its worker. Every message is a JSON value, so
 // it crosses the worker's boundary as it is, and a run's script can be kept and played again.
+import type { BackstageRequest, BackstageResponse, Frame } from '@kylewillett/troupe/backstage';
 import type { Aspect, CabAuthority, Detection, TrainId } from '../field/index.js';
 import type { AreaStatus, Occupancy, Refusal, RouteReply } from '../interlocking/index.js';
 import type {
@@ -13,6 +14,8 @@ import type {
   SignalId,
 } from '../layout/index.js';
 import type { Incident } from '../plant/index.js';
+
+export type { BackstageRequest, BackstageResponse, Frame };
 
 /** Page to worker. */
 export type ToWorker =
@@ -28,7 +31,38 @@ export type ToWorker =
    */
   | { readonly type: 'viewAt'; readonly at: number; readonly ask: number }
   /** Back to live: the run moves again at the speed it had before the timeline paused it. */
-  | { readonly type: 'live' };
+  | { readonly type: 'live' }
+  /** Backstage, for the system the page is inspecting. Never in the script: it only watches. */
+  | { readonly type: 'backstage'; readonly request: BackstageWorkerRequest };
+
+/**
+ * What the page's Backstage asks the worker. Each connection follows its system by name, across
+ * the node dying and starting again, and across fresh runs.
+ */
+export type BackstageWorkerRequest =
+  /**
+   * Connects to a system by name, a node or the plant's member, under a number the page picks.
+   * The worker answers with its `hello`, or `dead` if it isn't running.
+   */
+  | { readonly type: 'connect'; readonly connection: number; readonly system: string }
+  /** Ends a connection. With none left on its system, the worker detaches from it. */
+  | { readonly type: 'disconnect'; readonly connection: number }
+  /** A Backstage request for a system, answered under `id`. */
+  | {
+      readonly type: 'request';
+      readonly id: number;
+      readonly system: string;
+      readonly request: BackstageRequest;
+    };
+
+/** What the worker's Backstage sends the page. */
+export type BackstageWorkerFrame =
+  /** A connection's frames since the last, in order: a `hello` first, and again for a new system. */
+  | { readonly type: 'frames'; readonly connection: number; readonly frames: readonly Frame[] }
+  /** The connection's system isn't running: its node was killed. A new `hello` follows its start. */
+  | { readonly type: 'dead'; readonly connection: number; readonly system: string }
+  /** The answer to a request. */
+  | { readonly type: 'answer'; readonly id: number; readonly response: BackstageResponse };
 
 /** What a visitor can do to the railway. Each lands at a virtual time and goes in the script. */
 export type Command =
@@ -51,6 +85,8 @@ export type FromWorker =
       readonly layout: Layout;
       readonly seed: number;
       readonly nodes: readonly string[];
+      /** The systems Backstage can inspect: the nodes, then the plant's member. */
+      readonly systems: readonly string[];
       /** The speeds the page offers. */
       readonly speeds: readonly number[];
       /** The timetable's time 0 as a time of day, in ms after midnight, for the clock. */
@@ -64,6 +100,7 @@ export type FromWorker =
   | { readonly type: 'log'; readonly entries: readonly LogEntry[] }
   /** The view `viewAt` asked for, marked as not live. */
   | { readonly type: 'past'; readonly ask: number; readonly view: PanelView }
+  | { readonly type: 'backstage'; readonly frame: BackstageWorkerFrame }
   /** The run threw, and has stopped: the page says so and offers a new seed. */
   | { readonly type: 'failed'; readonly message: string };
 

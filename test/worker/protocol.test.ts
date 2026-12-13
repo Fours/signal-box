@@ -1,7 +1,7 @@
 // Every message across the worker's boundary is a JSON value, both ways, as the field's messages
 // are: what the page sends, and everything the run posts back over a run with every command, the
-// faults and the failovers they cause, a view from the timeline, and requests the worker can't
-// carry out.
+// faults and the failovers they cause, a view from the timeline, Backstage's frames and answers
+// across a node's death and start, and requests the worker can't carry out.
 import { isJsonValue, jsonProblem } from '@kylewillett/troupe';
 import { describe, expect, it } from 'vitest';
 import type { ToWorker } from '../../src/worker/index.js';
@@ -16,6 +16,18 @@ const SENT: readonly (readonly [pace: number, message: ToWorker])[] = [
   [0, { type: 'speed', speed: 64 }],
   [10, { type: 'command', command: { type: 'setRoute', route } }],
   [20, { type: 'command', command: { type: 'setRoute', route: 'NO-SUCH' } }],
+  [25, { type: 'backstage', request: { type: 'connect', connection: 1, system: 'node-1' } }],
+  [
+    26,
+    {
+      type: 'backstage',
+      request: { type: 'request', id: 1, system: 'node-1', request: { type: 'state', path: '/x' } },
+    },
+  ],
+  [27, { type: 'backstage', request: { type: 'connect', connection: 2, system: 'node-9' } }],
+  [28, { type: 'backstage', request: { type: 'connect', connection: 1, system: 'node-2' } }],
+  [29, { type: 'backstage', request: { type: 'disconnect', connection: 7 } }],
+  [29, { type: 'backstage', request: { type: 'nonsense' } as never }],
   [30, { type: 'command', command: { type: 'killNode', node: 'node-1' } }],
   [31, { type: 'command', command: { type: 'killNode', node: 'node-1' } }],
   [32, { type: 'command', command: { type: 'startNode', node: 'node-2' } }],
@@ -34,6 +46,7 @@ const SENT: readonly (readonly [pace: number, message: ToWorker])[] = [
   [98, { type: 'viewAt', at: 30_000, ask: 1 }],
   [99, { type: 'live' }],
   [100, { type: 'speed', speed: 0 }],
+  [110, { type: 'backstage', request: { type: 'disconnect', connection: 1 } }],
 ];
 
 describe('the protocol', () => {
@@ -48,9 +61,11 @@ describe('the protocol', () => {
     s.run.receive({ type: 'start', seed: Number.NaN, speed: 1 });
 
     const kinds = new Set(s.posted.map((m) => m.type));
-    expect([...kinds].sort()).toEqual(['failed', 'log', 'past', 'ready', 'view']);
+    expect([...kinds].sort()).toEqual(['backstage', 'failed', 'log', 'past', 'ready', 'view']);
+    const backstage = s.posted.flatMap((m) => (m.type === 'backstage' ? [m.frame.type] : []));
+    expect(new Set(backstage)).toEqual(new Set(['frames', 'answer', 'dead']));
     const log = s.log();
-    expect(log.filter((e) => e.kind === 'ignored')).toHaveLength(10);
+    expect(log.filter((e) => e.kind === 'ignored')).toHaveLength(14);
     expect(log.filter((e) => e.kind === 'route').map((e) => e.kind)).toHaveLength(2);
     expect(log.filter((e) => e.kind === 'failover').length).toBeGreaterThan(0);
     expect(log.filter((e) => e.kind === 'trackCircuit')).toEqual([

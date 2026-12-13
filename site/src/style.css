@@ -595,3 +595,83 @@ button:focus-visible {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+
+/*
+ * Backstage, when it's open: the network is wide and short, so the panel keeps the full width,
+ * and Backstage sits beside the nodes and the log under it, scrolling within its own height.
+ */
+.desk.inspecting {
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.desk.inspecting > .panel {
+  grid-column: 1 / -1;
+}
+
+.backstage-pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: min(640px, 75vh);
+}
+
+.backstage-mount {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.backstage-pane header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.backstage-pane header h2 {
+  margin: 0;
+}
+
+.backstage-pane select {
+  font: inherit;
+  color: var(--fg);
+  background: var(--desk);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+.backstage-pane .dead {
+  margin: 0 0 8px;
+  color: var(--danger);
+}
+
+.open-backstage[aria-pressed='true'] {
+  border-color: var(--authority);
+}
+
+.area-label[role='button'] {
+  cursor: pointer;
+  outline: none;
+}
+
+.area-label .area-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.area-label[role='button']:hover .area-hit,
+.area-label:focus-visible .area-hit {
+  stroke: var(--rule);
+  stroke-width: 0.06;
+}
+
+.area-label.selected .area-hit {
+  stroke: var(--authority);
+  stroke-width: 0.1;
+}
+
+.train.selected .box {
+  stroke: var(--authority);
+  stroke-width: 0.14;
+}

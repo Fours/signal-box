@@ -115,6 +115,8 @@ describe('the page fence', () => {
     "import { createLiveRun } from 'signal-box';",
     "import { createActorSystem } from '@kylewillett/troupe';",
     "import { inMemoryPersistence } from '@kylewillett/troupe/persistence';",
+    // Backstage's source attaches in the worker; the page has its client over the boundary.
+    "import { backstage } from '@kylewillett/troupe/backstage';",
     "import { z } from 'zod';",
   ])('the page may not load %s', async (line) => {
     const found = await problems(PAGE, `${line}\nexport const y = 1;\n`);
@@ -130,6 +132,7 @@ describe('the page fence', () => {
     "import { type PanelView } from 'signal-box';",
     "import type { ActorRef } from '@kylewillett/troupe';",
     "import { mountBackstage } from '@kylewillett/troupe/backstage/ui';",
+    "import type { BackstageClient } from '@kylewillett/troupe/backstage';",
     "import { clock } from './clock.ts';",
   ])('the page may %s', async (line) => {
     expect(await problems(PAGE, `${line}\nexport const y = 1;\n`)).toEqual([]);

@@ -1,6 +1,6 @@
 # 0008. The simulation runs in a Web Worker
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-09
 - **Milestone:** 1
 
@@ -10,7 +10,16 @@ The demo runs everything in the browser, with no server: the cluster, the plant 
 
 ## Decision
 
-From milestone 3, the cluster, the plant and the dispatcher run in a Web Worker. The page sends it commands and faults, and it sends back the plant's state and the interlocking's events each frame. Backstage's inspector protocol crosses the same boundary. Milestone 1's dev view runs on the main thread, since it's for development only.
+From milestone 3, the cluster, the plant and the dispatcher run in a Web Worker. The page sends it commands and faults, and it sends back a view of the railway after each pace that moved anything ([0017](0017-the-panel-is-drawn-from-what-the-railway-recorded.md)). Milestone 1's dev view runs on the main thread, since it's for development only.
+
+Backstage's inspector protocol crosses the same boundary (milestone 3, T8). Its frames are JSON already (Troupe's 0021), so they cross as they come:
+
+- **In the worker,** a `backstage(system)` source is attached only to the system the page is inspecting, since a source turns message events on (Troupe's 0020). Its frames are gathered and posted once each pace, and its requests come back and are answered by it.
+- **On the page,** each system the visitor picks gets a `BackstageClient` over the worker, and Backstage's UI is mounted on it with `mountBackstage` (Troupe's 0045). The UI is loaded only once Backstage is first opened.
+- **A connection follows its system by name.** When the node is killed, the worker closes the source and tells the page it's dead, and Backstage shows it as it last was. When the node starts again, or a fresh run begins, the worker attaches to the new system, and the connection gets a new `hello`, which is how Backstage starts over.
+- **Backstage only watches,** so inspecting isn't a command and isn't in the run's script ([0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md)).
+
+The network is wide and short, so with Backstage open the panel keeps the full width, and Backstage sits under it, beside the nodes and the log.
 
 To keep this open, `src/` builds with no Node or DOM types and imports no Node built-ins, from milestone 1.
 
@@ -23,11 +32,28 @@ To keep this open, `src/` builds with no Node or DOM types and imports no Node b
 
 ## Evidence
 
-Proposed. T0's build config (no Node or DOM types) and lint rules (no Node built-ins or globals in `src/`) keep `src/` able to run in a worker. Milestone 3's spec first checks that Troupe's core runs in a worker unchanged, then proves this decision with the demo.
+Accepted in milestone 3, T8. T0's build config (no Node or DOM types) and lint rules (no Node built-ins or globals in `src/`) keep `src/` able to run in a worker. Milestone 3's spec first checks that Troupe's core runs in a worker unchanged, then proves this decision with the demo.
 
 - **Milestone 3, T1 (2026-12-12):** the plant, three nodes, network-hour and the dispatcher run in a worker in Chromium, from `src/` unchanged, built by Vite from `site/`. `e2e/live.spec.ts` (since T4, `e2e/panel.spec.ts`) drives the built page, and `e2e/bundle.spec.ts` checks the page's main chunk holds no Troupe core, no Zod and nothing from `src/`. The worker keeps up with about 600× to 825× real time on an Apple M5 Pro ([0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md)). T8's frame budget, with Backstage open, is what moves this to Accepted.
+- **Milestone 3, T8 (2026-12-13): Backstage over the boundary.**
+  - `site/src/panel/backstage-client.test.ts`, in Node: the page's client over the protocol gives the same frames and answers, after a JSON round trip, as a source the test attaches to the same node at the same moment, over 90 s of railway time at 64×, for `state`, `timeline`, `stateAt` and a path with no actor. A killed node's client says it's dead, once, and answers `ClosedError`. Started again, the node sends a second `hello` with a new uid, and a fresh run a third. Each area's and train's actor is found on the node that holds it, and on no other.
+  - Backstage only watches: in the same file, a run with Backstage connected throughout, switching between the three nodes and the plant's member, asking for the state of every actor and the journal of every persistent one, gives the same plant record as the same seed and script uninspected, through a node killed and started again.
+  - `e2e/backstage.spec.ts`, in Chromium: Backstage's UI isn't requested until it's opened, and only once after that. It shows each node's tree and the plant's member's, says a killed node is dead and starts over with a new uid when it's started again. Clicking an area's name on the panel picks the node that holds it and selects its entity, and selecting a train's entity in Backstage marks the train. `e2e/bundle.spec.ts` checks Backstage's UI is a chunk of its own, not in the page's main chunk.
+- **Milestone 3, T8 (2026-12-13): the frame budget.** `e2e/frames.spec.ts` opens the page at 256×, the top speed, waits ten minutes of railway time, opens Backstage, and selects the junction's interlocking, so the tree, its details and its journal all draw as the railway runs. Then it watches Chromium's long-animation-frame entries for 15 s of real time, as Troupe's `e2e/frames.spec.ts` does.
+  - **Setup:** Apple M5 Pro, Chromium 159.0.8154.6 under Playwright 1.65.1, `npm run site:build && npx playwright test e2e/frames.spec.ts`
+  - **Results:** three runs.
+
+    | Run | Railway time (s) | Real time (s) | Lowest second (×) | Median second (×) | Frames of 50 ms or more |
+    | --- | --- | --- | --- | --- | --- |
+    | 1 | 3,856 | 15.1 | 255.1 | 256 | 0 |
+    | 2 | 3,865 | 15.1 | 254.9 | 256 | 0 |
+    | 3 | 3,863 | 15.1 | 255.8 | 256 | 0 |
+
+  With Backstage attached the worker still keeps up with 256×, and the page never drops a frame past the budget.
 
 ## Consequences
 
 - Everything that crosses to the page must be structured-cloneable, which the field's JSON messages already are.
 - Debugging in a worker is harder, so the dev view stays on the main thread.
+- Backstage shows one system at a time, as festival night's page does. Seeing the cluster as one would be an ask of Troupe (the milestone 3 spec's open question 1).
+- Backstage's UI brings its own React, about 60 KB gzipped beside the page's (Troupe's 0045), which a visitor downloads only if they open it.

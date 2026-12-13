@@ -21,6 +21,7 @@ Troupe faced the same choice for its demo and drove virtual time from animation 
 - **An incident stops the run where it happened** (T7). Once a slice ends with a new incident in the plant's record, the pace stops there and the speed goes to 0, so the visitor sees it within a second of railway time of when it happened, and the log says so. It moves again when the visitor picks a speed.
 - **A long visit starts a fresh run** (T7). After 100 hours of railway time, the worker starts a run on a seed drawn from the last one's, at the same speed, and the log says so. The plant's record and the journals grow about 1.2 MB an hour, so this keeps a tab under about 130 MB. Drawing the seed from the last one keeps a run repeatable: a seed and a script still say everything that happened.
 - **Every message across the boundary is a JSON value.** A command the worker can't carry out, such as cutting the radio of a train that has gone, is answered in the log, never by throwing.
+- **Backstage isn't in the script** (T8). Inspecting a system attaches a source that only watches (Troupe's 0021), so what the page asks Backstage, and when, changes nothing in the railway, and a run is still its seed and its script ([0008](0008-the-simulation-runs-in-a-web-worker.md)).
 
 ## Alternatives considered
 
@@ -61,10 +62,11 @@ Proposed. T1 proves the pacing and the script, and measures the rate. T8's frame
   Reading the record costs about 4% of the mean rate, and the lowest second is still more than twice the top speed, so the view reads the shard store every pace.
 
   The page's top speed is 256×, under half the lowest second, for a machine slower than this one, T2's repeating timetable, which runs more trains at once, and Backstage beside the panel in T8.
+- **Backstage at the top speed (T8):** with Backstage attached to the node holding the junction, and its details and journal drawing, the worker kept up with 256× in every second of three 15 s runs, the lowest at 254.9×, and no animation frame took 50 ms or more ([0008](0008-the-simulation-runs-in-a-web-worker.md)). `site/src/panel/backstage-client.test.ts` checks that a run inspected throughout gives the same plant record as one that isn't, so Backstage leaves the script whole.
 
 ## Consequences
 
 - Pausing, slowing down and speeding up are exact, and the unit tests describe what the worker does, since both drive the same loop.
 - A run can be played again from its seed and script, which milestone 4's replay line needs. Today's script names commands by virtual time from the run's start; the log and the view count railway time from the timetable's time 0.
-- At 256×, an hour of railway goes by in 14 s. If T2's repeating timetable or T8's Backstage costs more than the headroom, the rate shows it, and the top speed comes down.
+- At 256×, an hour of railway goes by in 14 s. T8 measured it with Backstage open, and the top speed holds.
 - The live run can't use anything that resolves on real time, since a settle assumes everything finishes within a few turns of the event loop.

@@ -27,7 +27,7 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0005](0005-layouts-are-data.md) | Layouts are data, checked by a schema, with routes derived where possible | Accepted | 1 |
 | [0006](0006-layouts-are-sized-for-the-signalling.md) | Layouts are sized for the signalling, not for a renderer | Accepted | 1 |
 | [0007](0007-the-panel-shows-the-system-the-3d-view-is-a-close-up.md) | The panel shows the system; the 3D view is a close-up | Accepted | 1 |
-| [0008](0008-the-simulation-runs-in-a-web-worker.md) | The simulation runs in a Web Worker | Proposed | 1 |
+| [0008](0008-the-simulation-runs-in-a-web-worker.md) | The simulation runs in a Web Worker | Accepted | 1 |
 | [0009](0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md) | The interlocking journals what it knows and what it decided, and forgets what it knows on restart | Accepted | 1 |
 | [0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md) | Field objects are refreshed each cycle, and fall to safe when they stop hearing | Accepted | 1 |
 | [0011](0011-movement-authority-is-a-lease.md) | Movement authority is a lease the area grants and the train holds, and lineside signals are for trains driven by sight | Accepted | 2 |

@@ -17,6 +17,7 @@ import {
   type ClusterTimings,
   type Loop,
   type Network,
+  PLANT_MEMBER,
 } from '../sim/index.js';
 import type { TimetablePlan } from '../timetable/index.js';
 import type { Command, FromWorker, LogEntry, NodeView, ScriptEntry, ToWorker } from './protocol.js';
@@ -30,6 +31,7 @@ import {
   type RecordReader,
 } from './record.js';
 import { buildView } from './view.js';
+import { backstageBridge, type Inspectable } from './backstage.js';
 
 /** How much railway time a run goes on for before a fresh one starts, unless told otherwise. */
 export const FRESH_AFTER_MS = 100 * 3_600_000;
@@ -259,6 +261,22 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
   let lastReal = now();
   let pacing = false;
 
+  /** The system by that name in the run going now: a node's current start, or the plant's member. */
+  const systemOf = (name: string): Inspectable | null => {
+    if (run === null) return null;
+    const { network } = run;
+    if (name === PLANT_MEMBER) return { system: network.plantMember.system, alive: true };
+    if (!network.names.includes(name)) return null;
+    const { system, alive } = network.node(name);
+    return { system, alive };
+  };
+  const bridge = backstageBridge({
+    post: (frame) => {
+      post({ type: 'backstage', frame });
+    },
+    systemOf,
+  });
+
   /** Railway time at `at` on the run's clock: ms from the timetable's time 0, or 0 before it. */
   const railwayAtTime = (r: Run, at: number): number => {
     const startsAt = r.network.timetableStartsAt();
@@ -487,10 +505,13 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       layout,
       seed,
       nodes: network.names,
+      systems: [...network.names, PLANT_MEMBER],
       speeds: SPEEDS,
       dayStartsAt: DAY_STARTS_AT,
       keeps: historyMs,
     });
+    // Backstage's connections move to the new run's systems, each with a new hello.
+    bridge.follow();
   };
 
   /** The rate over the last second of real time. */
@@ -669,6 +690,8 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
   const step = async (r: Run, real: number, gap: number): Promise<void> => {
     const from = r.scheduler.now();
     for (const command of r.pending.splice(0)) apply(r, command);
+    // A node killed or started: Backstage follows it.
+    bridge.follow();
     const ms = gap * r.speed + r.carry;
     const whole = Math.floor(ms);
     r.carry = ms - whole;
@@ -677,7 +700,18 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     // Paused, what the commands started still settles.
     if (r.scheduler.now() === from) await r.loop.drain();
     await report(r, real, from);
+    // The script may have killed or started a node on the way.
+    bridge.follow();
+    bridge.flush();
     if (run === r && railwayAt(r) >= freshAfterMs) fresh(r);
+  };
+
+  /** Moves the run again at the speed it had before the timeline paused it, if it did. */
+  const backToLive = (r: Run): void => {
+    if (r.resume === null) return;
+    r.speed = r.resume;
+    r.resume = null;
+    r.changed = true;
   };
 
   /** Starts a fresh run after this one, on a seed drawn from its own, at its speed, and says so. */
@@ -721,12 +755,13 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
           past(run, message);
           return;
         case 'live':
-          if (run?.resume !== undefined && run.resume !== null) {
-            run.speed = run.resume;
-            run.resume = null;
-            run.changed = true;
-          }
+          if (run !== null) backToLive(run);
           return;
+        case 'backstage': {
+          const problem = bridge.receive(message.request);
+          if (problem !== undefined) ignore(run, message, problem);
+          return;
+        }
         case 'command':
           if (run === null) {
             ignore(run, message, 'No run has started');
@@ -752,6 +787,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
         if (r !== null) await step(r, real, gap);
       } catch (error) {
         if (run === r) run = null;
+        bridge.follow();
         post({ type: 'failed', message: error instanceof Error ? error.message : String(error) });
       } finally {
         pacing = false;

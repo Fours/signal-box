@@ -274,7 +274,7 @@ Do these in order. Each one ends with passing tests.
 | T5. Working the panel | Done | 0bf7e06 |
 | T6. Faults on the panel | Done | 5edb22e |
 | T7. The timeline | Done | 80ca08d |
-| T8. Backstage beside the panel | | |
+| T8. Backstage beside the panel | Done | |
 | T9. The demo site | | |
 
 ### T1. The live run in a worker
@@ -436,11 +436,22 @@ What T7 found and decided:
 
 **Done when** tests cover:
 
-- [ ] In Node, a client over the protocol gives the same frames and answers as the source itself.
-- [ ] In Chromium, Backstage opens beside the panel and shows each node's actor tree, a killed node says it's dead, and one started again starts over.
-- [ ] Clicking an area on the panel selects its entity in Backstage, on the node that holds it, and selecting a train's entity in Backstage highlights the train.
-- [ ] Before it's opened, Backstage's UI isn't loaded.
-- [ ] No animation frame takes 50 ms or more with the network at top speed and Backstage open, as Troupe's `e2e/frames.spec.ts` measures it. Move 0008 to Accepted with the numbers.
+- [x] In Node, a client over the protocol gives the same frames and answers as the source itself.
+- [x] In Chromium, Backstage opens beside the panel and shows each node's actor tree, a killed node says it's dead, and one started again starts over.
+- [x] Clicking an area on the panel selects its entity in Backstage, on the node that holds it, and selecting a train's entity in Backstage highlights the train.
+- [x] Before it's opened, Backstage's UI isn't loaded.
+- [x] No animation frame takes 50 ms or more with the network at top speed and Backstage open, as Troupe's `e2e/frames.spec.ts` measures it. Move 0008 to Accepted with the numbers.
+
+What T8 found and decided:
+
+- **The protocol.** The page sends `connect`, `disconnect` and numbered `request`s, and the worker sends a connection's `frames`, `dead` and `answer`s ([0008](decisions/0008-the-simulation-runs-in-a-web-worker.md)). `ready` gains `systems`, the nodes then `plant`, for the picker. Troupe's `Frame`, `BackstageRequest` and `BackstageResponse` types are re-exported from `signal-box`, and the page may `import type` from `@kylewillett/troupe/backstage` as well, never a value: the fence test plants both.
+- **Frames go once a pace.** The bridge gathers each connection's frames and posts them at the end of the pace, so at 256× it's one message a pace, not one an event. A `hello` goes at once, so the page doesn't wait a pace for it.
+- **A connection follows its system by name,** as festival night's node client does, rather than the page making a new client for each start. A killed node's source is closed and the page told once that it's dead, and Backstage keeps showing it as it last was, under a notice. When the node starts again, or a fresh run begins, the same connection gets a new `hello`, which Backstage already takes for a new system (Troupe's 0045). A new pick in the picker is a new client.
+- **Backstage only watches, so it isn't in the script.** A test runs a seed and script with Backstage switching between every system and asking for every actor's state and journal, and gets the same plant record as without it ([0016](decisions/0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md)).
+- **The panel finds an entity's actor from the frames,** at `/system/sharding/<type>/<shard>/<id>`: the client keeps the paths from each `hello` and the `spawned` and `stopped` events since. Clicking an area's name in the margin, or a train, picks the node that holds it, from the view, and asks for its entity, which is selected once that node's `hello` has come. A train's click still opens its radio popover too. An area or train with nothing running says so in the log.
+- **Under the panel, not beside it.** The network is wide and short, so beside Backstage the panel was too small to read. With Backstage open, the panel keeps the full width, and Backstage sits under it, beside the nodes and the log, scrolling in its own height.
+- **The frame budget holds at 256×** with Backstage on the junction's node and its interlocking selected: no frame of 50 ms or more, and the worker kept 255× to 256× in every second of three runs ([0008](decisions/0008-the-simulation-runs-in-a-web-worker.md)). Nothing needed raising with Troupe.
+- **Not done:** selecting the dispatcher's entity in Backstage marks nothing on the panel, since the spec names only areas and trains.
 
 ### T9. The demo site
 

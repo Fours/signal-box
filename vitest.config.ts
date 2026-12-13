@@ -7,7 +7,7 @@ export default defineConfig({
     alias: { 'signal-box': fileURLToPath(new URL('./src/index.ts', import.meta.url)) },
   },
   test: {
-    include: ['test/**/*.test.ts', 'dev/**/*.test.tsx', 'site/**/*.test.tsx'],
+    include: ['test/**/*.test.ts', 'dev/**/*.test.tsx', 'site/**/*.test.{ts,tsx}'],
     passWithNoTests: true,
     coverage: {
       provider: 'v8',

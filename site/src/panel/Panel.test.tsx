@@ -306,3 +306,64 @@ describe('the controls', () => {
     expect(runs('node-3')).toBe('dead');
   });
 });
+
+describe('the panel beside Backstage', () => {
+  const render = (selected: { kind: string; id: string } | null, picked: string[] = []) => {
+    const view = quiet();
+    view.trains = [train({})];
+    act(() => {
+      root.render(
+        <Panel
+          layout={layout}
+          view={view}
+          inspect={{
+            selected,
+            onArea: (area) => picked.push(`area ${area}`),
+            onTrain: (t) => picked.push(`train ${t}`),
+          }}
+        />,
+      );
+    });
+    return picked;
+  };
+
+  it('selects an area from its name, and a train from its box, by click or the keyboard', () => {
+    const picked = render(null);
+    const label = container.querySelector<SVGGElement>('[data-area-label="single"]');
+    expect(label?.getAttribute('role')).toBe('button');
+    expect(label?.getAttribute('aria-label')).toBe(
+      'Single line: its interlocking runs on node-2. Click to select it in Backstage.',
+    );
+    act(() => {
+      label?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    act(() => {
+      label?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    const box = container.querySelector<SVGGElement>('[data-train="u1"]');
+    expect(box?.getAttribute('role')).toBe('button');
+    act(() => {
+      box?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(picked).toEqual(['area single', 'area single', 'train u1']);
+  });
+
+  it('marks what Backstage has selected', () => {
+    render({ kind: 'train', id: 'u1' });
+    expect(container.querySelector('[data-train="u1"]')?.hasAttribute('data-selected')).toBe(true);
+    expect(container.querySelector('[data-area-label][data-selected]')).toBeNull();
+    render({ kind: 'area', id: 'terminus' });
+    expect(
+      container.querySelector('[data-area-label][data-selected]')?.getAttribute('data-area-label'),
+    ).toBe('terminus');
+    expect(container.querySelector('[data-train][data-selected]')).toBeNull();
+  });
+
+  it('draws the area names as text only without Backstage', () => {
+    act(() => {
+      root.render(<Panel layout={layout} view={quiet()} />);
+    });
+    expect(container.querySelector('[data-area-label="single"]')?.hasAttribute('role')).toBe(false);
+    expect(container.querySelector('.area-hit')).toBeNull();
+  });
+});

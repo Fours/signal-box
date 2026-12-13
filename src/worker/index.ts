@@ -49,3 +49,9 @@ export {
   type RecordReaderOptions,
 } from './record.js';
 export { buildView, type ViewContext } from './view.js';
+export {
+  backstageBridge,
+  type BackstageBridge,
+  type BackstageBridgeOptions,
+  type Inspectable,
+} from './backstage.js';
