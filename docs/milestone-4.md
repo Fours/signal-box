@@ -282,7 +282,7 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T1. One wiring, and the ask of Troupe | | |
+| T1. One wiring, and the ask of Troupe | Done | |
 | T2. The scenario on Troupe's world | | |
 | T3. Safety invariants | | |
 | T4. Faults of the railway's own | | |
@@ -301,9 +301,9 @@ Do these in order. Each one ends with passing tests.
 
 **Done when:**
 
-- [ ] Every existing test passes unchanged, the site's e2e suite among them.
-- [ ] A test builds a node and the plant's member from their setups on hand-made clusters, and each hosts only its own types.
-- [ ] The ask is in Troupe's roadmap.
+- [x] Every existing test passes unchanged, the site's e2e suite among them.
+- [x] A test builds a node and the plant's member from their setups on hand-made clusters, and each hosts only its own types.
+- [x] The ask is in Troupe's roadmap.
 
 ### T2. The scenario on Troupe's world
 

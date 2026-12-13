@@ -1,10 +1,9 @@
-// The railway as a Troupe cluster in one process (decision 0015): the plant on a member of its
-// own, hosting each area's field and each train's cab and radio, and three nodes hosting the
-// areas, the trains' computers and the dispatcher. Every system shares one
-// scheduler, one in-memory network, one shard store and one journal. Each node reaches the store
-// and the journal through a gate, so a killed node can't reach either, as a dead process can't.
-// The only other place, beside createSim, where the plant and the control system are wired
-// together (decision 0001).
+// The railway as a Troupe cluster in one process (decision 0015): the world, with the plant, and
+// its member, hosting each area's field and each train's cab and radio, and three nodes hosting the
+// areas, the trains' computers and the dispatcher, each set up by the code in members.ts that
+// milestone 4's scenario runs too (decision 0018). Every system shares one scheduler, one
+// in-memory network, one shard store and one journal. Each node reaches the store and the journal
+// through a gate, so a killed node can't reach either, as a dead process can't.
 import {
   createActorSystem,
   type ActorRef,
@@ -24,38 +23,34 @@ import {
 } from '@kylewillett/troupe/cluster';
 import type { Persistence } from '@kylewillett/troupe/persistence';
 import { dispatcher, type DispatcherMsg } from '../dispatcher/index.js';
-import type { CabMsg, FieldMsg, RadioMsg, TrainId } from '../field/index.js';
+import type { FieldMsg } from '../field/index.js';
 import { interlocking, type InterlockingMsg } from '../interlocking/index.js';
-import type { AreaId, Layout } from '../layout/index.js';
+import type { Layout } from '../layout/index.js';
 import {
-  cabActor,
-  createPlant,
   fieldActor,
-  radioActor,
   type Plant,
   type PlantOptions,
   type RadioActorOptions,
 } from '../plant/index.js';
 import type { TimetablePlan } from '../timetable/index.js';
-import { trainComputer, type TrainMsg } from '../train/index.js';
-import { placeTimetabledTrains } from './entering.js';
+import type { TrainMsg } from '../train/index.js';
+import {
+  DEFAULT_WAKE_MS,
+  nodeSetup,
+  PLANT_MEMBER,
+  plantMemberSetup,
+  type RailwayConfig,
+} from './members.js';
 import {
   checkTrainParts,
   type AreaSimOptions,
   type DispatcherSimOptions,
   type TrainSimOptions,
 } from './options.js';
+import { createWorld } from './world.js';
 
-/** The plant's member: its system's name, and its address. Never killed. */
-export const PLANT_MEMBER = 'plant';
 /** The nodes, unless the options name others. */
 export const DEFAULT_NODES: readonly string[] = ['node-1', 'node-2', 'node-3'];
-/** How many shards each entity type is spread over. */
-export const NETWORK_SHARD_COUNT = 12;
-/** The dispatcher's entity id: one per cluster (decision 0014). */
-export const DISPATCHER_ID = 'main';
-/** How often the network wakes every cab train's computer and the dispatcher, in ms. */
-export const DEFAULT_WAKE_MS = 5_000;
 
 /** Membership and lease timings, every node the same. Troupe's defaults unless given. */
 export type ClusterTimings = Pick<
@@ -202,18 +197,33 @@ interface NodeState {
 /** What `createNetwork` checks of its options, and what it reads from them. */
 interface Checked {
   readonly names: readonly string[];
-  readonly wakeMs: number;
-  /** How long a computer may go without hearing its cab, in ms. */
-  readonly holdMs: number;
+  /** What every member is set up with. */
+  readonly config: RailwayConfig;
+}
+
+/** What every member is set up with, from the network's options once they're checked. */
+function configOf(options: NetworkOptions, holdMs: number, wakeMs: number): RailwayConfig {
+  const o = options;
+  return {
+    layout: o.layout,
+    holdMs,
+    wakeMs,
+    ...(o.timetable === undefined ? {} : { timetable: o.timetable }),
+    ...(o.field === undefined ? {} : { field: o.field }),
+    ...(o.interlocking === undefined ? {} : { interlocking: o.interlocking }),
+    ...(o.radio === undefined ? {} : { radio: o.radio }),
+    ...(o.train === undefined ? {} : { train: o.train }),
+    ...(o.dispatcher === undefined ? {} : { dispatcher: o.dispatcher }),
+  };
 }
 
 /** A ref that drops everything, to make a definition only to check its options. */
 const placeholder = <M>() => ({ tell: () => undefined }) as unknown as ActorRef<M>;
 
 /**
- * Checks every option, so invalid ones throw before anything starts: the nodes' names, the
- * timetable's layout, `wakeMs`, and each definition's own options, by making one with refs that
- * drop everything.
+ * Checks every option, so invalid ones throw before anything starts: the nodes' names, `wakeMs`,
+ * and each definition's own options, by making one with refs that drop everything. The world has
+ * checked the timetable's layout.
  */
 function checkNetwork(options: NetworkOptions, plant: Plant): Checked {
   const { layout, persistence, timetable: plan } = options;
@@ -223,9 +233,6 @@ function checkNetwork(options: NetworkOptions, plant: Plant): Checked {
     throw new RangeError(
       `Node names must be unique and not ${PLANT_MEMBER}, got ${names.join(', ')}`,
     );
-  }
-  if (plan !== undefined && plan.layout.id !== layout.id) {
-    throw new RangeError(`The timetable runs on layout ${plan.layout.id}, not ${layout.id}`);
   }
   const wakeMs = options.wakeMs ?? DEFAULT_WAKE_MS;
   if (!Number.isSafeInteger(wakeMs) || wakeMs <= 0) {
@@ -253,7 +260,7 @@ function checkNetwork(options: NetworkOptions, plant: Plant): Checked {
       trains: () => placeholder<TrainMsg>(),
     });
   }
-  return { names, wakeMs, holdMs };
+  return { names, config: configOf(options, holdMs, wakeMs) };
 }
 
 /**
@@ -266,17 +273,15 @@ function checkNetwork(options: NetworkOptions, plant: Plant): Checked {
  */
 export function createNetwork(options: NetworkOptions): Network {
   const { layout, scheduler, random, persistence } = options;
-  const plan = options.timetable;
-  const plant = createPlant({ ...options.plant, layout, scheduler, random: random('railway') });
-  const { names, wakeMs, holdMs } = checkNetwork(options, plant);
-  const fieldOptions = options.field ?? {};
-  const areaOptions = options.interlocking ?? {};
-  const radioOptions = options.radio ?? {};
-  /** Each area of the layout, reached through `to`. */
-  const everyArea = (to: (area: AreaId) => ActorRef<InterlockingMsg>) =>
-    Object.fromEntries(layout.areas.map((a) => [a.id, to(a.id)]));
-  /** When the timetable's time 0 is, set once the cluster is up. */
-  let startsAt: number | null = null;
+  const world = createWorld({
+    layout,
+    scheduler,
+    random: random('railway'),
+    ...(options.plant === undefined ? {} : { plant: options.plant }),
+    ...(options.timetable === undefined ? {} : { timetable: options.timetable }),
+  });
+  const { plant } = world;
+  const { names, config } = checkNetwork(options, plant);
 
   const network = inMemoryNetwork({ scheduler, latencyMs: options.latencyMs ?? 1 });
   const store = inMemoryShardStore({ clock: () => scheduler.now() });
@@ -297,130 +302,10 @@ export function createNetwork(options: NetworkOptions): Network {
       ...(options.logger === undefined ? {} : { logger: options.logger }),
     });
 
-  /** The field: one per area, on the plant's member only. */
-  const fieldType = (cluster: Cluster, host: boolean): EntityType<FieldMsg> =>
-    cluster.sharding.init({
-      type: 'field',
-      entity: (area: AreaId) => fieldActor(plant, { ...fieldOptions, area }),
-      shardCount: NETWORK_SHARD_COUNT,
-      host,
-    });
-
-  /** Each train's cab: one per train, on the plant's member only. */
-  const cabType = (cluster: Cluster, host: boolean): EntityType<CabMsg> =>
-    cluster.sharding.init({
-      type: 'cab',
-      entity: (train: TrainId) => cabActor(plant, train, fieldOptions),
-      shardCount: NETWORK_SHARD_COUNT,
-      host,
-    });
-
-  /** Each train's radio: one per train, on the plant's member only. */
-  const radioType = (cluster: Cluster, host: boolean): EntityType<RadioMsg> =>
-    cluster.sharding.init({
-      type: 'radio',
-      entity: (train: TrainId) => radioActor(plant, train, radioOptions),
-      shardCount: NETWORK_SHARD_COUNT,
-      host,
-    });
-
-  /** The control system's types on one member: hosted by the nodes, reached by the plant's. */
-  interface ControlTypes {
-    readonly areas: EntityType<InterlockingMsg>;
-    readonly trains: EntityType<TrainMsg>;
-    readonly dispatchers: EntityType<DispatcherMsg> | undefined;
-  }
-
-  /**
-   * The areas, the trains' computers and the dispatcher. On a node, each is made knowing the node
-   * it runs on, reaches the plant's types through it, and is remembered, so a killed node's
-   * entities start on the others as soon as their shards do.
-   */
-  const controlTypes = (
-    cluster: Cluster,
-    host: boolean,
-    node: string,
-    gatedPersistence: Persistence,
-  ): ControlTypes => {
-    const fields = host ? fieldType(cluster, false) : undefined;
-    const cabs = host ? cabType(cluster, false) : undefined;
-    const radios = host ? radioType(cluster, false) : undefined;
-    const hosting = host ? { remember: true } : {};
-    const areas: EntityType<InterlockingMsg> = cluster.sharding.init({
-      type: 'area',
-      entity: (area: AreaId) =>
-        interlocking({
-          ...areaOptions,
-          layout,
-          area,
-          field: (fields as EntityType<FieldMsg>).ref(area),
-          ref: areas.ref(area),
-          neighbours: everyArea((n) => areas.ref(n)),
-          node,
-          persistence: gatedPersistence,
-        }),
-      shardCount: NETWORK_SHARD_COUNT,
-      host,
-      ...hosting,
-    });
-    const trains: EntityType<TrainMsg> = cluster.sharding.init({
-      type: 'train',
-      entity: (train: TrainId) =>
-        trainComputer({
-          ...options.train,
-          layout,
-          train,
-          cab: (cabs as EntityType<CabMsg>).ref(train),
-          radio: (radios as EntityType<RadioMsg>).ref(train),
-          areas: everyArea((a) => areas.ref(a)),
-          ref: trains.ref(train),
-          node,
-          holdMs,
-        }),
-      shardCount: NETWORK_SHARD_COUNT,
-      host,
-      ...hosting,
-    });
-    const dispatchers =
-      plan === undefined
-        ? undefined
-        : cluster.sharding.init({
-            type: 'dispatcher',
-            entity: () => {
-              // Only woken once the timetable has started, so its time 0 is known.
-              if (startsAt === null) throw new Error('The timetable has not started');
-              return dispatcher({
-                ...options.dispatcher,
-                plan,
-                persistence: gatedPersistence,
-                areas: everyArea((a) => areas.ref(a)),
-                trains: (t) => trains.ref(t),
-                node,
-                startsAt,
-              });
-            },
-            shardCount: NETWORK_SHARD_COUNT,
-            host,
-            ...hosting,
-          });
-    return { areas, trains, dispatchers };
-  };
-
-  // The plant's member: hosts the fields, the cabs and the radios, and reaches the control
-  // system's types, since each subscribes to the plant's with its own entity ref, which only a
-  // member that knows the type can decode.
+  // The plant's member, the first seed, never killed here.
   const plantSystem = systemFor(PLANT_MEMBER, PLANT_MEMBER);
   const plantMember = join(plantSystem, PLANT_MEMBER, store);
-  const fields = fieldType(plantMember, true);
-  cabType(plantMember, true);
-  radioType(plantMember, true);
-  const { areas, trains, dispatchers } = controlTypes(
-    plantMember,
-    false,
-    PLANT_MEMBER,
-    persistence,
-  );
-  const dispatcherRef = dispatchers?.ref(DISPATCHER_ID) ?? null;
+  const member = plantMemberSetup({ cluster: plantMember, world, config });
 
   const nodes = new Map<string, NodeState>();
   const start = (name: string, starts: number): NodeState => {
@@ -434,7 +319,13 @@ export function createNetwork(options: NetworkOptions): Network {
         ? {}
         : { snapshots: gated(persistence.snapshots, dead, `${name}'s snapshots`) }),
     };
-    controlTypes(state.cluster, true, name, gatedPersistence);
+    nodeSetup({
+      cluster: state.cluster,
+      node: name,
+      persistence: gatedPersistence,
+      startsAt: () => world.timetableStartsAt(),
+      config,
+    });
     quietly(state.cluster.whenUp);
     nodes.set(name, state);
     return state;
@@ -452,34 +343,10 @@ export function createNetwork(options: NetworkOptions): Network {
     ...[...nodes.values()].map((n) => n.cluster.whenUp),
   ]).then(() => undefined);
 
-  // Every cab train's computer, and the dispatcher, woken now and then. The plant is never killed,
-  // so this keeps going whichever node dies.
-  const wake = (): void => {
-    for (const train of Object.values(plant.snapshot().trains)) {
-      if (train.driver.kind === 'cab') trains.ref(train.id).tell({ type: 'wake' });
-    }
-    dispatcherRef?.tell({ type: 'wake' });
-  };
-  let wokeAt = -Infinity;
-  const stopWaking = plant.field.onTick((at) => {
-    if (at - wokeAt < wakeMs) return;
-    wokeAt = at;
-    wake();
-  });
-  let stopPlacing = (): void => undefined;
+  // The timetable's time 0 is the moment every member is in.
   quietly(
     whenUp.then(() => {
-      if (plan === undefined) return;
-      startsAt = Math.ceil(scheduler.now());
-      dispatcherRef?.tell({ type: 'wake' });
-      stopPlacing = placeTimetabledTrains(
-        plant,
-        plan,
-        (train) => {
-          trains.ref(train).tell({ type: 'wake' });
-        },
-        startsAt,
-      );
+      world.startTimetable(Math.ceil(scheduler.now()));
     }),
   );
 
@@ -488,11 +355,11 @@ export function createNetwork(options: NetworkOptions): Network {
     plant,
     plantMember,
     store,
-    fields,
-    areas,
-    trains,
-    dispatcher: dispatcherRef,
-    timetableStartsAt: () => startsAt,
+    fields: member.fields,
+    areas: member.areas,
+    trains: member.trains,
+    dispatcher: member.dispatcher,
+    timetableStartsAt: () => world.timetableStartsAt(),
     names,
     node(name) {
       const { system, cluster, alive, starts } = known(name);
@@ -514,11 +381,11 @@ export function createNetwork(options: NetworkOptions): Network {
       await start(name, state.starts + 1).cluster.whenUp;
     },
     async shutdown() {
-      stopWaking();
-      stopPlacing();
+      member.stop();
+      world.stopTimetable();
       const live = [...nodes.values()].filter((n) => n.alive);
       await Promise.all([...live.map((n) => n.system.terminate()), plantSystem.terminate()]);
-      plant.stop();
+      world.stop();
     },
   };
 }

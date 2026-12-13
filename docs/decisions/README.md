@@ -37,3 +37,4 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0015](0015-the-plant-is-a-cluster-member-of-its-own.md) | The plant is a cluster member of its own, hosting the field, the cabs and the radio, and nothing of the control system | Accepted | 2 |
 | [0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md) | The demo's railway runs on virtual time in the worker, paced from real time, so pausing pauses the railway, and a run is its seed and its script | Accepted | 3 |
 | [0017](0017-the-panel-is-drawn-from-what-the-railway-recorded.md) | The panel is drawn from what the railway recorded, never by asking the control system, and live and past views are built by one function | Accepted | 3 |
+| [0018](0018-the-plant-runs-in-rehearsals-world.md) | The plant runs in Rehearsal's world, on simulation time, and its member is a client that faults can cut off but never stop | Proposed | 4 |
