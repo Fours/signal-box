@@ -1,0 +1,243 @@
+{
+  "version": "7047ae2+changes",
+  "mode": "contract",
+  "mix": "network",
+  "seeds": {
+    "from": 1,
+    "to": 100
+  },
+  "ran": 100,
+  "runs": 110,
+  "ms": 57956,
+  "workers": 15,
+  "node": "v26.12.1",
+  "faults": 3189,
+  "violated": {
+    "timetableRecovers": 14,
+    "noOverrun": 3,
+    "noRoutesLeftLocked": 4,
+    "noRunThrough": 1
+  },
+  "failed": 21,
+  "expected": 40,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 4,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 9,
+      "violations": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 passed the end of its authority, signal L_S3",
+          "time": 182700
+        }
+      ]
+    },
+    {
+      "seed": 16,
+      "violations": [
+        {
+          "invariant": "noRunThrough",
+          "message": "Train u1 ran through trailing points T_P2",
+          "time": 705300
+        }
+      ]
+    },
+    {
+      "seed": 21,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
+          "time": 1200000
+        }
+      ]
+    },
+    {
+      "seed": 25,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 28,
+      "violations": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u4 passed the end of its authority, signal L_S4",
+          "time": 696200
+        }
+      ]
+    },
+    {
+      "seed": 38,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 61,
+      "violations": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S8",
+          "time": 117800
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 63,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 77,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 79,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 80,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
+          "time": 1200000
+        }
+      ]
+    },
+    {
+      "seed": 85,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 86,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area junction held the overlap of L_S6-J_S10 locked, for no working still running",
+          "time": 1200000
+        }
+      ]
+    },
+    {
+      "seed": 88,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 91,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 92,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 96,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
+          "time": 1200000
+        }
+      ]
+    },
+    {
+      "seed": 98,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+// Milestone 4, T5: the liveness invariants, on hand-written histories of the demo network. The
+// railway must get moving again once the faults end: `timetableRecovers` finds it standing still
+// for longer than its time allows, with trains on it or due, and marks a train stranded where no
+// approach reaches as expected (decision 0011); `noRoutesLeftLocked` finds a route, an overlap or
+// a train's lock left held at the end for no working still running. `withinMs` is measured from a
+// run of the rush with no faults.
+import type { HistoryEntry } from '@kylewillett/troupe/rehearsal';
+import { describe, expect, it } from 'vitest';
+import { dispatcherStreamId, type DispatcherEvent } from '../../src/dispatcher/index.js';
+import { areaModel, areaStreamId, type InterlockingEvent } from '../../src/interlocking/index.js';
+import type { PlantRecord } from '../../src/plant/index.js';
+import {
+  LONGEST_STILL_MS,
+  longestStill,
+  noRoutesLeftLocked,
+  progressPoints,
+  railwayScenario,
+  RECOVERY_MS,
+  timetableRecovers,
+} from '../../src/rehearsal/index.js';
+import { timetable } from '../dispatcher/helpers.js';
+import { entered, gone, history, occupancy, placed, UNUSED, type Append } from './histories.js';
+
+const trip = timetable('one-trip');
+const { layout } = trip;
+const recovers = timetableRecovers(layout, trip);
+
+const changedEnds = (at: number, train: string, head: string): PlantRecord => ({
+  at,
+  type: 'endsChanged',
+  train,
+  head,
+  direction: 'down',
+});
+/** A record of nothing that moves the timetable on, so the run lasts until `at`. */
+const until = (at: number): PlantRecord => occupancy(at, 'J_T1', false);
+/** A fault's end, at a time. */
+const healed = (time: number): HistoryEntry => ({
+  kind: 'fault',
+  time,
+  index: 0,
+  phase: 'end',
+  fault: { at: time - 1_000, kill: 'node-1', restartAfterMs: 1_000 },
+});
+
+// u1's trip: placed at the junction's edge, calls at L_S3 on the loop, changes ends at T_S3 in
+// the terminus, and leaves the way it came.
+const trip1 = [
+  placed(5_000, 'u1', ['J_T1'], 'up'),
+  entered(100_000, 'u1', 'L_T5', 'up'),
+  changedEnds(300_000, 'u1', 'T_T5'),
+  gone(600_000, 'u1', 'J_J7'),
+];
+
+describe('timetableRecovers', () => {
+  it("lists each train's calls, then where its last working ends", () => {
+    expect(progressPoints(trip).get('u1')).toEqual([
+      {
+        headcode: '1T01',
+        signal: 'L_S3',
+        step: { section: 'L_T5', direction: 'up' },
+        leaves: false,
+      },
+      {
+        headcode: '1T01',
+        signal: 'T_S3',
+        step: { section: 'T_T5', direction: 'down' },
+        leaves: false,
+      },
+      {
+        headcode: '2W01',
+        signal: null,
+        step: { section: 'J_T16', direction: 'down' },
+        leaves: true,
+      },
+    ]);
+  });
+
+  it('passes a train that calls and leaves in time, and an empty railway after it', () => {
+    expect(
+      recovers.check(history({ records: [...trip1, until(1_200_000)], extra: UNUSED })),
+    ).toEqual([]);
+  });
+
+  it('finds a train that never moves again', () => {
+    const records = [...trip1.slice(0, 2), until(1_200_000)];
+    expect(recovers.check(history({ records }))).toEqual([
+      {
+        invariant: 'timetableRecovers',
+        message: `The railway stood still from 100.0 s to 520.0 s, 420.0 s after a train last moved the timetable on: u1 on it reached no call and didn't leave`,
+        time: 520_000,
+        about: { trains: ['u1'], sections: ['L_T5'] },
+      },
+    ]);
+  });
+
+  it('judges from when the faults end, never while they last', () => {
+    const records = [...trip1.slice(0, 2), until(1_200_000)];
+    const found = recovers.check(history({ records, extra: [healed(400_000)] }));
+    expect(found.map((v) => [v.time, v.message])).toEqual([
+      [
+        820_000,
+        `The railway stood still from 400.0 s to 820.0 s, 420.0 s after the faults ended: u1 on it reached no call and didn't leave`,
+      ],
+    ]);
+  });
+
+  it('marks a train stranded where no approach reaches as expected', () => {
+    const approaches = new Set(
+      layout.areas.flatMap((a) =>
+        [...areaModel(layout, a.id).approaches.values()].flatMap((ap) =>
+          ap.steps.map((s) => `${s.section}|${s.direction}`),
+        ),
+      ),
+    );
+    // On the way to L_S3, short of its approach: the loop's first section after the single line.
+    const path = trip.workings.get('1T01')?.path ?? [];
+    const stranded = path.find((s) => !approaches.has(`${s.section}|${s.direction}`));
+    expect(stranded).toBeDefined();
+    const at = stranded ?? { section: '', direction: 'up' as const };
+    const records = [trip1[0] as PlantRecord, entered(50_000, 'u1', at.section, at.direction)];
+    const found = recovers.check(history({ records: [...records, until(1_200_000)] }));
+    expect(found).toHaveLength(1);
+    expect(found[0]?.expected).toBe(
+      "u1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)",
+    );
+    // A train standing at a berth can always register again, so there it's a violation.
+    const atBerth = recovers.check(history({ records: [...trip1.slice(0, 2), until(1_200_000)] }));
+    expect(atBerth[0]?.expected).toBeUndefined();
+  });
+
+  it('finds a timetable that never started, and a train due that never entered', () => {
+    expect(recovers.check(history({ records: [until(1_200_000)] }))).toEqual([
+      {
+        invariant: 'timetableRecovers',
+        message: `No train was on the railway by 420.0 s, 420.0 s after the faults ended: the timetable never started`,
+        time: 420_000,
+        about: {},
+      },
+    ]);
+    // On the rush, u1 is placed and gone at once, and every other train is due but never enters.
+    const rush = timetable('network-rush');
+    const rushRecovers = timetableRecovers(rush.layout, rush);
+    const records = [
+      placed(5_000, 'u1', ['J_T1'], 'up'),
+      gone(6_000, 'u1', 'J_J1'),
+      until(1_200_000),
+    ];
+    expect(rushRecovers.check(history({ records })).map((v) => v.message)).toEqual([
+      `The railway stood still from 6.0 s to 426.0 s, 420.0 s after a train last moved the timetable on: b1, b2, u2, u4 due didn't enter`,
+    ]);
+  });
+
+  it('finds a train due once the railway has emptied that never enters', () => {
+    // u1, u2 and u4 are placed and gone at once; b1 and b2 are due 50 s and 55 s in, and never come.
+    const rush = timetable('network-rush');
+    const rushRecovers = timetableRecovers(rush.layout, rush);
+    const records = [
+      placed(5_000, 'u2', ['T_T7'], 'down'),
+      placed(5_000, 'u4', ['T_T13'], 'down'),
+      placed(5_000, 'u1', ['J_T1'], 'up'),
+      gone(6_000, 'u1', 'J_J1'),
+      gone(6_000, 'u2', 'J_J7'),
+      gone(6_000, 'u4', 'J_J7'),
+      until(1_200_000),
+    ];
+    expect(rushRecovers.check(history({ records })).map((v) => v.message)).toEqual([
+      `The railway stood still from 55.0 s to 475.0 s, 420.0 s after a train last moved the timetable on: b1, b2 due didn't enter`,
+    ]);
+  });
+
+  it('judges nothing in a run cut short before its time is up', () => {
+    expect(recovers.check(history({ records: [...trip1.slice(0, 2), until(500_000)] }))).toEqual(
+      [],
+    );
+    expect(recovers.check(history({ records: [until(400_000)] }))).toEqual([]);
+  });
+
+  it('refuses a time that is not a positive whole number', () => {
+    expect(() => timetableRecovers(layout, trip, { withinMs: 0 })).toThrow(RangeError);
+    expect(() => timetableRecovers(layout, trip, { withinMs: 1.5 })).toThrow(RangeError);
+    expect(
+      timetableRecovers(layout, trip, { withinMs: 1_000 }).check(history({ records: trip1 })),
+    ).toHaveLength(3);
+  });
+
+  it('gives the railway the longest it stands still with no faults, and what recovery costs', async () => {
+    const rush = timetable('network-rush');
+    const run = await railwayScenario({ layout: rush.layout, timetable: rush, invariants: [] }).run(
+      { seed: 1 },
+    );
+    const still = longestStill(rush, run.history);
+    expect(still).toBeLessThanOrEqual(LONGEST_STILL_MS);
+    expect(still).toBeGreaterThan(LONGEST_STILL_MS - 10_000);
+    expect(RECOVERY_MS).toBe(LONGEST_STILL_MS + 10_000 + 60_000 + 120_000);
+    expect(longestStill(rush, history({ records: [until(1_000)] }))).toBe(0);
+  }, 60_000);
+});
+
+describe('noRoutesLeftLocked', () => {
+  const invariant = noRoutesLeftLocked(layout, trip);
+  const junction = layout.signalAreas['J_S1'] as string;
+  const area = areaStreamId(layout, junction);
+  const dispatcher = dispatcherStreamId(trip);
+  const inArea = (time: number, ...events: InterlockingEvent[]): Append => ({
+    time,
+    stream: area,
+    events,
+  });
+  const dispatched = (time: number, ...events: DispatcherEvent[]): Append => ({
+    time,
+    stream: dispatcher,
+    events,
+  });
+  const started = dispatched(1_000, { type: 'workingStarted', working: '1T01' });
+  const set = inArea(2_000, { type: 'routeSet', route: 'J_S1-J_S2', setting: 1 });
+
+  it('passes a route held for a working still running, and none left once all have ended', () => {
+    expect(invariant.check(history({ appends: [started, set], extra: UNUSED }))).toEqual([]);
+    const done = [
+      started,
+      set,
+      inArea(3_000, { type: 'routeReleased', route: 'J_S1-J_S2', setting: 1 }),
+      dispatched(4_000, { type: 'workingEnded', working: '1T01' }),
+    ];
+    expect(invariant.check(history({ appends: done }))).toEqual([]);
+  });
+
+  it('finds a route left set when its working has ended', () => {
+    const appends = [started, set, dispatched(4_000, { type: 'workingEnded', working: '1T01' })];
+    expect(invariant.check(history({ appends }))).toEqual([
+      {
+        invariant: 'noRoutesLeftLocked',
+        message: `When the run ended, area ${junction} held J_S1-J_S2 set, for no working still running`,
+        time: 4_000,
+        entity: `area/${junction}`,
+        about: {
+          areas: [junction],
+          sections: [...(layout.routeTable.find((r) => r.id === 'J_S1-J_S2')?.steps ?? [])]
+            .map((s) => s.section)
+            .sort(),
+          signals: ['J_S1'],
+        },
+      },
+    ]);
+  });
+
+  it("finds a neighbour's overlap and a train's lock left held for no working", () => {
+    const appends = [
+      inArea(1_000, { type: 'fringeLocked', route: 'L_S8-L_S2', setting: 1, by: 'single' }),
+      inArea(2_000, { type: 'trainRegistered', train: 'x9', berth: 'J_S2', sections: ['J_T2'] }),
+    ];
+    expect(invariant.check(history({ appends })).map((v) => v.message)).toEqual([
+      `When the run ended, area ${junction} held the overlap of L_S8-L_S2 locked, for no working still running`,
+      `When the run ended, area ${junction} held J_T2 locked for train x9, for no working still running`,
+    ]);
+    // For a working still running, they're its own.
+    const running = [dispatched(500, { type: 'workingStarted', working: '2W01' }), ...appends];
+    expect(
+      noRoutesLeftLocked(layout, trip)
+        .check(history({ appends: running }))
+        .map((v) => v.message),
+    ).toEqual([
+      `When the run ended, area ${junction} held J_T2 locked for train x9, for no working still running`,
+    ]);
+  });
+});

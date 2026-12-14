@@ -43,7 +43,8 @@
     "example": "npm run build --silent && node examples/outcome/main.ts",
     "example:network": "npm run build --silent && node examples/network/main.ts",
     "deploy": "bash scripts/deploy.sh",
-    "measure:run": "npm run build --silent && node scripts/measure-run.ts"
+    "measure:run": "npm run build --silent && node scripts/measure-run.ts",
+    "hunt": "npm run build --silent && node scripts/hunt.ts"
   },
   "dependencies": {
     "@kylewillett/troupe": "^1.8.0",

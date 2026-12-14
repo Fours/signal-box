@@ -46,3 +46,26 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+
+  # Milestone 4's short hunt (T5): seeds 1 to 100 of every fault mix in both network modes, each
+  # tenth seed run twice to check its history repeats. Until T8 fixes them, a seed fails only on
+  # what the first hunt didn't already find: each job knows its own summary from T5's hunt.
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mix: [all, nodes, network, railway, heavy]
+        mode: [contract, chaos]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: >-
+          npm run hunt -- --seeds 1..100 --mix ${{ matrix.mix }} --mode ${{ matrix.mode }}
+          --determinism-every 10 --max-shrink-runs 0
+          --known docs/decisions/data/0021-t5/${{ matrix.mode }}-${{ matrix.mix }}-1-100.json

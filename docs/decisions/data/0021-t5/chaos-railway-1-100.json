@@ -1,0 +1,232 @@
+{
+  "version": "7047ae2+changes",
+  "mode": "chaos",
+  "mix": "railway",
+  "seeds": {
+    "from": 1,
+    "to": 100
+  },
+  "ran": 100,
+  "runs": 110,
+  "ms": 36645,
+  "workers": 15,
+  "node": "v26.12.1",
+  "faults": 2293,
+  "violated": {
+    "timetableRecovers": 15,
+    "noRunThrough": 3,
+    "noRoutesLeftLocked": 3
+  },
+  "failed": 20,
+  "expected": 43,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 6,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area junction held the overlap of L_S6-J_S10 locked, for no working still running",
+          "time": 1200000
+        }
+      ]
+    },
+    {
+      "seed": 8,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 9,
+      "violations": [
+        {
+          "invariant": "noRunThrough",
+          "message": "Train u1 ran through trailing points T_P2",
+          "time": 656600
+        }
+      ]
+    },
+    {
+      "seed": 10,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 11,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 27,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 28,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 38,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 40,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 43,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 53,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 58,
+      "violations": [
+        {
+          "invariant": "noRunThrough",
+          "message": "Train u1 ran through trailing points T_P2",
+          "time": 692600
+        },
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area junction held the overlap of L_S6-J_S10 locked, for no working still running",
+          "time": 1200000
+        }
+      ]
+    },
+    {
+      "seed": 64,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running",
+          "time": 1200000
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 81,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 83,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 89,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 93,
+      "violations": [
+        {
+          "invariant": "noRunThrough",
+          "message": "Train u1 ran through trailing points T_P2",
+          "time": 702700
+        }
+      ]
+    },
+    {
+      "seed": 99,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    },
+    {
+      "seed": 100,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000
+        }
+      ]
+    }
+  ]
+}

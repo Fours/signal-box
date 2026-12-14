@@ -2,13 +2,7 @@
 // simulation time and its member a client that faults can cut off (decision 0018). With no
 // faults, the rush runs to its end; a seed repeats byte for byte; killing every node in turn and
 // cutting the plant's member off leave the plant stepping throughout; and `recovers` passes.
-import {
-  invariants,
-  scenario,
-  type FaultPlan,
-  type History,
-  type Run,
-} from '@kylewillett/troupe/rehearsal';
+import { scenario, type FaultPlan, type History, type Run } from '@kylewillett/troupe/rehearsal';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { dispatcherStreamId, type DispatcherEvent } from '../../src/dispatcher/index.js';
 import type { PlantRecord } from '../../src/plant/index.js';
@@ -16,7 +10,6 @@ import {
   PLANT_NOTE,
   QUIET_MS,
   railwayScenario,
-  railwayInvariants,
   railwayScenarioOptions,
   RUN_MS,
   type RailwayScenarioOptions,
@@ -113,7 +106,6 @@ describe('a run with no faults', () => {
   beforeAll(async () => {
     run = await railwayScenario({
       ...base,
-      invariants: [...railwayInvariants(rush.layout), invariants.recovers({ withinMs: 60_000 })],
     }).run({ seed: 1 });
   }, 60_000);
 
@@ -146,7 +138,7 @@ describe('a run with no faults', () => {
     }
   });
 
-  it('passes every safety invariant, and recovers', () => {
+  it('passes every invariant: safety, liveness and the cluster', () => {
     expect(run.violations).toEqual([]);
     expect(run.expected).toEqual([]);
   });
@@ -258,8 +250,9 @@ describe('a partition that cuts the plant member off', () => {
   });
 
   it('runs on once it heals: every train on the railway moves again, with no incident', () => {
-    // How long recovery takes is for T5's liveness invariants: here, an area that lost its
-    // indications while a train left it holds that train's route until its authority lapses.
+    // An area that lost its indications while a train left it holds that train's route until its
+    // authority lapses, which delays the branch train by minutes. The railway never stands still
+    // for longer than timetableRecovers allows, so it passes (T5).
     const healed = from + ms;
     const notes = plantNotes(run.history);
     const on = new Set(
@@ -286,7 +279,7 @@ describe('a partition that cuts the plant member off', () => {
     expect(incidents(run.history)).toEqual([]);
   });
 
-  it('passes every safety invariant', () => {
+  it('passes every invariant, liveness included', () => {
     expect(run.violations).toEqual([]);
   });
 });
@@ -303,7 +296,7 @@ describe('railwayScenario', () => {
     ).not.toThrow();
   });
 
-  it('checks every safety invariant unless it is given others', () => {
+  it('checks every invariant, gravest first, unless it is given others', () => {
     const names = (options: RailwayScenarioOptions) =>
       (railwayScenarioOptions(options).invariants ?? []).map((i) => i.name);
     expect(names(base)).toEqual([
@@ -313,6 +306,10 @@ describe('railwayScenario', () => {
       'noOverrun',
       'noUnsafeAuthority',
       'noConflictingRoutes',
+      'timetableRecovers',
+      'noRoutesLeftLocked',
+      'oneLiveInstance',
+      'recovers',
     ]);
     expect(names({ ...base, invariants: [] })).toEqual([]);
   });

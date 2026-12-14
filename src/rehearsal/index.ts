@@ -9,7 +9,24 @@ export {
   type RailwayScenarioOptions,
 } from './scenario.js';
 export { RAILWAY_FAULT_KINDS, railwayFaultOf, railwayFaults, shortestOverlap } from './faults.js';
-export { railwayInvariants, safetyInvariants } from './invariants.js';
+export {
+  CLUSTER_RECOVERY_MS,
+  livenessInvariants,
+  railwayInvariants,
+  safetyInvariants,
+} from './invariants.js';
+export {
+  LONGEST_STILL_MS,
+  longestStill,
+  NO_ROUTES_LEFT_LOCKED,
+  noRoutesLeftLocked,
+  progressPoints,
+  RECOVERY_MS,
+  TIMETABLE_RECOVERS,
+  timetableRecovers,
+  type ProgressPoint,
+  type TimetableRecoversOptions,
+} from './liveness.js';
 export {
   NO_CONFLICTING_ROUTES,
   noConflictingRoutes,
@@ -43,3 +60,4 @@ export {
 } from './violations.js';
 export { incarnationView, railwaySetup, type IncarnationView } from './setup.js';
 export { PLANT_NOTE, railwayWorld, type RailwayWorld, type RailwayWorldOptions } from './world.js';
+export { faultsOf, isMix, MIXES, type Mix } from './mixes.js';

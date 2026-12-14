@@ -1,0 +1,461 @@
+// The liveness invariants (milestone 4, "Liveness invariants"): the railway must get moving again
+// once the faults end, with nothing left for a signaller to tidy up. `timetableRecovers` judges on
+// the plant's notes and the timetable, as the safety invariants do (decision 0019);
+// `noRoutesLeftLocked` reads the journals, since what's left locked is what the control system
+// decided.
+import type { History } from '@kylewillett/troupe/rehearsal';
+import {
+  dispatcherStreamId,
+  INITIAL_DISPATCHER_STATE,
+  onDispatcherEvent,
+  type DispatcherEvent,
+  type DispatcherState,
+} from '../dispatcher/index.js';
+import {
+  areaModel,
+  areaStreamId,
+  DEFAULT_APPROACH_RELEASE_MS,
+  DEFAULT_TTL_MS,
+  type AreaState,
+  type InterlockingEvent,
+} from '../interlocking/index.js';
+import type { Direction, Layout, SectionId, SignalId, Step } from '../layout/index.js';
+import type { PlantRecord, TrainId } from '../plant/index.js';
+import {
+  signalBerth,
+  type Headcode,
+  type TimetablePlan,
+  type WorkingPlan,
+} from '../timetable/index.js';
+import { streamEvents } from './journal.js';
+import { plantRecords } from './notes.js';
+import { sorted, type RailwayInvariant, type RailwayViolation } from './violations.js';
+
+export const TIMETABLE_RECOVERS = 'timetableRecovers';
+export const NO_ROUTES_LEFT_LOCKED = 'noRoutesLeftLocked';
+
+/**
+ * The longest the railway stands still on the rush with no faults, in ms: no train reaching a
+ * call, entering or leaving the railway, while trains are on it or due. Measured by
+ * `test/rehearsal/liveness.test.ts` (225 s on seeds 1 to 4), which fails if a fault-free run stands
+ * still for longer.
+ */
+export const LONGEST_STILL_MS = 230_000;
+/** Troupe's default cluster lease, which bounds an area's or a computer's failover. */
+const FAILOVER_MS = 10_000;
+
+/**
+ * How long the railway may stand still once the faults end: the longest it does with no faults,
+ * plus the most recovery costs: a failover, an authority's lease running out, and a route's
+ * approach locking timing out (milestone 4, "Liveness invariants").
+ */
+export const RECOVERY_MS =
+  LONGEST_STILL_MS + FAILOVER_MS + DEFAULT_TTL_MS + DEFAULT_APPROACH_RELEASE_MS;
+
+/** A place on a train's way it must get to: a call's berth, or the end of its last working. */
+export interface ProgressPoint {
+  readonly headcode: Headcode;
+  /** The signal it calls at, or null for the end of its last working. */
+  readonly signal: SignalId | null;
+  /** The step its head enters, or faces once it changes ends: the berth, or its path's last. */
+  readonly step: Step;
+  /** For the end: whether the train runs off the edge of the layout there. */
+  readonly leaves: boolean;
+}
+
+/** Each train's progress points, in order: its chain's calls, then where its last working ends. */
+export function progressPoints(plan: TimetablePlan): Map<TrainId, ProgressPoint[]> {
+  const out = new Map<TrainId, ProgressPoint[]>();
+  const buffers = new Set(plan.layout.joints.filter((j) => j.buffers === true).map((j) => j.id));
+  for (const [train, chain] of plan.chains) {
+    const points: ProgressPoint[] = [];
+    const workings = chain
+      .map((h) => plan.workings.get(h))
+      .filter((w): w is WorkingPlan => w !== undefined);
+    for (const working of workings) {
+      for (const { signal } of working.working.calls) {
+        const step = signalBerth(plan.layout, signal);
+        if (step !== undefined) {
+          points.push({ headcode: working.headcode, signal, step, leaves: false });
+        }
+      }
+    }
+    const last = workings.at(-1);
+    const step = last?.path.at(-1);
+    if (last !== undefined && step !== undefined) {
+      points.push({ headcode: last.headcode, signal: null, step, leaves: !buffers.has(last.end) });
+    }
+    out.set(train, points);
+  }
+  return out;
+}
+
+/** Something that moved the timetable on: a train placed, at a progress point, or gone. */
+interface Progressed {
+  readonly at: number;
+  readonly train: TrainId;
+}
+
+/** The railway's progress, as the record tells it. */
+interface Progress {
+  /** Every time a train moved the timetable on, in order. */
+  readonly progressed: readonly Progressed[];
+  readonly placedAt: ReadonlyMap<TrainId, number>;
+  readonly goneAt: ReadonlyMap<TrainId, number>;
+}
+
+const reaches = (point: ProgressPoint | undefined, section: SectionId, direction: Direction) =>
+  point !== undefined && point.step.section === section && point.step.direction === direction;
+
+/** The railway's progress through its trains' progress points, from the plant's record. */
+function progressOf(
+  points: ReadonlyMap<TrainId, readonly ProgressPoint[]>,
+  records: readonly PlantRecord[],
+): Progress {
+  const next = new Map<TrainId, number>();
+  const progressed: Progressed[] = [];
+  const placedAt = new Map<TrainId, number>();
+  const goneAt = new Map<TrainId, number>();
+  const at = (train: TrainId, section: SectionId, direction: Direction, time: number): void => {
+    const i = next.get(train) ?? 0;
+    if (!reaches(points.get(train)?.[i], section, direction)) return;
+    next.set(train, i + 1);
+    progressed.push({ at: time, train });
+  };
+  for (const record of records) {
+    switch (record.type) {
+      case 'trainPlaced':
+        if (!points.has(record.train)) break;
+        placedAt.set(record.train, record.at);
+        progressed.push({ at: record.at, train: record.train });
+        at(record.train, record.sections.at(-1) as SectionId, record.direction, record.at);
+        break;
+      case 'trainEntered':
+        at(record.train, record.section, record.direction, record.at);
+        break;
+      case 'endsChanged':
+        // A train calling where it turns round faces its call's signal once it has changed ends.
+        at(record.train, record.head, record.direction, record.at);
+        break;
+      case 'trainGone':
+        if (!points.has(record.train)) break;
+        goneAt.set(record.train, record.at);
+        progressed.push({ at: record.at, train: record.train });
+        break;
+      default:
+        break;
+    }
+  }
+  return { progressed, placedAt, goneAt };
+}
+
+/** A spell the railway stood still, with trains on it or due. */
+interface Still {
+  readonly from: number;
+  /** When it moved again, or the end of the run. */
+  readonly to: number;
+}
+
+/**
+ * The spells from `from` to `end` in which no train moved the timetable on, while some train was
+ * on the railway or due on it, as `remaining` tells. A spell with the railway empty starts once
+ * the next train is due, from `dues`.
+ */
+function stillSpells(
+  progress: Progress,
+  from: number,
+  end: number,
+  remaining: (at: number) => readonly TrainId[],
+  dues: readonly number[],
+): Still[] {
+  const spells: Still[] = [];
+  let last = from;
+  const times = [...new Set(progress.progressed.map((p) => p.at))].filter((t) => t > from);
+  for (const time of [...times, end]) {
+    if (remaining(last).length === 0) {
+      const after = last;
+      last = Math.min(time, ...dues.filter((d) => d > after && remaining(d).length > 0));
+    }
+    if (time > last && remaining(last).length > 0) spells.push({ from: last, to: time });
+    last = time;
+  }
+  return spells;
+}
+
+/** When each train is due on the railway, by the timetable's first working in its chain. */
+function duesOf(plan: TimetablePlan, startsAt: number): Map<TrainId, number> {
+  return new Map(
+    [...plan.chains].map(([train, chain]) => [
+      train,
+      startsAt + (plan.workings.get(chain[0] as Headcode)?.dueMs ?? 0),
+    ]),
+  );
+}
+
+/** The trains on the railway at a time, and those due on it by then but not yet placed. */
+function remainingAt(
+  plan: TimetablePlan,
+  progress: Progress,
+  startsAt: number,
+): (at: number) => TrainId[] {
+  const due = duesOf(plan, startsAt);
+  return (at) =>
+    [...due]
+      .filter(([train, dueAt]) => {
+        const placed = progress.placedAt.get(train);
+        const gone = progress.goneAt.get(train);
+        if (gone !== undefined && gone <= at) return false;
+        return placed !== undefined ? placed <= at : dueAt <= at;
+      })
+      .map(([train]) => train);
+}
+
+/** When the timetable started: its first train's placing, since a train standing at a signal is
+ * placed on the plant's first tick. Null if no train ever was. */
+const startOf = (progress: Progress): number | null =>
+  progress.placedAt.size === 0 ? null : Math.min(...progress.placedAt.values());
+
+/**
+ * The longest the railway stood still in a run, in ms, from when its timetable started: what
+ * `LONGEST_STILL_MS` is measured from. 0 if it never started.
+ */
+export function longestStill(plan: TimetablePlan, history: History): number {
+  const progress = progressOf(progressPoints(plan), plantRecords(history));
+  const startsAt = startOf(progress);
+  if (startsAt === null) return 0;
+  const end = history.at(-1)?.time ?? 0;
+  const dues = [...duesOf(plan, startsAt).values()];
+  const spells = stillSpells(progress, startsAt, end, remainingAt(plan, progress, startsAt), dues);
+  return Math.max(0, ...spells.map((s) => s.to - s.from));
+}
+
+/** When the last fault ended, or 0 with none. */
+function healedAt(history: History): number {
+  let healed = 0;
+  for (const e of history) {
+    if (e.kind === 'fault' && e.phase === 'end') healed = Math.max(healed, e.time);
+  }
+  return healed;
+}
+
+/** Every step on a signal's approach, berths included, in any area: where a train may register. */
+function approachSteps(layout: Layout): Set<string> {
+  const steps = new Set<string>();
+  for (const area of layout.areas) {
+    for (const { steps: list } of areaModel(layout, area.id).approaches.values()) {
+      for (const s of list) steps.add(`${s.section}|${s.direction}`);
+    }
+  }
+  return steps;
+}
+
+/** Each train's head, as the record puts it at a time, and whether it entered a section since. */
+function headsAt(
+  records: readonly PlantRecord[],
+  at: number,
+  since: number,
+): Map<TrainId, { head: Step; moved: boolean }> {
+  const heads = new Map<TrainId, { head: Step; moved: boolean }>();
+  for (const r of records) {
+    if (r.at > at) break;
+    const moved = r.at > since;
+    if (r.type === 'trainPlaced') {
+      heads.set(r.train, {
+        head: { section: r.sections.at(-1) as SectionId, direction: r.direction },
+        moved,
+      });
+    } else if (r.type === 'trainEntered') {
+      heads.set(r.train, { head: { section: r.section, direction: r.direction }, moved });
+    } else if (r.type === 'endsChanged') {
+      const was = heads.get(r.train);
+      heads.set(r.train, {
+        head: { section: r.head, direction: r.direction },
+        moved: was?.moved ?? false,
+      });
+    } else if (r.type === 'trainGone') {
+      heads.delete(r.train);
+    }
+  }
+  return heads;
+}
+
+export interface TimetableRecoversOptions {
+  /** How long the railway may stand still once the faults end. Default `RECOVERY_MS`. */
+  readonly withinMs?: number;
+}
+
+const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
+
+/**
+ * The violation for a spell the railway stood still, from `from` until `time`, with `trains` on it
+ * or due: `expected` if any of them stands where no approach reaches. Standing means it entered no
+ * section for as long as an authority lasts, as a stranded train has.
+ */
+function standingStill(
+  records: readonly PlantRecord[],
+  approaches: ReadonlySet<string>,
+  trains: readonly TrainId[],
+  from: number,
+  time: number,
+  after: string,
+): RailwayViolation {
+  const heads = headsAt(records, time, time - DEFAULT_TTL_MS);
+  const on = trains.filter((t) => heads.has(t));
+  const due = trains.filter((t) => !heads.has(t));
+  const sections = sorted(on.map((t) => (heads.get(t) as { head: Step }).head.section));
+  const what = [
+    on.length > 0 ? `${on.join(', ')} on it reached no call and didn't leave` : '',
+    due.length > 0 ? `${due.join(', ')} due didn't enter` : '',
+  ].filter((w) => w !== '');
+  const violation: RailwayViolation = {
+    invariant: TIMETABLE_RECOVERS,
+    message: `The railway stood still from ${seconds(from)} to ${seconds(time)}, ${after}: ${what.join(', and ')}`,
+    time,
+    about: { trains: [...trains], ...(sections.length > 0 ? { sections } : {}) },
+  };
+  const stranded = on.filter((t) => {
+    const h = heads.get(t) as { head: Step; moved: boolean };
+    return !h.moved && !approaches.has(`${h.head.section}|${h.head.direction}`);
+  });
+  if (stranded.length === 0) return violation;
+  const one = stranded.length === 1;
+  return {
+    ...violation,
+    expected: `${stranded.join(', ')} ${one ? 'stands' : 'stand'} where no signal's approach reaches, so ${one ? 'it' : 'they'} can't register again until a signaller moves ${one ? 'it' : 'them'} (decision 0011)`,
+  };
+}
+
+/**
+ * Once the faults end, the railway never stands still for longer than `withinMs` while trains
+ * are on it or due: within that time some train reaches its next call, enters the railway, or
+ * leaves it, judged on the plant's notes and the timetable. Judged on the railway as a whole, not
+ * train by train, since a train may rightly wait as long as a single line is busy: a train that
+ * never moves again is found once the trains it might be waiting for have gone. A spell in which a
+ * train stands where no signal's approach reaches, and so can't register again until a signaller
+ * moves it (decision 0011), is `expected`. A run cut short before a spell's time is up has
+ * nothing to judge for it.
+ * @throws RangeError for a `withinMs` that isn't a positive whole number.
+ */
+export function timetableRecovers(
+  layout: Layout,
+  plan: TimetablePlan,
+  options: TimetableRecoversOptions = {},
+): RailwayInvariant {
+  const withinMs = options.withinMs ?? RECOVERY_MS;
+  if (!Number.isSafeInteger(withinMs) || withinMs <= 0) {
+    throw new RangeError(
+      `timetableRecovers: withinMs must be a positive whole number, got ${String(withinMs)}`,
+    );
+  }
+  const points = progressPoints(plan);
+  const approaches = approachSteps(layout);
+  return {
+    name: TIMETABLE_RECOVERS,
+    check(history) {
+      const records = plantRecords(history);
+      const end = history.at(-1)?.time ?? 0;
+      const healed = healedAt(history);
+      const progress = progressOf(points, records);
+      const startsAt = startOf(progress);
+      if (startsAt === null) {
+        if (plan.workings.size === 0 || healed + withinMs > end) return [];
+        return [
+          {
+            invariant: TIMETABLE_RECOVERS,
+            message: `No train was on the railway by ${seconds(healed + withinMs)}, ${seconds(withinMs)} after the faults ended: the timetable never started`,
+            time: healed + withinMs,
+            about: {},
+          },
+        ];
+      }
+      const remaining = remainingAt(plan, progress, startsAt);
+      const found: RailwayViolation[] = [];
+      const dues = [...duesOf(plan, startsAt).values()];
+      for (const spell of stillSpells(progress, healed, end, remaining, dues)) {
+        const time = spell.from + withinMs;
+        if (time >= spell.to) continue;
+        const trains = sorted(remaining(time));
+        if (trains.length === 0) continue;
+        const since =
+          spell.from === healed ? 'the faults ended' : 'a train last moved the timetable on';
+        found.push(
+          standingStill(
+            records,
+            approaches,
+            trains,
+            spell.from,
+            time,
+            `${seconds(withinMs)} after ${since}`,
+          ),
+        );
+      }
+      return found;
+    },
+  };
+}
+
+/**
+ * When the run ends, every route an area holds, set or releasing, every overlap it holds for a
+ * neighbour's route, and every section it holds locked for a train on an approach, is for a
+ * working still running, by the dispatcher's journal: one it has started and not ended. Each
+ * area's and the dispatcher's events are folded with their own `onEvent`.
+ */
+export function noRoutesLeftLocked(layout: Layout, plan: TimetablePlan): RailwayInvariant {
+  const models = new Map(layout.areas.map((a) => [a.id, areaModel(layout, a.id)]));
+  const dispatcher = dispatcherStreamId(plan);
+  return {
+    name: NO_ROUTES_LEFT_LOCKED,
+    check(history) {
+      const end = history.at(-1)?.time ?? 0;
+      let working: DispatcherState = INITIAL_DISPATCHER_STATE;
+      for (const { event } of streamEvents<DispatcherEvent>(history, dispatcher)) {
+        working = onDispatcherEvent(working, event);
+      }
+      const running = Object.entries(working.workings)
+        .filter(([, w]) => w.phase !== 'ended')
+        .map(([headcode]) => plan.workings.get(headcode))
+        .filter((w): w is WorkingPlan => w !== undefined);
+      const routes = new Set(running.flatMap((w) => w.routes.map((r) => r.id)));
+      const trains = new Set(running.map((w) => w.train));
+      const found: RailwayViolation[] = [];
+      for (const [area, model] of models) {
+        let state: AreaState = model.initial;
+        for (const { event } of streamEvents<InterlockingEvent>(
+          history,
+          areaStreamId(layout, area),
+        )) {
+          state = model.onEvent(state, event);
+        }
+        const left = (message: string, about: RailwayViolation['about']): void => {
+          found.push({
+            invariant: NO_ROUTES_LEFT_LOCKED,
+            message: `When the run ended, area ${area} ${message}, for no working still running`,
+            time: end,
+            entity: `area/${area}`,
+            about: { areas: [area], ...about },
+          });
+        };
+        for (const [route, lock] of Object.entries(state.routes)) {
+          if (routes.has(route)) continue;
+          const signal = layout.routeTable.find((r) => r.id === route)?.entrance;
+          left(`held ${route} ${lock.phase}`, {
+            sections: sorted(lock.locked),
+            ...(signal === undefined ? {} : { signals: [signal] }),
+          });
+        }
+        for (const route of sorted(Object.keys(state.fringeLocks))) {
+          if (routes.has(route)) continue;
+          left(`held the overlap of ${route} locked`, {});
+        }
+        for (const [train, sections] of Object.entries(state.trainLocks)) {
+          if (trains.has(train) || sections.length === 0) continue;
+          left(`held ${sorted(sections).join(', ')} locked for train ${train}`, {
+            sections: sorted(sections),
+            trains: [train],
+          });
+        }
+      }
+      return found;
+    },
+  };
+}

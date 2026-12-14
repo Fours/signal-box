@@ -37,6 +37,7 @@ npm test
 npm run coverage    # enforces 90% lines on src/
 npm run build       # tsc → dist/
 npm run schema      # build, then write layouts/layout.schema.json from the Zod schema
+npm run hunt        # build, then hunt seeds across worker processes: -- --seeds 1..100 --mix railway
 ```
 
 Before you say a task is done, run lint, typecheck, test, coverage and build, and make sure they all pass.

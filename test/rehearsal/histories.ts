@@ -2,6 +2,7 @@
 // world notes it, and the journal, with each append timed by a `db` entry, as Rehearsal writes them.
 import type { History, HistoryEntry, JournalEvent } from '@kylewillett/troupe/rehearsal';
 import type { CabAuthority } from '../../src/field/index.js';
+import type { DispatcherEvent } from '../../src/dispatcher/index.js';
 import type { InterlockingEvent } from '../../src/interlocking/index.js';
 import type { Direction, PointsPosition, SectionId } from '../../src/layout/index.js';
 import type { Incident, PlantRecord } from '../../src/plant/index.js';
@@ -26,7 +27,7 @@ export const RUN: HistoryEntry = {
 export interface Append {
   readonly time: number;
   readonly stream: string;
-  readonly events: readonly InterlockingEvent[];
+  readonly events: readonly (InterlockingEvent | DispatcherEvent)[];
 }
 
 export interface HistoryParts {
