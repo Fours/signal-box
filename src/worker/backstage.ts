@@ -1,7 +1,8 @@
 // Backstage over the worker's boundary (milestone 3, "Backstage beside the panel"). A source is
 // attached to one system at a time, the one the page is inspecting, since a source turns message
 // events on there (Troupe's 0020). Its frames are JSON already (Troupe's 0021), so they cross as
-// they come, gathered into one message a pace, and its requests come back and are answered by it.
+// they are, gathered into one message a pace and thinned by coalesceFrames() to what Backstage
+// shows (Troupe's 0058), and its requests come back and are answered by it.
 //
 // Each of the page's connections follows its system by name: when the node dies its source closes
 // and the page hears that it's dead, and when the node starts again, or a fresh run begins, the
@@ -9,7 +10,12 @@
 // knows a new system (Troupe's 0045). Backstage only watches, so nothing here is in the run's
 // script: a run inspected or not is the same run.
 import type { ActorSystem } from '@kylewillett/troupe';
-import { backstage, type BackstageSource, type Frame } from '@kylewillett/troupe/backstage';
+import {
+  backstage,
+  coalesceFrames,
+  type BackstageSource,
+  type Frame,
+} from '@kylewillett/troupe/backstage';
 import type { BackstageWorkerFrame, BackstageWorkerRequest } from './protocol.js';
 
 /** A system the page can inspect, as the run has it now. */
@@ -55,6 +61,11 @@ interface Connection {
   end: (() => void) | null;
   /** Frames heard since the last flush. */
   frames: Frame[];
+  /**
+   * Thins each flush to what Backstage shows: every actor's last few messages and its deepest, and
+   * a count of the rest (Troupe's 0058). At 256× a node sends about 1,000 frames a pace.
+   */
+  readonly coalesce: (frames: readonly Frame[]) => Frame[];
   /** Whether the page has been told its system is dead, since it was last attached. */
   dead: boolean;
 }
@@ -123,7 +134,7 @@ export function backstageBridge(options: BackstageBridgeOptions): BackstageBridg
 
   const flushOne = (id: number, c: Connection): void => {
     if (c.frames.length === 0) return;
-    const frames = c.frames;
+    const frames = c.coalesce(c.frames);
     c.frames = [];
     post({ type: 'frames', connection: id, frames });
   };
@@ -138,7 +149,13 @@ export function backstageBridge(options: BackstageBridgeOptions): BackstageBridg
           }
           if (typeof system !== 'string') return 'A system is named by a string';
           if (systemOf(system) === null) return `There is no system ${system} to inspect`;
-          connections.set(id, { system, end: null, frames: [], dead: false });
+          connections.set(id, {
+            system,
+            end: null,
+            frames: [],
+            dead: false,
+            coalesce: coalesceFrames(),
+          });
           attach(system);
           return undefined;
         }

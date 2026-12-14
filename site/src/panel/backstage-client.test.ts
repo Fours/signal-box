@@ -1,9 +1,10 @@
 // Backstage over the worker's boundary, in Node: the page's client, over the protocol, gives the
-// same frames and answers as a source attached to the same system at the same moment. It follows
+// frames of a source attached to the same system at the same moment, coalesced a pace at a time
+// as Troupe's 0058 has it, and the same answers. It follows
 // its system by name, so a killed node says it's dead and one started again, or a fresh run, sends
 // a new hello. It finds each entity's actor, for the panel to select. And Backstage only watches:
 // a run inspected and asked about all the way gives the same plant record as one that isn't.
-import { backstage, type Frame } from '@kylewillett/troupe/backstage';
+import { backstage, coalesceFrames, type Frame } from '@kylewillett/troupe/backstage';
 import type { FromWorker, PanelView, ScriptEntry } from 'signal-box';
 import { describe, expect, it } from 'vitest';
 import { liveSetup, plan } from '../../../test/worker/helpers.ts';
@@ -41,7 +42,7 @@ const round = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const areas = plan.layout.areas.map((a) => a.id);
 
 describe("the page's Backstage, over the worker", { timeout: 120_000 }, () => {
-  it('gives the same frames and answers as the source itself', async () => {
+  it("gives the source's frames, coalesced a pace at a time, and the same answers", async () => {
     const s = setup();
     s.run.start({ seed: 2, speed: 64 });
     await s.paceUntil(30_000, [16]);
@@ -54,11 +55,17 @@ describe("the page's Backstage, over the worker", { timeout: 120_000 }, () => {
     source.connect((frame) => direct.push(frame));
     expect(viaWorker.map((f) => f.type)).toEqual(['hello']);
 
-    await s.paceUntil(120_000, [16]);
-    // Each pace's frames go at its end: what came after the last pace hasn't crossed yet.
+    // Each pace's frames go at its end, thinned as one batch: the source's, coalesced the same.
+    const coalesce = coalesceFrames();
+    const expected = coalesce(direct.splice(0));
+    while (s.virtual() < 120_000) {
+      await s.pace(16);
+      expected.push(...coalesce(direct.splice(0)));
+    }
     expect(viaWorker.length).toBeGreaterThan(100);
     expect(viaWorker.some((f) => f.type === 'event' && f.event.type === 'delivered')).toBe(true);
-    expect(round(viaWorker)).toStrictEqual(round(direct.slice(0, viaWorker.length)));
+    expect(viaWorker.some((f) => f.type === 'omitted')).toBe(true);
+    expect(round(viaWorker)).toStrictEqual(round(expected));
 
     // Every kind of request, and one that fails, answered as the source answers it.
     const hello = viaWorker[0];

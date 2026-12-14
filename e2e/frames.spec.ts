@@ -7,20 +7,20 @@ import { expect, test, type Page } from '@playwright/test';
 // Troupe's e2e/frames.spec.ts measures it.
 //
 // The rule is not "no frame of 50 ms or more", as milestone 3 had it, because a machine's speed
-// moves that number and the page fails at a cliff. The load is Backstage's: with it closed, the
-// page has no long frame even with its main thread slowed 10×. Open at 256×, it takes in about
-// 1,100 of the node's events each pace, some 0.9 ms on an Apple M5 Pro, and redraws its tree,
-// details and timeline each frame. That is short tasks, never one long one, so frames stay short
-// until they no longer fit, and then most are long. On the M5, slowed by Chromium's CPU throttling,
-// three runs each gave no long frame at 4.5×, 3 to 6 in 15 s at 5× (0.7% to 1.5% of the frames
-// drawn, none past 60 ms), and about 50 at 6× (17%). GitHub's four shared cores, with no GPU, sit
-// near that edge: CI failed with 6 frames of 50 to 65 ms, and again with one of 59 ms, on commits
-// that drew nothing new. So a slow machine shows a few frames just past 50 ms, and a regression
-// shows dozens. The rule allows at most 1 frame in 100 to reach 50 ms. On the M5 that fails two of
-// the three runs at 5× (a rule of none failed all three) and every run at 6×, so it's about as
-// sensitive as a rule of none was. No frame may reach 100 ms, so a single stall can't hide among
-// the frames it allows. The test also runs alone, in its own project (playwright.config.ts), so no
-// second browser shares the machine while it measures.
+// moves that number. The load is Backstage's: with it closed, the page has no long frame even with
+// its main thread slowed 10×. Open at 256×, it takes in the node's events each pace, thinned by
+// Troupe's coalesceFrames() to about 94 (its 0058), and redraws its panels. That is short tasks,
+// never one long one, so frames stay short until the work no longer fits, and then long ones come
+// in numbers. On an Apple M5 Pro, slowed by Chromium's CPU throttling, three runs each gave no long
+// frame at 6×, 0 to 1 in 15 s at 8×, 3 to 13 at 9× (0.7% to 3.4% of the frames drawn), and 5 to 11
+// at 10×. Before Troupe 1.8.0, when about 1,100 events crossed each pace, the edge was at 5×, and
+// GitHub's runner sat on it: four shared cores and no GPU, where CI failed with 6 frames of 50 to
+// 65 ms, and again with one of 59 ms, on commits that drew nothing new. A busy machine can still
+// stretch the odd frame past 50 ms with nothing in the page changed, so the rule allows at most 1
+// frame in 100 to reach 50 ms. On the M5 that fails two of the three runs at 9× and all of them at
+// 10×, where a rule of none failed two at 8×, so it gives up little. No frame may reach 100 ms, so
+// a single stall can't hide among the frames it allows. The test also runs alone, in its own
+// project (playwright.config.ts), so no second browser shares the machine while it measures.
 
 /** The budget for one frame, in ms. */
 const BUDGET_MS = 50;
