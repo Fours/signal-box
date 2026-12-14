@@ -50,6 +50,7 @@ Accepted in milestone 3, T8. T0's build config (no Node or DOM types) and lint r
     | 3 | 3,863 | 15.1 | 255.8 | 256 | 0 |
 
   With Backstage attached the worker still keeps up with 256×, and the page never drops a frame past the budget.
+- **GitHub's runner (2026-12-13).** CI failed the frame test twice on commits that drew nothing new, with 6 frames of 50 to 65 ms and then one of 59 ms, and the worker at a median of 127× to 242×. The load is Backstage's: with it closed, the page has no long frame even with its main thread slowed 10×, and open at 256× it takes in about 1,100 of the node's events each pace and redraws each frame. Those are short tasks, never one long one, so it fails at a cliff: on the M5, with the main thread slowed by Chromium's CPU throttling, three runs each gave no long frame at 4.5×, 3 to 6 in 15 s at 5×, and about 50 at 6×. The runner sits near that edge, so the test now allows at most 1 frame in 100 to reach 50 ms, and none to reach 100 ms, which on the M5 fails at 5× and 6× as the rule of none did, and it runs alone, after the rest of the suite ([milestone 3](../milestone-3.md), T8). The budget a visitor gets is unchanged: on the M5, still no frame of 50 ms or more.
 
 ## Consequences
 

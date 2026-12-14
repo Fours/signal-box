@@ -17,7 +17,16 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: [/rate\.spec/, /phone\.spec/],
+      testIgnore: [/rate\.spec/, /phone\.spec/, /frames\.spec/],
+    },
+    // The frame budget, once every other test has finished, so no second browser shares the
+    // machine while it measures. On GitHub's four-core runner, Playwright's two workers had it
+    // timing frames beside a fault test's railway, and it timed the neighbour as much as the page.
+    {
+      name: 'frames',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: /frames\.spec/,
+      dependencies: ['chromium', 'phone'],
     },
     // A phone: narrow, and touch only, where the panel page shows its notice (T9).
     {
