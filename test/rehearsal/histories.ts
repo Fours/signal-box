@@ -156,6 +156,24 @@ export const lamp = (at: number, signal: string, aspect: 'danger' | 'proceed'): 
   cause: 'commanded',
 });
 
+/** A train braking late, `extraM` more from line speed, at `rate`: its beginning or its end. */
+export const lateBraking = (
+  at: number,
+  phase: 'begin' | 'end',
+  id: number,
+  train: string,
+  extraM: number,
+  rate: number,
+): PlantRecord => ({
+  at,
+  type: 'fault',
+  id,
+  phase,
+  fault: { kind: 'lateBraking', train: 0, extraM },
+  train,
+  rate,
+});
+
 type IncidentBody = Incident extends infer I
   ? I extends Incident
     ? Omit<I, 'type'>

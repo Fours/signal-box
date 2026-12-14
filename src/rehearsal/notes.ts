@@ -48,6 +48,11 @@ export interface TrainOnTrack {
   direction: Direction;
   /** What its cab's display shows. Null for a cab with nothing on it, or a train with no cab. */
   display: CabAuthority;
+  /**
+   * Whether its head has passed the end its cab shows, as the plant recorded an overrun of it, so
+   * the authority lies behind it, until the cab shows another.
+   */
+  passed: boolean;
 }
 
 /** The truth about the railway, replayed from the record a tick at a time. */
@@ -97,6 +102,7 @@ function applyToTrains(trains: Map<TrainId, TrainOnTrack>, record: PlantRecord):
         sections: [...record.sections],
         direction: record.direction,
         display: null,
+        passed: false,
       });
       return;
     case 'trainEntered': {
@@ -122,14 +128,24 @@ function applyToTrains(trains: Map<TrainId, TrainOnTrack>, record: PlantRecord):
       train.direction = record.direction;
       // The cab at the other end shows nothing until the computer drives it.
       train.display = null;
-      return;
-    }
-    case 'cabDisplay': {
-      const train = trains.get(record.train);
-      if (train !== undefined) train.display = record.display;
+      train.passed = false;
       return;
     }
     default:
-      return;
+      applyToCab(trains, record);
   }
+}
+
+/** Moves a train's cab on by one entry of the record: what it shows, and whether it's passed it. */
+function applyToCab(trains: Map<TrainId, TrainOnTrack>, record: PlantRecord): void {
+  if (record.type === 'cabDisplay') {
+    const train = trains.get(record.train);
+    if (train === undefined) return;
+    train.display = record.display;
+    train.passed = false;
+    return;
+  }
+  if (record.type !== 'incident' || record.kind !== 'authorityOverrun') return;
+  const train = trains.get(record.train);
+  if (train !== undefined && record.display !== null) train.passed = true;
 }

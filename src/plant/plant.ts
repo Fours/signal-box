@@ -10,6 +10,7 @@ import type {
   PlantInput,
   PlantRecord,
   PlantState,
+  RailwayFault,
   TrainId,
   TrainSpec,
   TrainState,
@@ -20,6 +21,12 @@ export interface PlantOptions {
   scheduler: Scheduler;
   /** A seeded stream in [0, 1), for points' throw times. */
   random: () => number;
+  /**
+   * A seeded stream in [0, 1) for what the railway's faults draw as they go: each message a
+   * `radioLoss` might drop, and each delay a `radioDelay` adds. Default `random`. Give one of its
+   * own so the faults' draws never shift the points' throw times.
+   */
+  faultRandom?: () => number;
   /** How often the plant steps, in ms of the scheduler's time. Default 100. */
   tickMs?: number;
   points?: {
@@ -48,6 +55,7 @@ export const DEFAULT_CAB_HOLD_MS = 2_000;
  */
 export function createPlant(options: PlantOptions): Plant {
   const { layout, scheduler, random } = options;
+  const faultRandom = options.faultRandom ?? random;
   const tickMs = options.tickMs ?? DEFAULT_TICK_MS;
   const throwMs = options.points?.throwMs ?? DEFAULT_THROW_MS;
   const holdMs = options.signals?.holdMs ?? DEFAULT_HOLD_MS;
@@ -72,6 +80,15 @@ export function createPlant(options: PlantOptions): Plant {
   let inputs: PlantInput[] = [];
   let stopped = false;
   const listeners = new Set<(at: number) => void>();
+  /** The faults begun and not yet ended, by id, so `endFault` can be checked when it's called. */
+  const begun = new Map<number, RailwayFault>();
+  let faults = 0;
+  const sections = new Set(layout.sections.map((s) => s.id));
+  const points = new Set(layout.points.map((p) => p.id));
+  const onTrain = (train: TrainId, kind: RailwayFault['kind']) =>
+    state.faults.filter((f) => f.train === train && f.fault.kind === kind);
+  const isCut = (train: TrainId): boolean =>
+    state.cutRadios.includes(train) || onTrain(train, 'radioCut').length > 0;
 
   const tick = (): void => {
     const next = step(ctx, state, inputs, random, scheduler.now());
@@ -131,8 +148,34 @@ export function createPlant(options: PlantOptions): Plant {
       trainOf(train);
       accept({ at: scheduler.now(), type: 'cutRadio', train, cut });
     },
+    beginFault(fault) {
+      checkFault(fault, sections, points);
+      faults += 1;
+      const id = faults;
+      begun.set(id, fault);
+      accept({ at: scheduler.now(), type: 'beginFault', id, fault });
+      return id;
+    },
+    endFault(id) {
+      const fault = begun.get(id);
+      if (fault === undefined) throw new RangeError(`No fault ${String(id)} under way`);
+      begun.delete(id);
+      accept({ at: scheduler.now(), type: 'endFault', id, fault });
+    },
     radio: {
-      isCut: (train) => state.cutRadios.includes(train),
+      isCut,
+      carry(train) {
+        if (isCut(train)) return null;
+        for (const { fault } of onTrain(train, 'radioLoss')) {
+          if (fault.kind === 'radioLoss' && faultRandom() < fault.loss) return null;
+        }
+        let delay = 0;
+        for (const { fault } of onTrain(train, 'radioDelay')) {
+          if (fault.kind !== 'radioDelay') continue;
+          delay = Math.max(delay, Math.round(faultRandom() * fault.maxMs));
+        }
+        return delay;
+      },
     },
     cab: {
       read(id) {
@@ -237,22 +280,81 @@ function areaMembers(layout: Layout): ReadonlyMap<AreaId, AreaMembers> {
   );
 }
 
-/** What the field reports: a failed track circuit reads occupied, whatever is on the section. */
+/**
+ * What the field reports: a failed track circuit reads occupied, whatever is on the section, by
+ * hand or by a fault, and points under `pointsUndetected` read detected in neither position.
+ */
 function indications(state: PlantState, members: AreaMembers): Indication[] {
   const values: Indication[] = [];
-  const failed = new Set(state.failedTrackCircuits);
+  const { failed, undetected } = faulted(state);
   for (const id of members.sections) {
     const occupied = failed.has(id) || (state.sections[id]?.occupied ?? true);
     values.push({ kind: 'section', id, occupied });
   }
   for (const id of members.points) {
-    const lying = state.points[id]?.lying ?? 'moving';
+    const lying = undetected.has(id) ? 'moving' : (state.points[id]?.lying ?? 'moving');
     values.push({ kind: 'points', id, detected: lying === 'moving' ? 'none' : lying });
   }
   for (const id of members.signals) {
     values.push({ kind: 'signal', id, lamp: state.signals[id]?.lamp ?? 'danger' });
   }
   return values;
+}
+
+/** The sections whose track circuits read occupied, and the points that read undetected. */
+function faulted(state: PlantState): { failed: Set<string>; undetected: Set<string> } {
+  const failed = new Set(state.failedTrackCircuits);
+  const undetected = new Set<string>();
+  for (const { fault } of state.faults) {
+    if (fault.kind === 'trackCircuitFailed') failed.add(fault.section);
+    if (fault.kind === 'pointsUndetected') undetected.add(fault.points);
+  }
+  return { failed, undetected };
+}
+
+/** Checks a railway fault the plant is asked to carry out. */
+function checkFault(
+  fault: RailwayFault,
+  sections: ReadonlySet<string>,
+  points: ReadonlySet<string>,
+): void {
+  const f = fault as unknown as Record<string, unknown>;
+  const where = `A ${String(f['kind'])} fault`;
+  const trainNumber = (): void => {
+    const n = f['train'];
+    if (!(typeof n === 'number' && Number.isInteger(n) && n >= 0)) {
+      throw new RangeError(`${where} needs a train number, a whole number at least 0`);
+    }
+  };
+  const inRange = (key: string, ok: (value: number) => boolean, what: string) => (): void => {
+    trainNumber();
+    const value = f[key];
+    if (!(typeof value === 'number' && Number.isFinite(value) && ok(value))) {
+      throw new RangeError(`${where}'s ${key} must be ${what}, got ${String(value)}`);
+    }
+  };
+  const named = (key: string, kind: string, ids: ReadonlySet<string>) => (): void => {
+    const id = f[key];
+    if (typeof id !== 'string' || !ids.has(id)) {
+      throw new RangeError(`No ${kind} ${String(id)} in the plant`);
+    }
+  };
+  const checks: Record<RailwayFault['kind'], () => void> = {
+    radioCut: trainNumber,
+    radioLoss: inRange('loss', (v) => v > 0 && v <= 1, 'in (0, 1]'),
+    radioDelay: inRange(
+      'maxMs',
+      (v) => Number.isInteger(v) && v > 0,
+      'a whole number of ms above 0',
+    ),
+    lateBraking: inRange('extraM', (v) => v >= 0, 'at least 0'),
+    pointsStuck: named('points', 'points', points),
+    pointsUndetected: named('points', 'points', points),
+    trackCircuitFailed: named('section', 'section', sections),
+  };
+  const check = Object.hasOwn(checks, fault.kind) ? checks[fault.kind] : undefined;
+  if (check === undefined) throw new RangeError(`${where} isn't one the plant carries out`);
+  check();
 }
 
 function checkTrain(spec: TrainSpec): void {

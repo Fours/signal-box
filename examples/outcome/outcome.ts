@@ -225,6 +225,8 @@ function plantLine(r: PlantRecord): string | null {
       return `train ${r.train}'s radio is ${r.cut ? 'cut' : 'restored'}`;
     case 'trackCircuit':
       return `${r.section}'s track circuit ${r.failed ? 'fails: it reads occupied' : 'is repaired'}`;
+    case 'fault':
+      return `fault ${r.fault.kind} ${r.phase === 'begin' ? 'begins' : 'ends'}${r.train === undefined ? '' : ` on train ${r.train}`}${r.ignored === undefined ? '' : `, and does nothing: ${r.ignored}`}`;
     case 'incident':
       return `INCIDENT: ${JSON.stringify(r)}`;
   }

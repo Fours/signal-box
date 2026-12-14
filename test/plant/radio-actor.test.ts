@@ -138,6 +138,44 @@ describe('the radio actor', () => {
     ]);
   });
 
+  it('loses what a radioLoss drops as it is sent, both ways, and nothing once it ends', async () => {
+    const t = setup();
+    await t.to(1_000);
+    const id = t.plant.beginFault({ kind: 'radioLoss', train: 0, loss: 1 });
+    await t.to(1_100);
+    t.report();
+    t.radio.tell(authority(0));
+    await t.to(2_000);
+    expect([...t.area.messages(), ...t.computer.messages()]).toEqual([]);
+    t.plant.endFault(id);
+    await t.to(2_100);
+    t.report();
+    t.radio.tell(authority(0));
+    await t.to(2_200);
+    expect(t.area.messages()).toHaveLength(1);
+    expect(t.computer.messages()).toHaveLength(1);
+  });
+
+  it('delays each message by what a radioDelay draws, so they can arrive out of order', async () => {
+    const t = setup();
+    await t.to(1_000);
+    const id = t.plant.beginFault({ kind: 'radioDelay', train: 0, maxMs: 5_000 });
+    await t.to(1_100);
+    for (let i = 0; i < 10; i++) {
+      t.report();
+      await t.to(1_200 + i * 100);
+    }
+    await t.to(8_000);
+    const seqs = t.area.messages().map((m) => m.seq);
+    expect([...seqs].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(seqs).not.toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    t.plant.endFault(id);
+    await t.to(8_100);
+    t.report();
+    await t.to(8_200);
+    expect(t.area.messages().at(-1)?.seq).toBe(11);
+  });
+
   it('drops a message on the air when the link is cut before it arrives', async () => {
     const t = setup({ latencyMs: 300 });
     await t.to(1_000);

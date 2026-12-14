@@ -126,6 +126,47 @@ export interface SectionState {
   readonly byHand: boolean;
 }
 
+/**
+ * A fault of the railway's own, which the plant carries out while it lasts (milestone 4, T4). A
+ * train is named by a number, since which trains are on the railway isn't known when a fault is
+ * drawn: as the fault begins, the plant maps it to one of the trains on the railway, in id order,
+ * the number modulo how many there are.
+ */
+export type RailwayFault =
+  /** Drops everything on the train's radio, as `cutRadio` does. */
+  | { readonly kind: 'radioCut'; readonly train: number }
+  /** Drops each message on the train's radio with probability `loss`, in (0, 1]. */
+  | { readonly kind: 'radioLoss'; readonly train: number; readonly loss: number }
+  /** Adds a delay to each message on the train's radio, drawn from 0 to `maxMs`. */
+  | { readonly kind: 'radioDelay'; readonly train: number; readonly maxMs: number }
+  /** The points' motor doesn't move when thrown: they stay where they lie, detected there. */
+  | { readonly kind: 'pointsStuck'; readonly points: PointsId }
+  /** The field reports the points detected in neither position, wherever they lie. */
+  | { readonly kind: 'pointsUndetected'; readonly points: PointsId }
+  /** The section's track circuit fails to occupied, as `failTrackCircuit` does. */
+  | { readonly kind: 'trackCircuitFailed'; readonly section: SectionId }
+  /**
+   * The train brakes at a lower rate: one that needs `extraM` metres more to stop from line speed,
+   * or from its own top speed if that's lower. Its cab still reports its usual rate.
+   */
+  | { readonly kind: 'lateBraking'; readonly train: number; readonly extraM: number };
+
+export type RailwayFaultKind = RailwayFault['kind'];
+
+/** A railway fault under way. */
+export interface ActiveFault {
+  /** The id `beginFault` gave it. */
+  readonly id: number;
+  readonly fault: RailwayFault;
+  /** The train it landed on, for a kind on a train. */
+  readonly train?: TrainId;
+  /** For `lateBraking`, the rate the train brakes at while it lasts, in m/s². */
+  readonly rate?: number;
+}
+
+/** Why a railway fault did nothing: no train on the railway to land on, or its train has gone. */
+export type FaultIgnored = 'noTrain' | 'trainGone';
+
 /** The truth about the railway, as of the plant's last tick. A plain value. */
 export interface PlantState {
   /** The time of the last tick, in ms on the plant's scheduler. */
@@ -140,6 +181,8 @@ export interface PlantState {
   readonly cutRadios: readonly TrainId[];
   /** The sections whose track circuit has failed, reporting occupied whatever is on them, in id order. */
   readonly failedTrackCircuits: readonly SectionId[];
+  /** The railway's faults under way, in the order they began. */
+  readonly faults: readonly ActiveFault[];
 }
 
 /** Why a lamp changed: it was commanded, or it went unrefreshed for `holdMs`. */
@@ -245,6 +288,19 @@ export type PlantRecord = { readonly at: number } & (
   | { readonly type: 'radioCut'; readonly train: TrainId; readonly cut: boolean }
   /** A section's track circuit failed, so the field reports it occupied, or it was repaired. */
   | { readonly type: 'trackCircuit'; readonly section: SectionId; readonly failed: boolean }
+  /**
+   * A railway fault began or ended, with the train it landed on and, for `lateBraking`, the rate
+   * the train brakes at. `ignored` says why it did nothing.
+   */
+  | {
+      readonly type: 'fault';
+      readonly id: number;
+      readonly phase: 'begin' | 'end';
+      readonly fault: RailwayFault;
+      readonly train?: TrainId;
+      readonly rate?: number;
+      readonly ignored?: FaultIgnored;
+    }
   | Incident
 );
 
@@ -255,6 +311,8 @@ export type PlantInput = { readonly at: number } & (
   | { readonly type: 'cutRadio'; readonly train: TrainId; readonly cut: boolean }
   | { readonly type: 'occupyByHand'; readonly section: SectionId; readonly occupied: boolean }
   | { readonly type: 'failTrackCircuit'; readonly section: SectionId; readonly failed: boolean }
+  | { readonly type: 'beginFault'; readonly id: number; readonly fault: RailwayFault }
+  | { readonly type: 'endFault'; readonly id: number; readonly fault: RailwayFault }
   | { readonly type: 'placeTrain'; readonly train: TrainState }
   | {
       readonly type: 'driveByHand';
@@ -302,10 +360,29 @@ export interface Plant {
    * @throws RangeError at once for an unknown section.
    */
   failTrackCircuit(section: SectionId, failed: boolean): void;
+  /**
+   * Begins one of the railway's own faults from the next tick, until `endFault`. A plant input,
+   * recorded with its beginning and its end, like `failTrackCircuit`.
+   * @returns The fault's id, for `endFault`.
+   * @throws RangeError at once for a fault the plant can't carry out: an unknown kind, points or
+   * section, or a train number, loss, delay or extra distance out of range.
+   */
+  beginFault(fault: RailwayFault): number;
+  /**
+   * Ends a fault `beginFault` began, from the next tick.
+   * @throws RangeError at once for an id that hasn't begun, or has ended already.
+   */
+  endFault(id: number): void;
   /** The radio's view. The radio actor is its only user. */
   readonly radio: {
-    /** Whether a train's radio link is cut, as of the last tick. */
+    /** Whether a train's radio link is cut, by hand or by a fault, as of the last tick. */
     isCut(train: TrainId): boolean;
+    /**
+     * What happens to a message put on a train's radio now: null if it's lost, cut off or dropped
+     * by a `radioLoss`, else the delay a `radioDelay` adds, in whole ms, 0 with none. Draws from
+     * the plant's fault stream, and only while a loss or delay is under way on the train.
+     */
+    carry(train: TrainId): number | null;
   };
   /** The cab's view: odometry to read and controls to work. The cab actor is its only user. */
   readonly cab: {

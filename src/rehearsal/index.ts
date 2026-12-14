@@ -8,6 +8,7 @@ export {
   railwayScenarioOptions,
   type RailwayScenarioOptions,
 } from './scenario.js';
+export { RAILWAY_FAULT_KINDS, railwayFaultOf, railwayFaults, shortestOverlap } from './faults.js';
 export { railwayInvariants, safetyInvariants } from './invariants.js';
 export {
   NO_CONFLICTING_ROUTES,

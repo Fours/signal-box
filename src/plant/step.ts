@@ -5,6 +5,7 @@ import type { Layout, PointsPosition, SectionId, Step } from '../layout/index.js
 import { trackOf, type Track } from './track.js';
 import { changedEnds, contacts, extentOf, moveTrain } from './trains.js';
 import type {
+  ActiveFault,
   CabState,
   PlantInput,
   PlantRecord,
@@ -12,6 +13,7 @@ import type {
   PointsState,
   SectionState,
   SignalState,
+  RailwayFault,
   TrainId,
   TrainState,
 } from './types.js';
@@ -52,6 +54,7 @@ export function initialState(layout: Layout, at: number): PlantState {
     contacts: [],
     cutRadios: [],
     failedTrackCircuits: [],
+    faults: [],
   };
 }
 
@@ -67,6 +70,7 @@ interface Draft {
   contacts: PlantState['contacts'];
   cutRadios: PlantState['cutRadios'];
   failedTrackCircuits: PlantState['failedTrackCircuits'];
+  faults: PlantState['faults'];
   readonly changes: PlantRecord[];
 }
 
@@ -97,6 +101,7 @@ export function step(
     contacts: state.contacts,
     cutRadios: state.cutRadios,
     failedTrackCircuits: state.failedTrackCircuits,
+    faults: state.faults,
     changes: [],
   };
   runMotors(draft, at - state.at);
@@ -109,11 +114,21 @@ export function step(
   recordCollisions(draft);
   expireHolds(draft);
   expireCabHolds(draft);
-  const { points, signals, sections, trains, contacts, cutRadios, failedTrackCircuits, changes } =
+  const { points, signals, sections, trains, contacts, cutRadios, failedTrackCircuits, faults } =
     draft;
   return {
-    state: { at, sections, points, signals, trains, contacts, cutRadios, failedTrackCircuits },
-    changes,
+    state: {
+      at,
+      sections,
+      points,
+      signals,
+      trains,
+      contacts,
+      cutRadios,
+      failedTrackCircuits,
+      faults,
+    },
+    changes: draft.changes,
   };
 }
 
@@ -127,8 +142,10 @@ function moveTrains(draft: Draft, elapsed: number): void {
     signals: draft.signals,
   };
   const trains: Record<TrainId, TrainState> = {};
+  const late = lateRates(draft.faults);
   for (const [id, train] of Object.entries(draft.trains)) {
-    const moved = moveTrain(around, train, elapsed / 1_000, draft.at, draft.changes);
+    const braking = late.get(id) ?? train.braking;
+    const moved = moveTrain(around, train, elapsed / 1_000, draft.at, draft.changes, braking);
     if (moved !== null) trains[id] = moved;
   }
   draft.trains = trains;
@@ -172,19 +189,9 @@ function apply(draft: Draft, input: PlantInput, draw: () => number): void {
       });
       return;
     }
-    case 'driveByHand': {
-      const train = draft.trains[input.train];
-      // A train that ran off the layout since is beyond anyone's hand.
-      if (train === undefined) return;
-      draft.trains[input.train] = {
-        ...train,
-        driver:
-          input.targetSpeed === null
-            ? { kind: 'lineside' }
-            : { kind: 'byHand', targetSpeed: input.targetSpeed },
-      };
+    case 'driveByHand':
+      driveByHand(draft, input.train, input.targetSpeed);
       return;
-    }
     case 'drive':
       drive(draft, input);
       return;
@@ -197,24 +204,13 @@ function apply(draft: Draft, input: PlantInput, draw: () => number): void {
     case 'failTrackCircuit':
       failTrackCircuit(draft, input.section, input.failed);
       return;
-    case 'throw': {
-      const current = draft.points[input.points] as PointsState;
-      const next = throwPoints(current, input.to, draw);
-      if (next === current) return;
-      draft.points[input.points] = next;
-      draft.changes.push(
-        next.motor === null
-          ? { at, type: 'pointsDetected', points: input.points, position: input.to }
-          : {
-              at,
-              type: 'pointsMoving',
-              points: input.points,
-              to: input.to,
-              throwMs: next.motor.totalMs - next.motor.doneMs,
-            },
-      );
+    case 'beginFault':
+    case 'endFault':
+      (input.type === 'beginFault' ? beginFault : endFault)(draft, input.id, input.fault);
       return;
-    }
+    case 'throw':
+      throwInput(draft, input, draw);
+      return;
     case 'aspect': {
       const current = draft.signals[input.signal] as SignalState;
       draft.signals[input.signal] = { lamp: input.aspect, commandedAt: input.at };
@@ -323,6 +319,136 @@ function failTrackCircuit(draft: Draft, section: SectionId, failed: boolean): vo
     ? [...draft.failedTrackCircuits, section].sort()
     : draft.failedTrackCircuits.filter((s) => s !== section);
   draft.changes.push({ at: draft.at, type: 'trackCircuit', section, failed });
+}
+
+/** A test's hand on a train, or the lineside driver given it back. */
+function driveByHand(draft: Draft, id: TrainId, targetSpeed: number | null): void {
+  const train = draft.trains[id];
+  // A train that ran off the layout since is beyond anyone's hand.
+  if (train === undefined) return;
+  draft.trains[id] = {
+    ...train,
+    driver: targetSpeed === null ? { kind: 'lineside' } : { kind: 'byHand', targetSpeed },
+  };
+}
+
+/** A throw command, which a stuck points motor ignores. */
+function throwInput(
+  draft: Draft,
+  input: Extract<PlantInput, { type: 'throw' }>,
+  draw: () => number,
+): void {
+  if (stuck(draft.faults, input.points)) return;
+  const { at } = draft;
+  const current = draft.points[input.points] as PointsState;
+  const next = throwPoints(current, input.to, draw);
+  if (next === current) return;
+  draft.points[input.points] = next;
+  draft.changes.push(
+    next.motor === null
+      ? { at, type: 'pointsDetected', points: input.points, position: input.to }
+      : {
+          at,
+          type: 'pointsMoving',
+          points: input.points,
+          to: input.to,
+          throwMs: next.motor.totalMs - next.motor.doneMs,
+        },
+  );
+}
+
+/** The rate each train braking late brakes at: the lowest, if more than one fault is on it. */
+function lateRates(faults: readonly ActiveFault[]): Map<TrainId, number> {
+  const rates = new Map<TrainId, number>();
+  for (const { train, rate } of faults) {
+    if (train === undefined || rate === undefined) continue;
+    rates.set(train, Math.min(rate, rates.get(train) ?? Infinity));
+  }
+  return rates;
+}
+
+/** Whether a `pointsStuck` is under way on the points, so a throw doesn't move them. */
+function stuck(faults: readonly ActiveFault[], points: string): boolean {
+  return faults.some(({ fault }) => fault.kind === 'pointsStuck' && fault.points === points);
+}
+
+/** The kinds of fault that land on a train. */
+const ON_A_TRAIN: ReadonlySet<RailwayFault['kind']> = new Set([
+  'radioCut',
+  'radioLoss',
+  'radioDelay',
+  'lateBraking',
+]);
+
+/**
+ * Begins a railway fault. One on a train lands on a train on the railway now, by its number in id
+ * order, and with none on the railway does nothing, and says so. Late braking works out the train's
+ * rate here, from line speed or its top speed, whichever is lower.
+ */
+function beginFault(draft: Draft, id: number, fault: RailwayFault): void {
+  const { at } = draft;
+  if (!ON_A_TRAIN.has(fault.kind) || !('train' in fault)) {
+    draft.faults = [...draft.faults, { id, fault }];
+    draft.changes.push({ at, type: 'fault', id, phase: 'begin', fault });
+    return;
+  }
+  const ids = Object.keys(draft.trains).sort();
+  const train = ids[fault.train % Math.max(1, ids.length)];
+  if (train === undefined) {
+    draft.changes.push({ at, type: 'fault', id, phase: 'begin', fault, ignored: 'noTrain' });
+    return;
+  }
+  if (fault.kind !== 'lateBraking') {
+    draft.faults = [...draft.faults, { id, fault, train }];
+    draft.changes.push({ at, type: 'fault', id, phase: 'begin', fault, train });
+    return;
+  }
+  const state = draft.trains[train] as TrainState;
+  const rate = lateRate(
+    Math.min(draft.ctx.layout.lineSpeed, state.maxSpeed),
+    state.braking,
+    fault.extraM,
+  );
+  draft.faults = [...draft.faults, { id, fault, train, rate }];
+  draft.changes.push({ at, type: 'fault', id, phase: 'begin', fault, train, rate });
+}
+
+/**
+ * The braking rate that needs `extraM` metres more than `braking` does to stop from `speed`.
+ * Rounded up to a thousandth of a m/s², so the extra distance is never more than asked.
+ */
+export function lateRate(speed: number, braking: number, extraM: number): number {
+  const usual = (speed * speed) / (2 * braking);
+  return Math.ceil((speed * speed * 1_000) / (2 * (usual + extraM))) / 1_000;
+}
+
+/**
+ * Ends a railway fault. One whose train has left the railway since, or that found no train, does
+ * nothing, and says so.
+ */
+function endFault(draft: Draft, id: number, fault: RailwayFault): void {
+  const { at } = draft;
+  const active = draft.faults.find((f) => f.id === id);
+  draft.faults = draft.faults.filter((f) => f.id !== id);
+  if (active === undefined) {
+    draft.changes.push({ at, type: 'fault', id, phase: 'end', fault, ignored: 'noTrain' });
+    return;
+  }
+  const { train, rate } = active;
+  const on = {
+    ...(train === undefined ? {} : { train }),
+    ...(rate === undefined ? {} : { rate }),
+  };
+  const gone = train !== undefined && !Object.hasOwn(draft.trains, train);
+  draft.changes.push({
+    at,
+    type: 'fault',
+    id,
+    phase: 'end',
+    fault,
+    ...on,
+    ...(gone ? { ignored: 'trainGone' as const } : {}),
+  });
 }
 
 /** A cab's controls set as the computer sent them, and its hold released. */

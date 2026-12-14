@@ -15,6 +15,7 @@ import {
   type Track,
   type TrainId,
 } from '../plant/index.js';
+import { shortestOverlap } from './faults.js';
 import { plantRecords, railwayOf, ticksOf, type Railway, type Tick } from './notes.js';
 import { episodes, sorted, type Episodes, type RailwayInvariant } from './violations.js';
 
@@ -190,22 +191,93 @@ function endText(display: CabAuthority): string {
   return 'signal' in display.end ? `signal ${display.end.signal}` : `joint ${display.end.joint}`;
 }
 
+/** A train's late braking, as the plant noted it: its extra distance, rate, and when it ended. */
+interface LateBraking {
+  readonly extraM: number;
+  readonly rate: number;
+  /** When it ended, or null while it lasts. */
+  readonly endedAt: number | null;
+}
+
+/**
+ * The trains braking late, or that were, by train, from the plant's `fault` notes. Each train
+ * keeps the worst it has had, by extra distance, while any lasts, and its last once all have ended.
+ */
+function lateBraking(): {
+  readonly of: (train: TrainId) => readonly LateBraking[];
+  readonly apply: (tick: Tick) => void;
+} {
+  const faults = new Map<number, { train: TrainId; late: LateBraking }>();
+  return {
+    of: (train) => [...faults.values()].filter((f) => f.train === train).map((f) => f.late),
+    apply(tick) {
+      for (const r of tick.records) {
+        if (r.type !== 'fault' || r.fault.kind !== 'lateBraking') continue;
+        if (r.train === undefined || r.rate === undefined) continue;
+        if (r.phase === 'begin') {
+          faults.set(r.id, {
+            train: r.train,
+            late: { extraM: r.fault.extraM, rate: r.rate, endedAt: null },
+          });
+        } else {
+          const begun = faults.get(r.id);
+          if (begun !== undefined)
+            faults.set(r.id, { ...begun, late: { ...begun.late, endedAt: r.at } });
+        }
+      }
+    },
+  };
+}
+
+/**
+ * Why an overrun at `at` by a train is expected, or undefined if it isn't: the train was braking
+ * late, by no more than the layout's shortest overlap allows, then or so lately that it can't yet
+ * have stopped from line speed since. Braking late is the train's own fault, which no interlocking
+ * prevents, and the overlap is there for it.
+ */
+function expectedOverrun(
+  late: readonly LateBraking[],
+  at: number,
+  bound: number,
+  lineSpeed: number,
+): string | undefined {
+  const within = late.filter(
+    (l) =>
+      l.extraM <= bound && (l.endedAt === null || at - l.endedAt <= (lineSpeed / l.rate) * 1_000),
+  );
+  if (within.length === 0) return undefined;
+  const worst = Math.max(...within.map((l) => l.extraM));
+  return `the train was braking late, needing up to ${String(worst)} m more to stop, inside the shortest overlap of ${String(bound)} m: a fault of the train's own`;
+}
+
 /**
  * No cab train passes the end of authority its cab shows, or moves with none
- * (`authorityOverrun`), and no train driven by sight passes a signal at danger (`spad`).
+ * (`authorityOverrun`), and no train driven by sight passes a signal at danger (`spad`). One
+ * braking late, within the layout's shortest overlap, is `expected` (decision 0011): a train
+ * braking worse than that, or at its full rate, is a violation.
  */
 export function noOverrun(layout: Layout): RailwayInvariant {
+  const bound = Math.floor(shortestOverlap(layout));
   return {
     name: NO_OVERRUN,
     check(history) {
+      const late = lateBraking();
       return judgeTicks(layout, history, (tick, _railway, found) => {
         for (const incident of incidents(tick, 'authorityOverrun', 'spad')) {
+          const expected = expectedOverrun(
+            late.of(incident.train),
+            tick.at,
+            bound,
+            layout.lineSpeed,
+          );
+          const why = expected === undefined ? {} : { expected };
           if (incident.kind === 'spad') {
             found.add({
               invariant: NO_OVERRUN,
               message: `Train ${incident.train} passed signal ${incident.signal} at danger`,
               time: tick.at,
               about: { trains: [incident.train], signals: [incident.signal] },
+              ...why,
             });
             continue;
           }
@@ -223,8 +295,11 @@ export function noOverrun(layout: Layout): RailwayInvariant {
                 ? { signals: [display.end.signal] }
                 : {}),
             },
+            ...why,
           });
         }
+        // After judging: a fault begun on this tick was carried out after the trains moved.
+        late.apply(tick);
       }).found;
     },
   };
@@ -277,7 +352,8 @@ function unsafeAhead(
 
 /**
  * No cab shows authority over a section another train is on, or across points that are moving or
- * lie against it, along the track from its head as the points lie. Judged on what the cabs show,
+ * lie against it, along the track from its head as the points lie, unless the plant recorded the
+ * train's head passing the end it shows: then it lies behind it. Judged on what the cabs show,
  * not the lamps: a train that can't stop short of a shortening rightly runs on past a signal at
  * danger (decision 0011).
  */
@@ -290,7 +366,8 @@ export function noUnsafeAuthority(layout: Layout): RailwayInvariant {
         for (const [id, train] of railway.trains) {
           const { display } = train;
           const section = train.sections.at(-1);
-          if (display === null || section === undefined) continue;
+          // An authority the train has run past covers nothing ahead of it: `noOverrun` judges it.
+          if (display === null || train.passed || section === undefined) continue;
           const head = { section, direction: train.direction };
           for (const unsafe of unsafeAhead(track, railway, id, head, display)) {
             const to = endText(display);

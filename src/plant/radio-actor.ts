@@ -1,6 +1,7 @@
 // The radio actor: one train's radio link, the only way between its computer and the areas
 // (decision 0001). It carries messages both ways after `latencyMs`, and drops them while the
-// plant says the link is cut. It reads nothing it carries: it only puts its own ref on each
+// plant says the link is cut. Under the railway's faults, the plant says which to lose, and how much
+// longer each takes, so they can arrive out of order. It reads nothing it carries: it only puts its own ref on each
 // report's `replyTo`, so every answer comes back over the air, and a cut drops it too.
 import { actor, type ActorDef, type ActorRef } from '@kylewillett/troupe';
 import type { RadioDownlink, RadioMsg, TrainId } from '../field/index.js';
@@ -25,7 +26,8 @@ export interface RadioActorState {
 
 /**
  * The radio actor for one train of a plant. A message is dropped if the link is cut when it's
- * sent or when it would arrive, as of the plant's last tick. A downlink that arrives before the
+ * sent or when it would arrive, as of the plant's last tick, or if a `radioLoss` loses it as it's
+ * sent. A `radioDelay` adds to its latency as it's sent. A downlink that arrives before the
  * computer subscribes is dropped, and a subscribe for another train is logged and dropped. A
  * restart loses what was on the air, and forgets the subscriber.
  * @throws RangeError at once if `latencyMs` isn't a whole number of ms, at least 0.
@@ -48,8 +50,9 @@ export function radioActor(
 
     receive(state, msg, ctx) {
       const onAir = (next: RadioMsg): RadioActorState => {
-        if (cut()) return state;
-        ctx.timers.startSingle(`message-${String(state.sent + 1)}`, next, latencyMs);
+        const delay = plant.radio.carry(train);
+        if (delay === null) return state;
+        ctx.timers.startSingle(`message-${String(state.sent + 1)}`, next, latencyMs + delay);
         return { ...state, sent: state.sent + 1 };
       };
       switch (msg.type) {

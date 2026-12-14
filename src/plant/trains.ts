@@ -102,7 +102,8 @@ function stoppingPoint(around: Surroundings, train: TrainState): number | null {
 }
 
 /**
- * Moves a train on by `dt` seconds. Its head crosses joints as the points lie, and its tail
+ * Moves a train on by `dt` seconds, braking at `braking`: its own rate, unless a fault lowers it.
+ * Its head crosses joints as the points lie, and its tail
  * follows the track the head ran over. A train driven by sight that passes a signal at danger
  * records a SPAD. A cab train doesn't read lamps: it records an overrun if its head passes the end
  * its cab shows, or it moves while its cab shows none (`checkCab`). Facing points
@@ -116,14 +117,16 @@ export function moveTrain(
   dt: number,
   at: number,
   changes: PlantRecord[],
+  braking: number,
 ): TrainState | null {
   if (train.stopped !== null) return train;
   const { track } = around;
+  // The driver, or the computer, aims by the train's usual rate: only the brakes know otherwise.
   const moved = advance(
     train.speed,
     targetSpeed(around, train, dt),
     train.acceleration,
-    train.braking,
+    braking,
     dt,
   );
   let speed = moved.speed;

@@ -57,6 +57,6 @@ Proposed. T3 builds and tests the invariants. T6's planted bugs prove each one c
 
 - The project's claim rests on the five plant invariants. `noConflictingRoutes` says where the claim broke when it does, and is the one T6's interlocking bugs should trip first.
 - `noCollision` is stricter than the plant: two trains on one section that never touch break it. Fixed-block signalling never allows that, and permissive moves would have to revisit it, as 0011 says of the approach check.
-- `noOverrun` reports every overrun for now. T4's late braking adds the `expected` marking for overruns within the overlap, along with the fault.
+- `noOverrun` marks an overrun `expected` when the train was braking late within the shortest overlap (T4, [0011](0011-movement-authority-is-a-lease.md)), and reports every other one. The marking reads the plant's `fault` notes, which say which train braked late, by how much and at what rate, so it's judged on the plant's record like the rest.
 - Judging every test's plant makes each test of the railway working a near miss the invariants must pass, at a few milliseconds a test.
 - Walking ahead of each cab train every tick costs time in proportion to the plant's notes, not the run's messages, so a run's invariants take milliseconds beside its seconds of simulation.

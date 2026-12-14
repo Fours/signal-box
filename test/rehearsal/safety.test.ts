@@ -14,6 +14,7 @@ import {
   noPointsUnderTrain,
   noRunThrough,
   noUnsafeAuthority,
+  shortestOverlap,
   type RailwayInvariant,
 } from '../../src/rehearsal/index.js';
 import { builtIn } from '../plant/helpers.js';
@@ -25,6 +26,7 @@ import {
   history,
   incident,
   lamp,
+  lateBraking,
   left,
   moving,
   occupancy,
@@ -257,6 +259,81 @@ describe('noOverrun', () => {
     ]);
   });
 
+  describe('under late braking', () => {
+    // The double junction's shortest overlap, and a rate that needs it all from 20 m/s at 1 m/s².
+    const bound = Math.floor(shortestOverlap(layout));
+    const overrun = (at: number, train = 'A') =>
+      incident(at, { kind: 'authorityOverrun', train, display: toSignal('S2') });
+    const expected = (records: readonly PlantRecord[]) =>
+      check(invariant, records).map((v) => [v.time, v.expected !== undefined]);
+
+    it('marks an overrun expected while the train brakes late within the shortest overlap', () => {
+      const records = [
+        placed(100, 'A', ['T4'], 'up'),
+        lateBraking(200, 'begin', 1, 'A', bound, 0.5),
+        overrun(800),
+        incident(900, { kind: 'authorityOverrun', train: 'A', display: null }),
+        incident(1_000, { kind: 'spad', train: 'A', signal: 'S2' }),
+        overrun(1_100, 'B'),
+      ];
+      expect(expected(records)).toEqual([
+        [800, true],
+        [900, true],
+        [1_000, true],
+        // Another train's overrun is no fault of A's brakes.
+        [1_100, false],
+      ]);
+      const [first] = check(invariant, records);
+      expect(first?.expected).toBe(
+        `the train was braking late, needing up to ${String(bound)} m more to stop, inside the shortest overlap of ${String(bound)} m: a fault of the train's own`,
+      );
+    });
+
+    it('fails a train braking worse than the shortest overlap allows', () => {
+      const records = [lateBraking(200, 'begin', 1, 'A', bound + 1, 0.4), overrun(800)];
+      expect(expected(records)).toEqual([[800, false]]);
+    });
+
+    it('fails an overrun on the tick the late braking begins, which the train moved before', () => {
+      const records = [lateBraking(800, 'begin', 1, 'A', bound, 0.5), overrun(800)];
+      expect(expected(records)).toEqual([[800, false]]);
+    });
+
+    it('still marks it expected until the train could have stopped from line speed since it ended', () => {
+      // 20 m/s at 0.5 m/s² takes 40 s to stop.
+      const ended = [
+        lateBraking(200, 'begin', 1, 'A', bound, 0.5),
+        lateBraking(1_000, 'end', 1, 'A', bound, 0.5),
+      ];
+      expect(expected([...ended, overrun(41_000)])).toEqual([[41_000, true]]);
+      expect(expected([...ended, overrun(41_100)])).toEqual([[41_100, false]]);
+    });
+
+    it('skips a fault that found no train, and every other kind', () => {
+      const records: PlantRecord[] = [
+        {
+          at: 200,
+          type: 'fault',
+          id: 1,
+          phase: 'begin',
+          fault: { kind: 'lateBraking', train: 0, extraM: 10 },
+          ignored: 'noTrain',
+        },
+        {
+          at: 200,
+          type: 'fault',
+          id: 2,
+          phase: 'begin',
+          fault: { kind: 'radioCut', train: 0 },
+          train: 'A',
+        },
+        lateBraking(300, 'end', 3, 'A', bound, 0.5),
+        overrun(800),
+      ];
+      expect(expected(records)).toEqual([[800, false]]);
+    });
+  });
+
   it('passes a shortening refused under approach locking: the lamp drops, the cab runs on', () => {
     const refused = [
       placed(100, 'A', ['T1'], 'up'),
@@ -363,6 +440,27 @@ describe('noUnsafeAuthority', () => {
     ];
     expect(check(invariant, records).map((v) => [v.time, v.message])).toEqual([
       [500, "Train A's cab shows authority to signal S7 over T13, where train B is"],
+    ]);
+  });
+
+  it('no longer walks from a train the plant recorded passing the end its cab shows', () => {
+    // A braked late past S1 onto T2, its cab still showing S1, behind it now: P1 ahead moves.
+    const past = [
+      placed(100, 'A', ['T1'], 'up'),
+      display(200, 'A', toSignal('S1')),
+      incident(800, { kind: 'authorityOverrun', train: 'A', display: toSignal('S1') }),
+      entered(800, 'A', 'T2', 'up'),
+      moving(1_000, 'P1', 'reverse'),
+    ];
+    expect(check(invariant, past)).toEqual([]);
+    // Given a new authority, the walk starts again from its head.
+    expect(check(invariant, [...past, display(1_200, 'A', toSignal('S2'))])).toEqual([
+      {
+        invariant: 'noUnsafeAuthority',
+        message: "Train A's cab shows authority to signal S2 across points P1, which are moving",
+        time: 1_200,
+        about: { trains: ['A'], points: ['P1'], signals: ['S2'] },
+      },
     ]);
   });
 

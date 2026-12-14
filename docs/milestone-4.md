@@ -191,6 +191,8 @@ Each is a `faults.own` kind, drawn from the seed beside Rehearsal's, carried out
 - **Radio cuts go past `ttlMs`,** so some strand a train between berths, as milestone 3's site can. A train stranded where no signal's approach reaches, on a crossing or short of trailing points, can't register again until a signaller moves it ([0011](decisions/0011-movement-authority-is-a-lease.md)), which `timetableRecovers` marks `expected`.
 - **Late braking is bounded by the overlap,** since that's what an overlap is for. A train that brakes worse than that is beyond any interlocking, which is milestone 5's to show.
 - **Lengths** are each kind's own `lastingMs`, since railway faults outlast Rehearsal's default of 1 s to 8 s. The weights start at 1 each, and T4 sets them so each kind lands a few hundred times per 10,000 seeds.
+- **Weights, as T4 measured them.** A weight can't go below 1, which is as often as one of Rehearsal's own kinds. At 1 each, drawn beside Rehearsal's 15 contract-mode kinds, each railway kind lands about 2.2 times a seed, about 22,000 times per 10,000 seeds, not a few hundred, and the railway's seven together are about a third of a plan's 46 faults. Drawn alone, as `railway` will be, the seven make 23 a seed. So the weights stay at 1. T5's mixes choose how often the railway's faults come against Rehearsal's.
+- **Late braking's draw** is `extraM`, the extra distance from line speed, from 1 m to the shortest overlap (200 m on the demo network). The plant works out each train's rate from it as the fault begins, and notes it. A plan written by hand can ask for more, which is how a train braking worse than the bound is planted.
 
 Rehearsal's own faults then fault the control system and the railway's links: kills, pauses, leaves and joins of the nodes; clocks that drift and the database's clock jumping; partitions, resets, delay and reordering, and in chaos mode loss and repeats; and slow, hung and failing disks. Drift faults reach 2%, inside the authority's margin of about 8% ([0011](decisions/0011-movement-authority-is-a-lease.md)), so no run needs the margin's expected overlaps (open question 8).
 
@@ -289,8 +291,8 @@ Do these in order. Each one ends with passing tests.
 | --- | --- | --- |
 | T1. One wiring, and the ask of Troupe | Done | 5f834f4 |
 | T2. The scenario on Troupe's world | Done | 3f15e00 |
-| T3. Safety invariants | Done | |
-| T4. Faults of the railway's own | | |
+| T3. Safety invariants | Done | 799354b |
+| T4. Faults of the railway's own | Done | |
 | T5. Liveness, mixes and `npm run hunt` | | |
 | T6. Planted bugs | | |
 | T7. Runs drawn from their history, and replay on the panel | | |
@@ -343,15 +345,15 @@ Waits for Troupe's release with the world.
 ### T4. Faults of the railway's own
 
 - `src/plant/`: each kind as a recorded plant input, the radio actor's loss and delay, the points motor's sticking and the field's lost detection, and late braking in the train model
-- `RAILWAY_FAULTS`: each kind's `draw`, `lastingMs` and weight
+- `railwayFaults(layout)`: each kind's `draw`, `lastingMs` and weight. A function of the layout, not a constant, since the draws pick sections and points from it, and late braking's bound is its shortest overlap
 - `noOverrun`'s expected overruns under late braking
 
 **Done when** tests cover:
 
-- [ ] Each fault, put in a plan by hand, does what the table says while it lasts, and stops when it ends, with each beginning and end in the plant's notes.
-- [ ] Each fails to the safe side on its own: no safety invariant fails, on the rush timetable, with each kind drawn at ten times its rate.
-- [ ] A train braking late overruns its authority within the bound, and `noOverrun` marks it expected; one planted to brake at a lower rate than the bound allows fails it.
-- [ ] A fault on a train that has left the railway, or before any train is on it, does nothing, and says so in the notes.
+- [x] Each fault, put in a plan by hand, does what the table says while it lasts, and stops when it ends, with each beginning and end in the plant's notes.
+- [x] Each fails to the safe side on its own: no safety invariant fails, on the rush timetable, with each kind drawn at ten times its rate. All but one seed, which found a bug in the interlocking's release rather than in the fault: a repaired track circuit releases a route to the edge of the layout ahead of its train. It's pinned as found for T8 (open question 9).
+- [x] A train braking late overruns its authority within the bound, and `noOverrun` marks it expected; one planted to brake at a lower rate than the bound allows fails it.
+- [x] A fault on a train that has left the railway, or before any train is on it, does nothing, and says so in the notes.
 
 ### T5. Liveness, mixes and `npm run hunt`
 
@@ -449,7 +451,8 @@ Updates: 0001 (the invariants judge the plant's notes, and read both sides witho
 6. **A visitor's run as a replay line.** A live run on the site is its seed and script, not a Rehearsal plan, and runs with the plant as the first seed rather than a client. Turning one into a line would mean running the site on Rehearsal's world. Not planned. A visitor who breaks something on the site can't share it as a line yet.
 7. **Seeds in the visitor's browser.** Troupe's Rehearsal page runs festival night's seeds in a worker as the visitor watches (Troupe's 0044). Signal Box's runs are much heavier, seconds each rather than milliseconds, so a visitor would see a few a minute. The hunt page shows the hunt's numbers instead. Revisit if T2's cost comes in far under estimate.
 8. **Drift past the authority's margin.** Rehearsal's drift faults reach 2%, and the authority's margin covers about 8% (milestone 2, T6), so no drawn run tests the margin's edge. A hand-made plan with a drift of 10% for a minute should show `noUnsafeAuthority` fail, and that's worth a test in T3, with the violation marked expected past the margin, as Troupe's `oneLiveInstance` does past the lease's. **T3 moved it to T5.** Marking the violation expected means knowing which node drifted while it held which train's computer, from the history's `start`, `fault` and `shards.acquire` entries, which is the cluster's story rather than the plant's. T5, which brings in drift with the mixes, writes the plan and the marking together.
-9. **What T2's measuring found, for the hunt.** Fifty seeds with Rehearsal's own faults, before any invariant exists, turned up three things. T2 leaves them alone, so T5 and T8 can find them by their invariants and record their failing runs before the fixes:
+9. **What T2's measuring found, for the hunt.** Fifty seeds with Rehearsal's own faults, before any invariant exists, turned up three things, and T4's tests a fourth. T2 leaves them alone, so T5 and T8 can find them by their invariants and record their failing runs before the fixes:
    - **A radio storm.** In 11 of 50 seeds (1, 7, 9, 14, 17, 32, 42, 45, 46, 47, 50), a train holding a refused version of an authority sees the area repeat that same version in reply to its next report. The computer takes it for a new one, refuses it again and reports at once. That's a ping-pong over the radio with no wait in it, and each `renew` starts another, so messages grow without bound, past 70,000 a minute through the quiet tail. It costs a run up to 18 s and an 810 MB history. A liveness bug, and a cost one: T8 fixes it before its first round.
    - **Overruns with nothing on the display.** 12 of 50 seeds record `authorityOverrun` with `display: null`. The computer stops showing any authority once its deadline passes, while the train is still moving, under drift and clock jumps. Likely `noOverrun`'s first finding in T3 or T5, and maybe 0011's margin at work.
+   - **A repaired track circuit releases a route ahead of its train (T4).** With track circuits failing at ten times their rate, alone, on the rush, seed 1: route `J_S8-J_J7` runs to the edge of the layout, has no overlap, and locks only `J_T16`. It was set for u2 at 519 s, and `J_T16`'s track circuit failed to occupied at 534 s. When it was repaired at 652.7 s, the section read clear, and sectional release took that for the train leaving the layout: "the last section of a route with no overlap … releases when it goes clear, which it can only do once every section before it has released behind the train". A failed circuit breaks that assumption. The junction released the route with u2 at 20 m/s two sections short of it, and took its authority away. u2 braked with nothing on its cab, which `noOverrun` caught at 655.6 s, and ran on into a section no longer locked for it. A wrong-side failure of the interlocking, not of the fault: the likely fix is to release that last section only once a train has been seen entering it from the section behind. T4 leaves it alone, pinned in `test/rehearsal/fail-safe.test.ts`, so T8 records its failing run before fixing it.
    - **Slow recovery after a blackout.** A 20 s partition of the plant's member at 30 s delays the last train by about 70 s and a branch train by nine minutes. The junction lost its indications while a train left it, so it never saw it leave, and held its route until the train's authority from it lapsed. Fail-safe as 0010 means, but `timetableRecovers`, at about 5 minutes, would flag it. T5 decides whether it's a bug or the limit it marks expected.

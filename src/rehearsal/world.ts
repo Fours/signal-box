@@ -1,8 +1,10 @@
 // The railway's world in a Rehearsal run: the plant and the timetable's placing of trains, built
 // once per run on simulation time, which outlives every fault to the members (decision 0018). It
 // notes every entry of the plant's record into the run's history as the plant writes it, so the
-// invariants judge on the plant's record and nothing else (decision 0001).
+// invariants judge on the plant's record and nothing else (decision 0001). The railway's own faults
+// land here, and the plant carries them out.
 import type { WorldContext } from '@kylewillett/troupe/rehearsal';
+import { seededRandom } from '@kylewillett/troupe/testkit';
 import type { Layout } from '../layout/index.js';
 import {
   checkTrainParts,
@@ -12,6 +14,7 @@ import {
   type World,
 } from '../sim/index.js';
 import type { TimetablePlan } from '../timetable/index.js';
+import { railwayFaultOf } from './faults.js';
 
 /** The name of the notes that carry the plant's record. */
 export const PLANT_NOTE = 'plant';
@@ -33,13 +36,22 @@ export interface RailwayWorld {
 
 /**
  * Builds the run's world from Rehearsal's world context: the plant on simulation time, drawing
- * from the world's own stream, and a note of each entry of its record after every tick.
+ * from the world's own stream, a note of each entry of its record after every tick, and each of
+ * the railway's faults handed to the plant as it begins and ends. What the faults draw as they go
+ * comes from a stream of their own, seeded from the world's, so it never shifts the points.
  * @throws RangeError for a timetable on another layout.
  */
 export function railwayWorld(ctx: WorldContext, options: RailwayWorldOptions): RailwayWorld {
   const { layout, timetable } = options;
   const { scheduler, chance, note } = ctx;
-  const world = createWorld({ layout, scheduler, random: chance.next, timetable });
+  const faultRandom = seededRandom(chance.int(0, 2 ** 31 - 1));
+  const world = createWorld({
+    layout,
+    scheduler,
+    random: chance.next,
+    timetable,
+    plant: { faultRandom },
+  });
   const { plant } = world;
   const config: RailwayConfig = {
     layout,
@@ -53,6 +65,20 @@ export function railwayWorld(ctx: WorldContext, options: RailwayWorldOptions): R
     const { record } = plant;
     for (const entry of record.slice(noted)) note(PLANT_NOTE, entry);
     noted = record.length;
+  });
+  // The plant's id for each fault under way, by the fault as the plan has it, oldest first.
+  const ids = new Map<string, number[]>();
+  ctx.faults.on((fault, phase) => {
+    const key = JSON.stringify(fault);
+    const under = ids.get(key) ?? [];
+    if (phase === 'begin') {
+      ids.set(key, [...under, plant.beginFault(railwayFaultOf(fault))]);
+      return;
+    }
+    const [id, ...rest] = under;
+    if (id === undefined) return;
+    ids.set(key, rest);
+    plant.endFault(id);
   });
   return { world, now: () => scheduler.now(), config };
 }
