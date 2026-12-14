@@ -20,5 +20,6 @@ export {
   type RadioActorOptions,
   type RadioActorState,
 } from './radio-actor.js';
+export { aheadOf, beyond, signalKey, trackOf, type Beyond, type Track } from './track.js';
 export { SIGHTING_DISTANCE, STAND_OFF } from './trains.js';
 export type * from './types.js';

@@ -38,3 +38,4 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md) | The demo's railway runs on virtual time in the worker, paced from real time, so pausing pauses the railway, and a run is its seed and its script | Accepted | 3 |
 | [0017](0017-the-panel-is-drawn-from-what-the-railway-recorded.md) | The panel is drawn from what the railway recorded, never by asking the control system, and live and past views are built by one function | Accepted | 3 |
 | [0018](0018-the-plant-runs-in-rehearsals-world.md) | The plant runs in Rehearsal's world, on simulation time, and its member is a client that faults can cut off but never stop | Proposed | 4 |
+| [0019](0019-safety-is-judged-on-the-plants-record.md) | Safety is judged on the plant's record, noted into the run's history; the journals are checked only for what the interlocking decided | Proposed | 4 |

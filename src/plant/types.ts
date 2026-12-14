@@ -11,6 +11,7 @@ import type {
 } from '../field/index.js';
 import type {
   AreaId,
+  Direction,
   JointId,
   Layout,
   PointsId,
@@ -214,8 +215,16 @@ export type PlantRecord = { readonly at: number } & (
       readonly headcode: string;
       /** The sections under it, from tail to head. */
       readonly sections: readonly SectionId[];
+      /** Which way along its head's section it faces. */
+      readonly direction: Direction;
     }
-  | { readonly type: 'trainEntered'; readonly train: TrainId; readonly section: SectionId }
+  /** The train's head entered a section, facing `direction` along it. */
+  | {
+      readonly type: 'trainEntered';
+      readonly train: TrainId;
+      readonly section: SectionId;
+      readonly direction: Direction;
+    }
   | { readonly type: 'trainLeft'; readonly train: TrainId; readonly section: SectionId }
   /** The train ran off the edge of the layout at a joint, and is no longer in the plant. */
   | { readonly type: 'trainGone'; readonly train: TrainId; readonly joint: JointId }
@@ -223,8 +232,13 @@ export type PlantRecord = { readonly at: number } & (
   | { readonly type: 'cabDisplay'; readonly train: TrainId; readonly display: CabAuthority }
   /** A cab fell to safe, unheard for `cabHoldMs`, or a `drive` released it. */
   | { readonly type: 'cabHeld'; readonly train: TrainId; readonly held: boolean }
-  /** A standing train changed ends: its head is now where its tail was. */
-  | { readonly type: 'endsChanged'; readonly train: TrainId; readonly head: SectionId }
+  /** A standing train changed ends: its head is now where its tail was, facing `direction`. */
+  | {
+      readonly type: 'endsChanged';
+      readonly train: TrainId;
+      readonly head: SectionId;
+      readonly direction: Direction;
+    }
   /** A warning: `changeEnds` came for a moving train, and was ignored. */
   | { readonly type: 'changeEndsIgnored'; readonly train: TrainId; readonly speed: number }
   /** A train's radio link was cut, or restored. */

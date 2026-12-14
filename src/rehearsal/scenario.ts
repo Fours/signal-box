@@ -12,6 +12,7 @@ import {
 import type { Layout } from '../layout/index.js';
 import { DEFAULT_NODES, PLANT_MEMBER } from '../sim/index.js';
 import type { TimetablePlan } from '../timetable/index.js';
+import { railwayInvariants } from './invariants.js';
 import { railwaySetup } from './setup.js';
 import { railwayWorld, type RailwayWorld } from './world.js';
 
@@ -31,7 +32,7 @@ export interface RailwayScenarioOptions {
    * mode: a run has only the faults its plan is given. T5's mixes replace this.
    */
   readonly faults?: FaultOptions;
-  /** The invariants each run is checked against. Default none. */
+  /** The invariants each run is checked against. Default `railwayInvariants(layout)`. */
   readonly invariants?: readonly Invariant[];
   /** The code under test, so a replay line names what printed it: the commit. */
   readonly version?: string;
@@ -57,7 +58,7 @@ export function railwayScenarioOptions(
     world: (ctx) => railwayWorld(ctx, { layout, timetable }),
     setup: railwaySetup,
     faults: options.faults ?? {},
-    ...(options.invariants === undefined ? {} : { invariants: options.invariants }),
+    invariants: options.invariants ?? railwayInvariants(layout),
     ...(options.version === undefined ? {} : { version: options.version }),
   };
 }

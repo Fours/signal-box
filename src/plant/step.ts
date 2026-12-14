@@ -168,6 +168,7 @@ function apply(draft: Draft, input: PlantInput, draw: () => number): void {
         train: train.id,
         headcode: train.headcode,
         sections: train.steps.map((s) => s.section),
+        direction: (train.steps.at(-1) as Step).direction,
       });
       return;
     }
@@ -296,11 +297,13 @@ function changeEnds(draft: Draft, id: TrainId): void {
   }
   const turned = changedEnds(draft.ctx.track, train);
   draft.trains[id] = turned;
+  const head = turned.steps.at(-1) as Step;
   draft.changes.push({
     at,
     type: 'endsChanged',
     train: id,
-    head: (turned.steps.at(-1) as Step).section,
+    head: head.section,
+    direction: head.direction,
   });
   // The cab at the other end shows nothing until the computer drives it.
   if (train.driver.kind === 'cab') show(draft, turned, train.driver, null);

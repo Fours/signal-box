@@ -75,7 +75,14 @@ describe('trains', () => {
     ]);
     expect(['T1', 'T2', 'T3', 'T4'].map((s) => t.occupied(s))).toEqual([true, true, false, false]);
     expect(t.entries('trainPlaced')).toEqual([
-      { at: 100, type: 'trainPlaced', train: 'A', headcode: '1A00', sections: ['T1', 'T2'] },
+      {
+        at: 100,
+        type: 'trainPlaced',
+        train: 'A',
+        headcode: '1A00',
+        sections: ['T1', 'T2'],
+        direction: 'up',
+      },
     ]);
   });
 
@@ -112,7 +119,7 @@ describe('trains', () => {
       { at: 6_100, type: 'occupancy', section: 'T1', occupied: false },
     ]);
     expect(t.entries('trainEntered')).toEqual([
-      { at: 1_200, type: 'trainEntered', train: 'A', section: 'T2' },
+      { at: 1_200, type: 'trainEntered', train: 'A', section: 'T2', direction: 'up' },
     ]);
     expect(t.entries('trainLeft')).toEqual([
       { at: 6_100, type: 'trainLeft', train: 'A', section: 'T1' },

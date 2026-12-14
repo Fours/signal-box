@@ -9,6 +9,8 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts', 'dev/**/*.test.tsx', 'site/**/*.test.{ts,tsx}'],
     passWithNoTests: true,
+    // Every plant a test makes is judged by the safety invariants when the test ends (milestone 4, T3).
+    setupFiles: ['test/setup/every-plant.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],

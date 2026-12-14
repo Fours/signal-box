@@ -163,8 +163,10 @@ Each is a pure function of the history, `check(history)`, built with the layout.
 | `noRunThrough` | No `runThrough` incident (trailing points set against a train or moving) and no `derailment` (facing points moving) |
 | `noOverrun` | No cab train passes the end of authority its cab shows, or moves with none (`authorityOverrun`), and no train driven by sight passes a signal at danger (`spad`) |
 | `noUnsafeAuthority` | No cab shows authority over a section another train is on, or across points that are moving or lie against it, along the track from its head as the points lie |
-| `noConflictingRoutes` | No area holds two conflicting routes set at once, by the layout's conflict table, and no section is locked by two routes, or by a route and a train's lock |
+| `noConflictingRoutes` | No area holds two conflicting routes at once, by the layout's conflict table, counting the neighbours' routes whose overlaps it holds for them; no route is set over a train's lock, and none shows proceed over one |
 
+- **Judged a tick at a time.** The plant writes a tick's changes one train at a time, so each plant invariant judges only once a tick's notes are all in (T3, [0019](decisions/0019-safety-is-judged-on-the-plants-record.md)).
+- **Not "no section locked by two routes".** The conflict table lets an overlap share a section with the next route the same way, so that check would fail on correct runs. And a train may register on an approach through a route it's already in (0011), so a route merely set over a train's lock isn't wrong either, only one set over it or showing proceed over it (T3).
 - **`noConflictingRoutes` reads the control system's journals,** not the plant: it checks what the interlocking decided, which no fault should be able to make wrong. Each area's events come from the history's last entry, `journal`, timed by the `db` append that stored them, and are folded with the area's own `onEvent`. The four plant invariants are the ones the project's claim rests on. This one says where the claim broke when it does.
 - **Expected overruns.** A train braking late (see below) may overrun by up to the extra distance its lower rate needs from line speed, and `noOverrun` marks that `expected`, with why: a fault of the train's own, which no interlocking prevents. An overrun past that, or by a train braking at its full rate, is a violation.
 - **Order.** The list puts `noCollision` first, then the rest of the plant's, then the journal's, then liveness, then Troupe's, so a failing seed is shrunk for the gravest thing it broke.
@@ -286,8 +288,8 @@ Do these in order. Each one ends with passing tests.
 | Task | Status | Commit |
 | --- | --- | --- |
 | T1. One wiring, and the ask of Troupe | Done | 5f834f4 |
-| T2. The scenario on Troupe's world | Done | |
-| T3. Safety invariants | | |
+| T2. The scenario on Troupe's world | Done | 3f15e00 |
+| T3. Safety invariants | Done | |
 | T4. Faults of the railway's own | | |
 | T5. Liveness, mixes and `npm run hunt` | | |
 | T6. Planted bugs | | |
@@ -333,10 +335,10 @@ Waits for Troupe's release with the world.
 
 **Done when** tests cover:
 
-- [ ] Each invariant, on hand-written histories, finds what it's for, at the right time, and passes the near misses: a train entering a section the tick after another leaves it, points thrown the tick after a train clears them, a shortening refused under approach locking, authority to a signal with a train just beyond it.
-- [ ] Each skips notes and entries it doesn't use.
-- [ ] `noCollision` and `noPointsUnderTrain` find their fact from occupancy alone, with the plant's incident left out of the history.
-- [ ] Every test history of milestones 1 to 3 that ends with no incident passes every invariant, run through a scenario with no faults.
+- [x] Each invariant, on hand-written histories, finds what it's for, at the right time, and passes the near misses: a train entering a section the tick after another leaves it, points thrown the tick after a train clears them, a shortening refused under approach locking, authority to a signal with a train just beyond it.
+- [x] Each skips notes and entries it doesn't use.
+- [x] `noCollision` and `noPointsUnderTrain` find their fact from occupancy alone, with the plant's incident left out of the history.
+- [x] Every test history of milestones 1 to 3 that ends with no incident passes every invariant, run through a scenario with no faults.
 
 ### T4. Faults of the railway's own
 
@@ -446,7 +448,7 @@ Updates: 0001 (the invariants judge the plant's notes, and read both sides witho
 5. **Timings to vary.** Milestones 1 and 2 made every timing an option so the hunt could vary them: `ttlMs`, `marginMs`, `holdMs`, `cabHoldMs`, the field's cycle, approach and overlap release. The hunt runs the site's timings. T8 should run one round with tight ones (a short `ttlMs`, a long field cycle) to look for orderings the defaults hide, and 0021 says what it found.
 6. **A visitor's run as a replay line.** A live run on the site is its seed and script, not a Rehearsal plan, and runs with the plant as the first seed rather than a client. Turning one into a line would mean running the site on Rehearsal's world. Not planned. A visitor who breaks something on the site can't share it as a line yet.
 7. **Seeds in the visitor's browser.** Troupe's Rehearsal page runs festival night's seeds in a worker as the visitor watches (Troupe's 0044). Signal Box's runs are much heavier, seconds each rather than milliseconds, so a visitor would see a few a minute. The hunt page shows the hunt's numbers instead. Revisit if T2's cost comes in far under estimate.
-8. **Drift past the authority's margin.** Rehearsal's drift faults reach 2%, and the authority's margin covers about 8% (milestone 2, T6), so no drawn run tests the margin's edge. A hand-made plan with a drift of 10% for a minute should show `noUnsafeAuthority` fail, and that's worth a test in T3, with the violation marked expected past the margin, as Troupe's `oneLiveInstance` does past the lease's.
+8. **Drift past the authority's margin.** Rehearsal's drift faults reach 2%, and the authority's margin covers about 8% (milestone 2, T6), so no drawn run tests the margin's edge. A hand-made plan with a drift of 10% for a minute should show `noUnsafeAuthority` fail, and that's worth a test in T3, with the violation marked expected past the margin, as Troupe's `oneLiveInstance` does past the lease's. **T3 moved it to T5.** Marking the violation expected means knowing which node drifted while it held which train's computer, from the history's `start`, `fault` and `shards.acquire` entries, which is the cluster's story rather than the plant's. T5, which brings in drift with the mixes, writes the plan and the marking together.
 9. **What T2's measuring found, for the hunt.** Fifty seeds with Rehearsal's own faults, before any invariant exists, turned up three things. T2 leaves them alone, so T5 and T8 can find them by their invariants and record their failing runs before the fixes:
    - **A radio storm.** In 11 of 50 seeds (1, 7, 9, 14, 17, 32, 42, 45, 46, 47, 50), a train holding a refused version of an authority sees the area repeat that same version in reply to its next report. The computer takes it for a new one, refuses it again and reports at once. That's a ping-pong over the radio with no wait in it, and each `renew` starts another, so messages grow without bound, past 70,000 a minute through the quiet tail. It costs a run up to 18 s and an 810 MB history. A liveness bug, and a cost one: T8 fixes it before its first round.
    - **Overruns with nothing on the display.** 12 of 50 seeds record `authorityOverrun` with `display: null`. The computer stops showing any authority once its deadline passes, while the train is still moving, under drift and clock jumps. Likely `noOverrun`'s first finding in T3 or T5, and maybe 0011's margin at work.

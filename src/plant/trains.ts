@@ -160,7 +160,8 @@ export function moveTrain(
     }
     offset -= length;
     steps.push(next.step);
-    changes.push({ at, type: 'trainEntered', train: train.id, section: next.step.section });
+    const { section, direction } = next.step;
+    changes.push({ at, type: 'trainEntered', train: train.id, section, direction });
   }
   const trimmed = trimTail(track, steps, offset, train.length);
   for (const step of steps.slice(0, steps.length - trimmed.length)) {

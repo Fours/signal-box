@@ -82,13 +82,13 @@ export type Beyond =
 /** What lies beyond `joint` for a train leaving `from` across it, as the points lie. */
 export function beyond(
   track: Track,
-  points: Readonly<Record<PointsId, PointsState>>,
+  points: Readonly<Record<PointsId, { readonly lying: PointsState['lying'] }>>,
   from: SectionId,
   joint: JointId,
 ): Beyond {
   const p = track.pointsAt.get(joint);
   if (p !== undefined) {
-    const lying = (points[p.id] as PointsState).lying;
+    const lying = (points[p.id] as { readonly lying: PointsState['lying'] }).lying;
     if (from === p.toe) {
       if (lying === 'moving') return { kind: 'moving', points: p.id };
       return { kind: 'step', step: leaving(track, p[lying], joint) };

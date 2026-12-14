@@ -18,6 +18,7 @@ import type {
 import { areaModel, interlocking, sharedEnds } from '../../src/interlocking/index.js';
 import type { Layout } from '../../src/layout/index.js';
 import { builtIn, train } from '../plant/helpers.js';
+import { unsafeOnPurpose } from '../setup/every-plant.js';
 import { journalOf, plants, simSetup, type SimSetupOptions } from './helpers.js';
 
 let kit: TestKit;
@@ -224,6 +225,7 @@ describe('registering', () => {
     const t = authoritySetup();
     t.place('A');
     t.place('B', { section: 'T1', offset: 200, direction: 'up' });
+    unsafeOnPurpose(t.plant, 'two trains stand on T1, the berth, to test the second is refused');
     await t.to(1_000);
     expect(await t.report('A')).toMatchObject({ type: 'authority', end: { signal: 'S1' } });
     expect(await t.report('B')).toMatchObject({ type: 'noAuthority', why: 'unregistered' });

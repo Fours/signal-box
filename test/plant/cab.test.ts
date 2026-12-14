@@ -200,7 +200,7 @@ describe('changeEnds', () => {
       offset: 350,
     });
     expect(t.plant.record.filter((r) => r.at === 300)).toEqual([
-      { at: 300, type: 'endsChanged', train: 'A', head: 'T1' },
+      { at: 300, type: 'endsChanged', train: 'A', head: 'T1', direction: 'down' },
       { at: 300, type: 'cabDisplay', train: 'A', display: null },
     ]);
     // It runs the other way when driven, toward J1.

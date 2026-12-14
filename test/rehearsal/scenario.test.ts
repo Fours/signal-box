@@ -16,6 +16,7 @@ import {
   PLANT_NOTE,
   QUIET_MS,
   railwayScenario,
+  railwayInvariants,
   railwayScenarioOptions,
   RUN_MS,
   type RailwayScenarioOptions,
@@ -112,7 +113,7 @@ describe('a run with no faults', () => {
   beforeAll(async () => {
     run = await railwayScenario({
       ...base,
-      invariants: [invariants.recovers({ withinMs: 60_000 })],
+      invariants: [...railwayInvariants(rush.layout), invariants.recovers({ withinMs: 60_000 })],
     }).run({ seed: 1 });
   }, 60_000);
 
@@ -145,7 +146,7 @@ describe('a run with no faults', () => {
     }
   });
 
-  it('passes recovers', () => {
+  it('passes every safety invariant, and recovers', () => {
     expect(run.violations).toEqual([]);
     expect(run.expected).toEqual([]);
   });
@@ -215,6 +216,10 @@ describe('killing every node in turn', () => {
     }
     expect(incidents(run.history)).toEqual([]);
   });
+
+  it('passes every safety invariant', () => {
+    expect(run.violations).toEqual([]);
+  });
 });
 
 describe('a partition that cuts the plant member off', () => {
@@ -280,6 +285,10 @@ describe('a partition that cuts the plant member off', () => {
     expect(ended.length).toBeGreaterThan(rush.timetable.workings.length / 2);
     expect(incidents(run.history)).toEqual([]);
   });
+
+  it('passes every safety invariant', () => {
+    expect(run.violations).toEqual([]);
+  });
 });
 
 describe('railwayScenario', () => {
@@ -292,6 +301,20 @@ describe('railwayScenario', () => {
     expect(() =>
       railwayScenario({ layout: hour.layout, timetable: onceThrough(hour) }),
     ).not.toThrow();
+  });
+
+  it('checks every safety invariant unless it is given others', () => {
+    const names = (options: RailwayScenarioOptions) =>
+      (railwayScenarioOptions(options).invariants ?? []).map((i) => i.name);
+    expect(names(base)).toEqual([
+      'noCollision',
+      'noPointsUnderTrain',
+      'noRunThrough',
+      'noOverrun',
+      'noUnsafeAuthority',
+      'noConflictingRoutes',
+    ]);
+    expect(names({ ...base, invariants: [] })).toEqual([]);
   });
 
   it('names the version it is given', () => {
