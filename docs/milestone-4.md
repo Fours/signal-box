@@ -140,8 +140,9 @@ The world's shape is whatever Troupe settles; this is the intent.
 - **The demo network, three nodes and the plant's member,** with Troupe's default membership and lease timings and the area, authority and field timings the site runs, so the hunt rehearses the railway visitors watch.
 - **The workload is the timetable.** The dispatcher sets routes and the trains' computers ask for authority, as on the site. The plant's member runs no workload, so Rehearsal's operations stay empty, and `acknowledgedWritesKept`, `noStaleReads`, `atMostOnce` and `orderPerPair`, which judge operations, don't apply (open question 3).
 - **The timetable's time 0** is when the plant's member is first up, as in `createNetwork`.
-- **A rush timetable, `timetables/network-rush.json`.** Network-hour spreads its trains across an hour, and its first ten minutes have two of them. The hunt needs every conflict busy at once: network-hour's eight trains, all on the railway within the first three minutes, crossing on the passing loop, meeting at the junction's diamond, and turning round at the terminus, then leaving. Without faults it leaves the railway empty in about twelve minutes. It runs once.
-- **Twenty minutes a run:** faults are drawn over the first twelve, and the last eight are quiet, so the liveness invariants can see the railway recover. T2 measures what a run costs, and sets these.
+- **A rush timetable, `timetables/network-rush.json`.** Network-hour spreads its trains across an hour, and its first ten minutes have two of them. The hunt needs every conflict busy at once: five of network-hour's trains, all on the railway within the first minute, two crossing on the passing loop, two meeting at the junction's diamond, and one turning round at the terminus, then leaving. Without faults it leaves the railway empty at 18:52. It runs once.
+- **Why five, not eight (T2).** The demo network's two single lines take one train at a time, two to four minutes each. Network-hour's eight trains, all on the railway in the first three minutes, take 46 minutes to clear, six of them (two turning round) 26, and five 19. Five is as much as the railway clears in a twenty-minute run.
+- **Twenty minutes a run:** faults are drawn over the first twelve, and the last eight are quiet, so the liveness invariants can see the railway recover. T2 measured what a run costs, and kept these (see "How many seeds").
 - **The version.** A replay line is promised only within one version of the code under test (Troupe's 0055). Signal Box is never published, so its version is the commit, which the hunt script and the site's build pass in. The site says when a line is from another commit, and plays it anyway, saying it may not reproduce.
 
 #### What the plant notes
@@ -222,6 +223,8 @@ Each in both network modes, contract and chaos. Troupe says safety must hold in 
 
 **How many seeds.** The roadmap asks for a million. Milestone 2 measured an hour of the network on three nodes at about 15 s of wall time, so a twenty-minute run is about 5 s before Rehearsal records anything, and a million seeds on 17 workers about 80 hours. T2 measures a run as built. If a million seeds would take more than about 48 hours on 17 workers, a run of about 3 s, T2 shortens the run first, with a shorter rush or a shorter quiet tail, and only then cuts the count, never below 200,000, and the record says why.
 
+**What T2 measured** (`npm run measure:run`, [0018](decisions/0018-the-plant-runs-in-rehearsals-world.md)): a twenty-minute run of the rush takes 2.27 s with no faults, and with Rehearsal's own faults its median is 2.31 s. A million seeds on 17 workers is about 38 hours, inside the 48, so the run stays twenty minutes, eight of them quiet, and the hunt stays a million seeds. Two things stand in the way of that figure. The radio storm of open question 9 makes a fifth of faulted runs four to eight times dearer, which would put a million at 71 hours, so T8 fixes it before its first round. And each history is about 93 MB, 97% of it message events, which open question 2 raises with Troupe.
+
 **Hunting in rounds.** Each failing seed is shrunk, traced from its history, its failing run recorded for the site (below), fixed, and kept as a regression plan in `test/rehearsal/found.ts`, which `found.test.ts` replays with every invariant checked. A fix changes timing, which moves the failures, so each round runs again from seed 1, until every mix and mode passes its share of the million. Decision record 0021 tells the hunt, with a table of every bug as Troupe's 0043 has.
 
 **In CI,** `npm run hunt -- --seeds 1..100` on each mix, every planted bug's seed, and `found.test.ts`.
@@ -282,8 +285,8 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T1. One wiring, and the ask of Troupe | Done | |
-| T2. The scenario on Troupe's world | | |
+| T1. One wiring, and the ask of Troupe | Done | 5f834f4 |
+| T2. The scenario on Troupe's world | Done | |
 | T3. Safety invariants | | |
 | T4. Faults of the railway's own | | |
 | T5. Liveness, mixes and `npm run hunt` | | |
@@ -316,11 +319,11 @@ Waits for Troupe's release with the world.
 
 **Done when** tests cover:
 
-- [ ] A run with no faults ends the rush timetable, every working calling where it should, with no incident in the plant's notes.
-- [ ] The same seed gives the same history twice, byte for byte, and another seed's faults give another.
-- [ ] Killing every node in turn, by a plan, leaves the plant stepping throughout: its notes have no gap longer than a tick.
-- [ ] A partition that cuts the plant's member off drops the lamps to danger and brakes the cab trains, and the plant goes on stepping. When it heals, the railway runs on.
-- [ ] `recovers` passes a run with no faults.
+- [x] A run with no faults ends the rush timetable, every working calling where it should, with no incident in the plant's notes.
+- [x] The same seed gives the same history twice, byte for byte, and another seed's faults give another.
+- [x] Killing every node in turn, by a plan, leaves the plant stepping throughout: it ticks every 100 ms from the run's start to its end, and its notes show trains moving while each node is down. (The plant notes what changes, not every tick, so the ticks are seen by an observer in the world.)
+- [x] A partition that cuts the plant's member off drops the lamps to danger and brakes the cab trains, and the plant goes on stepping. When it heals, the railway runs on.
+- [x] `recovers` passes a run with no faults.
 
 ### T3. Safety invariants
 
@@ -437,10 +440,14 @@ Updates: 0001 (the invariants judge the plant's notes, and read both sides witho
 ## Open questions
 
 1. **What Troupe settles for the world.** The ask is the intent, not an API. If Troupe finds a better shape, such as a third kind of member that hosts types and is never killed, T2 builds on that instead, and 0018 says what Troupe chose and why. If Troupe can't take it on soon, the fallback is to pause this milestone, not to keep the plant in `setup` and accept trains that stop for a restart.
-2. **What a run costs.** Rehearsal keeps a `send` event for every message to an entity, and the railway sends many: each area's field reports every 500 ms, every cab's drive, every radio message. If the history's size or the cost of recording it dominates a run, ask Troupe for a way to keep message events for some entity types only, rather than trimming the railway's messages.
+2. **What a run costs.** Rehearsal keeps a `delivered` event for every message to an entity, and the railway sends many: each area's field reports every 500 ms, every cab's drive, every radio message. **Measured in T2:** they're 97% of a run's history, 93 MB of it with no faults, and on the eight-train rush recording them took a quarter of the run's wall time (3.24 s against 2.45 s without). None of Signal Box's invariants read them. Raised with Troupe, in its roadmap under "Later ideas": a way for a scenario to keep message events for some entity types only, or none. The hunt fits its budget without it, but every history is held whole in a worker, and the determinism check compares two of them.
 3. **A signaller's workload.** The plant's member could also run a workload: a signaller setting and cancelling routes by hand, as a visitor does on the site. Its operations would bring `acknowledgedWritesKept` and `failoverWithin` into play, and it would rehearse the signaller beside the dispatcher (0014). It would also make liveness much harder to judge, since a signaller can hold up trains on purpose. Left out unless T5 finds the hunt too narrow without it.
 4. **The field's reports in chaos mode.** A field report has only what changed since the last one ([0010](decisions/0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)). Chaos mode reorders frames within a connection, so a section that went clear and then occupied could reach its area occupied and then clear, and stay believed clear until the next full report. Troupe says safety must hold in chaos mode too. If the hunt finds this, the likely fix is a sequence number on each report, and 0010 is updated.
 5. **Timings to vary.** Milestones 1 and 2 made every timing an option so the hunt could vary them: `ttlMs`, `marginMs`, `holdMs`, `cabHoldMs`, the field's cycle, approach and overlap release. The hunt runs the site's timings. T8 should run one round with tight ones (a short `ttlMs`, a long field cycle) to look for orderings the defaults hide, and 0021 says what it found.
 6. **A visitor's run as a replay line.** A live run on the site is its seed and script, not a Rehearsal plan, and runs with the plant as the first seed rather than a client. Turning one into a line would mean running the site on Rehearsal's world. Not planned. A visitor who breaks something on the site can't share it as a line yet.
 7. **Seeds in the visitor's browser.** Troupe's Rehearsal page runs festival night's seeds in a worker as the visitor watches (Troupe's 0044). Signal Box's runs are much heavier, seconds each rather than milliseconds, so a visitor would see a few a minute. The hunt page shows the hunt's numbers instead. Revisit if T2's cost comes in far under estimate.
 8. **Drift past the authority's margin.** Rehearsal's drift faults reach 2%, and the authority's margin covers about 8% (milestone 2, T6), so no drawn run tests the margin's edge. A hand-made plan with a drift of 10% for a minute should show `noUnsafeAuthority` fail, and that's worth a test in T3, with the violation marked expected past the margin, as Troupe's `oneLiveInstance` does past the lease's.
+9. **What T2's measuring found, for the hunt.** Fifty seeds with Rehearsal's own faults, before any invariant exists, turned up three things. T2 leaves them alone, so T5 and T8 can find them by their invariants and record their failing runs before the fixes:
+   - **A radio storm.** In 11 of 50 seeds (1, 7, 9, 14, 17, 32, 42, 45, 46, 47, 50), a train holding a refused version of an authority sees the area repeat that same version in reply to its next report. The computer takes it for a new one, refuses it again and reports at once. That's a ping-pong over the radio with no wait in it, and each `renew` starts another, so messages grow without bound, past 70,000 a minute through the quiet tail. It costs a run up to 18 s and an 810 MB history. A liveness bug, and a cost one: T8 fixes it before its first round.
+   - **Overruns with nothing on the display.** 12 of 50 seeds record `authorityOverrun` with `display: null`. The computer stops showing any authority once its deadline passes, while the train is still moving, under drift and clock jumps. Likely `noOverrun`'s first finding in T3 or T5, and maybe 0011's margin at work.
+   - **Slow recovery after a blackout.** A 20 s partition of the plant's member at 30 s delays the last train by about 70 s and a branch train by nine minutes. The junction lost its indications while a train left it, so it never saw it leave, and held its route until the train's authority from it lapsed. Fail-safe as 0010 means, but `timetableRecovers`, at about 5 minutes, would flag it. T5 decides whether it's a bug or the limit it marks expected.

@@ -14,6 +14,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./rehearsal": {
+      "types": "./dist/rehearsal/index.d.ts",
+      "default": "./dist/rehearsal/index.js"
     }
   },
   "engines": {
@@ -38,10 +42,11 @@
     "measure:memory": "npm run build --silent && node --expose-gc scripts/measure-memory.ts",
     "example": "npm run build --silent && node examples/outcome/main.ts",
     "example:network": "npm run build --silent && node examples/network/main.ts",
-    "deploy": "bash scripts/deploy.sh"
+    "deploy": "bash scripts/deploy.sh",
+    "measure:run": "npm run build --silent && node scripts/measure-run.ts"
   },
   "dependencies": {
-    "@kylewillett/troupe": "^1.6.0",
+    "@kylewillett/troupe": "^1.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

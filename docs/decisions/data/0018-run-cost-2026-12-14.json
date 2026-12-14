@@ -1,0 +1,543 @@
+{
+  "date": "2026-12-14",
+  "runMs": 1200000,
+  "timetable": "network-rush",
+  "node": "v26.12.1",
+  "quiet": {
+    "summary": {
+      "runs": 5,
+      "ms": {
+        "median": 2284,
+        "mean": 2272,
+        "p90": 2383,
+        "max": 2383
+      },
+      "bytes": {
+        "median": 93119492,
+        "mean": 93235426,
+        "max": 93454212
+      },
+      "deliveredShare": 0.9746,
+      "withIncidents": 0,
+      "millionHours": 37.1
+    },
+    "runs": [
+      {
+        "seed": 1,
+        "ms": 2383,
+        "faults": 0,
+        "entries": 264267,
+        "bytes": 93113209,
+        "delivered": 257534,
+        "incidents": 0
+      },
+      {
+        "seed": 2,
+        "ms": 2289,
+        "faults": 0,
+        "entries": 265454,
+        "bytes": 93454212,
+        "delivered": 258718,
+        "incidents": 0
+      },
+      {
+        "seed": 3,
+        "ms": 2284,
+        "faults": 0,
+        "entries": 264270,
+        "bytes": 93107502,
+        "delivered": 257526,
+        "incidents": 0
+      },
+      {
+        "seed": 4,
+        "ms": 2233,
+        "faults": 0,
+        "entries": 264295,
+        "bytes": 93119492,
+        "delivered": 257561,
+        "incidents": 0
+      },
+      {
+        "seed": 5,
+        "ms": 2173,
+        "faults": 0,
+        "entries": 265335,
+        "bytes": 93382713,
+        "delivered": 258603,
+        "incidents": 0
+      }
+    ]
+  },
+  "faulted": {
+    "summary": {
+      "runs": 50,
+      "ms": {
+        "median": 2311,
+        "mean": 4337,
+        "p90": 10847,
+        "max": 17994
+      },
+      "bytes": {
+        "median": 94131950,
+        "mean": 186707871,
+        "max": 810101012
+      },
+      "deliveredShare": 0.982,
+      "withIncidents": 12,
+      "millionHours": 70.9
+    },
+    "runs": [
+      {
+        "seed": 1,
+        "ms": 10847,
+        "faults": 63,
+        "entries": 1138613,
+        "bytes": 497326916,
+        "delivered": 1132198,
+        "incidents": 0
+      },
+      {
+        "seed": 2,
+        "ms": 2147,
+        "faults": 72,
+        "entries": 262890,
+        "bytes": 91312565,
+        "delivered": 254910,
+        "incidents": 0
+      },
+      {
+        "seed": 3,
+        "ms": 2309,
+        "faults": 70,
+        "entries": 266640,
+        "bytes": 93537119,
+        "delivered": 257619,
+        "incidents": 0
+      },
+      {
+        "seed": 4,
+        "ms": 2330,
+        "faults": 73,
+        "entries": 268442,
+        "bytes": 93621252,
+        "delivered": 258081,
+        "incidents": 3
+      },
+      {
+        "seed": 5,
+        "ms": 2192,
+        "faults": 74,
+        "entries": 264477,
+        "bytes": 92084223,
+        "delivered": 254540,
+        "incidents": 0
+      },
+      {
+        "seed": 6,
+        "ms": 2387,
+        "faults": 65,
+        "entries": 268591,
+        "bytes": 94131950,
+        "delivered": 260168,
+        "incidents": 0
+      },
+      {
+        "seed": 7,
+        "ms": 10739,
+        "faults": 65,
+        "entries": 968713,
+        "bytes": 418380367,
+        "delivered": 961949,
+        "incidents": 0
+      },
+      {
+        "seed": 8,
+        "ms": 2420,
+        "faults": 75,
+        "entries": 270808,
+        "bytes": 94603171,
+        "delivered": 261019,
+        "incidents": 0
+      },
+      {
+        "seed": 9,
+        "ms": 13026,
+        "faults": 73,
+        "entries": 1323001,
+        "bytes": 581605955,
+        "delivered": 1316172,
+        "incidents": 0
+      },
+      {
+        "seed": 10,
+        "ms": 2665,
+        "faults": 72,
+        "entries": 297890,
+        "bytes": 106822194,
+        "delivered": 288788,
+        "incidents": 0
+      },
+      {
+        "seed": 11,
+        "ms": 2298,
+        "faults": 68,
+        "entries": 263708,
+        "bytes": 91352139,
+        "delivered": 254481,
+        "incidents": 0
+      },
+      {
+        "seed": 12,
+        "ms": 2343,
+        "faults": 68,
+        "entries": 267243,
+        "bytes": 93596093,
+        "delivered": 256960,
+        "incidents": 1
+      },
+      {
+        "seed": 13,
+        "ms": 2212,
+        "faults": 73,
+        "entries": 260004,
+        "bytes": 89831231,
+        "delivered": 251451,
+        "incidents": 0
+      },
+      {
+        "seed": 14,
+        "ms": 8575,
+        "faults": 69,
+        "entries": 888956,
+        "bytes": 369303500,
+        "delivered": 880316,
+        "incidents": 0
+      },
+      {
+        "seed": 15,
+        "ms": 2267,
+        "faults": 64,
+        "entries": 267397,
+        "bytes": 93790603,
+        "delivered": 258316,
+        "incidents": 0
+      },
+      {
+        "seed": 16,
+        "ms": 2054,
+        "faults": 68,
+        "entries": 250556,
+        "bytes": 86302122,
+        "delivered": 242781,
+        "incidents": 2
+      },
+      {
+        "seed": 17,
+        "ms": 11708,
+        "faults": 67,
+        "entries": 1228497,
+        "bytes": 537094596,
+        "delivered": 1221326,
+        "incidents": 0
+      },
+      {
+        "seed": 18,
+        "ms": 2961,
+        "faults": 65,
+        "entries": 340527,
+        "bytes": 125873435,
+        "delivered": 330361,
+        "incidents": 1
+      },
+      {
+        "seed": 19,
+        "ms": 2178,
+        "faults": 76,
+        "entries": 265856,
+        "bytes": 92870215,
+        "delivered": 256222,
+        "incidents": 4
+      },
+      {
+        "seed": 20,
+        "ms": 2801,
+        "faults": 71,
+        "entries": 333350,
+        "bytes": 122710762,
+        "delivered": 324553,
+        "incidents": 0
+      },
+      {
+        "seed": 21,
+        "ms": 2159,
+        "faults": 67,
+        "entries": 267903,
+        "bytes": 93588372,
+        "delivered": 257456,
+        "incidents": 0
+      },
+      {
+        "seed": 22,
+        "ms": 2254,
+        "faults": 73,
+        "entries": 276011,
+        "bytes": 96812381,
+        "delivered": 266623,
+        "incidents": 0
+      },
+      {
+        "seed": 23,
+        "ms": 2266,
+        "faults": 70,
+        "entries": 274068,
+        "bytes": 95756851,
+        "delivered": 262308,
+        "incidents": 0
+      },
+      {
+        "seed": 24,
+        "ms": 1990,
+        "faults": 71,
+        "entries": 250428,
+        "bytes": 86554661,
+        "delivered": 242952,
+        "incidents": 0
+      },
+      {
+        "seed": 25,
+        "ms": 2198,
+        "faults": 65,
+        "entries": 265957,
+        "bytes": 92266568,
+        "delivered": 255307,
+        "incidents": 0
+      },
+      {
+        "seed": 26,
+        "ms": 2020,
+        "faults": 64,
+        "entries": 258600,
+        "bytes": 89208081,
+        "delivered": 250477,
+        "incidents": 0
+      },
+      {
+        "seed": 27,
+        "ms": 2737,
+        "faults": 64,
+        "entries": 332261,
+        "bytes": 121271264,
+        "delivered": 323947,
+        "incidents": 0
+      },
+      {
+        "seed": 28,
+        "ms": 2208,
+        "faults": 71,
+        "entries": 268524,
+        "bytes": 93951826,
+        "delivered": 259935,
+        "incidents": 0
+      },
+      {
+        "seed": 29,
+        "ms": 2115,
+        "faults": 68,
+        "entries": 265062,
+        "bytes": 92316238,
+        "delivered": 256733,
+        "incidents": 2
+      },
+      {
+        "seed": 30,
+        "ms": 2311,
+        "faults": 76,
+        "entries": 286529,
+        "bytes": 101261557,
+        "delivered": 277935,
+        "incidents": 0
+      },
+      {
+        "seed": 31,
+        "ms": 2095,
+        "faults": 75,
+        "entries": 260507,
+        "bytes": 89832548,
+        "delivered": 251461,
+        "incidents": 0
+      },
+      {
+        "seed": 32,
+        "ms": 12681,
+        "faults": 68,
+        "entries": 1304039,
+        "bytes": 573699108,
+        "delivered": 1297702,
+        "incidents": 1
+      },
+      {
+        "seed": 33,
+        "ms": 2042,
+        "faults": 73,
+        "entries": 250938,
+        "bytes": 86277900,
+        "delivered": 243829,
+        "incidents": 2
+      },
+      {
+        "seed": 34,
+        "ms": 2294,
+        "faults": 68,
+        "entries": 257863,
+        "bytes": 89668932,
+        "delivered": 249108,
+        "incidents": 0
+      },
+      {
+        "seed": 35,
+        "ms": 2296,
+        "faults": 67,
+        "entries": 266073,
+        "bytes": 93532504,
+        "delivered": 257685,
+        "incidents": 0
+      },
+      {
+        "seed": 36,
+        "ms": 2200,
+        "faults": 62,
+        "entries": 259297,
+        "bytes": 89670632,
+        "delivered": 251288,
+        "incidents": 0
+      },
+      {
+        "seed": 37,
+        "ms": 2575,
+        "faults": 75,
+        "entries": 285921,
+        "bytes": 100992250,
+        "delivered": 277125,
+        "incidents": 1
+      },
+      {
+        "seed": 38,
+        "ms": 2455,
+        "faults": 73,
+        "entries": 270194,
+        "bytes": 95008289,
+        "delivered": 260632,
+        "incidents": 0
+      },
+      {
+        "seed": 39,
+        "ms": 2347,
+        "faults": 71,
+        "entries": 271366,
+        "bytes": 94706545,
+        "delivered": 261941,
+        "incidents": 0
+      },
+      {
+        "seed": 40,
+        "ms": 2269,
+        "faults": 76,
+        "entries": 263998,
+        "bytes": 91945651,
+        "delivered": 256237,
+        "incidents": 0
+      },
+      {
+        "seed": 41,
+        "ms": 2283,
+        "faults": 64,
+        "entries": 264221,
+        "bytes": 92466281,
+        "delivered": 255921,
+        "incidents": 0
+      },
+      {
+        "seed": 42,
+        "ms": 10221,
+        "faults": 66,
+        "entries": 1057496,
+        "bytes": 455062935,
+        "delivered": 1051526,
+        "incidents": 1
+      },
+      {
+        "seed": 43,
+        "ms": 2031,
+        "faults": 67,
+        "entries": 248701,
+        "bytes": 86102889,
+        "delivered": 242065,
+        "incidents": 0
+      },
+      {
+        "seed": 44,
+        "ms": 2247,
+        "faults": 73,
+        "entries": 265355,
+        "bytes": 93129602,
+        "delivered": 255465,
+        "incidents": 1
+      },
+      {
+        "seed": 45,
+        "ms": 9907,
+        "faults": 74,
+        "entries": 1041120,
+        "bytes": 451218762,
+        "delivered": 1034157,
+        "incidents": 0
+      },
+      {
+        "seed": 46,
+        "ms": 10338,
+        "faults": 75,
+        "entries": 1108324,
+        "bytes": 461573141,
+        "delivered": 1100287,
+        "incidents": 0
+      },
+      {
+        "seed": 47,
+        "ms": 17994,
+        "faults": 77,
+        "entries": 1854428,
+        "bytes": 810101012,
+        "delivered": 1846724,
+        "incidents": 0
+      },
+      {
+        "seed": 48,
+        "ms": 2386,
+        "faults": 67,
+        "entries": 269083,
+        "bytes": 94809398,
+        "delivered": 261433,
+        "incidents": 2
+      },
+      {
+        "seed": 49,
+        "ms": 4431,
+        "faults": 63,
+        "entries": 463327,
+        "bytes": 179175167,
+        "delivered": 454022,
+        "incidents": 0
+      },
+      {
+        "seed": 50,
+        "ms": 9033,
+        "faults": 67,
+        "entries": 912030,
+        "bytes": 377281807,
+        "delivered": 905103,
+        "incidents": 0
+      }
+    ]
+  }
+}

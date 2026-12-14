@@ -475,6 +475,30 @@ describe('what the computer ignores', () => {
     });
   });
 
+  it('subscribes to its cab and radio again once the cab has gone unheard for holdMs, as after the plant member restarts', async () => {
+    const p = probed();
+    await kit.settle();
+    const subscribes = (probe: typeof p.cab | typeof p.radio) =>
+      probe.messages().filter((m) => m.type === 'subscribe').length;
+    expect([subscribes(p.cab), subscribes(p.radio)]).toEqual([1, 1]);
+    // Heard every 500 ms, as the cab reports: it never subscribes again.
+    for (let i = 0; i < 10; i += 1) {
+      p.ref.tell(p.odometry);
+      await kit.advance(500);
+    }
+    expect([subscribes(p.cab), subscribes(p.radio)]).toEqual([0, 0]);
+    // Last heard at 4.5 s. Unheard for the default holdMs of 2.2 s, it subscribes to both again
+    // on its next cycle, at 7 s, and then once per holdMs.
+    await kit.advance(1_500);
+    expect([subscribes(p.cab), subscribes(p.radio)]).toEqual([0, 0]);
+    await kit.advance(500);
+    expect([subscribes(p.cab), subscribes(p.radio)]).toEqual([1, 1]);
+    await kit.advance(2_000);
+    expect([subscribes(p.cab), subscribes(p.radio)]).toEqual([0, 0]);
+    await kit.advance(500);
+    expect([subscribes(p.cab), subscribes(p.radio)]).toEqual([1, 1]);
+  });
+
   it('ignores changeEnds while it holds authority beyond the section it stands in', async () => {
     const p = probed();
     p.ref.tell(p.odometry);

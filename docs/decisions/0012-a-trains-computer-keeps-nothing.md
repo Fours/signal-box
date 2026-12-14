@@ -12,7 +12,7 @@ Each train has an on-board computer that drives it on its movement authority ([0
 
 **The computer is an ordinary actor, not a persistent one.** Its state is what it has heard since it started, and nothing in it is journaled. On every start it:
 
-1. subscribes to its train's cab, and waits for odometry;
+1. subscribes to its train's cab and radio, and waits for odometry, subscribing again once the cab has gone unheard for `holdMs`, as it does when the plant's member restarts (milestone 4);
 2. reports to the area its head is in, over the radio;
 3. drives on whatever authority comes back, which after a restart is the authority the area remembers, renewed.
 
@@ -52,6 +52,7 @@ Accepted. T6 proved it on one area, and T9 on three nodes, where computers die w
   - Killed with its node, a computer's train brakes to a stand within its authority, and the computer starts on another node, picks up the authority the area remembers, and the train runs on. Every working ends with the same calls as in one process.
   - **What it found.** A restarted node takes shards back by handoff, which stops each computer on its old node and starts it on the new one while its train is running. On start the computer used to drive at 0 with nothing on the display at once, before the area had answered, so the cab showed no authority on a moving train, and the plant recorded `authorityOverrun`. T6's restart test hadn't seen it, because its train had already stopped. Now a computer drives nothing until an area answers (`test/train/computer.test.ts`).
 - **T10 (2026-12-11):** in `npm run example:network`, with and without `--kill node-2 --at 20m`, a killed node's trains brake to a stand on their cabs, and their computers come back on the other nodes and drive them on from what the areas know. The dev view draws each train's end of authority from its computer's status.
+- **Milestone 4, T2 (2026-12-13):** in a Rehearsal run, the plant's member restarts when a partition downs it, and its cabs and radios forget their subscribers. Computers that subscribed only on start never heard their trains again, and drove on a cab that told them nothing. Now a computer subscribes to its cab and radio again on the first cycle `holdMs` after it last heard the cab, and once each `holdMs` after that, in `test/train/computer.test.ts`, and the railway runs on after the partition heals, in `test/rehearsal/scenario.test.ts`.
 
 ## Consequences
 

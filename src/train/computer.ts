@@ -111,6 +111,12 @@ export interface TrainComputerState {
    * was: the cab runs on the last drive it had, and brakes on its own if no other comes.
    */
   readonly heard: boolean;
+  /**
+   * When the computer last subscribed to its cab and its radio, or last heard the cab, on its own
+   * clock. A cab and a radio forget their subscriber when the plant's member restarts, so once
+   * the cab has been unheard for `holdMs` the computer subscribes again.
+   */
+  readonly cabHeardAt: number;
 }
 
 /** The computer as `status` reports it, for tests, the dev view and milestone 3's panel. */
@@ -161,7 +167,9 @@ export function trainTimings(
 }
 
 /**
- * The computer for one train. On every start it subscribes to its cab and its radio, reports to
+ * The computer for one train. On every start it subscribes to its cab and its radio, and again
+ * whenever the cab has gone unheard for `holdMs`, since a restarted cab and radio know no
+ * subscriber. It reports to
  * the area its head is in as soon as it knows where that is, and drives on whatever authority
  * comes back. Until an area answers it drives nothing, so a computer started while its train runs
  * doesn't blank the cab's display, and the cab brakes on its own if no answer comes. Answered with
@@ -225,6 +233,12 @@ export function trainComputer(
       sent: [...state.sent, { seq, at }].slice(-SENT_KEPT),
       reportNext: false,
     };
+  };
+
+  /** Subscribes to the cab's odometry and the radio's downlinks, replacing any subscription. */
+  const subscribe = (ctx: Ctx): void => {
+    cab.tell({ type: 'subscribe', train, replyTo: me(ctx) });
+    radio.tell({ type: 'subscribe', train, replyTo: me(ctx) });
   };
 
   /** How far the head may run on the authority held, or 0 if it's on none. */
@@ -372,7 +386,7 @@ export function trainComputer(
   const receive = (state: TrainComputerState, msg: TrainMsg, ctx: Ctx): TrainComputerState => {
     switch (msg.type) {
       case 'odometry':
-        return odometry(state, msg, ctx);
+        return odometry({ ...state, cabHeardAt: ctx.now() }, msg, ctx);
       case 'gone':
         // Before the computer has seen its train, it isn't on the railway yet.
         if (state.odometry === null) return state;
@@ -390,9 +404,13 @@ export function trainComputer(
         return state;
       case 'wake':
         return state;
-      case 'cycle':
+      case 'cycle': {
         drive(state, ctx);
-        return state;
+        const now = ctx.now();
+        if (now - state.cabHeardAt < holdMs) return state;
+        subscribe(ctx);
+        return { ...state, cabHeardAt: now };
+      }
       case 'renew':
         return report(state, ctx);
     }
@@ -400,8 +418,7 @@ export function trainComputer(
 
   return actor<TrainMsg, TrainComputerState>({
     initial(ctx) {
-      cab.tell({ type: 'subscribe', train, replyTo: me(ctx) });
-      radio.tell({ type: 'subscribe', train, replyTo: me(ctx) });
+      subscribe(ctx);
       ctx.timers.startPeriodic('cycle', { type: 'cycle' }, cycleMs);
       ctx.timers.startPeriodic('renew', { type: 'renew' }, renewMs);
       return {
@@ -412,6 +429,7 @@ export function trainComputer(
         refused: {},
         reportNext: true,
         heard: false,
+        cabHeardAt: ctx.now(),
       };
     },
     receive,

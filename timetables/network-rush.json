@@ -1,0 +1,140 @@
+{
+  "$schema": "./timetable.schema.json",
+  "id": "network-rush",
+  "layout": "network",
+  "description": "The hunt's rush on the demo network: five of network-hour's trains, all on the railway within the first minute. Two cross at the passing loop, two meet at the junction's diamond, and one turns round at the terminus and leaves again. The two single lines take one train at a time, so this is about as much as the railway clears in a twenty-minute run. It runs once.",
+  "trains": [
+    {
+      "id": "u1",
+      "length": 120,
+      "maxSpeed": 25,
+      "acceleration": 0.6,
+      "braking": 0.7
+    },
+    {
+      "id": "u2",
+      "length": 120,
+      "maxSpeed": 25,
+      "acceleration": 0.6,
+      "braking": 0.7
+    },
+    {
+      "id": "u4",
+      "length": 120,
+      "maxSpeed": 25,
+      "acceleration": 0.6,
+      "braking": 0.7
+    },
+    {
+      "id": "b1",
+      "length": 80,
+      "maxSpeed": 25,
+      "acceleration": 0.8,
+      "braking": 0.8
+    },
+    {
+      "id": "b2",
+      "length": 80,
+      "maxSpeed": 25,
+      "acceleration": 0.8,
+      "braking": 0.8
+    }
+  ],
+  "workings": [
+    {
+      "headcode": "1T01",
+      "train": "u1",
+      "starts": {
+        "enters": "J_J1",
+        "at": 0
+      },
+      "routes": ["J_S1-J_S2", "J_S2-L_S7", "L_S7-L_S1", "L_S1-L_S3", "L_S3-T_S7", "T_S7-T_J6"],
+      "calls": [
+        {
+          "signal": "L_S3",
+          "dwell": 30
+        },
+        {
+          "signal": "T_S3",
+          "dwell": 60
+        }
+      ],
+      "forms": "2W01"
+    },
+    {
+      "headcode": "2W00",
+      "train": "u2",
+      "starts": {
+        "standsAt": "T_S4",
+        "at": 0
+      },
+      "routes": ["T_S4-L_S8", "L_S8-L_S2", "L_S2-L_S6", "L_S6-J_S10", "J_S10-J_S8", "J_S8-J_J7"],
+      "calls": [
+        {
+          "signal": "L_S6",
+          "dwell": 30
+        }
+      ]
+    },
+    {
+      "headcode": "2W02",
+      "train": "u4",
+      "starts": {
+        "standsAt": "T_S5",
+        "at": 30
+      },
+      "routes": ["T_S5-L_S8", "L_S8-L_S2", "L_S2-L_S4", "L_S4-J_S10", "J_S10-J_S8", "J_S8-J_J7"],
+      "calls": [
+        {
+          "signal": "L_S4",
+          "dwell": 30
+        }
+      ]
+    },
+    {
+      "headcode": "1B01",
+      "train": "b1",
+      "starts": {
+        "enters": "J_J1",
+        "at": 50
+      },
+      "routes": ["J_S1-J_S4", "J_S4-J_J15"],
+      "calls": []
+    },
+    {
+      "headcode": "2B01",
+      "train": "b2",
+      "starts": {
+        "enters": "J_J17",
+        "at": 55
+      },
+      "routes": ["J_S3-J_S6", "J_S6-J_S7", "J_S7-J_S8", "J_S8-J_J7"],
+      "calls": []
+    },
+    {
+      "headcode": "2W01",
+      "train": "u1",
+      "starts": {
+        "standsAt": "T_S3",
+        "at": 0
+      },
+      "routes": [
+        "T_S3-L_S8",
+        "L_S8-L_S2",
+        "L_S2-L_S6",
+        "L_S6-J_S9",
+        "J_S9-J_S5",
+        "J_S5-J_S6",
+        "J_S6-J_S7",
+        "J_S7-J_S8",
+        "J_S8-J_J7"
+      ],
+      "calls": [
+        {
+          "signal": "L_S6",
+          "dwell": 30
+        }
+      ]
+    }
+  ]
+}

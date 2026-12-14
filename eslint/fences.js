@@ -8,7 +8,9 @@
 //   built-ins or globals.
 // - src/ reads time and chance only through what it's handed (decision 0003).
 // - dev/, examples/, scripts/, site/ and e2e/ reach src/ only through the app's own name,
-//   `signal-box`, so they use what it exports and nothing else.
+//   `signal-box`, and its Rehearsal entry, `signal-box/rehearsal`, so they use what those export
+//   and nothing else. src/rehearsal/ judges the plant and the control system side by side, and
+//   nothing but worker/ imports it (milestone 4).
 // - The site's page imports only types from the app, and nothing of Troupe but Backstage's UI, so
 //   its bundle holds no Troupe core, no Zod and no simulation. Only the worker's shell,
 //   site/src/worker.ts, loads the app, and only it touches the worker's globals (milestone 3).
@@ -26,7 +28,27 @@ const ALLOWED = {
   train: ['layout', 'field'],
   dispatcher: ['layout', 'timetable', 'interlocking'],
   sim: ['layout', 'timetable', 'field', 'plant', 'interlocking', 'train', 'dispatcher'],
-  worker: ['layout', 'timetable', 'field', 'plant', 'interlocking', 'train', 'dispatcher', 'sim'],
+  rehearsal: [
+    'layout',
+    'timetable',
+    'field',
+    'plant',
+    'interlocking',
+    'train',
+    'dispatcher',
+    'sim',
+  ],
+  worker: [
+    'layout',
+    'timetable',
+    'field',
+    'plant',
+    'interlocking',
+    'train',
+    'dispatcher',
+    'sim',
+    'rehearsal',
+  ],
 };
 
 const FOLDERS = Object.keys(ALLOWED);
@@ -130,7 +152,10 @@ export const fences = [
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
-          paths: [{ name: 'signal-box', message: page, allowTypeImports: true }],
+          paths: [
+            { name: 'signal-box', message: page, allowTypeImports: true },
+            { name: 'signal-box/rehearsal', message: page, allowTypeImports: true },
+          ],
           patterns: [
             {
               // Troupe, except Backstage's UI, which the page loads when it's opened (T8).

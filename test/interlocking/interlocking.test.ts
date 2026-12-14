@@ -412,7 +412,35 @@ describe('status and options', () => {
     field.messages();
     area.tell({ type: 'cycle' });
     await kit.advance(3_000);
-    // One cycle by hand, then three on the timer, each with all eight aspects.
-    expect(field.messages()).toHaveLength(4 * 8);
+    // One cycle by hand, then three on the timer, each with all eight aspects. The field never
+    // reports, so the area subscribes again once it has been quiet for staleAfterMs.
+    const sent = field.messages();
+    expect(sent.filter((m) => m.type === 'aspect')).toHaveLength(4 * 8);
+    expect(sent.filter((m) => m.type === 'subscribe')).toHaveLength(1);
+  });
+
+  it('subscribes to its field again once it has been quiet for staleAfterMs, and not while it reports', async () => {
+    const layout = builtIn('double-junction');
+    const field = kit.probe<FieldCommand>('field');
+    kit.system.spawn(
+      interlocking({
+        layout,
+        area: 'dj',
+        field: field.ref,
+        persistence: inMemoryPersistence(),
+        cycleMs: 500,
+        staleAfterMs: 2_000,
+      }),
+      'area-dj',
+    );
+    await kit.settle();
+    const subscribes = () => field.messages().filter((m) => m.type === 'subscribe').length;
+    expect(subscribes()).toBe(1);
+    await kit.advance(1_900);
+    expect(subscribes()).toBe(0);
+    await kit.advance(600);
+    expect(subscribes()).toBe(1);
+    await kit.advance(2_000);
+    expect(subscribes()).toBe(1);
   });
 });

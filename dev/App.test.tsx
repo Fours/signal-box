@@ -195,7 +195,7 @@ it('places a train, runs faster, restarts the area, and logs the plant', async (
 });
 
 it('runs network-hour on three nodes, kills and restarts a node, and turns the dispatcher off and on', async () => {
-  expect(timetables.map((t) => t.timetable.id)).toEqual(['network-hour']);
+  expect(timetables.map((t) => t.timetable.id)).toEqual(['network-hour', 'network-rush']);
   await pick('Layout', 'timetable:network-hour');
   await run(20_000);
   expect(text()).toContain('Timetable network-hour');

@@ -45,6 +45,12 @@ describe('the import fences', () => {
     ['src/sim/sim.ts', '../worker/index.js'],
     ['src/plant/plant.ts', '../worker/live-run.js'],
     ['src/interlocking/area.ts', '../worker/index.js'],
+    ['src/plant/plant.ts', '../rehearsal/index.js'],
+    ['src/interlocking/area.ts', '../rehearsal/invariants.js'],
+    ['src/train/computer.ts', '../rehearsal/index.js'],
+    ['src/dispatcher/dispatcher.ts', '../rehearsal/index.js'],
+    ['src/sim/network.ts', '../rehearsal/index.js'],
+    ['src/rehearsal/scenario.ts', '../worker/index.js'],
   ])('%s may not import %s', async (path, target) => {
     const found = await problems(path, `import { x } from '${target}';\nexport const y = x;\n`);
     expect(found).toEqual([
@@ -75,6 +81,11 @@ describe('the import fences', () => {
     ['src/worker/live-run.ts', '../plant/index.js'],
     ['src/worker/live-run.ts', '../interlocking/index.js'],
     ['src/worker/live-run.ts', '@kylewillett/troupe/testkit'],
+    ['src/rehearsal/scenario.ts', '../sim/index.js'],
+    ['src/rehearsal/scenario.ts', '../plant/index.js'],
+    ['src/rehearsal/scenario.ts', '../interlocking/index.js'],
+    ['src/rehearsal/scenario.ts', '@kylewillett/troupe/rehearsal'],
+    ['src/worker/replay.ts', '../rehearsal/index.js'],
   ])('%s may import %s', async (path, target) => {
     const found = await problems(path, `import { x } from '${target}';\nexport const y = x;\n`);
     expect(found).toEqual([]);
@@ -113,6 +124,7 @@ describe('the page fence', () => {
 
   it.each([
     "import { createLiveRun } from 'signal-box';",
+    "import { railwayScenario } from 'signal-box/rehearsal';",
     "import { createActorSystem } from '@kylewillett/troupe';",
     "import { inMemoryPersistence } from '@kylewillett/troupe/persistence';",
     // Backstage's source attaches in the worker; the page has its client over the boundary.

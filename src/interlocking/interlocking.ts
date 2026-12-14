@@ -165,6 +165,12 @@ interface Run {
    * a restart, since this isn't journaled: the next area answers a train it knows at once.
    */
   readonly accepted: Set<string>;
+  /**
+   * When the area last subscribed to its field, or last had a report from it, on its own clock.
+   * A field forgets its subscribers when the plant's member restarts, so once it has been quiet
+   * for `staleAfterMs` the area subscribes again.
+   */
+  fieldHeardAt: number;
 }
 
 const acceptedKey = (train: TrainId, at: string): string => `${train}@${at}`;
@@ -510,6 +516,7 @@ export function interlocking(
     }
     const run = runOf(ctx);
     const now = ctx.now();
+    run.fieldHeardAt = now;
     for (const value of report.values) run.heard.set(value.id, now);
     if (report.full) run.reported = true;
     const values = changedIndications(state, report.values);
@@ -677,9 +684,17 @@ export function interlocking(
     return ok(decide(state, events, ctx), cmd.replyTo);
   };
 
-  /** Each cycle: journals what has gone stale, then sends every output. */
+  /**
+   * Each cycle: journals what has gone stale, then sends every output, and subscribes to the field
+   * again if it has been quiet for `staleAfterMs`.
+   */
   const cycle = (state: AreaState, run: Run, ctx: Ctx): AreaEffect => {
-    const ids = staleObjects(model, state, run.heard, ctx.now(), staleAfterMs);
+    const now = ctx.now();
+    if (now - run.fieldHeardAt >= staleAfterMs) {
+      run.fieldHeardAt = now;
+      field.tell({ type: 'subscribe', area, replyTo: options.ref ?? ctx.self });
+    }
+    const ids = staleObjects(model, state, run.heard, now, staleAfterMs);
     const lost: InterlockingEvent[] = ids.length === 0 ? [] : [{ type: 'indicationsLost', ids }];
     return decide(state, lost, ctx).thenRun((s) => {
       send(commandsOf(outputsOf(model, s)));
@@ -830,6 +845,7 @@ export function interlocking(
         gone: new Map(),
         overdue: new Set(),
         accepted: new Set(),
+        fieldHeardAt: ctx.now(),
       });
       for (const train of Object.keys(state.trains)) {
         ctx.timers.startSingle(`deadline:${train}`, { type: 'deadlinePassed', train }, ttlMs);

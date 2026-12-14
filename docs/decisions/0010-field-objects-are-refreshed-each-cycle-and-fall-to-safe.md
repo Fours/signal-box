@@ -16,7 +16,7 @@ Messages across the field are cyclic both ways:
 - The interlocking re-sends every output each cycle: the aspect of each of its signals, and the position each locked set of points must hold.
 - A signal that hasn't been commanded for `holdMs` (2 s) drops to danger by itself. Points hold where they are, as real points do.
 - A cab that hasn't been sent `drive` for `cabHoldMs` (2 s) brakes its train to a stand at its service rate, keeping what its display shows. The next `drive` releases it (milestone 2).
-- An area that hasn't heard about an object for `staleAfterMs` (2 s) treats it as unknown: occupied, undetected, at danger.
+- An area that hasn't heard about an object for `staleAfterMs` (2 s) treats it as unknown: occupied, undetected, at danger. An area whose field has been quiet for `staleAfterMs` subscribes to it again, once each `staleAfterMs`, since a field restarted with the plant's member has forgotten its subscribers (milestone 4).
 - A track circuit that fails reports its section occupied, whatever is on it, as a real one does when it loses its feed (milestone 3). The interlocking can't tell, and needs nothing new for it.
 
 ## Alternatives considered
@@ -39,6 +39,8 @@ Accepted. Milestone 1 proved it in T3 (a signal drops to danger after `holdMs`),
 - **Milestone 2, T6 (2026-12-11):** a train's computer stopped mid-route leaves its cab to fall to safe within `cabHoldMs` and a tick of the last `drive`, and the train stands inside its authority with no incident, in `test/train/computer.test.ts`. The computer's braking curve allows for that hold, so the cab falling to safe is what stops a train whose computer dies ([0012](0012-a-trains-computer-keeps-nothing.md)).
 
 - **Milestone 3, T3 (2026-12-12):** `failTrackCircuit` on the plant. A failed track circuit is reported occupied with nothing on it, while the truth is unchanged under a train running over it, and each failure and repair is recorded once, in `test/plant/track-circuits.test.ts`. In `test/interlocking/track-circuits.test.ts`, on the double junction: a route over a failed section is set but held at danger, one that must move points in it is refused `pointsOccupied`, and a cleared route over one drops its signal and goes `releasing`. After repair both set again and clear.
+
+- **Milestone 4, T2 (2026-12-13):** in a Rehearsal run, a partition that cuts the plant's member off downs it, and it restarts with fields, cabs and radios that know no subscriber. Every area lost its indications and never heard them again, so the railway stood for good. Now an area subscribes again once its field has been quiet for `staleAfterMs`, and the railway runs on once the partition heals, in `test/rehearsal/scenario.test.ts`. The area does it once each `staleAfterMs`, and never while the field reports, in `test/interlocking/interlocking.test.ts`.
 
 ## Consequences
 

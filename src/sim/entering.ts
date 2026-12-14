@@ -77,9 +77,14 @@ export function placeTimetabledTrains(
       waiting.push(...firstWorkings(plan, nextCycle));
       nextCycle += 1;
     }
+    // A train placed on this tick isn't in the plant until the next, so the sections it takes are
+    // kept here, or two trains due at one edge would both be placed on it.
+    const taken = new Set<string>();
     for (const working of [...waiting]) {
       if (now < placeableFrom(plan, working)) continue;
-      if (occupied(plant, startBerth(plan, working))) continue;
+      const berth = startBerth(plan, working);
+      if (taken.has(berth.section) || occupied(plant, berth)) continue;
+      taken.add(berth.section);
       waiting.splice(waiting.indexOf(working), 1);
       place(working);
     }
