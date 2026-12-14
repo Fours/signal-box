@@ -298,7 +298,7 @@ Do these in order. Each one ends with passing tests.
 | T2. The scenario on Troupe's world | Done | 3f15e00 |
 | T3. Safety invariants | Done | 799354b |
 | T4. Faults of the railway's own | Done | 7047ae2 |
-| T5. Liveness, mixes and `npm run hunt` | Done | |
+| T5. Liveness, mixes and `npm run hunt` | Done | e6cf6d7 |
 | T6. Planted bugs | | |
 | T7. Runs drawn from their history, and replay on the panel | | |
 | T8. The hunt | | |
