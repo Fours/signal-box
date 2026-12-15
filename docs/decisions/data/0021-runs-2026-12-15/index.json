@@ -12,6 +12,12 @@
     "message": "Train b1's cab shows authority to signal L_S3 over L_T5, where train u1 is"
   },
   {
+    "name": "drive-before-turn",
+    "bug": null,
+    "invariant": "noUnsafeAuthority",
+    "message": "Train u1's cab shows authority to joint T_J6 across points T_P2, which lie against it"
+  },
+  {
     "name": "handoff-after-restart",
     "bug": null,
     "invariant": "noOverrun",

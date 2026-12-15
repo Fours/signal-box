@@ -54,6 +54,8 @@ export interface CabState {
   readonly display: CabAuthority;
   /** When the computer last sent `drive`, in ms, or null if it never has. */
   readonly drivenAt: number | null;
+  /** When the train last changed ends, in ms, or null if it never has. */
+  readonly turnedAt: number | null;
   /** Whether the cab has fallen to safe, unheard for `cabHoldMs`, and brakes to a stand. */
   readonly held: boolean;
   /**

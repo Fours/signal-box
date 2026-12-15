@@ -253,6 +253,35 @@ describe('changeEnds', () => {
     expect(t.incidents()).toEqual([]);
   });
 
+  it('ignores a drive from a reading taken before it turned, as one held up in the network (T8)', () => {
+    // T8's hunt: a drive worked out before the train turned round came after it, and showed the
+    // end of authority the train had just reached, behind it now, as if ahead.
+    const t = setup();
+    placeCab(t, 'A', { section: 'T1', offset: 100, direction: 'up' });
+    t.to(100);
+    change(t, 'A');
+    t.to(300);
+    const [turned] = t.entries('endsChanged');
+    expect(turned?.at).toBe(200);
+    const drive = (basedOn: number): void => {
+      t.plant.cab.command({
+        type: 'drive',
+        basedOn,
+        train: 'A',
+        targetSpeed: 0,
+        authority: toSignal('S1'),
+      });
+    };
+    drive(150);
+    t.to(400);
+    expect(t.entries('cabDisplay').filter((r) => r.at === 400)).toEqual([]);
+    drive(200);
+    t.to(500);
+    expect(t.entries('cabDisplay').filter((r) => r.at === 500)).toEqual([
+      { at: 500, type: 'cabDisplay', train: 'A', display: toSignal('S1') },
+    ]);
+  });
+
   it('turns a train lying over two sections', () => {
     const t = setup();
     placeCab(t, 'A', { section: 'T2', offset: 20, direction: 'up' });

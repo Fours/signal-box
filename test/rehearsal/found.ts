@@ -356,4 +356,26 @@ export const FOUND: readonly FoundBug[] = [
       'accepted the train, it reports every cycle until that area answers.',
     test: 'test/train/computer.test.ts',
   },
+  {
+    name: 'drive-before-turn',
+    mix: 'heavy',
+    mode: 'chaos',
+    seed: 74,
+    invariant: 'noUnsafeAuthority',
+    message:
+      "Train u1's cab shows authority to joint T_J6 across points T_P2, which lie against it",
+    faults: 101,
+    shrunkTo: 14,
+    runs: 410,
+    line: 'eyJzZWVkIjo3NCwibW9kZSI6ImNoYW9zIiwicGxhbiI6W3siYXQiOjI2NTQsImR1cGxpY2F0ZSI6Im5vZGUtMyIsInJhdGUiOjAuMjEsIm1zIjo3MDk1fSx7ImF0IjoyNjAwOCwid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6Njc5MzgsImRhdGEiOnsidHJhaW4iOjAsImxvc3MiOjAuMn19LHsiYXQiOjcwNTcxLCJraWxsIjoibm9kZS0yIiwicmVzdGFydEFmdGVyTXMiOjczNzl9LHsiYXQiOjEwMDk2NSwibGVhdmUiOiJub2RlLTEiLCJyZWpvaW5BZnRlck1zIjo1MzMzfSx7ImF0IjoxNDA4NDMsInBhdXNlIjoibm9kZS0xIiwibXMiOjIyOTN9LHsiYXQiOjE1ODE1MywicGF1c2UiOiJub2RlLTEiLCJtcyI6MTM0OH0seyJhdCI6MTU5NTAxLCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjoxMDQ4NDcsImRhdGEiOnsidHJhaW4iOjksImxvc3MiOjAuMTF9fSx7ImF0IjoyNDgzMjYsInBhdXNlIjoibm9kZS0yIiwibXMiOjc2MzB9LHsiYXQiOjI1NDE4MywianVtcCI6NTgxfSx7ImF0IjozMjg5OTAsImRyaWZ0Ijoibm9kZS0xIiwicHBtIjotMTAwNDYsIm1zIjo2NzcyfSx7ImF0IjozODEyMzksImRpc2siOiJsb3N0UmVwbGllcyIsInJhdGUiOjAuMTgsIm1zIjozMDUwfSx7ImF0Ijo1NDYxNDksInBhdXNlIjoibm9kZS0yIiwibXMiOjc4ODZ9LHsiYXQiOjYxNDMzNywia2lsbCI6Im5vZGUtMSIsInJlc3RhcnRBZnRlck1zIjoxNjIxfSx7ImF0Ijo2MjAyNzcsImRlbGF5Ijoibm9kZS0zIiwicGVlciI6InBsYW50IiwibGF0ZW5jeU1zIjpbMzAsMzgyXSwibXMiOjcxNzl9XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vVW5zYWZlQXV0aG9yaXR5IiwibWVzc2FnZSI6IlRyYWluIHUxJ3MgY2FiIHNob3dzIGF1dGhvcml0eSB0byBqb2ludCBUX0o2IGFjcm9zcyBwb2ludHMgVF9QMiwgd2hpY2ggbGllIGFnYWluc3QgaXQifSwic2NlbmFyaW9WZXJzaW9uIjoiMDliZGVlOCIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: '09bdee8',
+    wrong:
+      'Shrunk outside the hunt, keeping only plans that ran clean with the fix. u1 stood at the ' +
+      'end of T_S7-T_J6 in the platform at buffers and turned round to leave. A drive its ' +
+      'computer had planned from a reading 0.3 s before the turn came 0.4 s after it, held up in the ' +
+      'network, and the cab showed its end of authority, T_J6, behind the train now, as if ' +
+      'ahead, along points that lay against the way it faced.',
+    fix: 'The cab ignores a drive from a reading taken before the train last changed ends.',
+    test: 'test/plant/cab.test.ts',
+  },
 ];

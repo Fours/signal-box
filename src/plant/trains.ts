@@ -300,6 +300,7 @@ export function placed(
             targetSpeed: 0,
             display: null,
             drivenAt: null,
+            turnedAt: null,
             held: true,
             movingWithNone: false,
           }
