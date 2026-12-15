@@ -52,6 +52,11 @@ export interface View {
    *   was set for a train that has gone, such as one a neighbour asked the area to expect after
    *   the train had passed, whose authority lapsed. The cancel releases it at once if its approach
    *   is clear.
+   * - `set`, once every area has answered, with no train's authority in any of them ending at its
+   *   entrance: the dispatcher sets a route only for a train whose authority ends there, which may
+   *   be the neighbour's, behind a boundary signal. Its train's authority lapsed before its signal
+   *   cleared, and the train may since have registered again inside it, so it can neither clear
+   *   nor release (T8's hunt). The cancel releases it at once.
    *
    * Every train the dispatcher runs is driven from its cab, so a cleared route no authority reaches
    * has nobody coming to it.
@@ -71,8 +76,16 @@ export function viewOf(plan: TimetablePlan, statuses: readonly (AreaStatus | nul
     plan.layout.routeTable.map((r) => [r.id, plan.layout.signalAreas[r.entrance] as AreaId]),
   );
   const entrance = new Map(plan.layout.routeTable.map((r) => [r.id, r.entrance]));
+  const complete = plan.layout.areas.every((a) => byArea.has(a.id));
+  const authoritiesOf = (status: AreaStatus) =>
+    Object.values(status.trains).flatMap((t) => (t.replaced === null ? [t] : [t, t.replaced]));
+  const everywhere = answered.flatMap(authoritiesOf);
+  const nobodyAt = (authorities: readonly { end: AuthorityEnd }[], route: RouteId) => {
+    const signal = entrance.get(route) ?? '';
+    return !authorities.some((a) => endsAt(a.end, signal));
+  };
   return {
-    complete: plan.layout.areas.every((a) => byArea.has(a.id)),
+    complete,
     ends: (train) =>
       answered.flatMap((s) => (s.trains[train] === undefined ? [] : [s.trains[train].end])),
     report(train) {
@@ -97,24 +110,19 @@ export function viewOf(plan: TimetablePlan, statuses: readonly (AreaStatus | nul
     },
     stranded: () =>
       answered.flatMap((status) => {
-        const authorities = Object.values(status.trains).flatMap((t) =>
-          t.replaced === null ? [t] : [t, t.replaced],
-        );
+        const authorities = authoritiesOf(status);
         const through = new Set(authorities.flatMap((a) => a.routes.map((r) => r.route)));
         const sections = Object.values(status.sections);
         const nothingIn = (route: RouteId) =>
           sections.some((s) => s.lockedBy.includes(route)) &&
           sections.every((s) => s.occupied === false || !s.lockedBy.includes(route));
-        const nobodyFor = (route: RouteId) => {
-          const signal = entrance.get(route) ?? '';
-          return !authorities.some((a) => endsAt(a.end, signal));
-        };
         return Object.entries(status.routes)
           .filter(
             ([route, lock]) =>
               !through.has(route) &&
               ((lock.phase === 'releasing' && nothingIn(route)) ||
-                (lock.phase === 'cleared' && nobodyFor(route))),
+                (lock.phase === 'cleared' && nobodyAt(authorities, route)) ||
+                (lock.phase === 'set' && complete && nobodyAt(everywhere, route))),
           )
           .map(([route]) => ({ route, area: status.area }))
           .sort((a, b) => (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));

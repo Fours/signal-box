@@ -1,5 +1,5 @@
 {
-  "version": "991b374+changes",
+  "version": "e911b4d+changes",
   "mode": "chaos",
   "mix": "network",
   "seeds": {
@@ -8,45 +8,16 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 42124,
+  "ms": 41828,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 3538,
-  "violated": {
-    "timetableRecovers": 1
-  },
-  "failed": 1,
-  "expected": 22,
+  "violated": {},
+  "failed": 0,
+  "expected": 21,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
-  "failingSeeds": [
-    {
-      "seed": 87,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "L_T8", "T_T13"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S8",
-          "time": 114000,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["L_S8"]
-          },
-          "why": "the train was braking late, needing up to 190 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    }
-  ]
+  "failingSeeds": []
 }

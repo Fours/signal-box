@@ -153,6 +153,33 @@ describe('routes left with nothing to do', () => {
     for (const status of [waiting, atBoundary, through]) expect(stranded(status)).toEqual([]);
   });
 
+  it('cancels a set route nobody has authority to, once every area answers (T8)', () => {
+    // T8's hunt: L_S8-L_S2 was set for u2, whose authority lapsed before its signal cleared. u2
+    // registered again at L_S2 and ran into the route's sections, so it could neither clear nor
+    // release, and it refused u2's next route, L_S2-L_S6, for good.
+    const others = plan.layout.areas.filter((a) => a.id !== 'single').map((a) => a.id);
+    const all = (s: AreaStatus, coming: Readonly<Record<string, Partial<TrainAuthority>>> = {}) => [
+      s,
+      ...others.map((area) => ({ ...single({}, {}, coming), area })),
+    ];
+    const set = single(
+      { 'L_S8-L_S2': 'set' },
+      { L_T8: { occupied: true, lockedBy: ['L_S8-L_S2'] } },
+      {
+        u2: { end: { signal: 'L_S2' } },
+      },
+    );
+    expect(viewOf(plan, all(set)).stranded()).toEqual([{ route: 'L_S8-L_S2', area: 'single' }]);
+    // Not while a train's authority ends at its entrance, in any area, or while an area is silent.
+    const waiting = single({ 'L_S8-L_S2': 'set' }, {}, { u2: { end: { signal: 'L_S8' } } });
+    expect(viewOf(plan, all(waiting)).stranded()).toEqual([]);
+    const coming = all(single({ 'L_S8-L_S2': 'set' }, {}), {
+      u2: { end: { boundary: 'L_S8', next: 'single' } },
+    });
+    expect(viewOf(plan, coming).stranded()).toEqual([]);
+    expect(viewOf(plan, [set, ...others.map(() => null)]).stranded()).toEqual([]);
+  });
+
   it('reads only the areas that answered', () => {
     expect(viewOf(plan, [null, null, null]).stranded()).toEqual([]);
   });

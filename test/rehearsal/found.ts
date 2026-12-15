@@ -427,4 +427,29 @@ export const FOUND: readonly FoundBug[] = [
       'the dispatcher sets the routes it still needs.',
     test: 'test/dispatcher/stranded.test.ts',
   },
+  {
+    name: 'set-for-lapsed',
+    mix: 'nodes',
+    mode: 'contract',
+    seed: 38,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+    faults: 38,
+    shrunkTo: 3,
+    runs: 79,
+    line: 'eyJzZWVkIjozOCwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjEwMjY5LCJ3b3JsZCI6ImxhdGVCcmFraW5nIiwibXMiOjEwNDExMCwiZGF0YSI6eyJ0cmFpbiI6MSwiZXh0cmFNIjoxNDB9fSx7ImF0IjoyMzA4NDcsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6ODQ2NDEsImRhdGEiOnsidHJhaW4iOjR9fSx7ImF0Ijo2NTY5ODIsIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjYzMDE4LCJkYXRhIjp7InRyYWluIjo0LCJsb3NzIjowLjE5fX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA3MjAuMCBzIHRvIDExNDAuMCBzLCA0MjAuMCBzIGFmdGVyIHRoZSBmYXVsdHMgZW5kZWQ6IHUxLCB1MiwgdTQgb24gaXQgcmVhY2hlZCBubyBjYWxsIGFuZCBkaWRuJ3QgbGVhdmUifSwic2NlbmFyaW9WZXJzaW9uIjoiZTkxMWI0ZCIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: 'e911b4d',
+    wrong:
+      'Shrunk outside the hunt, keeping only plans that ran clean with the fix. L_S8-L_S2 was ' +
+      "set for u2 at 188 s, and its signal hadn't cleared when u2's radio was cut and its " +
+      "authority lapsed. u2 registered again at L_S2 and ran into the route's sections, so the " +
+      "route could neither clear nor release. It refused u2's next route, L_S2-L_S6, on every " +
+      'poll, and u1 and u4 waited behind u2 for good.',
+    fix:
+      "The dispatcher cancels a set route that no train's authority in any area ends at the " +
+      'entrance of, once every area has answered: it sets a route only for a train whose ' +
+      'authority ends there.',
+    test: 'test/dispatcher/stranded.test.ts',
+  },
 ];
