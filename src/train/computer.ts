@@ -191,7 +191,8 @@ function ranSince(odometry: Odometry, ms: number): number {
  * under the display it shows. It drives every `cycleMs` and reports to each area it holds
  * authority from
  * every `renewMs`, and at once when it comes to a stand, when it takes up or refuses a new
- * authority, and when it has turned round. An area whose authority ends at a boundary says when
+ * authority, and when it has turned round. Accepted by a next area it hasn't heard from, it
+ * reports every cycle until it does (milestone 4, T8). An area whose authority ends at a boundary says when
  * the next area has accepted the train there, and from then on the train reports to that one as
  * well, so the next area's authority joins on before the train needs to brake for the boundary. It stops itself once its train has gone.
  * @throws RangeError at once if `areas` lacks an area of the layout, `cycleMs` or `renewMs` isn't a
@@ -291,12 +292,18 @@ export function trainComputer(
     const braking = run.overlap
       ? characteristics.braking
       : unprotectedBraking(characteristics.braking, track.lineSpeed, track.overlap);
+    const room = roomOf(track, run, odometry.head) - ranSince(odometry, age);
+    // Short of a boundary it can't stop at, the train was running on the next area's authority,
+    // as a computer started again near the boundary finds while that area is moving node (T8's
+    // hunt). It's left undriven, to brake under the display it shows, which that area still
+    // holds, rather than overrun the boundary braking for it.
+    if ('boundary' in run.end && room < stoppingDistance(odometry.speed, braking, holdMs)) return;
     const target = targetSpeed({
       lineSpeed: track.lineSpeed,
       maxSpeed: characteristics.maxSpeed,
       braking,
       holdMs,
-      room: roomOf(track, run, odometry.head) - ranSince(odometry, age),
+      room,
       leftMs: run.deadline - now,
     });
     cab.tell({
@@ -426,6 +433,13 @@ export function trainComputer(
     return { ...state, held: state.held.filter((h) => h.area !== msg.area) };
   };
 
+  /** Whether an area has said the next one accepted the train, and the next hasn't answered. */
+  const awaitingNext = (state: TrainComputerState): boolean =>
+    state.held.some((h) => {
+      const { end } = h;
+      return h.accepted && 'boundary' in end && !state.held.some((x) => x.area === end.next);
+    });
+
   const statusOf = (state: TrainComputerState): TrainStatus => {
     const head = state.odometry?.head ?? null;
     const run = head === null ? null : runOf(state.held, head);
@@ -462,10 +476,13 @@ export function trainComputer(
         return state;
       case 'cycle': {
         drive(state, ctx);
+        // Accepted by a next area not yet heard from: report again, as a lost report there would
+        // otherwise wait for the renewal, and the train must brake for the boundary meanwhile.
+        const next = awaitingNext(state) ? report(state, ctx) : state;
         const now = ctx.now();
-        if (now - state.cabHeardAt < holdMs) return state;
+        if (now - next.cabHeardAt < holdMs) return next;
         subscribe(ctx);
-        return { ...state, cabHeardAt: now };
+        return { ...next, cabHeardAt: now };
       }
       case 'renew':
         return report(state, ctx);

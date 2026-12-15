@@ -1,5 +1,5 @@
 {
-  "version": "176220d+changes",
+  "version": "742bcce+changes",
   "mode": "contract",
   "mix": "all",
   "seeds": {
@@ -8,16 +8,15 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 42405,
+  "ms": 42959,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 4545,
   "violated": {
-    "timetableRecovers": 3,
-    "noOverrun": 1
+    "timetableRecovers": 3
   },
-  "failed": 4,
+  "failed": 3,
   "expected": 22,
   "checkedTwice": 10,
   "nondeterministic": [],
@@ -60,20 +59,6 @@
             "signals": ["L_S2"]
           },
           "why": "the train was braking late, needing up to 188 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 35,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal J_S10",
-          "time": 483900,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["J_S10"]
-          }
         }
       ]
     },

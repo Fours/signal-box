@@ -1,5 +1,5 @@
 {
-  "version": "176220d+changes",
+  "version": "742bcce+changes",
   "mode": "chaos",
   "mix": "nodes",
   "seeds": {
@@ -8,34 +8,20 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 42871,
+  "ms": 43146,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 3822,
   "violated": {
-    "timetableRecovers": 4
+    "timetableRecovers": 3
   },
-  "failed": 4,
-  "expected": 20,
+  "failed": 3,
+  "expected": 19,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
   "failingSeeds": [
-    {
-      "seed": 21,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u4"],
-            "sections": ["T_T15", "T_T5"]
-          }
-        }
-      ]
-    },
     {
       "seed": 38,
       "violations": [

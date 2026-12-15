@@ -1,5 +1,5 @@
 {
-  "version": "176220d+changes",
+  "version": "742bcce+changes",
   "mode": "contract",
   "mix": "heavy",
   "seeds": {
@@ -8,18 +8,16 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 44233,
+  "ms": 44325,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 7908,
   "violated": {
-    "timetableRecovers": 2,
-    "noRoutesLeftLocked": 1,
-    "noOverrun": 1
+    "timetableRecovers": 2
   },
-  "failed": 4,
-  "expected": 29,
+  "failed": 2,
+  "expected": 27,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
@@ -41,7 +39,7 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S8",
-          "time": 116100,
+          "time": 115800,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S8"]
@@ -73,35 +71,6 @@
             "signals": ["L_S8"]
           },
           "why": "the train was braking late, needing up to 87 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 76,
-      "violations": [
-        {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["single"],
-            "sections": ["L_T13", "L_T15"],
-            "signals": ["L_S6"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 89,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S8",
-          "time": 106800,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["L_S8"]
-          }
         }
       ]
     }

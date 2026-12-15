@@ -503,6 +503,61 @@ describe('what the computer ignores', () => {
     expect(uplinks()).toMatchObject([{ holds: 5, refused: 6 }]);
   });
 
+  it('reports every cycle while the next area that accepted it hasn’t answered (T8)', async () => {
+    // T8's hunt: a computer started again near a boundary held only the first area's authority,
+    // which said the next area had accepted the train. Its one report there was lost as the next
+    // area moved node, and it waited for its renewal, too late to stop at the boundary.
+    const p = probed();
+    await kit.settle();
+    p.ref.tell({ ...p.odometry, speed: 20 });
+    await kit.settle();
+    const accepted: TrainMsg = {
+      ...p.authority(p.seqs()[0] ?? 0, 5),
+      end: { boundary: 'S1', next: 'east' },
+      accepted: true,
+    };
+    p.ref.tell(accepted);
+    await kit.settle();
+    const uplinks = () =>
+      p.radio.messages().flatMap((m) => (m.type === 'uplink' ? [m.message.seq] : []));
+    expect(uplinks()).toHaveLength(1);
+    await kit.advance(2_000);
+    const again = uplinks();
+    expect(again).toHaveLength(4);
+    // Accepted by no one, it waits for its renewals.
+    p.ref.tell({
+      ...p.authority(again.at(-1) ?? 0, 6),
+      end: { boundary: 'S1', next: 'east' },
+    });
+    await kit.settle();
+    uplinks();
+    await kit.advance(2_000);
+    expect(uplinks()).toEqual([]);
+  });
+
+  it('drives nothing short of a boundary it can’t stop at, so the cab brakes under its display (T8)', async () => {
+    // T8's hunt: started again 50 m short of a boundary at 20 m/s, a computer heard only the area
+    // the train was leaving. The next area, whose authority the train had been running on, was
+    // moving node.
+    const p = probed();
+    await kit.settle();
+    p.ref.tell({ ...p.odometry, speed: 20, display: { end: { joint: 'J3' } } });
+    await kit.settle();
+    p.ref.tell({ ...p.authority(p.seqs()[0] ?? 0, 5), end: { boundary: 'S1', next: 'east' } });
+    await kit.settle();
+    const drives = () => p.cab.messages().filter((m) => m.type === 'drive');
+    drives();
+    await kit.advance(1_000);
+    expect(drives()).toEqual([]);
+    // Short of a signal it can't stop at, it brakes for it as for any end.
+    p.ref.tell(p.authority(p.seqs().at(-1) ?? 0, 6));
+    await kit.advance(1_000);
+    expect(drives()).toMatchObject([
+      { targetSpeed: 0, authority: { end: { signal: 'S1' } } },
+      { targetSpeed: 0, authority: { end: { signal: 'S1' } } },
+    ]);
+  });
+
   it('measures its deadline from the report it answers, or the answer with deadline-from-answer planted (T6)', async () => {
     const p = probed({ planted: 'deadline-from-answer' });
     await kit.settle();

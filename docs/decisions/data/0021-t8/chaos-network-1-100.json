@@ -1,5 +1,5 @@
 {
-  "version": "176220d+changes",
+  "version": "742bcce+changes",
   "mode": "chaos",
   "mix": "network",
   "seeds": {
@@ -8,45 +8,20 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 41877,
+  "ms": 41881,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 3538,
   "violated": {
-    "timetableRecovers": 2,
-    "noRoutesLeftLocked": 1
+    "timetableRecovers": 1
   },
-  "failed": 2,
-  "expected": 23,
+  "failed": 1,
+  "expected": 22,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
   "failingSeeds": [
-    {
-      "seed": 78,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T13", "T_T13", "T_T5"]
-          }
-        },
-        {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area terminus held T_S7-T_J6 releasing, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["terminus"],
-            "sections": ["T_T5"],
-            "signals": ["T_S7"]
-          }
-        }
-      ]
-    },
     {
       "seed": 87,
       "violations": [

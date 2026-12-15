@@ -78,6 +78,12 @@
     "message": "The railway stood still from 603.2 s to 1023.2 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave"
   },
   {
+    "name": "short-of-boundary",
+    "bug": null,
+    "invariant": "noOverrun",
+    "message": "Train u2 passed the end of its authority, signal J_S10"
+  },
+  {
     "name": "stale-drives",
     "bug": null,
     "invariant": "noOverrun",

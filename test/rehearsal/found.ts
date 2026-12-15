@@ -331,4 +331,29 @@ export const FOUND: readonly FoundBug[] = [
       'only the section a train stands in, facing either way.',
     test: 'test/interlocking/release.test.ts',
   },
+  {
+    name: 'short-of-boundary',
+    mix: 'all',
+    mode: 'contract',
+    seed: 35,
+    invariant: 'noOverrun',
+    message: 'Train u2 passed the end of its authority, signal J_S10',
+    faults: 52,
+    shrunkTo: 7,
+    runs: 578,
+    line: 'eyJzZWVkIjozNSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjE5NDc1MywicGF1c2UiOiJub2RlLTEiLCJtcyI6Nzc0NH0seyJhdCI6MjA0MjY1LCJyZW9yZGVyIjoibm9kZS0xIiwid2luZG93TXMiOjcwLCJtcyI6MjQ2MX0seyJhdCI6MjYyNjIzLCJjdXQiOiJub2RlLTEiLCJtcyI6NDI5NX0seyJhdCI6NDA1OTcxLCJjdXQiOiJub2RlLTMiLCJtcyI6Mzg2OH0seyJhdCI6NDI5NzAxLCJjdXQiOiJub2RlLTIiLCJtcyI6NzkzNX0seyJhdCI6NDc1MTk4LCJsZWF2ZSI6Im5vZGUtMSIsInJlam9pbkFmdGVyTXMiOjU3ODV9LHsiYXQiOjQ3OTA4MSwiZGlzayI6ImVycm9yIiwicmF0ZSI6MC40NiwibXMiOjMwMzR9XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vT3ZlcnJ1biIsIm1lc3NhZ2UiOiJUcmFpbiB1MiBwYXNzZWQgdGhlIGVuZCBvZiBpdHMgYXV0aG9yaXR5LCBzaWduYWwgSl9TMTAifSwic2NlbmFyaW9WZXJzaW9uIjoiZTZmMWVhZCIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: 'e6f1ead',
+    wrong:
+      "Shrunk outside the hunt from the hunt's 20 faults, keeping only plans that ran clean " +
+      "with the fix. The junction left the cluster for 5.8 s and came back, and u2's computer " +
+      'started again on another node as u2 ran at 20 m/s toward J_S10, the boundary from single ' +
+      "into the junction. It heard only single's authority, which ended at J_S10, and the " +
+      "junction, whose authority u2 had been running on, was moving node again and didn't " +
+      'answer for ten seconds. Braking for J_S10 from too close to stop, u2 passed it.',
+    fix:
+      "Short of a boundary it can't stop at, the computer drives nothing, so the cab brakes " +
+      'under the display it shows, which the next area still holds. Told the next area has ' +
+      'accepted the train, it reports every cycle until that area answers.',
+    test: 'test/train/computer.test.ts',
+  },
 ];

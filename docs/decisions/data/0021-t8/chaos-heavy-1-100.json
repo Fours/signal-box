@@ -1,5 +1,5 @@
 {
-  "version": "176220d+changes",
+  "version": "742bcce+changes",
   "mode": "chaos",
   "mix": "heavy",
   "seeds": {
@@ -8,16 +8,17 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 42764,
+  "ms": 43435,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 8427,
   "violated": {
     "timetableRecovers": 5,
-    "noRoutesLeftLocked": 1
+    "noRoutesLeftLocked": 1,
+    "noUnsafeAuthority": 1
   },
-  "failed": 6,
+  "failed": 7,
   "expected": 26,
   "checkedTwice": 10,
   "nondeterministic": [],
@@ -47,20 +48,6 @@
             "signals": ["J_S4"]
           },
           "why": "the train was braking late, needing up to 92 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 21,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u4"],
-            "sections": ["L_T9", "T_T13"]
-          }
         }
       ]
     },
@@ -127,6 +114,35 @@
             "signals": ["L_S8"]
           },
           "why": "the train was braking late, needing up to 119 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
+        }
+      ]
+    },
+    {
+      "seed": 72,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 74,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to joint T_J6 across points T_P2, which lie against it",
+          "time": 627600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["T_P2"],
+            "signals": []
+          }
         }
       ]
     },

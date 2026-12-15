@@ -1,5 +1,5 @@
 {
-  "version": "176220d+changes",
+  "version": "742bcce+changes",
   "mode": "contract",
   "mix": "railway",
   "seeds": {
@@ -8,7 +8,7 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 41532,
+  "ms": 40579,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
