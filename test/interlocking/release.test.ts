@@ -230,6 +230,53 @@ describe('sectional release', () => {
     ]);
   });
 
+  it('releases a front section known clear behind a train two sections on, once the route is entered (T8)', () => {
+    // T8's hunt: failed track circuits held a route's front while the train ran on. Repaired, the
+    // front read clear with the next section clear too, which is how a flicker looks, and the
+    // route was held behind the train for good.
+    const model = areaModel(builtIn('passing-loop'), 'pl');
+    const indicate = (values: Record<string, boolean>): InterlockingEvent => ({
+      type: 'indicated',
+      values: Object.entries(values).map(([id, occupied]) => ({
+        kind: 'section' as const,
+        id,
+        occupied,
+      })),
+    });
+    const fold = (events: InterlockingEvent[], from = model.initial) =>
+      events.reduce(model.onEvent, from);
+    const at = { route: 'S3-J10', setting: 1 };
+    const set = fold([
+      indicate({ T5: true, T6: false, T7: false, T8: false, T9: false }),
+      { type: 'routeSet', ...at },
+      { type: 'signalCleared', ...at },
+    ]);
+    const entered = fold(
+      [
+        indicate({ T6: true, T5: false }),
+        indicate({ T7: true, T6: false }),
+        { type: 'sectionReleased', ...at, section: 'T6' },
+      ],
+      set,
+    );
+    // T7 failed to occupied as the train ran on into T9.
+    const failed = fold([indicate({ T8: true }), indicate({ T9: true, T8: false })], entered);
+    expect(failed.routes['S3-J10']).toMatchObject({ locked: ['T7', 'T8', 'T9'] });
+    const repaired = model.onEvent(failed, indicate({ T7: false }));
+    expect(releasesOf(model, failed, repaired)).toEqual([
+      { type: 'sectionReleased', ...at, section: 'T7' },
+      { type: 'sectionReleased', ...at, section: 'T8' },
+    ]);
+
+    // Before any section has released, the route holds no proof a train has been in it, and an
+    // occupied section further on could be a failed track circuit, with the train still to come.
+    const early = fold([indicate({ T8: true })], set);
+    expect(releasesOf(model, set, early)).toEqual([]);
+    // Nor past a section that isn't known clear.
+    const unsure = fold([{ type: 'started' }, indicate({ T7: false, T9: true })], failed);
+    expect(releasesOf(model, failed, unsure)).toEqual([]);
+  });
+
   it('releases nothing in a route whose signal never cleared', () => {
     const model = areaModel(builtIn('double-junction'), 'dj');
     const indicate = (values: [string, boolean][]) => ({

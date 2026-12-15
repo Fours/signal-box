@@ -436,7 +436,9 @@ function coveredApproach(
  * approach-locked route no live authority reaches, with only this train in its approach
  * (`trainStopped`, then the releases). A train the area doesn't know lets a boundary route go the
  * same way: one whose authority lapsed as it stood at the exit, and that registered again in the
- * next area, reports here only as a train in the area's track (T8's hunt). A route would otherwise
+ * next area, reports here only as a train in the area's track (T8's hunt). So does a route to the
+ * end of the track, to any train standing in its last section, as one turned round there and
+ * registered again, facing out, holds none of it (T8's hunt). A route would otherwise
  * hold its last section until the train left it, and a route the other way that conflicts with it,
  * the route out of a platform, or the other train's route at a loop, could never be set. The
  * section stays occupied, so no route into it can clear.
@@ -453,7 +455,9 @@ function stoppedEvents(
   for (const [route, lock] of setRoutes(model, state)) {
     const at = { train: report.train, route: route.id, setting: lock.setting };
     const key = settingKey(route.id, lock.setting);
-    const atExit = train === undefined ? model.boundary.has(route.id) : atExitOf(train, route);
+    const atExit =
+      route.exit === null ||
+      (train === undefined ? model.boundary.has(route.id) : atExitOf(train, route));
     const standing = mine.has(key)
       ? standingIn(state, route, lock, report.head)
       : atExit && standingIn(state, route, lock, report.head) === 'route'
@@ -483,12 +487,6 @@ function stoppedEvents(
 }
 
 /**
- * What a train standing with its head in a route lets go: the overlap, if its
- * head is in the route's last section, occupied, facing the way the route runs, and the route has
- * been entered; or the whole route, once it holds only that section and no overlap. Null if
- * neither.
- */
-/**
  * Whether a train's authority ends at a route's exit signal. A train whose authority lapsed while it
  * stood at the end of a route, and that registered again at the exit signal's berth, no longer holds
  * the route; standing in its last section lets it go all the same.
@@ -497,6 +495,12 @@ function atExitOf(train: TrainAuthority, route: Route): boolean {
   return 'signal' in train.end && train.end.signal === route.exit;
 }
 
+/**
+ * What a train standing with its head in a route lets go: the overlap, if its head is in the
+ * route's last section, occupied, facing the way the route runs, and the route has been entered;
+ * or the whole route, once it holds only that section and no overlap. In a route to the end of
+ * the track, a train may face either way, having turned round there (T8's hunt). Null if neither.
+ */
 function standingIn(
   state: AreaState,
   route: Route,
@@ -506,7 +510,7 @@ function standingIn(
   const last = route.steps.at(-1);
   const inLast =
     last?.section === head.section &&
-    last.direction === head.direction &&
+    (last.direction === head.direction || route.exit === null) &&
     occupancy(state, last.section) === true;
   if (!inLast) return null;
   if (lock.overlapLocked && lock.phase !== 'set' && lock.phase !== 'cleared') return 'overlap';

@@ -243,6 +243,61 @@ describe('releasing behind a train on its own report (T8)', () => {
   });
 });
 
+describe('a train turned round at the end of the track (T8)', () => {
+  // T8's hunt: failed track circuits held a route into a platform at buffers until its train had
+  // turned round there and registered again, facing out. Its new authority held nothing of the
+  // route, which held the platform for good.
+  const indicate = (values: Record<string, boolean>): InterlockingEvent => ({
+    type: 'indicated',
+    values: Object.entries(values).map(([id, occupied]) => ({
+      kind: 'section' as const,
+      id,
+      occupied,
+    })),
+  });
+  const report = (direction: 'up' | 'down', train = 'A') =>
+    ({
+      type: 'report',
+      train,
+      seq: 9,
+      head: { section: 'T5', offset: 10, direction },
+      speed: 0,
+      length: 50,
+      holds: 0,
+      replyTo: null,
+    }) as unknown as Parameters<typeof reportEvents>[2];
+  const none = new Set<string>();
+  const at = { route: 'S2-J6', setting: 1 };
+  const inT5 = fold(model, [
+    indicate({ T1: true, T2: false, T3: false, T4: false, T5: false }),
+    ...granted,
+    { type: 'signalCleared', route: 'S1-S2', setting: 1 },
+    { type: 'signalCleared', ...at },
+    indicate({ T2: true, T1: false }),
+    indicate({ T3: true, T2: false }),
+    indicate({ T4: true, T3: false }),
+    indicate({ T5: true, T4: false }),
+    { type: 'authorityLapsed', train: 'A', version: 2 },
+  ]);
+
+  it('lets a route to the end of the track go, once it holds only the section a train stands in', () => {
+    expect(inT5.routes['S2-J6']).toMatchObject({ phase: 'releasing', locked: ['T5'] });
+    for (const direction of ['down', 'up'] as const) {
+      expect(reportEvents(model, inT5, report(direction), none, none)).toContainEqual({
+        type: 'routeReleased',
+        ...at,
+      });
+    }
+    // Not while the section reads clear.
+    const clear = fold(model, [indicate({ T5: false })], inT5);
+    expect(
+      reportEvents(model, clear, report('down'), none, none).filter(
+        (e) => e.type === 'routeReleased',
+      ),
+    ).toEqual([]);
+  });
+});
+
 describe('taking a train up again inside a route (T8)', () => {
   // T8's hunt: a train whose authority lapsed under a long radio cut stood where its computer
   // stopped it, inside a route, where no berth or approach could register it, and held the route

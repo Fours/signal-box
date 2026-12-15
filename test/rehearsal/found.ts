@@ -305,4 +305,30 @@ export const FOUND: readonly FoundBug[] = [
       'occupied.',
     test: 'test/interlocking/authority-fold.test.ts',
   },
+  {
+    name: 'platform-held',
+    mix: 'network',
+    mode: 'contract',
+    seed: 63,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+    faults: 34,
+    shrunkTo: 5,
+    runs: 84,
+    line: 'eyJzZWVkIjo2MywibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjE4MjkwMywid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6MTA4OTU5LCJkYXRhIjp7InRyYWluIjowLCJsb3NzIjowLjE3fX0seyJhdCI6MzM1OTUzLCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjo5MjIzNiwiZGF0YSI6eyJ0cmFpbiI6NiwibG9zcyI6MC43Mn19LHsiYXQiOjM2NzMwMSwid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6NjY5OTQsImRhdGEiOnsidHJhaW4iOjAsImxvc3MiOjAuNTZ9fSx7ImF0Ijo2MDYxMTUsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjEwMzkxMCwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UMyJ9fSx7ImF0Ijo2MjE2MTYsIndvcmxkIjoicG9pbnRzVW5kZXRlY3RlZCIsIm1zIjo5ODM4NCwiZGF0YSI6eyJwb2ludHMiOiJUX1AzIn19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6InRpbWV0YWJsZVJlY292ZXJzIiwibWVzc2FnZSI6IlRoZSByYWlsd2F5IHN0b29kIHN0aWxsIGZyb20gNzIwLjAgcyB0byAxMTQwLjAgcywgNDIwLjAgcyBhZnRlciB0aGUgZmF1bHRzIGVuZGVkOiB1MSwgdTQgb24gaXQgcmVhY2hlZCBubyBjYWxsIGFuZCBkaWRuJ3QgbGVhdmUifSwic2NlbmFyaW9WZXJzaW9uIjoiZTZmMWVhZCIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: 'e6f1ead',
+    wrong:
+      "Shrunk outside the hunt, keeping only plans that ran clean with the fix. T_T3's track " +
+      'circuit failed to occupied as u1 ran through it into the platform at buffers, holding ' +
+      'the front of route T_S7-T_J6 while u1 ran on into T_T5. Repaired, T_T3 read clear with ' +
+      'T_T4 clear too, which is how a flicker looks, so nothing released. By then u1 had turned ' +
+      "round and registered at T_S3, holding none of the route, and standing there didn't let " +
+      'the route go: it held T_T5 for good, and u4 never left the terminus.',
+    fix:
+      'In a route a train has entered, the front releases when it and every section after it up ' +
+      'to an occupied one read known clear. A route to the end of the track goes once it holds ' +
+      'only the section a train stands in, facing either way.',
+    test: 'test/interlocking/release.test.ts',
+  },
 ];

@@ -27,8 +27,9 @@ const mayBeInUse = (lock: RouteLock) => lock.phase !== 'set' && lock.phase !== '
  *   last section of a route with no overlap, which runs to the end of the track, has nothing
  *   ahead, and releases when it goes clear, which it can only do once every section before it
  *   has released behind the train, and once no train holding authority through the route still
- *   has a step behind it that isn't known clear (open question 9). A train's own report releases
- *   too: see `passedEvents`.
+ *   has a step behind it that isn't known clear (open question 9). In a route a train has
+ *   entered, the front also releases when it and every section up to an occupied one further on
+ *   read known clear. A train's own report releases too: see `passedEvents`.
  * - **Overlap release.** A route's overlap is released once the train has entered the next route:
  *   one from this route's exit signal whose signal has cleared, and whose first section is now
  *   occupied. A train that overruns the exit signal at danger leaves it locked, as it should.
@@ -63,15 +64,11 @@ function nextRelease(
     if (lock.locked.length === 0 && !lock.overlapLocked) return { type: 'routeReleased', ...at };
 
     const front = lock.locked[0];
-    if (front !== undefined && frontLeft(model, before, state, route, lock)) {
-      const ahead = lock.locked[1] ?? route.overlap?.steps[0]?.section;
-      const left =
-        ahead === undefined
-          ? !stillToCome(state, route, setting, front)
-          : occupancy(state, ahead) === true;
-      if (left) {
-        return { type: 'sectionReleased', ...at, section: front };
-      }
+    if (
+      front !== undefined &&
+      (trainLeft(model, before, state, route, lock) || trainFurtherOn(state, route, lock))
+    ) {
+      return { type: 'sectionReleased', ...at, section: front };
     }
     if (lock.overlapLocked && nextRouteEntered(model, state, route)) {
       return { type: 'overlapReleased', ...at };
@@ -101,6 +98,37 @@ function nextTrainLockRelease(before: AreaState, state: AreaState): Interlocking
 
 const wentClear = (before: AreaState, after: AreaState, section: SectionId) =>
   occupancy(before, section) === true && occupancy(after, section) === false;
+
+/** Whether the train has left the route's front section, into the next it locks or past it. */
+function trainLeft(
+  model: AreaModel,
+  before: AreaState,
+  state: AreaState,
+  route: Route,
+  lock: RouteLock,
+): boolean {
+  const [front = ''] = lock.locked;
+  if (!frontLeft(model, before, state, route, lock)) return false;
+  const ahead = lock.locked[1] ?? route.overlap?.steps[0]?.section;
+  return ahead === undefined
+    ? !stillToCome(state, route, lock.setting, front)
+    : occupancy(state, ahead) === true;
+}
+
+/**
+ * Whether, in a route a train has entered, the front section and every one after it up to one
+ * that's occupied read known clear: the train is in that one, or further on. Failed track
+ * circuits can hold a route's front while the train runs on, and repaired, the front reads clear
+ * with the next section clear too, as a flicker does (milestone 4, T8).
+ */
+function trainFurtherOn(state: AreaState, route: Route, lock: RouteLock): boolean {
+  if (lock.locked.length >= route.steps.length) return false;
+  for (const [i, section] of lock.locked.entries()) {
+    const occupied = occupancy(state, section);
+    if (occupied !== false) return i > 0 && occupied === true;
+  }
+  return false;
+}
 
 /**
  * Whether a train holding authority through the route still has a step behind the section that
