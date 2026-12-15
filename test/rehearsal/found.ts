@@ -204,4 +204,28 @@ export const FOUND: readonly FoundBug[] = [
       'authority ends at the signal.',
     test: 'test/interlocking/authority-fold.test.ts',
   },
+  {
+    name: 'ran-on-past',
+    mix: 'all',
+    mode: 'contract',
+    seed: 385,
+    invariant: 'noRoutesLeftLocked',
+    message:
+      'When the run ended, area single held the overlap of T_S5-L_S8 locked, for no working still running',
+    faults: 50,
+    shrunkTo: 4,
+    runs: 349,
+    line: 'eyJzZWVkIjozODUsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoyNjcwNjQsIndvcmxkIjoicG9pbnRzU3R1Y2siLCJtcyI6NjgzOTcsImRhdGEiOnsicG9pbnRzIjoiTF9QMiJ9fSx7ImF0IjozNjE0OTgsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6ODg1MDIsImRhdGEiOnsidHJhaW4iOjN9fSx7ImF0Ijo2ODI3MDIsImN1dCI6Im5vZGUtMSIsIm1zIjo3NjI3fSx7ImF0Ijo3MTYzMDQsImxlYXZlIjoibm9kZS0yIiwicmVqb2luQWZ0ZXJNcyI6MzY5NX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Sb3V0ZXNMZWZ0TG9ja2VkIiwibWVzc2FnZSI6IldoZW4gdGhlIHJ1biBlbmRlZCwgYXJlYSBzaW5nbGUgaGVsZCB0aGUgb3ZlcmxhcCBvZiBUX1M1LUxfUzggbG9ja2VkLCBmb3Igbm8gd29ya2luZyBzdGlsbCBydW5uaW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6IjU2M2Y2MTEiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: '563f611',
+    wrong:
+      'The terminus was cut off for 7.6 s as u4 ran through route T_S5-L_S8 toward single. ' +
+      "Started again, it saw the route's sections come known clear, never occupied, so none " +
+      'released behind u4. u4 ran on into single and kept reporting to the terminus, whose ' +
+      'authority for it ended at the boundary, L_S8, so the terminus kept renewing it, and held ' +
+      "the route, and single held the route's overlap, for good.",
+    fix:
+      "A train whose own report puts its head in the next area's track, past the boundary its " +
+      'authority ends at, with every section of that authority known clear, has left.',
+    test: 'test/interlocking/authority-fold.test.ts',
+  },
 ];

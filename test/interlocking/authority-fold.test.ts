@@ -9,6 +9,7 @@ import {
   endSignal,
   expectedTrains,
   leftEvents,
+  reportEvents,
   sharedEnds,
   type AreaModel,
   type AreaState,
@@ -284,5 +285,40 @@ describe('handoff', () => {
     );
     expect(released.routes['W_S3-E_S1']).toMatchObject({ locked: [], overlapLocked: true });
     expect(leftEvents(released)).toEqual([{ type: 'trainLeft', train: 'A' }]);
+  });
+
+  it('lets a train go that reports itself past its boundary, its steps known clear (T8)', () => {
+    // West restarted as A ran through: it saw W2 and W3 come known clear, never occupied, so no
+    // section released. A's own report puts its head in east's track, past E_S1. T8's hunt found
+    // a terminus that held such a route, and renewed the train's authority, for good.
+    const passed = fold(
+      west,
+      [
+        {
+          type: 'indicated',
+          values: ['W2', 'W3'].map((id) => ({ kind: 'section' as const, id, occupied: false })),
+        },
+      ],
+      bound,
+    );
+    expect(leftEvents(passed)).toEqual([]);
+    const report = (section: string, direction: 'up' | 'down' = 'up') =>
+      ({
+        type: 'report',
+        train: 'A',
+        seq: 9,
+        head: { section, offset: 10, direction },
+        speed: 15,
+        length: 100,
+        holds: 2,
+        replyTo: null,
+      }) as unknown as Parameters<typeof reportEvents>[2];
+    const none = new Set<string>();
+    expect(reportEvents(west, passed, report('E1'), none, none)).toEqual([
+      { type: 'trainLeft', train: 'A' },
+    ]);
+    // Not while a step is unknown or occupied, and not with its head still in west's own track.
+    expect(reportEvents(west, bound, report('E1'), none, none)).toEqual([]);
+    expect(reportEvents(west, passed, report('W3'), none, none)).toEqual([]);
   });
 });

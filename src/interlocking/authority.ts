@@ -267,6 +267,9 @@ export function reportEvents(
     }
   };
   const train = state.trains[report.train];
+  if (train !== undefined && ranOnPast(model, state, train, report)) {
+    return [{ type: 'trainLeft', train: report.train }];
+  }
   const turned = train === undefined ? null : turnedAt(model, state, train, report);
   if (train === undefined) {
     const berth = berthOf(model, state, report);
@@ -479,6 +482,30 @@ export function leftEvents(state: AreaState): InterlockingEvent[] {
         ),
     )
     .map(([train]): InterlockingEvent => ({ type: 'trainLeft', train }));
+}
+
+/**
+ * Whether a train has run on past the boundary its authority ends at, by its own report and the
+ * area's track circuits: granted a route here, its authority ending at a boundary, its head in the
+ * next area's own track, and every step of every authority it holds known clear. An area that
+ * restarted, or lost its indications, as the train ran through saw its sections come known clear
+ * but never occupied, so none released. It would hold the routes, and renew the train's
+ * authority from its reports, for good (T8's hunt). Neither the report nor the track circuits
+ * alone lets the train go: a flicker, or a report from a train standing at its berth, doesn't.
+ */
+function ranOnPast(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainAuthority,
+  report: Pick<RadioUplink, 'head'>,
+): boolean {
+  const { end } = train;
+  if (train.routes.length === 0 || !('boundary' in end)) return false;
+  const area = model.layout.sections.find((s) => s.id === report.head.section)?.area;
+  return (
+    area === end.next &&
+    held(train).every((a) => a.steps.every((s) => occupancy(state, s.section) === false))
+  );
 }
 
 /** A train whose authority ends at a boundary signal, which the next area should expect. */

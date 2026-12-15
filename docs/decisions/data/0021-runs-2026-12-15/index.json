@@ -48,6 +48,12 @@
     "message": "The railway stood still from 634.2 s to 1054.2 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave"
   },
   {
+    "name": "ran-on-past",
+    "bug": null,
+    "invariant": "noRoutesLeftLocked",
+    "message": "When the run ended, area single held the overlap of T_S5-L_S8 locked, for no working still running"
+  },
+  {
     "name": "release-after-restart",
     "bug": null,
     "invariant": "timetableRecovers",
