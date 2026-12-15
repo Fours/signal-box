@@ -52,7 +52,10 @@ export interface CabState {
   readonly targetSpeed: number;
   /** What the cab's display shows: the end of authority, or none. */
   readonly display: CabAuthority;
-  /** When the computer last sent `drive`, in ms, or null if it never has. */
+  /**
+   * The `at` of the odometry reading the last `drive` the cab took was worked out from, in ms, or
+   * null if it has taken none. The cab holds `cabHoldMs` after it.
+   */
   readonly drivenAt: number | null;
   /** When the train last changed ends, in ms, or null if it never has. */
   readonly turnedAt: number | null;

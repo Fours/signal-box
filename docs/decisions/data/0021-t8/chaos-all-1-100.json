@@ -1,5 +1,5 @@
 {
-  "version": "742bcce+changes",
+  "version": "991b374+changes",
   "mode": "chaos",
   "mix": "all",
   "seeds": {
@@ -8,33 +8,16 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 42863,
+  "ms": 42911,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 4764,
-  "violated": {
-    "noOverrun": 1
-  },
-  "failed": 1,
+  "violated": {},
+  "failed": 0,
   "expected": 10,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
-  "failingSeeds": [
-    {
-      "seed": 38,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal J_S10",
-          "time": 510500,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["J_S10"]
-          }
-        }
-      ]
-    }
-  ]
+  "failingSeeds": []
 }

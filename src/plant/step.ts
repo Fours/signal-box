@@ -452,22 +452,25 @@ function endFault(draft: Draft, id: number, fault: RailwayFault): void {
 }
 
 /**
- * A cab's controls set as the computer sent them, and its hold released. A drive worked out from
- * a reading `cabHoldMs` old or more is ignored, as one held up in the network: the computer that
- * sent it didn't know where the train is now, and the cab holds as if no drive had come (T8's
- * hunt, decision 0010). So is one from a reading taken before the train last changed ends, whose
- * end of authority may lie behind it now.
+ * A cab's controls set as the computer sent them, and its hold released until `cabHoldMs` after
+ * the reading the drive was worked out from, which the computer planned its curve from (T8's
+ * hunt). A drive worked out from a reading `cabHoldMs` old or more is ignored, as one held up in
+ * the network: the computer that sent it didn't know where the train is now, and the cab holds as
+ * if no drive had come (T8's hunt, decision 0010). So is one from a reading older than the last
+ * drive's, or taken before the train last changed ends, whose end of authority may lie behind it
+ * now.
  */
 function drive(draft: Draft, input: Extract<PlantInput, { type: 'drive' }>): void {
   const train = draft.trains[input.train];
   // A train that ran off the layout since has no cab to drive.
   if (train?.driver.kind !== 'cab') return;
   if (input.at - input.basedOn >= draft.ctx.cabHoldMs) return;
-  if (input.basedOn < (train.driver.turnedAt ?? -Infinity)) return;
+  const { drivenAt, turnedAt } = train.driver;
+  if (input.basedOn < Math.max(drivenAt ?? -Infinity, turnedAt ?? -Infinity)) return;
   const cab: CabState = {
     ...train.driver,
     targetSpeed: input.targetSpeed,
-    drivenAt: input.at,
+    drivenAt: input.basedOn,
     held: false,
   };
   if (train.driver.held) {

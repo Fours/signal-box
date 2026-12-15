@@ -81,10 +81,40 @@ describe('a cab train', () => {
     expect(t.train('A')).toMatchObject({ speed: 0, driver: { held: true, display: null } });
     expect(t.plant.record.filter((r) => r.type.startsWith('cab'))).toEqual([]);
     // From a reading less than 2 s old as it comes, it's taken.
-    drive(4_001);
-    t.to(7_000);
+    drive(5_000);
+    t.to(6_900);
     expect(t.train('A')).toMatchObject({ driver: { held: false, display: toSignal('S1') } });
     expect(t.train('A').speed).toBeGreaterThan(0);
+  });
+
+  it('holds cabHoldMs after the reading a drive was planned from, not after the drive came (T8)', () => {
+    // T8's hunt: a disk hang held up a computer's drive 1.7 s, and the cab ran on at its speed for
+    // a full hold from when it came, 1.7 s further than the computer planned for.
+    const t = setup();
+    placeCab(t, 'A', { section: 'T1', offset: 100, direction: 'up' });
+    t.to(5_000);
+    const drive = (basedOn: number, targetSpeed: number): void => {
+      t.plant.cab.command({
+        type: 'drive',
+        basedOn,
+        train: 'A',
+        targetSpeed,
+        authority: toSignal('S1'),
+      });
+    };
+    drive(3_300, 10);
+    t.to(8_000);
+    const held = t.entries('cabHeld');
+    expect(held.map((r) => r.held)).toEqual([false, true]);
+    expect(held[0]?.at).toBeLessThanOrEqual(5_100);
+    expect(held[1]?.at).toBeGreaterThanOrEqual(5_300);
+    expect(held[1]?.at).toBeLessThanOrEqual(5_400);
+    // A drive from a reading older than the last it took, come late, is ignored as well.
+    drive(7_900, 10);
+    t.to(8_200);
+    drive(7_500, 30);
+    t.to(9_000);
+    expect(t.train('A').driver).toMatchObject({ targetSpeed: 10 });
   });
 
   it('runs at the target speed it is sent, whatever the lamps show', () => {

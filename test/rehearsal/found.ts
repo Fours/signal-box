@@ -378,4 +378,28 @@ export const FOUND: readonly FoundBug[] = [
     fix: 'The cab ignores a drive from a reading taken before the train last changed ends.',
     test: 'test/plant/cab.test.ts',
   },
+  {
+    name: 'late-drive-hold',
+    mix: 'all',
+    mode: 'chaos',
+    seed: 38,
+    invariant: 'noOverrun',
+    message: 'Train u2 passed the end of its authority, signal J_S10',
+    faults: 56,
+    shrunkTo: 12,
+    runs: 171,
+    line: 'eyJzZWVkIjozOCwibW9kZSI6ImNoYW9zIiwicGxhbiI6W3siYXQiOjUwOTkyLCJwYXVzZSI6Im5vZGUtMiIsIm1zIjo3MTY3fSx7ImF0Ijo1ODE1OSwiZHVwbGljYXRlIjoibm9kZS0xIiwicGVlciI6Im5vZGUtMyIsInJhdGUiOjAuMDksIm1zIjo3MzI2fSx7ImF0Ijo3NzY3NSwia2lsbCI6Im5vZGUtMyIsInJlc3RhcnRBZnRlck1zIjozMDMxfSx7ImF0IjoxMzE2ODYsImxlYXZlIjoibm9kZS0xIiwicmVqb2luQWZ0ZXJNcyI6NjQ5OH0seyJhdCI6MTQ2MTEzLCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjo0MDk3OSwiZGF0YSI6eyJ0cmFpbiI6NSwibG9zcyI6MC44NX19LHsiYXQiOjE1NTU0NSwibGVhdmUiOiJub2RlLTMiLCJyZWpvaW5BZnRlck1zIjo0MDM4fSx7ImF0IjoxNjgxNTgsInBhdXNlIjoibm9kZS0zIiwibXMiOjE2MTR9LHsiYXQiOjI2MTg1NCwid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6NjYxNjMsImRhdGEiOnsidHJhaW4iOjQsImxvc3MiOjAuNjl9fSx7ImF0IjozNTEzNjUsInBhcnRpdGlvbiI6W1sibm9kZS0xIiwicGxhbnQiXSxbIm5vZGUtMiIsIm5vZGUtMyJdXSwib25lV2F5Ijp0cnVlLCJtcyI6MjI5Mn0seyJhdCI6Mzk0MTUxLCJ3b3JsZCI6InBvaW50c1VuZGV0ZWN0ZWQiLCJtcyI6MTEyMDg2LCJkYXRhIjp7InBvaW50cyI6IkpfUDQifX0seyJhdCI6NDc4NzkxLCJkaXNrIjoiaGFuZyIsIm1zIjo3OTE1fSx7ImF0Ijo0OTc5NjcsImxlYXZlIjoibm9kZS0xIiwicmVqb2luQWZ0ZXJNcyI6NzM0Mn1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9PdmVycnVuIiwibWVzc2FnZSI6IlRyYWluIHUyIHBhc3NlZCB0aGUgZW5kIG9mIGl0cyBhdXRob3JpdHksIHNpZ25hbCBKX1MxMCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI5OTFiMzc0IiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: '991b374',
+    wrong:
+      'Shrunk outside the hunt, keeping only plans that ran clean with the fix. A disk hang ' +
+      "held up u2's computer as u2 ran at 19 m/s toward J_S10, and its drive planned from the " +
+      "reading at 485.0 s came at 486.7 s. The cab ran on at that drive's speed for a full 2 s " +
+      "hold from when it came, 1.7 s further than the computer's curve allowed for, and braking " +
+      'from there at its service rate, u2 passed J_S10 at 1 m/s.',
+    fix:
+      "The cab holds cabHoldMs after the reading a drive was planned from, as the computer's " +
+      'curve assumes, not after the drive comes. It ignores a drive from a reading older than ' +
+      'the last one it took.',
+    test: 'test/plant/cab.test.ts',
+  },
 ];

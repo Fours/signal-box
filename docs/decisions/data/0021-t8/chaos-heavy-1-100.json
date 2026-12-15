@@ -1,5 +1,5 @@
 {
-  "version": "742bcce+changes",
+  "version": "991b374+changes",
   "mode": "chaos",
   "mix": "heavy",
   "seeds": {
@@ -8,18 +8,17 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 43435,
+  "ms": 43219,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 8427,
   "violated": {
     "timetableRecovers": 5,
-    "noRoutesLeftLocked": 1,
-    "noUnsafeAuthority": 1
+    "noRoutesLeftLocked": 1
   },
-  "failed": 7,
-  "expected": 26,
+  "failed": 6,
+  "expected": 25,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
@@ -42,7 +41,7 @@
         {
           "invariant": "noOverrun",
           "message": "Train b1 passed the end of its authority, signal J_S4",
-          "time": 379500,
+          "time": 379000,
           "about": {
             "trains": ["b1"],
             "signals": ["J_S4"]
@@ -118,30 +117,15 @@
       ]
     },
     {
-      "seed": 72,
+      "seed": 63,
       "violations": [
         {
           "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
           "time": 1140000,
           "about": {
-            "trains": ["u1", "u4"],
-            "sections": ["T_T13", "T_T15"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 74,
-      "violations": [
-        {
-          "invariant": "noUnsafeAuthority",
-          "message": "Train u1's cab shows authority to joint T_J6 across points T_P2, which lie against it",
-          "time": 627600,
-          "about": {
-            "trains": ["u1"],
-            "points": ["T_P2"],
-            "signals": []
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T15"]
           }
         }
       ]

@@ -1,5 +1,5 @@
 {
-  "version": "742bcce+changes",
+  "version": "991b374+changes",
   "mode": "contract",
   "mix": "nodes",
   "seeds": {
@@ -8,7 +8,7 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 43185,
+  "ms": 43197,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
@@ -17,7 +17,7 @@
     "timetableRecovers": 3
   },
   "failed": 3,
-  "expected": 19,
+  "expected": 20,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
