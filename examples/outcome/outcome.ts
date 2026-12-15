@@ -270,6 +270,8 @@ function areaLine(event: InterlockingEvent, before: AreaState, starts: number): 
       return event.sections === undefined
         ? `registers train ${event.train} at signal ${event.berth}`
         : `registers train ${event.train} on signal ${event.berth}'s approach, locking ${event.sections.join(', ')}`;
+    case 'trainResumed':
+      return `takes train ${event.train} up again in route ${event.route}, from ${event.section}`;
     case 'trainLockReleased':
       return `releases ${event.section} behind train ${event.train}`;
     case 'trainAccepted':

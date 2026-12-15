@@ -216,6 +216,45 @@ export function approachOf(
 }
 
 /**
+ * The route a train the area doesn't know may take up again, standing still inside it: a route it
+ * has entered, `releasing`, that still holds the section the train's head is in, occupied, facing
+ * the way the route runs, with every section of the route ahead of the head still held and known
+ * clear, and no train the area knows holding the route or any of those sections. Only the train
+ * that entered the route can be standing there: its authority lapsed as it ran, under a long
+ * radio cut, and the computer stopped it. With nothing to take it up, it stood for good, holding
+ * the route (T8's hunt). A train in the route's last section, at an exit signal, registers at that
+ * signal's berth instead, here or in the next area; one at the end of the track doesn't.
+ */
+export function resumeOf(
+  model: AreaModel,
+  state: AreaState,
+  report: Pick<RadioUplink, 'head' | 'speed'>,
+): { route: RouteId; setting: number; section: SectionId; end: AuthorityEnd } | null {
+  const { head } = report;
+  if (report.speed !== 0 || occupancy(state, head.section) !== true) return null;
+  for (const [route, lock] of setRoutes(model, state)) {
+    if (lock.phase !== 'releasing' || !lock.locked.includes(head.section)) continue;
+    const at = route.steps.findIndex(
+      (s) => s.section === head.section && s.direction === head.direction,
+    );
+    if (at === -1) continue;
+    const end = endOf(model, route);
+    const ahead = route.steps.slice(at + 1).map((s) => s.section);
+    if (ahead.length === 0 && !('joint' in end)) continue;
+    if (!ahead.every((s) => lock.locked.includes(s) && occupancy(state, s) === false)) continue;
+    const mine = new Set([head.section, ...ahead]);
+    const taken = Object.values(state.trains).some((t) =>
+      held(t).some(
+        (a) =>
+          a.routes.some((r) => r.route === route.id) || a.steps.some((s) => mine.has(s.section)),
+      ),
+    );
+    if (!taken) return { route: route.id, setting: lock.setting, section: head.section, end };
+  }
+  return null;
+}
+
+/**
  * Whether a section is locked other than by a route a train with this head is already in: by
  * another route, set or holding its overlap, by a lock this area holds for a neighbour, or by a
  * train's lock.
@@ -272,17 +311,10 @@ export function reportEvents(
   }
   const turned = train === undefined ? null : turnedAt(model, state, train, report);
   if (train === undefined) {
-    const berth = berthOf(model, state, report);
-    const approach = berth === null ? approachOf(model, state, report) : null;
-    if (berth !== null) {
-      apply([{ type: 'trainRegistered', train: report.train, berth }]);
-    } else if (approach !== null) {
-      apply([{ type: 'trainRegistered', train: report.train, ...approach }]);
-    } else {
-      // A train the area doesn't know may still stand at the end of a boundary route.
-      return report.speed === 0 ? stoppedEvents(model, state, report, alive) : [];
-    }
-    apply(grantEvents(model, now));
+    const taken = takenUp(model, state, report);
+    // A train the area doesn't know may still stand at the end of a boundary route.
+    if (taken === null) return report.speed === 0 ? stoppedEvents(model, state, report, alive) : [];
+    apply([taken, ...grantEvents(model, model.onEvent(now, taken))]);
   } else if (turned !== null) {
     apply([{ type: 'trainRegistered', train: report.train, berth: turned }]);
     apply(grantEvents(model, now));
@@ -294,6 +326,23 @@ export function reportEvents(
   }
   if (report.speed === 0) apply(stoppedEvents(model, now, report, alive));
   return events;
+}
+
+/**
+ * The event that takes up a train the area doesn't know, if one does: registering it at a berth
+ * or on an approach, or taking it up again inside a route it stopped in.
+ */
+function takenUp(
+  model: AreaModel,
+  state: AreaState,
+  report: RadioUplink,
+): InterlockingEvent | null {
+  const berth = berthOf(model, state, report);
+  if (berth !== null) return { type: 'trainRegistered', train: report.train, berth };
+  const approach = approachOf(model, state, report);
+  if (approach !== null) return { type: 'trainRegistered', train: report.train, ...approach };
+  const resume = resumeOf(model, state, report);
+  return resume === null ? null : { type: 'trainResumed', train: report.train, ...resume };
 }
 
 /**

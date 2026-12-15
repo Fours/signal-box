@@ -254,4 +254,29 @@ export const FOUND: readonly FoundBug[] = [
       'route go as a train it knows does.',
     test: 'test/interlocking/authority-fold.test.ts',
   },
+  {
+    name: 'taken-up-in-route',
+    mix: 'all',
+    mode: 'contract',
+    seed: 94,
+    invariant: 'noRoutesLeftLocked',
+    message:
+      'When the run ended, area junction held J_S1-J_S4 releasing, for no working still running',
+    faults: 38,
+    shrunkTo: 3,
+    runs: 79,
+    line: 'eyJzZWVkIjo5NCwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjEyMDMxLCJraWxsIjoibm9kZS0zIiwicmVzdGFydEFmdGVyTXMiOjE4MTh9LHsiYXQiOjEyMjE1NywibGVhdmUiOiJub2RlLTMiLCJyZWpvaW5BZnRlck1zIjo0OTIxfSx7ImF0IjoxNjI5NTIsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NTYzODcsImRhdGEiOnsidHJhaW4iOjh9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1JvdXRlc0xlZnRMb2NrZWQiLCJtZXNzYWdlIjoiV2hlbiB0aGUgcnVuIGVuZGVkLCBhcmVhIGp1bmN0aW9uIGhlbGQgSl9TMS1KX1M0IHJlbGVhc2luZywgZm9yIG5vIHdvcmtpbmcgc3RpbGwgcnVubmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI4M2UxZjQzIiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: '83e1f43',
+    wrong:
+      "Shrunk outside the hunt, keeping only plans that ran clean with the fix. b1's radio was " +
+      'cut for 56 s just after the junction granted it route J_S1-J_S4. Its computer stopped it ' +
+      'before its deadline, in J_T10, inside the route, and its authority lapsed. No berth or ' +
+      'approach could register it again there, so it stood for good, and the junction held the ' +
+      'route releasing behind a train it no longer knew.',
+    fix:
+      "A train the area doesn't know, standing in a section a route still holds, facing its " +
+      'way, with every section ahead still locked and known clear and no other train holding ' +
+      'the route, is given the rest of the route again (trainResumed).',
+    test: 'test/interlocking/authority-fold.test.ts',
+  },
 ];

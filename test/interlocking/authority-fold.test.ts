@@ -10,6 +10,7 @@ import {
   expectedTrains,
   leftEvents,
   reportEvents,
+  resumeOf,
   sharedEnds,
   type AreaModel,
   type AreaState,
@@ -167,6 +168,77 @@ describe('ends and answers', () => {
     expect(sharedEnds(state)).toEqual(['S1']);
     // Their berth is clear, but neither was granted a route: a flicker, not a departure.
     expect(leftEvents(state)).toEqual([]);
+  });
+});
+
+describe('taking a train up again inside a route (T8)', () => {
+  // T8's hunt: a train whose authority lapsed under a long radio cut stood where its computer
+  // stopped it, inside a route, where no berth or approach could register it, and held the route
+  // for good. Here A's lapsed as it stood in T3, in S1-S2.
+  const indicate = (values: Record<string, boolean>): InterlockingEvent => ({
+    type: 'indicated',
+    values: Object.entries(values).map(([id, occupied]) => ({
+      kind: 'section' as const,
+      id,
+      occupied,
+    })),
+  });
+  const stood = fold(model, [
+    ...granted,
+    { type: 'signalCleared', route: 'S1-S2', setting: 1 },
+    indicate({ T1: true, T2: false, T3: false, T4: false, T5: false }),
+    indicate({ T2: true, T1: false }),
+    indicate({ T3: true, T2: false }),
+    { type: 'authorityLapsed', train: 'A', version: 2 },
+  ]);
+  const report = (section: string, speed = 0, direction: 'up' | 'down' = 'up') =>
+    ({
+      type: 'report',
+      train: 'A',
+      seq: 9,
+      head: { section, offset: 10, direction },
+      speed,
+      length: 50,
+      holds: 0,
+      replyTo: null,
+    }) as unknown as Parameters<typeof reportEvents>[2];
+  const none = new Set<string>();
+  const resumed: InterlockingEvent = {
+    type: 'trainResumed',
+    train: 'A',
+    route: 'S1-S2',
+    setting: 1,
+    section: 'T3',
+    end: { signal: 'S2' },
+  };
+
+  it('gives a train standing in the route the rest of it, to the route’s end', () => {
+    expect(stood.trains.A).toBeUndefined();
+    expect(stood.routes['S1-S2']).toMatchObject({ phase: 'releasing' });
+    expect(reportEvents(model, stood, report('T3'), none, none)[0]).toEqual(resumed);
+    expect(fold(model, [resumed], stood).trains.A).toEqual({
+      version: 3,
+      routes: [{ route: 'S1-S2', setting: 1 }],
+      steps: ['T3', 'T4'].map((section) => ({ section, direction: 'up' })),
+      end: { signal: 'S2' },
+      replaced: null,
+    });
+    // Once: a train the area knows keeps what it has.
+    const once = fold(model, [resumed], stood);
+    expect(fold(model, [resumed], once)).toBe(once);
+  });
+
+  it('takes up none while the train moves, faces the other way, or meets anything ahead', () => {
+    expect(reportEvents(model, stood, report('T3', 2), none, none)).toEqual([]);
+    expect(resumeOf(model, stood, report('T3', 0, 'down'))).toBeNull();
+    expect(resumeOf(model, fold(model, [indicate({ T4: true })], stood), report('T3'))).toBeNull();
+    // Nor in a route it hasn't entered, or one another train holds.
+    expect(resumeOf(model, fold(model, granted), report('T2'))).toBeNull();
+    const other = fold(model, [{ ...resumed, train: 'B' }], stood);
+    expect(resumeOf(model, other, report('T3'))).toBeNull();
+    // At the exit signal's berth it registers there instead.
+    const atExit = fold(model, [indicate({ T4: true, T3: false })], stood);
+    expect(resumeOf(model, atExit, report('T4'))).toBeNull();
   });
 });
 

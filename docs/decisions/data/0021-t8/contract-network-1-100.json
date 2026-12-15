@@ -1,5 +1,5 @@
 {
-  "version": "16a9a61+changes",
+  "version": "83e1f43+changes",
   "mode": "contract",
   "mix": "network",
   "seeds": {
@@ -8,17 +8,16 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 43849,
+  "ms": 41611,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 3189,
   "violated": {
-    "timetableRecovers": 13,
-    "noRoutesLeftLocked": 4
+    "timetableRecovers": 14
   },
-  "failed": 17,
-  "expected": 36,
+  "failed": 14,
+  "expected": 19,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
@@ -79,13 +78,12 @@
       "seed": 21,
       "violations": [
         {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
-          "time": 1200000,
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
           "about": {
-            "areas": ["junction"],
-            "sections": ["J_T10"],
-            "signals": ["J_S4"]
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T7", "T_T13"]
           }
         }
       ],
@@ -99,16 +97,6 @@
             "signals": ["L_S2"]
           },
           "why": "the train was braking late, needing up to 123 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["b1", "u1", "u2", "u4"],
-            "sections": ["J_T10", "L_T5", "L_T7", "T_T13"]
-          },
-          "why": "b1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
         }
       ]
     },
@@ -135,6 +123,32 @@
             "signals": ["L_S8"]
           },
           "why": "the train was braking late, needing up to 127 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
+        }
+      ]
+    },
+    {
+      "seed": 36,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T7", "T_T13"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S2",
+          "time": 255200,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S2"]
+          },
+          "why": "the train was braking late, needing up to 91 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -205,19 +219,6 @@
       ]
     },
     {
-      "seed": 73,
-      "violations": [
-        {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area junction held the overlap of L_S6-J_S10 locked, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["junction"]
-          }
-        }
-      ]
-    },
-    {
       "seed": 77,
       "violations": [
         {
@@ -258,21 +259,6 @@
       ]
     },
     {
-      "seed": 80,
-      "violations": [
-        {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["junction"],
-            "sections": ["J_T10"],
-            "signals": ["J_S4"]
-          }
-        }
-      ]
-    },
-    {
       "seed": 85,
       "violations": [
         {
@@ -295,32 +281,6 @@
             "signals": ["L_S2"]
           },
           "why": "the train was braking late, needing up to 79 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 88,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "L_T7", "T_T13"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 313200,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["L_S2"]
-          },
-          "why": "the train was braking late, needing up to 186 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -373,43 +333,6 @@
             "signals": ["L_S2"]
           },
           "why": "the train was braking late, needing up to 176 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 96,
-      "violations": [
-        {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["junction"],
-            "sections": ["J_T10"],
-            "signals": ["J_S4"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 passed the end of its authority, signal T_S7",
-          "time": 438000,
-          "about": {
-            "trains": ["u1"],
-            "signals": ["T_S7"]
-          },
-          "why": "the train was braking late, needing up to 70 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 718.7 s to 1138.7 s, 420.0 s after the faults ended: b1, u1, u4 on it reached no call and didn't leave",
-          "time": 1138712,
-          "about": {
-            "trains": ["b1", "u1", "u4"],
-            "sections": ["J_T10", "T_T13", "T_T15"]
-          },
-          "why": "b1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
         }
       ]
     },

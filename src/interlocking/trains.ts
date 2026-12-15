@@ -24,13 +24,12 @@ export function onTrainEvent(
       return event.sections === undefined
         ? registered(model, state, event.train, event.berth)
         : onApproach(model, state, event.train, event.berth, event.sections);
+    case 'trainResumed':
+      return resumed(model, state, event);
     case 'trainLockReleased':
       return lockReleased(state, event.train, event.section);
     case 'trainAccepted':
-      // Accepted once: a train the area already knows keeps the authority it has.
-      return state.trains[event.train] === undefined
-        ? registered(model, state, event.train, event.at)
-        : state;
+      return accepted(model, state, event);
     case 'authorityGranted':
       return granted(model, state, event);
     case 'authorityShortened':
@@ -52,6 +51,13 @@ export function onTrainEvent(
 }
 
 type Event<T extends TrainEvent['type']> = Extract<TrainEvent, { type: T }>;
+
+/** Accepted once: a train the area already knows keeps the authority it has. */
+function accepted(model: TrainFoldModel, state: AreaState, event: Event<'trainAccepted'>) {
+  return state.trains[event.train] === undefined
+    ? registered(model, state, event.train, event.at)
+    : state;
+}
 
 /**
  * A train registered at a berth, or accepted there from a neighbour: authority to that signal,
@@ -102,6 +108,24 @@ function onApproach(
     ...registeredHere,
     trainLocks: { ...state.trainLocks, [train]: steps.map((s) => s.section) },
   };
+}
+
+/**
+ * A train taken up again inside a route: authority over the route from its head's section on, to
+ * the route's end. Once only: a train the area knows keeps the authority it has.
+ */
+function resumed(model: TrainFoldModel, state: AreaState, event: Event<'trainResumed'>): AreaState {
+  const steps = model.routes.get(event.route)?.steps ?? [];
+  const at = steps.findIndex((s) => s.section === event.section);
+  if (at === -1 || state.trains[event.train] !== undefined) return state;
+  const version = state.authorityVersion + 1;
+  return withTrain({ ...state, authorityVersion: version }, event.train, {
+    version,
+    routes: [{ route: event.route, setting: event.setting }],
+    steps: steps.slice(at),
+    end: event.end,
+    replaced: null,
+  });
 }
 
 /**

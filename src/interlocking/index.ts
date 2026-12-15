@@ -14,6 +14,7 @@ export {
   onlyThisTrain,
   reached,
   reportEvents,
+  resumeOf,
   sharedEnds,
   shortenEvents,
   type Expected,

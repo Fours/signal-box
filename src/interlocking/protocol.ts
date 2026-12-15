@@ -211,6 +211,20 @@ export type TrainEvent =
       readonly berth: SignalId;
       readonly sections?: readonly SectionId[];
     }
+  /**
+   * A train the area didn't know reported standing inside a route it had entered, its head in a
+   * section the route still holds, facing the way the route runs, with the route's sections ahead
+   * of it known clear: its authority had lapsed as it ran, and stopped it there. The area gave it
+   * the rest of the route again, from `section` to the route's end (T8's hunt).
+   */
+  | {
+      readonly type: 'trainResumed';
+      readonly train: TrainId;
+      readonly route: RouteId;
+      readonly setting: number;
+      readonly section: SectionId;
+      readonly end: AuthorityEnd;
+    }
   /** A section locked for a train registered on an approach was released behind it. */
   | { readonly type: 'trainLockReleased'; readonly train: TrainId; readonly section: SectionId }
   /**

@@ -1,5 +1,5 @@
 {
-  "version": "16a9a61+changes",
+  "version": "83e1f43+changes",
   "mode": "chaos",
   "mix": "network",
   "seeds": {
@@ -8,17 +8,17 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 42712,
+  "ms": 42387,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 3538,
   "violated": {
     "timetableRecovers": 14,
-    "noRoutesLeftLocked": 2
+    "noRoutesLeftLocked": 1
   },
-  "failed": 16,
-  "expected": 37,
+  "failed": 14,
+  "expected": 23,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
@@ -156,21 +156,6 @@
       ]
     },
     {
-      "seed": 68,
-      "violations": [
-        {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["junction"],
-            "sections": ["J_T10"],
-            "signals": ["J_S4"]
-          }
-        }
-      ]
-    },
-    {
       "seed": 71,
       "violations": [
         {
@@ -197,20 +182,6 @@
       ]
     },
     {
-      "seed": 76,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u4"],
-            "sections": ["T_T13", "T_T16"]
-          }
-        }
-      ]
-    },
-    {
       "seed": 77,
       "violations": [
         {
@@ -228,24 +199,23 @@
       "seed": 78,
       "violations": [
         {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area junction held the overlap of L_S6-J_S10 locked, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["junction"]
-          }
-        }
-      ],
-      "expected": [
-        {
           "invariant": "timetableRecovers",
           "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
           "time": 1140000,
           "about": {
             "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T1", "T_T13", "T_T5"]
-          },
-          "why": "u1, u2 stand where no signal's approach reaches, so they can't register again until a signaller moves them (decision 0011)"
+            "sections": ["L_T13", "T_T13", "T_T5"]
+          }
+        },
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area terminus held T_S7-T_J6 releasing, for no working still running",
+          "time": 1200000,
+          "about": {
+            "areas": ["terminus"],
+            "sections": ["T_T5"],
+            "signals": ["T_S7"]
+          }
         }
       ]
     },
