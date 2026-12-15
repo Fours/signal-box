@@ -28,7 +28,7 @@ import type {
   RouteSetting,
   TrainAuthority,
 } from './protocol.js';
-import { releasesOf } from './release.js';
+import { passedEvents, releasesOf } from './release.js';
 
 /** The authorities a train may be running on: the current one, and any a shortening replaced. */
 const held = (train: TrainAuthority): Authority[] =>
@@ -324,6 +324,7 @@ export function reportEvents(
   } else if (train.replaced !== null && report.refused === train.version) {
     apply([{ type: 'shorteningRefused', train: report.train, version: train.version }]);
   }
+  apply(passedEvents(model, now, report.train, report.head));
   if (report.speed === 0) apply(stoppedEvents(model, now, report, alive));
   return events;
 }

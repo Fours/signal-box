@@ -128,13 +128,13 @@ export const PLANTED_RUNS: readonly (FoundPlanted | ToleratedPlanted)[] = [
     mix: 'nodes',
     mode: 'contract',
     seed: 2,
-    seedsRun: 15,
+    seedsRun: 17,
     invariant: 'noRoutesLeftLocked',
     message:
-      'When the run ended, area terminus held T_S4-L_S8 releasing, for no working still running',
+      'When the run ended, area junction held J_S1-J_S4 releasing, for no working still running',
     faults: 39,
-    shrunkTo: 1,
-    runs: 112,
-    line: 'eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6Njk4MDAsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjExNDI4OSwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UMiJ9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1JvdXRlc0xlZnRMb2NrZWQiLCJtZXNzYWdlIjoiV2hlbiB0aGUgcnVuIGVuZGVkLCBhcmVhIHRlcm1pbnVzIGhlbGQgVF9TNC1MX1M4IHJlbGVhc2luZywgZm9yIG5vIHdvcmtpbmcgc3RpbGwgcnVubmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIxNmE5YTYxK2NoYW5nZXMrcGxhbnRlZD1rZWVwcy1sZWZ0b3Zlci1yb3V0ZXMiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    shrunkTo: 2,
+    runs: 250,
+    line: 'eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MTQwMjAwLCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjU3MTMwLCJkYXRhIjp7InRyYWluIjowfX0seyJhdCI6MjAwMjAwLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdEZhaWxlZCIsIm1zIjoxMDQsImRhdGEiOnsic2VjdGlvbiI6IkpfVDIifX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Sb3V0ZXNMZWZ0TG9ja2VkIiwibWVzc2FnZSI6IldoZW4gdGhlIHJ1biBlbmRlZCwgYXJlYSBqdW5jdGlvbiBoZWxkIEpfUzEtSl9TNCByZWxlYXNpbmcsIGZvciBubyB3b3JraW5nIHN0aWxsIHJ1bm5pbmcifSwic2NlbmFyaW9WZXJzaW9uIjoiYzZiOTEwZitjaGFuZ2VzK3BsYW50ZWQ9a2VlcHMtbGVmdG92ZXItcm91dGVzIiwidmVyc2lvbiI6IjEuOC4wIn0',
   },
 ];

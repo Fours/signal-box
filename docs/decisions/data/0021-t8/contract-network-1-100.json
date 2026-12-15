@@ -1,5 +1,5 @@
 {
-  "version": "83e1f43+changes",
+  "version": "c6b910f+changes",
   "mode": "contract",
   "mix": "network",
   "seeds": {
@@ -8,15 +8,15 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 41611,
+  "ms": 42289,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 3189,
   "violated": {
-    "timetableRecovers": 14
+    "timetableRecovers": 13
   },
-  "failed": 14,
+  "failed": 13,
   "expected": 19,
   "checkedTwice": 10,
   "nondeterministic": [],
@@ -215,20 +215,6 @@
             "signals": ["L_S8"]
           },
           "why": "the train was braking late, needing up to 82 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 77,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u4"],
-            "sections": ["T_T13", "T_T5"]
-          }
         }
       ]
     },

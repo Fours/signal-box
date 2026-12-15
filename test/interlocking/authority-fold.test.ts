@@ -9,6 +9,7 @@ import {
   endSignal,
   expectedTrains,
   leftEvents,
+  releasesOf,
   reportEvents,
   resumeOf,
   sharedEnds,
@@ -168,6 +169,77 @@ describe('ends and answers', () => {
     expect(sharedEnds(state)).toEqual(['S1']);
     // Their berth is clear, but neither was granted a route: a flicker, not a departure.
     expect(leftEvents(state)).toEqual([]);
+  });
+});
+
+describe('releasing behind a train on its own report (T8)', () => {
+  // T8's hunt: an area restarted on the tick a train's tail left its route's first section, before
+  // any of the route had released. Started again, it saw that section go from unknown to clear,
+  // which isn't a train leaving it, and the route was held behind the train for good.
+  const indicate = (values: Record<string, boolean>): InterlockingEvent => ({
+    type: 'indicated',
+    values: Object.entries(values).map(([id, occupied]) => ({
+      kind: 'section' as const,
+      id,
+      occupied,
+    })),
+  });
+  const report = (section: string, direction: 'up' | 'down' = 'up') =>
+    ({
+      type: 'report',
+      train: 'A',
+      seq: 9,
+      head: { section, offset: 10, direction },
+      speed: 20,
+      length: 50,
+      holds: 2,
+      replyTo: null,
+    }) as unknown as Parameters<typeof reportEvents>[2];
+  const none = new Set<string>();
+  const live = new Set(['A']);
+  const at = { route: 'S1-S2', setting: 1 };
+  const restarted = fold(model, [
+    indicate({ T1: true, T2: false, T3: false, T4: false, T5: false }),
+    ...granted,
+    { type: 'signalCleared', ...at },
+    { type: 'signalCleared', route: 'S2-J6', setting: 1 },
+    indicate({ T2: true }),
+    indicate({ T1: false }),
+    { type: 'started' },
+    indicate({ T1: false, T2: false, T3: true, T4: false, T5: false }),
+  ]);
+
+  it('releases the sections behind its head, known clear, from the front', () => {
+    expect(restarted.routes['S1-S2']).toMatchObject({ locked: ['T2', 'T3', 'T4'] });
+    expect(releasesOf(model, restarted, restarted)).toEqual([]);
+    const events = reportEvents(model, restarted, report('T3'), live, none);
+    expect(events).toEqual([{ type: 'sectionReleased', ...at, section: 'T2' }]);
+    expect(fold(model, events, restarted).trains.A?.steps[0]).toEqual({
+      section: 'T3',
+      direction: 'up',
+    });
+  });
+
+  it('releases a route wholly behind its head, then its overlap and the route', () => {
+    const on = fold(model, [indicate({ T3: false, T4: false, T5: true })], restarted);
+    expect(reportEvents(model, on, report('T5'), live, none)).toEqual([
+      { type: 'sectionReleased', ...at, section: 'T2' },
+      { type: 'sectionReleased', ...at, section: 'T3' },
+      { type: 'sectionReleased', ...at, section: 'T4' },
+      { type: 'overlapReleased', ...at },
+      { type: 'routeReleased', ...at },
+    ]);
+  });
+
+  it('releases nothing behind a head it can’t place, or past a section not known clear', () => {
+    // Facing the other way, outside its authority, or in a section that doesn't read occupied.
+    expect(reportEvents(model, restarted, report('T3', 'down'), live, none)).toEqual([]);
+    expect(reportEvents(model, restarted, report('T6'), live, none)).toEqual([]);
+    const quiet = fold(model, [indicate({ T3: false })], restarted);
+    expect(reportEvents(model, quiet, report('T3'), live, none)).toEqual([]);
+    // Its tail still in T2.
+    const long = fold(model, [indicate({ T2: true })], restarted);
+    expect(reportEvents(model, long, report('T3'), live, none)).toEqual([]);
   });
 });
 

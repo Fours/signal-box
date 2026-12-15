@@ -1,6 +1,7 @@
 // Release: what an area decides to let go of, and when. Every function here is pure, like the fold
 // (decision 0009). The actor persists what they return, beside the indication that caused it, and
 // starts the timers they say should be running.
+import type { TrainHead, TrainId } from '../field/index.js';
 import type { Route, RouteId, SectionId } from '../layout/index.js';
 import { occupancy, sectionsHeld, setRoutes, settingKey, type AreaModel } from './fold.js';
 import type { AreaState, InterlockingEvent, InterlockingMsg, RouteLock } from './protocol.js';
@@ -26,7 +27,8 @@ const mayBeInUse = (lock: RouteLock) => lock.phase !== 'set' && lock.phase !== '
  *   last section of a route with no overlap, which runs to the end of the track, has nothing
  *   ahead, and releases when it goes clear, which it can only do once every section before it
  *   has released behind the train, and once no train holding authority through the route still
- *   has a step behind it that isn't known clear (open question 9).
+ *   has a step behind it that isn't known clear (open question 9). A train's own report releases
+ *   too: see `passedEvents`.
  * - **Overlap release.** A route's overlap is released once the train has entered the next route:
  *   one from this route's exit signal whose signal has cleared, and whose first section is now
  *   occupied. A train that overruns the exit signal at danger leaves it locked, as it should.
@@ -114,6 +116,40 @@ function stillToCome(state: AreaState, route: Route, setting: number, section: S
       return a.steps.slice(0, Math.max(at, 0)).some((s) => occupancy(state, s.section) !== false);
     }),
   );
+}
+
+/**
+ * What a train's report releases behind it (milestone 4, T8): in each route of its authority, the
+ * sections from the front that come before its head in its authority's steps and are known clear,
+ * while its head's section reads occupied, then each route that holds nothing more. It releases
+ * what sectional release would have, had the area seen the train go by: an area that restarted on
+ * the tick a train's tail left a route's first section, before any of the route had released, sees
+ * that section only come known clear from unknown, which isn't proof by itself.
+ */
+export function passedEvents(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainId,
+  head: TrainHead,
+): InterlockingEvent[] {
+  const authority = state.trains[train];
+  if (authority === undefined || occupancy(state, head.section) !== true) return [];
+  const at = authority.steps.findIndex(
+    (s) => s.section === head.section && s.direction === head.direction,
+  );
+  const behind = new Set(authority.steps.slice(0, Math.max(at, 0)).map((s) => s.section));
+  const events: InterlockingEvent[] = [];
+  let now = state;
+  for (const { route, setting } of authority.routes) {
+    for (let lock = now.routes[route]; ; lock = now.routes[route]) {
+      const front = lock?.setting === setting ? lock.locked[0] : undefined;
+      if (front === undefined || !behind.has(front) || occupancy(now, front) !== false) break;
+      const event: InterlockingEvent = { type: 'sectionReleased', route, setting, section: front };
+      events.push(event);
+      now = model.onEvent(now, event);
+    }
+  }
+  return events.length === 0 ? [] : [...events, ...releasesOf(model, now, now)];
 }
 
 /**

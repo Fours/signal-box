@@ -279,4 +279,30 @@ export const FOUND: readonly FoundBug[] = [
       'the route, is given the rest of the route again (trainResumed).',
     test: 'test/interlocking/authority-fold.test.ts',
   },
+  {
+    name: 'restart-before-release',
+    mix: 'nodes',
+    mode: 'contract',
+    seed: 12,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 603.2 s to 1023.2 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave",
+    faults: 50,
+    shrunkTo: 3,
+    runs: 296,
+    line: 'eyJzZWVkIjoxMiwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjE4NjcwOCwiZGlzayI6ImVycm9yIiwicmF0ZSI6MC4zMiwibXMiOjEyNzV9LHsiYXQiOjMxMDA1OSwiY3V0Ijoibm9kZS0yIiwibXMiOjc3MX0seyJhdCI6NDUyMzAyLCJraWxsIjoibm9kZS0xIiwicmVzdGFydEFmdGVyTXMiOjF9XSwidW50aWxNcyI6MTAyMzIwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6InRpbWV0YWJsZVJlY292ZXJzIiwibWVzc2FnZSI6IlRoZSByYWlsd2F5IHN0b29kIHN0aWxsIGZyb20gNjAzLjIgcyB0byAxMDIzLjIgcywgNDIwLjAgcyBhZnRlciBhIHRyYWluIGxhc3QgbW92ZWQgdGhlIHRpbWV0YWJsZSBvbjogdTEsIHU0IG9uIGl0IHJlYWNoZWQgbm8gY2FsbCBhbmQgZGlkbid0IGxlYXZlIn0sInNjZW5hcmlvVmVyc2lvbiI6ImM2YjkxMGYiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: 'c6b910f',
+    wrong:
+      'A node was killed and restarted at once as u1 ran from single into the terminus through ' +
+      "T_S7-T_J6, on the tick its tail left T_T15, the route's first section, before any of the " +
+      'route had released. Started again, the terminus saw T_T15 come known clear from unknown, ' +
+      "which isn't proof the train left it, so nothing released: the route held all of its " +
+      'sections behind u1 for good, and u4, waiting at T_S5 to go out onto the single line, ' +
+      'never left.',
+    fix:
+      "A known train's report releases, in each route of its authority, the sections from the " +
+      "front that come before its head and read known clear, while its head's section reads " +
+      'occupied.',
+    test: 'test/interlocking/authority-fold.test.ts',
+  },
 ];
