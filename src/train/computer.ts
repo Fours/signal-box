@@ -118,6 +118,8 @@ export interface TrainComputerState {
    * the cab has been unheard for `holdMs` the computer subscribes again.
    */
   readonly cabHeardAt: number;
+  /** When the cab's last odometry came, on the computer's clock: how old what it says is. */
+  readonly odometryAt: number;
 }
 
 /** The computer as `status` reports it, for tests, the dev view and milestone 3's panel. */
@@ -165,6 +167,15 @@ export function trainTimings(
     marginMs: wholeMs('marginMs', options.marginMs ?? DEFAULT_MARGIN_MS, 0),
     holdMs: wholeMs('holdMs', options.holdMs ?? DEFAULT_TRAIN_HOLD_MS, 0),
   };
+}
+
+/**
+ * How far a train may have run in `ms` since its odometry: at its speed then, accelerating all the
+ * while.
+ */
+function ranSince(odometry: Odometry, ms: number): number {
+  const s = ms / 1_000;
+  return odometry.speed * s + (odometry.characteristics.acceleration * s * s) / 2;
 }
 
 /**
@@ -258,25 +269,37 @@ export function trainComputer(
     const { odometry } = state;
     const run = odometry === null ? null : runOf(state.held, odometry.head);
     const now = ctx.now();
-    if (odometry === null || run === null || run.deadline <= now) {
+    if (odometry === null) return;
+    const basedOn = odometry.at;
+    if (run === null || run.deadline <= now) {
       // A train still running on no authority this computer holds is left undriven: its cab
       // holds and brakes on its own, under the display it shows, as the curve allows for, rather
       // than blanking the display of a train that may be on an area's authority it doesn't know
       // of, as after a restart (T8's hunt). A standing train is held at 0 with nothing shown.
-      if (odometry !== null && odometry.speed > 0) return;
-      cab.tell({ type: 'drive', train, targetSpeed: 0, authority: null });
+      if (odometry.speed > 0) return;
+      cab.tell({ type: 'drive', train, targetSpeed: 0, authority: null, basedOn });
       return;
     }
+    // The train may have run on since the cab said where it was, at its speed and faster, as when
+    // a partition stops the odometry but not the drives (T8's hunt). A drive from a reading too
+    // old for that, the cab ignores.
+    const age = now - state.odometryAt;
     const { characteristics } = odometry;
     const target = targetSpeed({
       lineSpeed: track.lineSpeed,
       maxSpeed: characteristics.maxSpeed,
       braking: characteristics.braking,
       holdMs,
-      room: roomOf(track, run, odometry.head),
+      room: roomOf(track, run, odometry.head) - ranSince(odometry, age),
       leftMs: run.deadline - now,
     });
-    cab.tell({ type: 'drive', train, targetSpeed: target, authority: displayOf(run.end) });
+    cab.tell({
+      type: 'drive',
+      train,
+      targetSpeed: target,
+      authority: displayOf(run.end),
+      basedOn,
+    });
   };
 
   /**
@@ -412,7 +435,7 @@ export function trainComputer(
   const receive = (state: TrainComputerState, msg: TrainMsg, ctx: Ctx): TrainComputerState => {
     switch (msg.type) {
       case 'odometry':
-        return odometry({ ...state, cabHeardAt: ctx.now() }, msg, ctx);
+        return odometry({ ...state, cabHeardAt: ctx.now(), odometryAt: ctx.now() }, msg, ctx);
       case 'gone':
         // Before the computer has seen its train, it isn't on the railway yet.
         if (state.odometry === null) return state;
@@ -456,6 +479,7 @@ export function trainComputer(
         reportNext: true,
         heard: false,
         cabHeardAt: ctx.now(),
+        odometryAt: ctx.now(),
       };
     },
     receive,

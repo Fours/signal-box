@@ -185,6 +185,7 @@ export function createPlant(options: PlantOptions): Plant {
         return {
           type: 'odometry',
           train: id,
+          at: state.at,
           head: { section: head.section, offset: train.offset, direction: head.direction },
           speed: train.speed,
           characteristics: {

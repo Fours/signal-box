@@ -29,6 +29,12 @@ export type CabControl =
       /** The speed to drive toward, in m/s. The cab holds the train to its maximum. */
       readonly targetSpeed: number;
       readonly authority: CabAuthority;
+      /**
+       * The `at` of the odometry the drive was worked out from. The cab ignores a drive from a
+       * reading `holdMs` old or more by the time it comes, as one held up in the network, so it
+       * holds the train as if no drive had come (decision 0010).
+       */
+      readonly basedOn: number;
     }
   /** Turns a standing train: its tail becomes its head. Ignored on a moving train. */
   | { readonly type: 'changeEnds'; readonly train: TrainId };
@@ -47,6 +53,8 @@ export type CabReport =
   | {
       readonly type: 'odometry';
       readonly train: TrainId;
+      /** When the reading was taken, in ms of the plant's time. */
+      readonly at: number;
       readonly head: TrainHead;
       readonly speed: number;
       readonly characteristics: TrainCharacteristics;

@@ -159,6 +159,7 @@ function authoritySetup(options: SimSetupOptions['interlocking'] = {}) {
       }
       t.plant.cab.command({
         type: 'drive',
+        basedOn: kit.scheduler.now(),
         train: id,
         targetSpeed: braking ? 0 : speed,
         authority: display,

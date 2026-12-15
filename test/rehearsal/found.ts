@@ -133,4 +133,27 @@ export const FOUND: readonly FoundBug[] = [
       "holding authority through the route still has a step behind it that isn't known clear.",
     test: 'test/interlocking/release.test.ts',
   },
+  {
+    name: 'stale-drives',
+    mix: 'all',
+    mode: 'contract',
+    seed: 107,
+    invariant: 'noOverrun',
+    message: 'Train u2 passed the end of its authority, signal L_S6',
+    faults: 45,
+    shrunkTo: 7,
+    runs: 501,
+    line: 'eyJzZWVkIjoxMDcsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxNjkxMjAsImtpbGwiOiJub2RlLTMiLCJyZXN0YXJ0QWZ0ZXJNcyI6NTI2OH0seyJhdCI6MjY1MDY0LCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjI4MTU4LCJkYXRhIjp7InRyYWluIjoxfX0seyJhdCI6MjgxMTIwLCJsZWF2ZSI6Im5vZGUtMSIsInJlam9pbkFmdGVyTXMiOjc4NDN9LHsiYXQiOjI4MzYxMSwicGF1c2UiOiJub2RlLTIiLCJtcyI6MTU4Nn0seyJhdCI6Mjg4OTYzLCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjgwNDEyLCJkYXRhIjp7InRyYWluIjo3fX0seyJhdCI6Mzk5MzUzLCJjdXQiOiJub2RlLTIiLCJtcyI6NjM1NX0seyJhdCI6NDAxOTA4LCJkaXNrIjoiZXJyb3IiLCJyYXRlIjowLjczLCJtcyI6NjQwMn1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9PdmVycnVuIiwibWVzc2FnZSI6IlRyYWluIHUyIHBhc3NlZCB0aGUgZW5kIG9mIGl0cyBhdXRob3JpdHksIHNpZ25hbCBMX1M2In0sInNjZW5hcmlvVmVyc2lvbiI6IjA0MGQ0ZGMiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: '040d4dc',
+    wrong:
+      "u2's computer stopped and started again on another node as u2 ran at 18 m/s toward L_S6. " +
+      'The cab fell to its hold, then two drives came in together and let it go, and the ' +
+      "computer planned each drive as if the train were where the cab's last reading put it, " +
+      'not where it had run on to since. u2 began braking too late, and passed L_S6 at 3.4 m/s.',
+    fix:
+      'Every drive names the reading it was planned from, and the cab ignores one from a ' +
+      'reading its hold old or more. The computer plans on how far the train may have run since ' +
+      'that reading.',
+    test: 'test/plant/cab.test.ts',
+  },
 ];

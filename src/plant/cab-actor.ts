@@ -23,6 +23,12 @@ interface Subscription {
   readonly sentAt: number;
 }
 
+/** Whether two reports say the same, whenever each was taken. */
+function sameReading(a: CabReport, b: CabReport): boolean {
+  const untimed = (r: CabReport) => (r.type === 'odometry' ? { ...r, at: 0 } : r);
+  return JSON.stringify(untimed(a)) === JSON.stringify(untimed(b));
+}
+
 export interface CabActorState {
   readonly subscription: Subscription | null;
   /** How many forwarders have been spawned, so each gets a name of its own. */
@@ -96,7 +102,7 @@ export function cabActor(
           const sub = state.subscription;
           if (sub === null) return state;
           const now = plant.cab.read(train);
-          if (msg.at - sub.sentAt < cycleMs && JSON.stringify(now) === JSON.stringify(sub.last)) {
+          if (msg.at - sub.sentAt < cycleMs && sameReading(now, sub.last)) {
             return state;
           }
           report(ctx, sub, now);

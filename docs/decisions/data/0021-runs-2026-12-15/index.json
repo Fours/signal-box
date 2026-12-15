@@ -46,5 +46,11 @@
     "bug": null,
     "invariant": "noOverrun",
     "message": "Train u2 moved with no authority on its cab"
+  },
+  {
+    "name": "stale-drives",
+    "bug": null,
+    "invariant": "noOverrun",
+    "message": "Train u2 passed the end of its authority, signal L_S6"
   }
 ]

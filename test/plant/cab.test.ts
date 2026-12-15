@@ -32,7 +32,13 @@ function driving(
   for (let at = now; at < until; at += 500) {
     t.to(at);
     if (at > now && t.plant.cab.read(id).type === 'gone') break;
-    t.plant.cab.command({ type: 'drive', train: id, targetSpeed: speed, authority });
+    t.plant.cab.command({
+      type: 'drive',
+      basedOn: t.scheduler.now(),
+      train: id,
+      targetSpeed: speed,
+      authority,
+    });
   }
   t.to(until);
 }
@@ -53,6 +59,32 @@ describe('a cab train', () => {
     });
     expect(t.plant.record.filter((r) => r.type.startsWith('cab'))).toEqual([]);
     expect(t.incidents()).toEqual([]);
+  });
+
+  it('ignores a drive from a reading cabs.holdMs old or more as it comes, as one held up in the network (T8)', () => {
+    // T8's hunt: a partition held a computer's drives, and let them through 6 s later, when the
+    // last released the cab's hold at a speed for where the train had been.
+    const t = setup();
+    placeCab(t, 'A', { section: 'T1', offset: 100, direction: 'up' });
+    t.to(5_000);
+    const drive = (basedOn: number): void => {
+      t.plant.cab.command({
+        type: 'drive',
+        basedOn,
+        train: 'A',
+        targetSpeed: 10,
+        authority: toSignal('S1'),
+      });
+    };
+    drive(3_000);
+    t.to(6_000);
+    expect(t.train('A')).toMatchObject({ speed: 0, driver: { held: true, display: null } });
+    expect(t.plant.record.filter((r) => r.type.startsWith('cab'))).toEqual([]);
+    // From a reading less than 2 s old as it comes, it's taken.
+    drive(4_001);
+    t.to(7_000);
+    expect(t.train('A')).toMatchObject({ driver: { held: false, display: toSignal('S1') } });
+    expect(t.train('A').speed).toBeGreaterThan(0);
   });
 
   it('runs at the target speed it is sent, whatever the lamps show', () => {
@@ -104,7 +136,13 @@ describe('a cab train', () => {
     t.to(100);
     const drive = (at: number, authority: CabAuthority): void => {
       t.to(at);
-      t.plant.cab.command({ type: 'drive', train: 'A', targetSpeed: 0, authority });
+      t.plant.cab.command({
+        type: 'drive',
+        basedOn: t.scheduler.now(),
+        train: 'A',
+        targetSpeed: 0,
+        authority,
+      });
     };
     drive(1_000, toSignal('S1'));
     drive(1_500, toSignal('S1'));
@@ -191,7 +229,13 @@ describe('changeEnds', () => {
     const t = setup();
     placeCab(t, 'A', { section: 'T1', offset: 100, direction: 'up' });
     t.to(100);
-    t.plant.cab.command({ type: 'drive', train: 'A', targetSpeed: 0, authority: toSignal('S1') });
+    t.plant.cab.command({
+      type: 'drive',
+      basedOn: t.scheduler.now(),
+      train: 'A',
+      targetSpeed: 0,
+      authority: toSignal('S1'),
+    });
     t.to(200);
     change(t, 'A');
     t.to(300);
@@ -252,6 +296,7 @@ describe('the cab’s view of the plant', () => {
     expect(t.plant.cab.read('A')).toEqual({
       type: 'odometry',
       train: 'A',
+      at: 100,
       head: { section: 'T1', offset: 100, direction: 'up' },
       speed: 0,
       characteristics: { length: 50, maxSpeed: 30, acceleration: 1, braking: 1 },
@@ -264,13 +309,37 @@ describe('the cab’s view of the plant', () => {
     t.plant.placeTrain(train('L', { section: 'T5', offset: 100, direction: 'up' }));
     placeCab(t, 'A', { section: 'T1', offset: 100, direction: 'up' });
     const bad: CabControl[] = [
-      { type: 'drive', train: 'nobody', targetSpeed: 0, authority: null },
-      { type: 'drive', train: 'L', targetSpeed: 0, authority: null },
+      {
+        type: 'drive',
+        basedOn: t.scheduler.now(),
+        train: 'nobody',
+        targetSpeed: 0,
+        authority: null,
+      },
+      { type: 'drive', basedOn: t.scheduler.now(), train: 'L', targetSpeed: 0, authority: null },
       { type: 'changeEnds', train: 'L' },
-      { type: 'drive', train: 'A', targetSpeed: -1, authority: null },
-      { type: 'drive', train: 'A', targetSpeed: Number.NaN, authority: null },
-      { type: 'drive', train: 'A', targetSpeed: 0, authority: toSignal('S99') },
-      { type: 'drive', train: 'A', targetSpeed: 0, authority: toJoint('J99') },
+      { type: 'drive', basedOn: t.scheduler.now(), train: 'A', targetSpeed: -1, authority: null },
+      {
+        type: 'drive',
+        basedOn: t.scheduler.now(),
+        train: 'A',
+        targetSpeed: Number.NaN,
+        authority: null,
+      },
+      {
+        type: 'drive',
+        basedOn: t.scheduler.now(),
+        train: 'A',
+        targetSpeed: 0,
+        authority: toSignal('S99'),
+      },
+      {
+        type: 'drive',
+        basedOn: t.scheduler.now(),
+        train: 'A',
+        targetSpeed: 0,
+        authority: toJoint('J99'),
+      },
     ];
     for (const control of bad) {
       expect(() => {
@@ -287,7 +356,13 @@ describe('the cab’s view of the plant', () => {
     placeCab(t, 'A', { section: 'T5', offset: 380, direction: 'up' });
     // Controls sent on every tick until it has gone: the last ones arrive once it has.
     for (let ms = 100; t.plant.cab.read('A').type !== 'gone' || ms === 100; ms += 100) {
-      t.plant.cab.command({ type: 'drive', train: 'A', targetSpeed: 20, authority: toJoint('J6') });
+      t.plant.cab.command({
+        type: 'drive',
+        basedOn: t.scheduler.now(),
+        train: 'A',
+        targetSpeed: 20,
+        authority: toJoint('J6'),
+      });
       // Not on the first tick: standing as it's placed, it would turn.
       if (ms > 100) t.plant.cab.command({ type: 'changeEnds', train: 'A' });
       t.to(ms);

@@ -62,6 +62,7 @@ describe('the cab actor', () => {
       {
         type: 'odometry',
         train: 'A',
+        at: 100,
         head: { section: 'T1', offset: 100, direction: 'up' },
         speed: 0,
         characteristics: { length: 50, maxSpeed: 30, acceleration: 1, braking: 1 },
@@ -79,6 +80,7 @@ describe('the cab actor', () => {
     expect(t.computer.messages()).toHaveLength(4);
     t.cab.tell({
       type: 'drive',
+      basedOn: kit.scheduler.now(),
       train: 'A',
       targetSpeed: 10,
       authority: { end: { signal: 'S1' } },
@@ -98,6 +100,7 @@ describe('the cab actor', () => {
       await t.to(ms);
       t.cab.tell({
         type: 'drive',
+        basedOn: kit.scheduler.now(),
         train: 'A',
         targetSpeed: 5,
         authority: { end: { signal: 'S1' } },
@@ -124,6 +127,7 @@ describe('the cab actor', () => {
       await t.to(ms);
       t.cab.tell({
         type: 'drive',
+        basedOn: kit.scheduler.now(),
         train: 'A',
         targetSpeed: 20,
         authority: { end: { joint: 'J6' } },
@@ -138,9 +142,21 @@ describe('the cab actor', () => {
     const t = setup();
     const other = kit.probe<CabReport>('other');
     t.cab.tell({ type: 'subscribe', train: 'B', replyTo: other.ref });
-    t.cab.tell({ type: 'drive', train: 'B', targetSpeed: 5, authority: null });
+    t.cab.tell({
+      type: 'drive',
+      basedOn: kit.scheduler.now(),
+      train: 'B',
+      targetSpeed: 5,
+      authority: null,
+    });
     await t.to(100);
-    t.cab.tell({ type: 'drive', train: 'A', targetSpeed: -5, authority: null });
+    t.cab.tell({
+      type: 'drive',
+      basedOn: kit.scheduler.now(),
+      train: 'A',
+      targetSpeed: -5,
+      authority: null,
+    });
     t.subscribe();
     await t.to(200);
     expect(kit.logs.filter((l) => l.level === 'warn').map((l) => l.msg)).toEqual([
@@ -195,6 +211,7 @@ describe('the cab actor', () => {
       await t.to(ms);
       t.cab.tell({
         type: 'drive',
+        basedOn: kit.scheduler.now(),
         train: 'A',
         targetSpeed: 20,
         authority: { end: { joint: 'J6' } },

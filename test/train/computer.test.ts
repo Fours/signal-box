@@ -411,6 +411,7 @@ describe('what the computer ignores', () => {
     const odometry: TrainMsg = {
       type: 'odometry',
       train: 'A',
+      at: 0,
       head: AT_S1,
       speed: 0,
       characteristics: { length: 50, maxSpeed: 30, acceleration: 1, braking: 1 },
@@ -538,6 +539,7 @@ describe('what the computer ignores', () => {
       train: 'A',
       targetSpeed: 0,
       authority: null,
+      basedOn: 0,
     });
   });
 
@@ -560,7 +562,13 @@ describe('what the computer ignores', () => {
     // Standing, it holds the train at 0 with nothing on the display.
     p.ref.tell({ ...moving, speed: 0 });
     await kit.advance(500);
-    expect(drives().at(-1)).toEqual({ type: 'drive', train: 'A', targetSpeed: 0, authority: null });
+    expect(drives().at(-1)).toEqual({
+      type: 'drive',
+      train: 'A',
+      targetSpeed: 0,
+      authority: null,
+      basedOn: 0,
+    });
   });
 
   it('drives nothing once a deadline it held has passed while its train still moves (T8)', async () => {
@@ -586,6 +594,40 @@ describe('what the computer ignores', () => {
       await kit.advance(500);
     }
     expect(p.cab.messages().filter((m) => m.type === 'drive')).toEqual([]);
+  });
+
+  it('drives on how far its train may have run since the cab last said, naming the reading (T8)', async () => {
+    // T8's hunt: a partition let the computer's drives reach the cab, but not the cab's odometry
+    // reach the computer, which drove on where the train had been, and sped it up. The cab ignores
+    // a drive from a reading too old (test/plant/cab.test.ts); until then, each allows for it.
+    const p = probed();
+    const moving: TrainMsg = {
+      ...p.odometry,
+      at: 400,
+      head: { section: 'T1', offset: 300, direction: 'up' },
+      speed: 10,
+    };
+    p.ref.tell(moving);
+    await kit.settle();
+    const [first] = p.seqs();
+    p.ref.tell(p.authority(first ?? 0, 5));
+    await kit.settle();
+    const drives = () => p.cab.messages().flatMap((m) => (m.type === 'drive' ? [m] : []));
+    p.ref.tell(moving);
+    await kit.advance(500);
+    const fresh = drives().at(-1);
+    expect(fresh).toMatchObject({ basedOn: 400, authority: { end: { signal: 'S1' } } });
+    // Unheard from: each drive allows for the train having run on at its speed, and faster, and
+    // names the reading it was worked out from.
+    await kit.advance(1_500);
+    const later = drives();
+    expect(later.length).toBeGreaterThan(1);
+    let before = fresh?.targetSpeed ?? 0;
+    for (const d of later) {
+      expect(d.basedOn).toBe(400);
+      expect(d.targetSpeed).toBeLessThan(before);
+      before = d.targetSpeed;
+    }
   });
 
   it('subscribes to its cab and radio again once the cab has gone unheard for holdMs, as after the plant member restarts', async () => {
