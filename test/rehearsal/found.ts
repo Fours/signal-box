@@ -402,4 +402,29 @@ export const FOUND: readonly FoundBug[] = [
       'the last one it took.',
     test: 'test/plant/cab.test.ts',
   },
+  {
+    name: 'left-by-lapse',
+    mix: 'heavy',
+    mode: 'chaos',
+    seed: 3,
+    invariant: 'noRoutesLeftLocked',
+    message:
+      'When the run ended, area junction held J_S1-J_S4 releasing, for no working still running',
+    faults: 96,
+    shrunkTo: 10,
+    runs: 206,
+    line: 'eyJzZWVkIjozLCJtb2RlIjoiY2hhb3MiLCJwbGFuIjpbeyJhdCI6Mzg2NSwiZGVsYXkiOiJwbGFudCIsInBlZXIiOiJub2RlLTEiLCJsYXRlbmN5TXMiOls1Nyw4MF0sIm1zIjozNTY1fSx7ImF0Ijo0MDM2OSwid29ybGQiOiJyYWRpb0RlbGF5IiwibXMiOjM4MDU5LCJkYXRhIjp7InRyYWluIjo0LCJtYXhNcyI6NjE4N319LHsiYXQiOjc4NDI4LCJkZWxheSI6Im5vZGUtMyIsInBlZXIiOiJwbGFudCIsImxhdGVuY3lNcyI6Wzg0LDEzN10sIm1zIjo2NDQwfSx7ImF0Ijo5MTgzNywid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6MTEzODk4LCJkYXRhIjp7InRyYWluIjo3LCJsb3NzIjowLjMzfX0seyJhdCI6MTYzMTYwLCJkZWxheSI6Im5vZGUtMSIsImxhdGVuY3lNcyI6WzQ3LDM5N10sIm1zIjo0NzY0fSx7ImF0IjoxODUwMTIsImR1cGxpY2F0ZSI6InBsYW50IiwicmF0ZSI6MC4xNywibXMiOjY1NjV9LHsiYXQiOjIwNDcwNCwia2lsbCI6Im5vZGUtMyIsInJlc3RhcnRBZnRlck1zIjo3Mzc1fSx7ImF0IjoyMTg2MDMsIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjExODU0NSwiZGF0YSI6eyJ0cmFpbiI6NCwibG9zcyI6MC45fX0seyJhdCI6MjIwMTE5LCJsZWF2ZSI6Im5vZGUtMyIsInJlam9pbkFmdGVyTXMiOjI5Njd9LHsiYXQiOjMzMzI2MSwid29ybGQiOiJsYXRlQnJha2luZyIsIm1zIjoxMTMyNTksImRhdGEiOnsidHJhaW4iOjgsImV4dHJhTSI6OTJ9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1JvdXRlc0xlZnRMb2NrZWQiLCJtZXNzYWdlIjoiV2hlbiB0aGUgcnVuIGVuZGVkLCBhcmVhIGp1bmN0aW9uIGhlbGQgSl9TMS1KX1M0IHJlbGVhc2luZywgZm9yIG5vIHdvcmtpbmcgc3RpbGwgcnVubmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJjNjAyODZhIiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: 'c60286a',
+    wrong:
+      'Shrunk outside the hunt, keeping only plans that ran clean with the fix. b1 had ' +
+      'authority to the edge of the railway, so its working 1B01 was leaving, when its radio ' +
+      'began losing nine messages in ten, still short of J_S4. Its authority lapsed, every area ' +
+      'let it go, and the dispatcher ended 1B01 as if b1 had left. Taken up again 40 s later, ' +
+      'b1 ran to J_S4 and stood there for good, J_S1-J_S4 still held: no working of its asked ' +
+      'for J_S4-J_J15.',
+    fix:
+      'A leaving working that ended is leaving again once an area knows its train again, and ' +
+      'the dispatcher sets the routes it still needs.',
+    test: 'test/dispatcher/stranded.test.ts',
+  },
 ];

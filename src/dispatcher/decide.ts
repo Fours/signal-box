@@ -320,6 +320,8 @@ function startWorking(poll: Poll, train: TimetableTrainId, h: Headcode): void {
  * Whether the working has ended: one that forms another, once the train has authority from the
  * signal that one starts at; one that leaves, once it's leaving and every area has let its train
  * go. A train every area has let go before that has had its authority lapse, and is still there.
+ * One whose authority lapsed as it was leaving is still there too, and is taken up again
+ * (`leavingAgain`).
  */
 function hasEnded(poll: Poll, train: TimetableTrainId, w: WorkingPlan): boolean {
   if (w.forms !== null) {
@@ -399,6 +401,25 @@ function advance(poll: Poll, train: TimetableTrainId, h: Headcode): void {
 }
 
 /**
+ * A train that every area let go as it was leaving, so that its last working ended, and that an
+ * area knows again: its authority lapsed, as its radio failed, and it's still there (T8's hunt). Its
+ * working is leaving again, to ask for the routes it still needs.
+ */
+function leavingAgain(poll: Poll): void {
+  const { plan, state, view } = poll;
+  for (let cycle = state.fromCycle; cycle <= cyclesBy(plan, poll.now); cycle += 1) {
+    for (const listed of plan.chains.keys()) {
+      const train = trainInCycle(listed, cycle);
+      const last = chainAt(plan, train)?.at(-1);
+      if (last === undefined || state.workings[last]?.phase !== 'ended') continue;
+      if (workingOf(poll, last).forms === null && view.known(train)) {
+        add(poll, { type: 'leaving', working: last });
+      }
+    }
+  }
+}
+
+/**
  * Every train of each cycle begun by `now` and not yet ended, on the working it's on, in timetable
  * order: by when that's due, then by its place in the file, so a late cycle's trains go before the
  * next cycle's.
@@ -420,7 +441,8 @@ function trainsToAdvance(poll: Poll): { train: TimetableTrainId; current: Headco
 }
 
 /**
- * Decides one poll: releases claims the train has passed, then, for each train in timetable order,
+ * Decides one poll: releases claims the train has passed, takes up a working whose train left only
+ * by its authority lapsing, then, for each train in timetable order,
  * starts and ends its working, records its calls, claims single lines, and asks for its next route,
  * or tells it to change ends, and last ends any cycle every working of which has. `now` is in ms
  * from the start of the run; `pending` holds the routes asked for and not yet answered.
@@ -445,6 +467,7 @@ export function decide(
     changeEnds: [],
   };
   releaseClaims(poll);
+  leavingAgain(poll);
   for (const { train, current } of trainsToAdvance(poll)) advance(poll, train, current);
   endCycles(poll);
   return {

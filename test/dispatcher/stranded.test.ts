@@ -11,6 +11,7 @@ import {
   type DispatcherEvent,
 } from '../../src/dispatcher/index.js';
 import type { AreaStatus, TrainAuthority } from '../../src/interlocking/index.js';
+import { chainAt } from '../../src/timetable/index.js';
 import { timetable } from './helpers.js';
 
 const plan = timetable('network-hour');
@@ -180,4 +181,53 @@ describe('a working whose train no area knows', () => {
     expect(leaving.workings['2W02']?.phase).toBe('leaving');
     expect(ends(leaving)).toEqual([{ type: 'workingEnded', working: '2W02' }]);
   });
+
+  it('is leaving again once an area knows its train again: its authority lapsed as it left (T8)', () => {
+    // T8's hunt: b1's authority lapsed as it was leaving, its radio failing, so every area let it go,
+    // and its working ended with b1 still there. Taken up again, it stood at its last signal for
+    // good: no working of its asked for the route out.
+    const w = plan.workings.get('2W02');
+    const chain = chainAt(plan, 'u4') ?? [];
+    expect(chain.at(-1)).toBe('2W02');
+    const ended = after(
+      ...chain.flatMap((h): DispatcherEvent[] => [
+        { type: 'workingStarted', working: h },
+        { type: 'workingEnded', working: h },
+      ]),
+    );
+    const last = w?.signals.at(-2) as string;
+    const route = w?.routes.at(-1)?.id as string;
+    const known = statuses.map((s) =>
+      s.area === plan.layout.signalAreas[last]
+        ? {
+            ...s,
+            routes: { [route]: { phase: 'unset' as const, setting: 1 } },
+            trains: { u4: trainAt(last) },
+          }
+        : s,
+    );
+    const of2W02 = (d: ReturnType<typeof decide>) => ({
+      events: d.events.filter((e) => 'working' in e && e.working === '2W02'),
+      asks: d.asks.filter((a) => a.working === '2W02'),
+    });
+    const decision = of2W02(decide(plan, ended, viewOf(plan, known), 600_000, new Set()));
+    expect(decision.events).toEqual([{ type: 'leaving', working: '2W02' }]);
+    expect(decision.asks).toEqual([
+      { working: '2W02', route, area: plan.layout.signalAreas[last] },
+    ]);
+    // Not while no area knows it.
+    expect(of2W02(decide(plan, ended, viewOf(plan, statuses), 600_000, new Set()))).toEqual({
+      events: [],
+      asks: [],
+    });
+  });
+});
+
+/** An authority to a signal, and nothing past it. */
+const trainAt = (signal: string): TrainAuthority => ({
+  version: 1,
+  routes: [],
+  steps: [],
+  end: { signal },
+  replaced: null,
 });
