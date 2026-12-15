@@ -287,6 +287,49 @@ describe('handoff', () => {
     expect(leftEvents(released)).toEqual([{ type: 'trainLeft', train: 'A' }]);
   });
 
+  it('lets a boundary route go for a train it no longer knows, standing in its last section (T8)', () => {
+    // A ran to E_S1 with its radio cut: its authority lapsed here as it stood in W3, and it
+    // registered again in east, at E_S1. West heard it only as a train it didn't know, and held
+    // the route's last section for good: T8's hunt found the single line's L_S6-J_S10 held so.
+    const indicate = (id: string, occupied: boolean): InterlockingEvent => ({
+      type: 'indicated',
+      values: [{ kind: 'section', id, occupied }],
+    });
+    const standing = fold(
+      west,
+      [
+        { type: 'signalCleared', route: 'W_S3-E_S1', setting: 1 },
+        indicate('W2', true),
+        indicate('W3', true),
+        indicate('W2', false),
+        { type: 'sectionReleased', route: 'W_S3-E_S1', setting: 1, section: 'W2' },
+        { type: 'overlapReleased', route: 'W_S3-E_S1', setting: 1 },
+        { type: 'authorityLapsed', train: 'A', version: 2 },
+      ],
+      bound,
+    );
+    expect(standing.trains.A).toBeUndefined();
+    expect(standing.routes['W_S3-E_S1']).toMatchObject({ phase: 'releasing', locked: ['W3'] });
+    const report = (speed: number) =>
+      ({
+        type: 'report',
+        train: 'A',
+        seq: 9,
+        head: { section: 'W3', offset: 150, direction: 'up' },
+        speed,
+        length: 100,
+        holds: 0,
+        replyTo: null,
+      }) as unknown as Parameters<typeof reportEvents>[2];
+    const none = new Set<string>();
+    expect(reportEvents(west, standing, report(0), none, none)).toEqual([
+      { type: 'trainStopped', train: 'A', route: 'W_S3-E_S1', setting: 1 },
+      { type: 'routeReleased', route: 'W_S3-E_S1', setting: 1 },
+    ]);
+    // Not while it moves.
+    expect(reportEvents(west, standing, report(3), none, none)).toEqual([]);
+  });
+
   it('lets a train go that reports itself past its boundary, its steps known clear (T8)', () => {
     // West restarted as A ran through: it saw W2 and W3 come known clear, never occupied, so no
     // section released. A's own report puts its head in east's track, past E_S1. T8's hunt found

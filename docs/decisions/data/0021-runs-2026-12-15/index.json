@@ -70,5 +70,11 @@
     "bug": null,
     "invariant": "noOverrun",
     "message": "Train u2 passed the end of its authority, signal L_S6"
+  },
+  {
+    "name": "unknown-at-exit",
+    "bug": null,
+    "invariant": "noRoutesLeftLocked",
+    "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running"
   }
 ]

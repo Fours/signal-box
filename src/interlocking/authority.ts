@@ -279,7 +279,8 @@ export function reportEvents(
     } else if (approach !== null) {
       apply([{ type: 'trainRegistered', train: report.train, ...approach }]);
     } else {
-      return [];
+      // A train the area doesn't know may still stand at the end of a boundary route.
+      return report.speed === 0 ? stoppedEvents(model, state, report, alive) : [];
     }
     apply(grantEvents(model, now));
   } else if (turned !== null) {
@@ -383,7 +384,9 @@ function coveredApproach(
  * authority, or one ending at the signal its authority ends at, that holds only that last section,
  * its overlap gone, such as into a platform at buffers or a loop where trains cross; and an
  * approach-locked route no live authority reaches, with only this train in its approach
- * (`trainStopped`, then the releases). A route would otherwise
+ * (`trainStopped`, then the releases). A train the area doesn't know lets a boundary route go the
+ * same way: one whose authority lapsed as it stood at the exit, and that registered again in the
+ * next area, reports here only as a train in the area's track (T8's hunt). A route would otherwise
  * hold its last section until the train left it, and a route the other way that conflicts with it,
  * the route out of a platform, or the other train's route at a loop, could never be set. The
  * section stays occupied, so no route into it can clear.
@@ -395,15 +398,15 @@ function stoppedEvents(
   live: ReadonlySet<TrainId>,
 ): InterlockingEvent[] {
   const train = state.trains[report.train];
-  if (train === undefined) return [];
-  const mine = new Set(train.routes.map((r) => settingKey(r.route, r.setting)));
+  const mine = new Set(train?.routes.map((r) => settingKey(r.route, r.setting)));
   const still = reached(state, live);
   for (const [route, lock] of setRoutes(model, state)) {
     const at = { train: report.train, route: route.id, setting: lock.setting };
     const key = settingKey(route.id, lock.setting);
+    const atExit = train === undefined ? model.boundary.has(route.id) : atExitOf(train, route);
     const standing = mine.has(key)
       ? standingIn(state, route, lock, report.head)
-      : atExitOf(train, route) && standingIn(state, route, lock, report.head) === 'route'
+      : atExit && standingIn(state, route, lock, report.head) === 'route'
         ? 'route'
         : null;
     if (standing === 'overlap') {
@@ -415,6 +418,7 @@ function stoppedEvents(
       return [...stopped, ...releasesOf(model, after, after)];
     }
     const alone =
+      train !== undefined &&
       lock.phase === 'approachLocked' &&
       !still.has(key) &&
       onlyThisTrain(model, state, route, lock, report);

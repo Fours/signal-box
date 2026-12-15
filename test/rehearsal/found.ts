@@ -228,4 +228,30 @@ export const FOUND: readonly FoundBug[] = [
       'authority ends at, with every section of that authority known clear, has left.',
     test: 'test/interlocking/authority-fold.test.ts',
   },
+  {
+    name: 'unknown-at-exit',
+    mix: 'all',
+    mode: 'contract',
+    seed: 295,
+    invariant: 'noRoutesLeftLocked',
+    message:
+      'When the run ended, area single held L_S6-J_S10 releasing, for no working still running',
+    faults: 49,
+    shrunkTo: 2,
+    runs: 106,
+    line: 'eyJzZWVkIjoyOTUsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoyNjA4NjEsImtpbGwiOiJub2RlLTEiLCJyZXN0YXJ0QWZ0ZXJNcyI6NzA5MH0seyJhdCI6NDMxODc3LCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjU4ODEyLCJkYXRhIjp7InRyYWluIjo0fX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Sb3V0ZXNMZWZ0TG9ja2VkIiwibWVzc2FnZSI6IldoZW4gdGhlIHJ1biBlbmRlZCwgYXJlYSBzaW5nbGUgaGVsZCBMX1M2LUpfUzEwIHJlbGVhc2luZywgZm9yIG5vIHdvcmtpbmcgc3RpbGwgcnVubmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI2MmFmMTVlIiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: '62af15e',
+    wrong:
+      "Shrunk outside the hunt, keeping only plans that ran clean with the fix: the hunt's own " +
+      'shrink at 62af15e found a train standing inside a route instead (taken-up-in-route). ' +
+      "u2's radio was cut as it drew up at J_S10, the boundary from single into the junction. " +
+      "Its authority lapsed in both areas as it stood in L_T15, the last section of single's " +
+      "route L_S6-J_S10. From then on single heard u2 only as a train it didn't know, and a " +
+      "train it doesn't know standing there didn't let the route go, as one it knows does: the " +
+      'route was held releasing for good.',
+    fix:
+      "A train the area doesn't know, standing in a boundary route's last section, lets the " +
+      'route go as a train it knows does.',
+    test: 'test/interlocking/authority-fold.test.ts',
+  },
 ];
