@@ -128,13 +128,13 @@ export const PLANTED_RUNS: readonly (FoundPlanted | ToleratedPlanted)[] = [
     mix: 'nodes',
     mode: 'contract',
     seed: 2,
-    seedsRun: 24,
+    seedsRun: 15,
     invariant: 'noRoutesLeftLocked',
     message:
-      'When the run ended, area single held the overlap of T_S5-L_S8 locked, for no working still running',
+      'When the run ended, area single held L_S3-T_S7 releasing, for no working still running',
     faults: 39,
-    shrunkTo: 1,
-    runs: 86,
-    line: 'eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NjMyODA0LCJjdXQiOiJub2RlLTEiLCJtcyI6MzI2MX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Sb3V0ZXNMZWZ0TG9ja2VkIiwibWVzc2FnZSI6IldoZW4gdGhlIHJ1biBlbmRlZCwgYXJlYSBzaW5nbGUgaGVsZCB0aGUgb3ZlcmxhcCBvZiBUX1M1LUxfUzggbG9ja2VkLCBmb3Igbm8gd29ya2luZyBzdGlsbCBydW5uaW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImQyYzA0YjcrY2hhbmdlcytwbGFudGVkPWtlZXBzLWxlZnRvdmVyLXJvdXRlcyIsInZlcnNpb24iOiIxLjguMCJ9',
+    shrunkTo: 2,
+    runs: 139,
+    line: 'eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MzgzNDAzLCJkaXNrIjoibG9zdFJlcGxpZXMiLCJyYXRlIjowLjIzLCJtcyI6MTI0NX0seyJhdCI6NzE5OTk4LCJraWxsIjoibm9kZS0zIiwicmVzdGFydEFmdGVyTXMiOjF9XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vUm91dGVzTGVmdExvY2tlZCIsIm1lc3NhZ2UiOiJXaGVuIHRoZSBydW4gZW5kZWQsIGFyZWEgc2luZ2xlIGhlbGQgTF9TMy1UX1M3IHJlbGVhc2luZywgZm9yIG5vIHdvcmtpbmcgc3RpbGwgcnVubmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIwNDBkNGRjK2NoYW5nZXMrcGxhbnRlZD1rZWVwcy1sZWZ0b3Zlci1yb3V0ZXMiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
   },
 ];

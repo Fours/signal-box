@@ -58,4 +58,28 @@ export const FOUND: readonly FoundBug[] = [
       'a version already refused is refused again without a report, so the next renewal says so.',
     test: 'test/train/computer.test.ts',
   },
+  {
+    name: 'release-after-restart',
+    mix: 'all',
+    mode: 'contract',
+    seed: 10,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 597.0 s to 1017.0 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave",
+    faults: 54,
+    shrunkTo: 1,
+    runs: 135,
+    line: 'eyJzZWVkIjoxMCwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjUwMzAwNSwiY3V0Ijoibm9kZS0xIiwibXMiOjc1Nzd9XSwidW50aWxNcyI6MTAxNzAwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6InRpbWV0YWJsZVJlY292ZXJzIiwibWVzc2FnZSI6IlRoZSByYWlsd2F5IHN0b29kIHN0aWxsIGZyb20gNTk3LjAgcyB0byAxMDE3LjAgcywgNDIwLjAgcyBhZnRlciBhIHRyYWluIGxhc3QgbW92ZWQgdGhlIHRpbWV0YWJsZSBvbjogdTEsIHU0IG9uIGl0IHJlYWNoZWQgbm8gY2FsbCBhbmQgZGlkbid0IGxlYXZlIn0sInNjZW5hcmlvVmVyc2lvbiI6IjA0MGQ0ZGMiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: '040d4dc',
+    wrong:
+      'An area restarted, after a partition cut its node off, while a train ran out of the ' +
+      'terminus through a route it had begun to release. The sections the train left while the ' +
+      'area was down came back known clear from unknown, never from occupied, so none of them ' +
+      'released, and the route stayed releasing for good. It held T_T4 and T_T5, the points ' +
+      'with them, and the next trains stood at their signals.',
+    fix:
+      'A section that comes known clear from unknown, behind a train already releasing the ' +
+      'route, releases as one that clears behind the train.',
+    test: 'test/interlocking/release.test.ts',
+  },
 ];

@@ -126,6 +126,53 @@ describe('sectional release', () => {
     expect((await t.status()).sections.T3?.lockedBy).toEqual(['S1-S2']);
   });
 
+  it('releases a section that comes known clear, from unknown, behind a train already releasing the route (T8)', () => {
+    // An area that restarts, or loses its indications, while a train leaves a section sees it go
+    // from unknown to clear, never from occupied: T8's hunt found a route held for good behind a
+    // train at the terminus that way, its points locked against the next train's route.
+    const model = areaModel(builtIn('double-junction'), 'dj');
+    const indicate = (values: Record<string, boolean>): InterlockingEvent => ({
+      type: 'indicated',
+      values: Object.entries(values).map(([id, occupied]) => ({
+        kind: 'section' as const,
+        id,
+        occupied,
+      })),
+    });
+    const fold = (...events: InterlockingEvent[]) => events.reduce(model.onEvent, model.initial);
+    const clear = { T1: false, T2: false, T3: false, T4: false, T5: false };
+    const entered: InterlockingEvent[] = [
+      indicate(clear),
+      { type: 'routeSet', route: 'S1-S2', setting: 1 },
+      { type: 'signalCleared', route: 'S1-S2', setting: 1 },
+      indicate({ T2: true }),
+    ];
+    const at = { route: 'S1-S2', setting: 1 };
+
+    // Released behind the train as far as T2, then restarted with the train in T3.
+    const restarted = fold(
+      ...entered,
+      indicate({ T3: true }),
+      indicate({ T2: false }),
+      { type: 'sectionReleased', ...at, section: 'T2' },
+      { type: 'started' },
+    );
+    // The field's first report after the restart: the train has gone on into T4.
+    const after = model.onEvent(restarted, indicate({ ...clear, T4: true }));
+    expect(releasesOf(model, restarted, after)).toEqual([
+      { type: 'sectionReleased', ...at, section: 'T3' },
+    ]);
+    // With nothing ahead occupied it's no sign of a train, and nothing releases.
+    const quiet = model.onEvent(restarted, indicate(clear));
+    expect(releasesOf(model, restarted, quiet)).toEqual([]);
+
+    // Before any section has released, the route holds no proof a train has been in it: a section
+    // ahead that reads occupied could be a failed track circuit, with the train still to come.
+    const early = fold(...entered, { type: 'started' });
+    const report = model.onEvent(early, indicate({ ...clear, T3: true }));
+    expect(releasesOf(model, early, report)).toEqual([]);
+  });
+
   it('releases nothing in a route whose signal never cleared', () => {
     const model = areaModel(builtIn('double-junction'), 'dj');
     const indicate = (values: [string, boolean][]) => ({
