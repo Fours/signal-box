@@ -1,0 +1,61 @@
+// The bugs `npm run hunt` found (milestone 4, T8), which found.test.ts replays on the fixed code.
+// Each was found from random seeds and shrunk, and its run recorded for the site at the commit
+// before its fix, from its line, as `npm run hunt -- --replay '<line>' --record <file>` writes it.
+// Recorded from the hunt, never edited by hand. Decision record 0021 tells each one.
+
+/** A bug the hunt found, shrunk, recorded and fixed. */
+export interface FoundBug {
+  /** Its name, which its recorded run is served under, `runs/<name>.json`. */
+  readonly name: string;
+  readonly mix: 'all' | 'nodes' | 'network' | 'railway' | 'heavy';
+  readonly mode: 'contract' | 'chaos';
+  /** The seed whose run found it. */
+  readonly seed: number;
+  /** The invariant that caught it, and what it said of the shrunk run. */
+  readonly invariant: string;
+  readonly message: string;
+  /** The seed's faults, then the shrunk plan's. */
+  readonly faults: number;
+  readonly shrunkTo: number;
+  /** The runs its shrink took, as the hunt reported them. */
+  readonly runs: number;
+  /** The shrunk run's line, printed at `code`. */
+  readonly line: string;
+  /** The commit the line was printed at, and its run recorded: the last before the fix. */
+  readonly code: string;
+  /** What went wrong. */
+  readonly wrong: string;
+  /** What fixed it. */
+  readonly fix: string;
+  /** The test that shows the fix, from the repo's root. */
+  readonly test: string;
+}
+
+/** Every bug the hunt found, in the order it found them. */
+export const FOUND: readonly FoundBug[] = [
+  {
+    name: 'radio-storm',
+    mix: 'all',
+    mode: 'contract',
+    seed: 87,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 634.2 s to 1054.2 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave",
+    faults: 43,
+    shrunkTo: 9,
+    runs: 501,
+    line: 'eyJzZWVkIjo4NywibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjI1MTAwLCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6OTkwMjcsImRhdGEiOnsidHJhaW4iOjAsIm1heE1zIjo0MzQ1fX0seyJhdCI6MTA0NjAwLCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjg1MzI3LCJkYXRhIjp7InRyYWluIjoyfX0seyJhdCI6MTA3MTMzLCJraWxsIjoibm9kZS0zIiwicmVzdGFydEFmdGVyTXMiOjEwNDZ9LHsiYXQiOjMzMDA5OSwid29ybGQiOiJyYWRpb0RlbGF5IiwibXMiOjM0MTcxLCJkYXRhIjp7InRyYWluIjozLCJtYXhNcyI6NTQxOX19LHsiYXQiOjMzOTA5OSwicGF1c2UiOiJub2RlLTIiLCJtcyI6NzYxN30seyJhdCI6MzU1NTk5LCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjoxMTgzMzQsImRhdGEiOnsidHJhaW4iOjMsImxvc3MiOjAuMzd9fSx7ImF0Ijo0MTI0MTIsIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjExOTM3NSwiZGF0YSI6eyJ0cmFpbiI6MCwibG9zcyI6MC43fX0seyJhdCI6NDQwODAwLCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6MzE4MDgsImRhdGEiOnsidHJhaW4iOjUsIm1heE1zIjo2ODUxfX0seyJhdCI6NjIwNzIxLCJraWxsIjoibm9kZS0zIiwicmVzdGFydEFmdGVyTXMiOjYyNjR9XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6InRpbWV0YWJsZVJlY292ZXJzIiwibWVzc2FnZSI6IlRoZSByYWlsd2F5IHN0b29kIHN0aWxsIGZyb20gNjM0LjIgcyB0byAxMDU0LjIgcywgNDIwLjAgcyBhZnRlciBhIHRyYWluIGxhc3QgbW92ZWQgdGhlIHRpbWV0YWJsZSBvbjogdTEsIHU0IG9uIGl0IHJlYWNoZWQgbm8gY2FsbCBhbmQgZGlkbid0IGxlYXZlIn0sInNjZW5hcmlvVmVyc2lvbiI6ImQ5ODc2NDYiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: 'd987646',
+    wrong:
+      "A train's computer, started again with nothing held while its train stood inside the 20 m it " +
+      'stops short of a signal, counted less than no room to the end of the authority the area ' +
+      'registered it with, and refused it, though the train was standing. A registration replaces ' +
+      'nothing, so the area answered the refusal with the same version. The computer refused that ' +
+      'and reported again at once, with no wait between the two: up to 6,000 answers in ten ' +
+      'seconds, and a train that never moved again.',
+    fix:
+      'A standing train takes up any authority, since it is short of whatever is ahead of it. And ' +
+      'a version already refused is refused again without a report, so the next renewal says so.',
+    test: 'test/train/computer.test.ts',
+  },
+];

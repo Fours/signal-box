@@ -272,6 +272,22 @@ export function trainComputer(
   };
 
   /**
+   * Whether the train can take up `held` in place of what it holds: it reaches as far, or the
+   * train can stop short of it. A standing train is short of whatever is ahead of it, even inside
+   * the stand-off, where the room the curve counts is below 0 (T8's radio storm).
+   */
+  const takesUp = (state: TrainComputerState, held: readonly Held[]): boolean => {
+    const { odometry } = state;
+    return (
+      odometry === null ||
+      odometry.speed === 0 ||
+      room(held, odometry) >= room(state.held, odometry) ||
+      room(held, odometry) >=
+        stoppingDistance(odometry.speed, odometry.characteristics.braking, holdMs)
+    );
+  };
+
+  /**
    * An authority from an area. An answer to a report the computer didn't send, or an older version
    * than it holds, is ignored. The same version renews the deadline, and if it newly says the next
    * area has accepted the train, the train reports there at once. A new one is taken up if it
@@ -306,16 +322,14 @@ export function trainComputer(
         ? report({ ...state, held }, ctx)
         : { ...state, held };
     }
-    const { odometry } = state;
-    const takes =
-      odometry === null ||
-      room(held, odometry) >= room(state.held, odometry) ||
-      room(held, odometry) >=
-        stoppingDistance(odometry.speed, odometry.characteristics.braking, holdMs);
+    const takes = takesUp(state, held);
     const refused = Object.fromEntries(
       Object.entries(state.refused).filter(([a]) => a !== msg.area),
     );
     if (takes) return report({ ...state, held, refused }, ctx);
+    // Refused already, and said so: the next renewal says it again. Reporting at once would answer
+    // an area that repeats the version with no wait between the two, for as long as it repeats it.
+    if (state.refused[msg.area] === msg.version) return state;
     ctx.log.info("Refused a shortened authority the train can't stop short of", {
       area: msg.area,
       version: msg.version,

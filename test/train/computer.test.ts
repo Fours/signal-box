@@ -419,7 +419,10 @@ describe('what the computer ignores', () => {
     /** The sequence numbers of the reports sent so far. */
     const seqs = () =>
       radio.messages().flatMap((m) => (m.type === 'uplink' ? [m.message.seq] : []));
-    const authority = (inReplyTo: number, version: number): TrainMsg => ({
+    const authority = (
+      inReplyTo: number,
+      version: number,
+    ): Extract<TrainMsg, { type: 'authority' }> => ({
       type: 'authority',
       area: 'dj',
       inReplyTo,
@@ -453,6 +456,50 @@ describe('what the computer ignores', () => {
     expect((await p.status()).held).toMatchObject([{ version: 5 }]);
     p.ref.tell({ type: 'noAuthority', area: 'dj', inReplyTo: second, why: 'lapsed' });
     expect((await p.status()).held).toEqual([]);
+  });
+
+  it('takes up an authority while standing inside the stand-off, where its room is below 0 (T8)', async () => {
+    const p = probed();
+    await kit.settle();
+    // Restarted with nothing held, its train standing 18.9 m short of S1, past the 20 m it aims
+    // for: the radio storm of T8's hunt, which refused this and reported again without end.
+    p.ref.tell({ ...p.odometry, head: { section: 'T1', offset: 381.1, direction: 'up' } });
+    await kit.settle();
+    const [first] = p.seqs();
+    p.ref.tell(p.authority(first ?? 0, 3));
+    expect((await p.status()).held).toMatchObject([{ version: 3 }]);
+    // Taken up, it reported once, and the same version again renews it without a report.
+    const [taken] = p.seqs();
+    expect(taken).toBeGreaterThan(first ?? 0);
+    p.ref.tell(p.authority(taken ?? 0, 3));
+    expect((await p.status()).held).toMatchObject([{ version: 3 }]);
+    expect(p.seqs()).toEqual([]);
+  });
+
+  it('refuses a version at once the first time, and after that only on its renewals (T8)', async () => {
+    const p = probed();
+    await kit.settle();
+    p.ref.tell({ ...p.odometry, speed: 30 });
+    await kit.settle();
+    // Authority past the layout's edge, then one to S1, 50 m ahead, which it can't stop short of.
+    p.ref.tell({ ...p.authority(p.seqs()[0] ?? 0, 5), end: { joint: 'J3' } });
+    await kit.settle();
+    p.ref.tell(p.authority(p.seqs()[0] ?? 0, 6));
+    await kit.settle();
+    const uplinks = () =>
+      p.radio.messages().flatMap((m) => (m.type === 'uplink' ? [m.message] : []));
+    const refusal = uplinks();
+    expect(refusal).toMatchObject([{ holds: 5, refused: 6 }]);
+    // The area answers that report with the same version, again and again: no report for any.
+    for (let i = 0; i < 5; i++) {
+      p.ref.tell(p.authority(refusal[0]?.seq ?? 0, 6));
+      await kit.settle();
+    }
+    expect(uplinks()).toEqual([]);
+    expect((await p.status()).held).toMatchObject([{ version: 5 }]);
+    // The renewal says so again.
+    await kit.advance(5_000);
+    expect(uplinks()).toMatchObject([{ holds: 5, refused: 6 }]);
   });
 
   it('measures its deadline from the report it answers, or the answer with deadline-from-answer planted (T6)', async () => {
@@ -527,7 +574,7 @@ describe('what the computer ignores', () => {
         { section: 'T2', direction: 'up' },
       ],
       end: { signal: 'S2' },
-    } as TrainMsg);
+    });
     p.ref.tell({ type: 'changeEnds', berth: 'S8' });
     expect((await p.status()).held).toMatchObject([{ version: 2 }]);
     expect(p.cab.messages().filter((m) => m.type === 'changeEnds')).toEqual([]);

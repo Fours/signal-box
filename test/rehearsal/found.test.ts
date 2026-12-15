@@ -1,0 +1,81 @@
+// Milestone 4, T8: every bug the hunt found stays fixed. Each was found from random seeds, shrunk,
+// and its run recorded at the commit before its fix, for the site. Its line replays here on the
+// code as it is now, with every invariant checked, and breaks none. A line printed before a fix
+// names the commit it was printed at, so the recorded run, not the line, is what still shows the bug,
+// and the panel draws it to its violation.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { railwayInvariants, railwayScenario } from '../../src/rehearsal/index.js';
+import { recordedRunOf } from '../../src/worker/recorded.js';
+import { replayOf, violationsOf } from '../../src/worker/replay.js';
+import { scenarioOfLine } from '../../scripts/hunt-args.ts';
+import { timetable } from '../dispatcher/helpers.js';
+import { FOUND, type FoundBug } from './found.js';
+
+const rush = timetable('network-rush');
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const data = join(root, 'docs/decisions/data');
+
+/** The recorded run of a found bug, from whichever 0021-runs-<date> folder holds it. */
+function recordedOf(bug: FoundBug): { file: string; index: unknown[] } | undefined {
+  for (const folder of readdirSync(data).filter((f) => /^0021-runs-\d{4}-\d{2}-\d{2}$/.test(f))) {
+    const file = join(data, folder, `${bug.name}.json`);
+    if (existsSync(file)) {
+      const index = JSON.parse(readFileSync(join(data, folder, 'index.json'), 'utf8')) as unknown[];
+      return { file, index };
+    }
+  }
+  return undefined;
+}
+
+describe('the bugs the hunt found', () => {
+  it('are listed once each, each found by an invariant a run is checked on', () => {
+    const names = FOUND.map((b) => b.name);
+    expect(new Set(names).size).toBe(names.length);
+    const invariants = railwayInvariants(rush).map((i) => i.name);
+    for (const bug of FOUND) {
+      expect(invariants).toContain(bug.invariant);
+      expect(bug.shrunkTo).toBeLessThanOrEqual(bug.faults);
+      expect(existsSync(join(root, bug.test)), bug.test).toBe(true);
+    }
+  });
+
+  it.each(FOUND)(
+    '$name: its line was printed before its fix, and its run recorded there',
+    (bug) => {
+      expect(scenarioOfLine(bug.line).scenarioVersion).toBe(bug.code);
+      const recorded = recordedOf(bug);
+      expect(recorded, `a recorded run named ${bug.name}`).toBeDefined();
+      const run = recordedRunOf(JSON.parse(readFileSync(recorded?.file ?? '', 'utf8')));
+      expect(run).toMatchObject({ name: bug.name, line: bug.line, code: bug.code, bug: null });
+      expect(run.reproduced).toBe(true);
+      expect(recorded?.index).toContainEqual({
+        name: bug.name,
+        bug: null,
+        invariant: bug.invariant,
+        message: bug.message,
+      });
+      // And the panel draws it to the moment it went wrong.
+      const v = violationsOf(run.history, rush).find(
+        (x) => x.invariant === bug.invariant && x.message === bug.message,
+      );
+      expect(v, bug.name).toBeDefined();
+      const replay = replayOf(run.history, rush);
+      expect(replay.viewAt(replay.timeAt(v?.at ?? 0))).not.toBeNull();
+    },
+  );
+
+  it.each(FOUND)(
+    '$name: its line replays on the fixed code with every invariant, and breaks none',
+    async (bug) => {
+      const { mode } = scenarioOfLine(bug.line);
+      // As the hunt's --replay builds it, with the railway's own kinds of fault.
+      const s = railwayScenario({ layout: rush.layout, timetable: rush, mode, mix: 'railway' });
+      const run = await s.run({ replay: bug.line });
+      expect(run.violations).toEqual([]);
+    },
+    180_000,
+  );
+});

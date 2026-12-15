@@ -1,7 +1,7 @@
 // Milestone 4, T7: recorded runs. A trimmed history draws the same run as the whole one, at every
 // sampled second, and finds the same violations; every bug the hunt found with a planted bug has
-// its run recorded, which plays as the line it was recorded from; and anything else isn't taken
-// for a recorded run.
+// its run recorded, which plays as the line it was recorded from, beside the bugs it found itself
+// (T8); and anything else isn't taken for a recorded run.
 import { readdirSync, readFileSync } from 'node:fs';
 import type { History } from '@kylewillett/troupe/rehearsal';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -15,6 +15,7 @@ import {
 import { recordedEntry, recordedRunOf, recordRun } from '../../src/worker/recorded.js';
 import { replayOf, violationsOf } from '../../src/worker/replay.js';
 import { timetable } from '../dispatcher/helpers.js';
+import { FOUND } from '../rehearsal/found.js';
 import { PLANTED_RUNS } from '../rehearsal/planted.js';
 
 const rush = timetable('network-rush');
@@ -81,10 +82,13 @@ describe('a trimmed history', () => {
 describe('the recorded runs', () => {
   const index = JSON.parse(readFileSync(new URL('index.json', RUNS), 'utf8')) as unknown[];
 
-  it('are every bug the hunt found planted, each listed, and nothing else', () => {
+  it('are every bug the hunt found planted, and bugs it found itself, each listed, and nothing else', () => {
     const files = readdirSync(RUNS).filter((f) => f !== 'index.json');
-    expect(files.sort()).toEqual(found.map((b) => `${b.bug}.json`).sort());
-    expect(index).toHaveLength(found.length);
+    const planted = found.map((b) => `${b.bug}.json`);
+    // T8's own finds, recorded before their fixes: found.test.ts checks each of them.
+    const own = FOUND.map((b) => `${b.name}.json`).filter((f) => files.includes(f));
+    expect(files.sort()).toEqual([...planted, ...own].sort());
+    expect(index).toHaveLength(files.length);
   });
 
   for (const bug of found) {
