@@ -1,16 +1,42 @@
 // The pure parts of `npm run hunt` (scripts/hunt.ts), kept apart so the tests can reach them
-// without a build: its options, the network mode a replay line was recorded in, the failures a
-// summary already knows, and what counts as a seed failing.
+// without a build: its options, the seeds it hands out, the network mode a replay line was recorded
+// in, the failures a summary already knows, and what counts as a seed failing.
 
 /** The mixes, as `src/rehearsal/mixes.ts` names them: repeated here so this file needs no build. */
 export const HUNT_MIXES = ['all', 'nodes', 'network', 'railway', 'heavy'] as const;
 export type HuntMix = (typeof HUNT_MIXES)[number];
 export type HuntMode = 'contract' | 'chaos';
 
-export interface HuntSettings {
+/** Seeds `from` to `to`, both included. */
+export interface SeedRange {
   readonly from: number;
   readonly to: number;
+}
+
+/** The machine the hunt runs on: its cores, and its memory in MB. */
+export interface HuntMachine {
+  readonly cores: number;
+  readonly memoryMb: number;
+}
+
+/**
+ * The heap each worker is given, in MB, by default. A run on the fixed code peaks at about 330 MB,
+ * and a worker shrinking a seed held at about 690 MB with its heap capped at 640 MB (T8). Without a
+ * cap V8 collects lazily, and the same worker grew to 1.4 GB.
+ */
+export const DEFAULT_WORKER_HEAP_MB = 768;
+
+/** What a worker takes past its heap, in MB: Node itself, its code, and buffers off the heap. */
+export const WORKER_OVERHEAD_MB = 256;
+
+export interface HuntSettings {
+  /** The seeds to run, in order, none twice: ranges that neither overlap nor touch. */
+  readonly seeds: readonly SeedRange[];
   readonly workers: number;
+  /** What every worker together may take, in MB. Default half the machine's memory. */
+  readonly memoryMb: number;
+  /** Each worker's heap, in MB: V8's `--max-old-space-size`. */
+  readonly workerHeapMb: number;
   readonly mode: HuntMode;
   readonly mix: HuntMix;
   readonly ignore: readonly string[];
@@ -43,6 +69,8 @@ export class HuntUsageError extends Error {
 const FLAGS = new Set([
   '--seeds',
   '--workers',
+  '--memory',
+  '--worker-heap',
   '--mode',
   '--mix',
   '--ignore',
@@ -57,10 +85,72 @@ const FLAGS = new Set([
 ]);
 
 /**
- * The hunt's settings from its command line.
- * @throws HuntUsageError for an option it doesn't know, or a value it can't use.
+ * Seeds as `--seeds` gives them: `a..b`, a seed, or several of those by commas, such as
+ * `1..100,250,300..310`. Sorted, with overlaps and neighbours joined.
+ * @throws HuntUsageError for anything else, or a range that runs downwards.
  */
-export function parseHunt(argv: readonly string[], cores: number): HuntSettings {
+export function parseSeeds(text: string): SeedRange[] {
+  const ranges = text.split(',').map((part): SeedRange => {
+    const match = /^(\d+)(?:\.\.(\d+))?$/.exec(part);
+    if (match === null) {
+      throw new HuntUsageError(`--seeds must be a..b, a seed, or several by commas, got ${text}`);
+    }
+    const from = Number(match[1]);
+    const to = match[2] === undefined ? from : Number(match[2]);
+    if (to < from) throw new HuntUsageError(`--seeds must run upwards, got ${part}`);
+    return { from, to };
+  });
+  ranges.sort((a, b) => a.from - b.from);
+  const joined: SeedRange[] = [];
+  for (const r of ranges) {
+    const last = joined.at(-1);
+    if (last !== undefined && r.from <= last.to + 1) {
+      joined[joined.length - 1] = { from: last.from, to: Math.max(last.to, r.to) };
+    } else {
+      joined.push(r);
+    }
+  }
+  return joined;
+}
+
+/** How many seeds the ranges hold. */
+export const seedCount = (seeds: readonly SeedRange[]): number =>
+  seeds.reduce((n, r) => n + r.to - r.from + 1, 0);
+
+/** Where the hunt has got to in its seeds: a range, and the next seed in it. */
+export interface SeedCursor {
+  readonly range: number;
+  readonly next: number;
+}
+
+/**
+ * The next batch of at most `max` seeds, all in one range, and where the hunt has got to after it,
+ * or undefined once every seed has been handed out.
+ */
+export function takeSeeds(
+  seeds: readonly SeedRange[],
+  cursor: SeedCursor,
+  max: number,
+): { readonly from: number; readonly count: number; readonly cursor: SeedCursor } | undefined {
+  let { range, next } = cursor;
+  let r = seeds[range];
+  while (r !== undefined && next > r.to) {
+    range++;
+    r = seeds[range];
+    if (r !== undefined) next = r.from;
+  }
+  if (r === undefined) return undefined;
+  const count = Math.min(max, r.to - next + 1);
+  return { from: next, count, cursor: { range, next: next + count } };
+}
+
+/**
+ * The hunt's settings from its command line, on `machine`. The workers default to every core but
+ * one, as many as fit in `--memory` at `--worker-heap` each, and at least one.
+ * @throws HuntUsageError for an option it doesn't know, a value it can't use, or workers that
+ * don't fit in `--memory`.
+ */
+export function parseHunt(argv: readonly string[], machine: HuntMachine): HuntSettings {
   const fail = (message: string): never => {
     throw new HuntUsageError(message);
   };
@@ -82,12 +172,25 @@ export function parseHunt(argv: readonly string[], cores: number): HuntSettings 
       fail(`${flag} must be a whole number from ${String(min)}`);
     return n;
   };
-  const seeds = value('--seeds') ?? '1..1000';
-  const match = /^(\d+)\.\.(\d+)$/.exec(seeds);
-  if (match === null) return fail(`--seeds must be a..b, got ${seeds}`);
-  const from = Number(match[1]);
-  const to = Number(match[2]);
-  if (to < from) fail(`--seeds must run upwards, got ${seeds}`);
+  const seeds = parseSeeds(value('--seeds') ?? '1..1000');
+  const memory = value('--memory');
+  const memoryGb = memory === undefined ? machine.memoryMb / 2 / 1024 : Number(memory);
+  if (!Number.isFinite(memoryGb) || memoryGb <= 0) fail('--memory must be a number of GB above 0');
+  const memoryMb = Math.floor(memoryGb * 1024);
+  const workerHeapMb = int('--worker-heap', DEFAULT_WORKER_HEAP_MB, 128);
+  const perWorker = workerHeapMb + WORKER_OVERHEAD_MB;
+  const fit = Math.floor(memoryMb / perWorker);
+  if (fit < 1) {
+    fail(
+      `--memory of ${gb(memoryMb)} has no room for one worker, at --worker-heap ${String(workerHeapMb)} MB and ${String(WORKER_OVERHEAD_MB)} MB besides`,
+    );
+  }
+  const workers = int('--workers', Math.max(1, Math.min(machine.cores - 1, fit)), 1);
+  if (workers > fit) {
+    fail(
+      `--workers ${String(workers)} would take ${gb(workers * perWorker)}, past --memory of ${gb(memoryMb)}: at --worker-heap ${String(workerHeapMb)} MB, ${String(fit)} fit`,
+    );
+  }
   const mode = value('--mode') ?? 'contract';
   if (mode !== 'contract' && mode !== 'chaos')
     fail(`--mode must be contract or chaos, got ${mode}`);
@@ -102,9 +205,10 @@ export function parseHunt(argv: readonly string[], cores: number): HuntSettings 
     fail(`--record writes <name>.json, the name in lower case, digits and dashes, got ${record}`);
   }
   return {
-    from,
-    to,
-    workers: int('--workers', Math.max(1, cores - 1), 1),
+    seeds,
+    workers,
+    memoryMb,
+    workerHeapMb,
     mode: mode as HuntMode,
     mix: mix as HuntMix,
     ignore: ignore === undefined ? [] : ignore.split(',').filter((name) => name !== ''),
@@ -119,6 +223,9 @@ export function parseHunt(argv: readonly string[], cores: number): HuntSettings 
     worker: argv.includes('--worker'),
   };
 }
+
+/** MB as GB, to one place. */
+const gb = (mb: number): string => `${(mb / 1024).toFixed(1)} GB`;
 
 /** What a replay line says of the scenario that recorded it. */
 export interface LineScenario {
@@ -164,20 +271,35 @@ export interface Found {
   readonly invariant: string;
   readonly message: string;
   readonly time: number;
+  /** What it's about, as Signal Box's invariants name it: its trains, sections, signals and so on. */
+  readonly about?: Readonly<Record<string, readonly string[]>>;
 }
 
-/** A seed whose run found violations: the first of each invariant, in the order found. */
+/** A violation an invariant marked expected, and why: a stated limit, not a bug. */
+export interface Limit extends Found {
+  readonly why: string;
+}
+
+/**
+ * A seed whose run found violations: the first of each invariant, in the order found, and every
+ * violation its run marked expected.
+ */
 export interface FailingSeed {
   readonly seed: number;
   readonly violations: readonly Found[];
+  readonly expected?: readonly Limit[];
+}
+
+/** A violation as the hunt keeps it: what it's about only if it says. */
+export function foundOf(v: Found): Found {
+  const { invariant, message, time, about } = v;
+  return about === undefined ? { invariant, message, time } : { invariant, message, time, about };
 }
 
 /** The first violation of each invariant, in the order found. */
 export function firstOfEach(violations: readonly Found[]): Found[] {
   const seen = new Set<string>();
-  return violations
-    .filter((v) => !seen.has(v.invariant) && seen.add(v.invariant))
-    .map(({ invariant, message, time }) => ({ invariant, message, time }));
+  return violations.filter((v) => !seen.has(v.invariant) && seen.add(v.invariant)).map(foundOf);
 }
 
 /**

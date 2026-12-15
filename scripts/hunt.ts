@@ -8,10 +8,18 @@
 //   npm run hunt -- --replay '<line>'
 //   npm run hunt -- --replay '<line>' --record docs/decisions/data/0021-runs-<date>/<name>.json
 //   npm run hunt -- --planted no-conflict-check --mix railway --seeds 1..1000
+//   npm run hunt -- --seeds 114,122,300..310 --memory 6 --json r1.json
 //
 // Options:
-//   --seeds a..b             the seeds, both included (default 1..1000)
-//   --workers n              worker processes (default the number of cores less one)
+//   --seeds a..b             the seeds, both included (default 1..1000), or seeds and ranges by
+//                            commas, such as 1..100,250
+//   --workers n              worker processes (default the number of cores less one, as many as
+//                            fit in --memory)
+//   --memory <GB>            what the workers may take together (default half the machine's
+//                            memory). Each takes its --worker-heap and 256 MB besides, and the hunt
+//                            refuses more workers than fit
+//   --worker-heap <MB>       each worker's heap, V8's --max-old-space-size (default 768). A worker
+//                            that runs out stops the hunt, naming the seed it was running
 //   --mode contract|chaos    the network's mode (default contract)
 //   --mix <mix>              the fault mix: all, nodes, network, railway or heavy (default all)
 //   --ignore a,b             invariants whose violations are counted but don't fail a seed
@@ -21,7 +29,8 @@
 //   --max-shrink-runs n      the most runs shrinking one failure may take (default 500; 0 prints
 //                            each seed's own line, unshrunk)
 //   --max-shrinks n          the most failing seeds to shrink, lowest first (default all)
-//   --json <file>            also writes the summary there, as JSON, with every failing seed
+//   --json <file>            also writes the summary there, as JSON, with every failing seed,
+//                            what each violation is about, and what its run marked expected
 //   --replay <line>          runs one line, in this process, and says whether it reproduced. A
 //                            line found with a planted bug, as its version says, runs with it
 //   --record <file>          with --replay, writes the run there for the site to play: its history
@@ -39,7 +48,7 @@ import console from 'node:console';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { availableParallelism } from 'node:os';
+import { availableParallelism, totalmem } from 'node:os';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import {
@@ -64,15 +73,22 @@ import { recordedEntry, recordRun, type RecordedEntry } from 'signal-box/replay'
 import {
   failingOf,
   firstOfEach,
+  foundOf,
   HuntUsageError,
   knownFrom,
   parseHunt,
   scenarioOfLine,
+  seedCount,
+  takeSeeds,
+  WORKER_OVERHEAD_MB,
   type FailingSeed,
   type Found,
   type HuntMix,
   type HuntMode,
   type HuntSettings,
+  type Limit,
+  type SeedCursor,
+  type SeedRange,
 } from './hunt-args.ts';
 
 const read = (path: string): unknown =>
@@ -137,6 +153,8 @@ interface SeedRun {
   readonly violations: readonly Found[];
   /** How many violations were expected: a stated limit, not a bug. */
   readonly expected: number;
+  /** With violations: every one its run marked expected, for the summary's failing seeds. */
+  readonly limits?: readonly Limit[];
   /** Its own replay line, unshrunk. */
   readonly line: string | undefined;
   readonly deterministic?: boolean;
@@ -172,8 +190,10 @@ type FromWorker =
   | { readonly t: 'batched' }
   | { readonly t: 'shrunk'; readonly shrunk: Shrunk | undefined };
 
-const found = (run: Run): Found[] =>
-  run.violations.map(({ invariant, message, time }) => ({ invariant, message, time }));
+// Signal Box's invariants say what each violation is about, beside what Troupe's carry.
+const found = (run: Run): Found[] => run.violations.map((v) => foundOf(v as Found));
+const limitsOf = (run: Run): Limit[] =>
+  run.expected.map((v) => ({ ...foundOf(v as Found), why: v.expected ?? '' }));
 
 async function runSeed(s: Scenario, seed: number, twice: boolean): Promise<SeedRun> {
   const attempt = async (): Promise<{ run: Run | undefined; violations: Found[] }> => {
@@ -191,11 +211,13 @@ async function runSeed(s: Scenario, seed: number, twice: boolean): Promise<SeedR
     }
   };
   const first = await attempt();
+  const violations = firstOfEach(first.violations);
   const result = {
     seed,
     faults: first.run?.plan.length ?? s.plan(seed).length,
-    violations: firstOfEach(first.violations),
+    violations,
     expected: first.run?.expected.length ?? 0,
+    ...(violations.length > 0 && first.run !== undefined ? { limits: limitsOf(first.run) } : {}),
     line: first.run?.replay,
   };
   if (!twice) return { ...result, runs: 1 };
@@ -270,6 +292,8 @@ async function worker(settings: HuntSettings, version: string | undefined): Prom
   const send = (msg: FromWorker): void => {
     process.send?.(msg);
   };
+  // A worker whose main process has gone would wait for ever, holding its memory.
+  process.on('disconnect', () => process.exit(0));
   const queue: ToWorker[] = [];
   let wake: (() => void) | undefined;
   process.on('message', (msg: ToWorker) => {
@@ -313,11 +337,14 @@ interface Summary {
   readonly version: string | undefined;
   readonly mode: HuntMode;
   readonly mix: HuntMix;
-  readonly seeds: { readonly from: number; readonly to: number };
+  /** The seeds run: one range, or several. */
+  readonly seeds: SeedRange | readonly SeedRange[];
   readonly ran: number;
   readonly runs: number;
   readonly ms: number;
   readonly workers: number;
+  /** Each worker's heap, in MB. */
+  readonly workerHeapMb: number;
   readonly node: string;
   readonly faults: number;
   /** How many seeds each invariant found a violation in, ignored and known ones included. */
@@ -347,12 +374,12 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
     settings.known === undefined
       ? new Map<number, Set<string>>()
       : knownFrom(JSON.parse(readFileSync(settings.known, 'utf8')));
-  const total = settings.to - settings.from + 1;
+  const total = seedCount(settings.seeds);
   const started = performance.now();
   // A planted bug's hunt stops at the first seed that finds it, so it hands out one at a time.
   const batch =
     bug === undefined ? Math.max(1, Math.min(20, Math.ceil(total / settings.workers / 4))) : 1;
-  let next = settings.from;
+  let cursor: SeedCursor = { range: 0, next: settings.seeds[0]?.from ?? 0 };
   let ran = 0;
   let runs = 0;
   let faults = 0;
@@ -371,15 +398,20 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
   const idle: ChildProcess[] = [];
   let busy = 0;
   let finish: (() => void) | undefined;
+  /** What each worker is running, so one that dies can be named by its seed. */
+  const running = new Map<ChildProcess, { next: number; shrinking: boolean }>();
   const handOut = (child: ChildProcess): void => {
-    if (next > settings.to || (bug !== undefined && failed.size > 0)) {
+    const taken =
+      bug !== undefined && failed.size > 0 ? undefined : takeSeeds(settings.seeds, cursor, batch);
+    if (taken === undefined) {
+      running.delete(child);
       idle.push(child);
       if (busy === 0) finish?.();
       return;
     }
-    const count = Math.min(batch, settings.to - next + 1);
-    child.send({ t: 'batch', from: next, count } satisfies ToWorker);
-    next += count;
+    child.send({ t: 'batch', from: taken.from, count: taken.count } satisfies ToWorker);
+    running.set(child, { next: taken.from, shrinking: false });
+    cursor = taken.cursor;
     busy++;
   };
   const shrinkers = new Map<ChildProcess, (shrunk: Shrunk | undefined) => void>();
@@ -394,6 +426,7 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
       return;
     }
     const { run } = msg;
+    running.set(child, { next: run.seed + 1, shrinking: false });
     ran++;
     runs += run.runs;
     faults += run.faults;
@@ -401,8 +434,13 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
     if (run.deterministic !== undefined) checkedTwice++;
     if (run.deterministic === false) nondeterministic.push(run.seed);
     for (const v of run.violations) violated[v.invariant] = (violated[v.invariant] ?? 0) + 1;
-    if (run.violations.length > 0)
-      failingSeeds.push({ seed: run.seed, violations: run.violations });
+    if (run.violations.length > 0) {
+      failingSeeds.push({
+        seed: run.seed,
+        violations: run.violations,
+        ...(run.limits === undefined || run.limits.length === 0 ? {} : { expected: run.limits }),
+      });
+    }
     const [counted] = run.counted ?? [];
     if (bug !== undefined) {
       if (counted !== undefined) {
@@ -424,18 +462,33 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
     }
   };
   const args = ['--worker', ...process.argv.slice(2)];
-  for (let i = 0; i < Math.min(settings.workers, Math.ceil(total / batch)); i++) {
+  const workers = Math.min(settings.workers, Math.ceil(total / batch));
+  const heap = settings.workerHeapMb;
+  console.log(
+    `${thousands(total)} seeds on ${String(workers)} workers, each with a ${String(heap)} MB heap: at most ${((workers * (heap + WORKER_OVERHEAD_MB)) / 1024).toFixed(1)} GB of ${(settings.memoryMb / 1024).toFixed(1)} GB`,
+  );
+  let ending = false;
+  for (let i = 0; i < workers; i++) {
     const child = fork(import.meta.filename, args, {
       stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+      // A cap on each worker's heap, so V8 collects before a hunt takes the machine's memory.
+      execArgv: [...process.execArgv, `--max-old-space-size=${String(heap)}`],
     });
     child.on('message', (msg: FromWorker) => {
       onMessage(child, msg);
     });
-    child.on('exit', (code) => {
-      if (code !== 0 && code !== null) {
-        console.error(`hunt: a worker exited with code ${String(code)}`);
-        process.exit(2);
-      }
+    child.on('exit', (code, signal) => {
+      if (ending || code === 0) return;
+      const at = running.get(child);
+      const what =
+        at === undefined
+          ? ''
+          : ` ${at.shrinking ? 'shrinking' : 'running'} seed ${String(at.next)}`;
+      console.error(
+        `hunt: a worker died${what}, ${signal === null ? `with code ${String(code)}` : `on ${signal}`}. V8 aborts a process out of heap: if it says so above, try again with more than --worker-heap ${String(heap)}`,
+      );
+      for (const other of children) other.kill();
+      process.exit(2);
     });
     children.push(child);
   }
@@ -464,6 +517,7 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
             : INVARIANT_NAMES.filter((name) => name !== only);
         const result = await new Promise<Shrunk | undefined>((done) => {
           shrinkers.set(child, done);
+          running.set(child, { next: seed, shrinking: true });
           child.send({ t: 'shrink', seed, ignore } satisfies ToWorker);
         });
         if (result === undefined) {
@@ -478,6 +532,7 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
       }
     }),
   );
+  ending = true;
   for (const child of children) child.send({ t: 'exit' } satisfies ToWorker);
   shrunk.sort((a, b) => a.seed - b.seed);
   failingSeeds.sort((a, b) => a.seed - b.seed);
@@ -487,11 +542,12 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
     version,
     mode: settings.mode,
     mix: settings.mix,
-    seeds: { from: settings.from, to: settings.to },
+    seeds: settings.seeds.length === 1 ? (settings.seeds[0] as SeedRange) : settings.seeds,
     ran,
     runs,
     ms,
     workers: children.length,
+    workerHeapMb: heap,
     node: process.version,
     faults,
     violated,
@@ -642,7 +698,10 @@ async function replayLine(
 }
 
 try {
-  const settings = parseHunt(process.argv.slice(2), availableParallelism());
+  const settings = parseHunt(process.argv.slice(2), {
+    cores: availableParallelism(),
+    memoryMb: Math.floor(totalmem() / 1024 / 1024),
+  });
   const version = commit();
   if (settings.worker) await worker(settings, version);
   else if (settings.replay !== undefined)
