@@ -316,7 +316,7 @@ Do these in order. Each one ends with passing tests.
 | T3. Safety invariants | Done | 799354b |
 | T4. Faults of the railway's own | Done | 7047ae2 |
 | T5. Liveness, mixes and `npm run hunt` | Done | e6cf6d7 |
-| T6. Planted bugs | Done | |
+| T6. Planted bugs | Done | 7bfa7e5 |
 | T7. Runs drawn from their history, and replay on the panel | | |
 | T8. The hunt | | |
 | T9. The hunt page and the write-up | | |
@@ -382,7 +382,7 @@ Waits for Troupe's release with the world.
 - `timetableRecovers` and `noRoutesLeftLocked`, with `withinMs` set from a measured run with no faults
 - Troupe's `oneLiveInstance` and `recovers` in the list, in order
 - The mixes, and `scripts/hunt.ts`
-- The first 10,000 seeds of each mix in contract mode, each failure kept for T8. At about 11 s of a worker's time a run, fifty thousand runs take nine or ten hours on this machine, so the sweep runs after T5's commit and lands in a commit of its own, its summaries in `docs/decisions/data/0021-t5/`. The first 100 seeds of each mix in both modes, which CI knows, are in T5's commit.
+- The first 10,000 seeds of each mix in contract mode, each failure kept for T8. At about 11 s of a worker's time a run, fifty thousand runs take nine or ten hours on this machine, so the sweep runs after T5's commit and lands in a commit of its own, its summaries in `docs/decisions/data/0021-t5/`. The first 100 seeds of each mix in both modes, which CI knows, are in T5's commit. It ran from 14:26 to 21:51 on 15 workers, 7.4 hours for the fifty thousand. Seeds failing, of 10,000: `all` 3,879, `nodes` 4,097, `network` 2,223, `railway` 2,111 and `heavy` 5,139, near the shares the first 100 gave. `timetableRecovers` fails most (1,296 to 3,789 a mix), then `noOverrun` (45 to 1,404), `noRoutesLeftLocked` (418 to 547) and `noRunThrough` (107 to 343). Two the first 100 never showed fail a few seeds. `noUnsafeAuthority` fails six, always u1's cab showing authority to T_J6 across points T_P2 or L_P1 lying against it: `nodes` 2332 and 5441, `network` 749 and 8891, `railway` 1097 and `heavy` 1685. `noConflictingRoutes` fails one, `network` 2135, with area single showing proceed for L_S1-L_S3 over L_T3 while it's locked for u1. `oneLiveInstance`, `recovers`, `noCollision` and `noPointsUnderTrain` fail none. T6 was being written in the same checkout while the sweep ran, so only `all` ran at e6cf6d7: `nodes` and `network` ran at d2c04b7 with T6's changes in progress, and `railway` and `heavy` at 7bfa7e5, each summary saying which. Re-run at d2c04b7, seeds 1 to 300 of those four gave the same failures, the same seeds with the same messages at the same times, and the seven seeds above fail there the same way, so they're T5's findings.
 
 **Done when** tests cover:
 
