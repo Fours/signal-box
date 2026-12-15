@@ -24,6 +24,7 @@ import {
   stoppingDistance,
   targetSpeed,
   trackModel,
+  unprotectedBraking,
   type Held,
 } from './curve.js';
 import type { TrainComputerInternals } from './planted.js';
@@ -285,10 +286,15 @@ export function trainComputer(
     // old for that, the cab ignores.
     const age = now - state.odometryAt;
     const { characteristics } = odometry;
+    // Toward a signal with no overlap held past it, it plans as if braking late, so a train that
+    // is still stops short of it (T8's hunt).
+    const braking = run.overlap
+      ? characteristics.braking
+      : unprotectedBraking(characteristics.braking, track.lineSpeed, track.overlap);
     const target = targetSpeed({
       lineSpeed: track.lineSpeed,
       maxSpeed: characteristics.maxSpeed,
-      braking: characteristics.braking,
+      braking,
       holdMs,
       room: roomOf(track, run, odometry.head) - ranSince(odometry, age),
       leftMs: run.deadline - now,
@@ -345,6 +351,7 @@ export function trainComputer(
       deadline: before?.version === msg.version ? Math.max(before.deadline, deadline) : deadline,
       seq: msg.inReplyTo,
       accepted: msg.accepted === true,
+      overlap: msg.overlap === true || 'joint' in msg.end,
     };
     const held = [...state.held.filter((h) => h.area !== msg.area), part];
     if (before?.version === msg.version) {

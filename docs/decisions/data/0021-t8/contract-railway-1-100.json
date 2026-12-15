@@ -1,5 +1,5 @@
 {
-  "version": "d987646+changes",
+  "version": "16a9a61+changes",
   "mode": "contract",
   "mix": "railway",
   "seeds": {
@@ -8,35 +8,21 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 37041,
-  "workers": 12,
+  "ms": 43565,
+  "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 2293,
   "violated": {
     "timetableRecovers": 15,
-    "noRunThrough": 3,
-    "noRoutesLeftLocked": 3
+    "noRoutesLeftLocked": 1
   },
-  "failed": 20,
-  "expected": 43,
+  "failed": 16,
+  "expected": 36,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
   "failingSeeds": [
-    {
-      "seed": 6,
-      "violations": [
-        {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area junction held the overlap of L_S6-J_S10 locked, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["junction"]
-          }
-        }
-      ]
-    },
     {
       "seed": 8,
       "violations": [
@@ -54,47 +40,12 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 298500,
+          "time": 298600,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S2"]
           },
           "why": "the train was braking late, needing up to 149 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 298700,
-          "about": {
-            "trains": ["u2"]
-          },
-          "why": "the train was braking late, needing up to 149 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 9,
-      "violations": [
-        {
-          "invariant": "noRunThrough",
-          "message": "Train u1 ran through trailing points T_P2",
-          "time": 656600,
-          "about": {
-            "trains": ["u1"],
-            "points": ["T_P2"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 passed the end of its authority, signal T_S3",
-          "time": 656600,
-          "about": {
-            "trains": ["u1"],
-            "signals": ["T_S3"]
-          },
-          "why": "the train was braking late, needing up to 185 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -119,15 +70,6 @@
           "about": {
             "trains": ["u2"],
             "signals": ["L_S2"]
-          },
-          "why": "the train was braking late, needing up to 133 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 336200,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 133 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -156,15 +98,6 @@
             "signals": ["L_S8"]
           },
           "why": "the train was braking late, needing up to 180 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 111200,
-          "about": {
-            "trains": ["u2"]
-          },
-          "why": "the train was braking late, needing up to 180 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -185,19 +118,10 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S8",
-          "time": 115000,
+          "time": 117000,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S8"]
-          },
-          "why": "the train was braking late, needing up to 166 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 115200,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 166 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -220,19 +144,10 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 209600,
+          "time": 209700,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S2"]
-          },
-          "why": "the train was braking late, needing up to 175 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 210200,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 175 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -261,15 +176,6 @@
             "signals": ["L_S8"]
           },
           "why": "the train was braking late, needing up to 140 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 111200,
-          "about": {
-            "trains": ["u2"]
-          },
-          "why": "the train was braking late, needing up to 140 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -296,15 +202,6 @@
             "signals": ["L_S8"]
           },
           "why": "the train was braking late, needing up to 184 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 124200,
-          "about": {
-            "trains": ["u2"]
-          },
-          "why": "the train was braking late, needing up to 184 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -325,19 +222,10 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S8",
-          "time": 110600,
+          "time": 110700,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S8"]
-          },
-          "why": "the train was braking late, needing up to 145 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 111200,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 145 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -360,19 +248,10 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S8",
-          "time": 113700,
+          "time": 113800,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S8"]
-          },
-          "why": "the train was braking late, needing up to 78 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 114200,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 78 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -382,66 +261,11 @@
       "seed": 58,
       "violations": [
         {
-          "invariant": "noRunThrough",
-          "message": "Train u1 ran through trailing points T_P2",
-          "time": 692600,
-          "about": {
-            "trains": ["u1"],
-            "points": ["T_P2"]
-          }
-        },
-        {
           "invariant": "noRoutesLeftLocked",
           "message": "When the run ended, area junction held the overlap of L_S6-J_S10 locked, for no working still running",
           "time": 1200000,
           "about": {
             "areas": ["junction"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 570100,
-          "about": {
-            "trains": ["u2"]
-          },
-          "why": "the train was braking late, needing up to 173 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 passed the end of its authority, signal T_S3",
-          "time": 692600,
-          "about": {
-            "trains": ["u1"],
-            "signals": ["T_S3"]
-          },
-          "why": "the train was braking late, needing up to 183 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 741.7 s to 1161.7 s, 420.0 s after a train last moved the timetable on: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1161700,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T15", "L_T5", "T_T5"]
-          },
-          "why": "u2 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
-        }
-      ]
-    },
-    {
-      "seed": 64,
-      "violations": [
-        {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["single"],
-            "sections": ["L_T13"],
-            "signals": ["L_S6"]
           }
         }
       ]
@@ -463,19 +287,10 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 334000,
+          "time": 333200,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S2"]
-          },
-          "why": "the train was braking late, needing up to 186 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 334200,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 186 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -498,19 +313,10 @@
         {
           "invariant": "noOverrun",
           "message": "Train u1 passed the end of its authority, signal T_S7",
-          "time": 431900,
+          "time": 436000,
           "about": {
             "trains": ["u1"],
             "signals": ["T_S7"]
-          },
-          "why": "the train was braking late, needing up to 197 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 moved with no authority on its cab",
-          "time": 432200,
-          "about": {
-            "trains": ["u1"]
           },
           "why": "the train was braking late, needing up to 197 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -547,47 +353,12 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 249800,
+          "time": 251800,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S2"]
           },
           "why": "the train was braking late, needing up to 177 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 250200,
-          "about": {
-            "trains": ["u2"]
-          },
-          "why": "the train was braking late, needing up to 177 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 93,
-      "violations": [
-        {
-          "invariant": "noRunThrough",
-          "message": "Train u1 ran through trailing points T_P2",
-          "time": 702700,
-          "about": {
-            "trains": ["u1"],
-            "points": ["T_P2"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 passed the end of its authority, signal T_S3",
-          "time": 702700,
-          "about": {
-            "trains": ["u1"],
-            "signals": ["T_S3"]
-          },
-          "why": "the train was braking late, needing up to 179 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -607,29 +378,11 @@
       "expected": [
         {
           "invariant": "noOverrun",
-          "message": "Train u1 moved with no authority on its cab",
-          "time": 63800,
-          "about": {
-            "trains": ["u1"]
-          },
-          "why": "the train was braking late, needing up to 155 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S2",
           "time": 152400,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S2"]
-          },
-          "why": "the train was braking late, needing up to 88 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 152700,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 88 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -652,19 +405,10 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 253900,
+          "time": 254500,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S2"]
-          },
-          "why": "the train was braking late, needing up to 130 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 254200,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 130 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }

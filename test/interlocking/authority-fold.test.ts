@@ -145,10 +145,11 @@ describe('ends and answers', () => {
   });
 
   it("sends the track from the train's head, or all of it if the head isn't on it", () => {
-    const train = fold(model, granted).trains.A;
+    const state = fold(model, granted);
+    const train = state.trains.A;
     if (train === undefined) throw new Error('No train A');
-    const sections = (head: Parameters<typeof authorityDownlink>[3]) => {
-      const answer = authorityDownlink(model, train, 1, head, 60_000);
+    const sections = (head: Parameters<typeof authorityDownlink>[4]) => {
+      const answer = authorityDownlink(model, state, train, 1, head, 60_000);
       return answer.type === 'authority' ? answer.steps.map((s) => s.section) : [];
     };
     expect(sections({ section: 'T3', offset: 10, direction: 'up' })).toEqual(['T3', 'T4', 'T5']);
@@ -193,12 +194,17 @@ describe('handoff', () => {
     ).toEqual([]);
     const train = bound.trains.A;
     if (train === undefined) throw new Error('No train A');
-    expect(authorityDownlink(west, train, 1, null, 60_000, true)).toMatchObject({ accepted: true });
-    expect(authorityDownlink(west, train, 1, null, 60_000)).not.toHaveProperty('accepted');
+    expect(authorityDownlink(west, bound, train, 1, null, 60_000, true)).toMatchObject({
+      accepted: true,
+    });
+    expect(authorityDownlink(west, bound, train, 1, null, 60_000)).not.toHaveProperty('accepted');
     // Only an authority that ends at a boundary says so.
-    const atSignal = fold(west, [{ type: 'trainRegistered', train: 'B', berth: 'W_S1' }]).trains.B;
+    const registered = fold(west, [{ type: 'trainRegistered', train: 'B', berth: 'W_S1' }]);
+    const atSignal = registered.trains.B;
     if (atSignal === undefined) throw new Error('No train B');
-    expect(authorityDownlink(west, atSignal, 1, null, 60_000, true)).not.toHaveProperty('accepted');
+    expect(authorityDownlink(west, registered, atSignal, 1, null, 60_000, true)).not.toHaveProperty(
+      'accepted',
+    );
   });
 
   it('accepts a train handed on as a registration at the boundary signal, once', () => {

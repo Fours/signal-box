@@ -1,5 +1,5 @@
 {
-  "version": "d987646+changes",
+  "version": "16a9a61+changes",
   "mode": "chaos",
   "mix": "heavy",
   "seeds": {
@@ -8,19 +8,18 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 39316,
-  "workers": 12,
+  "ms": 44779,
+  "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 8427,
   "violated": {
-    "noOverrun": 21,
-    "timetableRecovers": 25,
-    "noRoutesLeftLocked": 8,
-    "noRunThrough": 1
+    "timetableRecovers": 22,
+    "noOverrun": 7,
+    "noRoutesLeftLocked": 5
   },
-  "failed": 48,
-  "expected": 47,
+  "failed": 32,
+  "expected": 38,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
@@ -40,82 +39,26 @@
       ]
     },
     {
-      "seed": 2,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["b1", "u1", "u2", "u4"],
-            "sections": ["J_T1", "L_T5", "L_T7", "T_T13"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 passed the end of its authority, signal L_S7",
-          "time": 153700,
-          "about": {
-            "trains": ["u1"],
-            "signals": ["L_S7"]
-          },
-          "why": "the train was braking late, needing up to 199 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 moved with no authority on its cab",
-          "time": 154000,
-          "about": {
-            "trains": ["u1"]
-          },
-          "why": "the train was braking late, needing up to 199 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 379600,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["L_S2"]
-          },
-          "why": "the train was braking late, needing up to 71 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 379800,
-          "about": {
-            "trains": ["u2"]
-          },
-          "why": "the train was braking late, needing up to 71 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
       "seed": 3,
       "violations": [
         {
+          "invariant": "noOverrun",
+          "message": "Train u4 passed the end of its authority, signal L_S8",
+          "time": 726600,
+          "about": {
+            "trains": ["u4"],
+            "signals": ["L_S8"]
+          }
+        },
+        {
           "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
+          "message": "When the run ended, area junction held J_S1-J_S4 releasing, for no working still running",
           "time": 1200000,
           "about": {
             "areas": ["junction"],
-            "sections": ["J_T10"],
-            "signals": ["J_S4"]
+            "sections": ["J_T2", "J_T3", "J_T9"],
+            "signals": ["J_S1"]
           }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train b1 moved with no authority on its cab",
-          "time": 281700,
-          "about": {
-            "trains": ["b1"]
-          },
-          "why": "the train was braking late, needing up to 65 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -142,15 +85,6 @@
             "signals": ["L_S2"]
           },
           "why": "the train was braking late, needing up to 162 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 153600,
-          "about": {
-            "trains": ["u2"]
-          },
-          "why": "the train was braking late, needing up to 162 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -171,19 +105,10 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S8",
-          "time": 138800,
+          "time": 139400,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S8"]
-          },
-          "why": "the train was braking late, needing up to 156 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 139200,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 156 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -193,64 +118,26 @@
       "seed": 7,
       "violations": [
         {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S6",
-          "time": 477100,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["L_S6"]
-          }
-        }
-      ],
-      "expected": [
-        {
           "invariant": "timetableRecovers",
           "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
           "time": 1140000,
           "about": {
             "trains": ["b1", "u1", "u2", "u4"],
-            "sections": ["J_T1", "J_T5", "L_T10", "T_T13"]
-          },
-          "why": "u2 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+            "sections": ["J_T1", "J_T5", "L_T11", "T_T13"]
+          }
         }
       ]
     },
     {
-      "seed": 13,
+      "seed": 10,
       "violations": [
         {
           "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u4 on it reached no call and didn't leave",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
           "time": 1140000,
           "about": {
-            "trains": ["b2", "u1", "u4"],
-            "sections": ["J_T13", "T_T13", "T_T5"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 14,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train b2 moved with no authority on its cab",
-          "time": 142300,
-          "about": {
-            "trains": ["b2"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 15,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 moved with no authority on its cab",
-          "time": 570000,
-          "about": {
-            "trains": ["u1"]
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T11", "T_T13", "T_T5"]
           }
         }
       ]
@@ -260,33 +147,12 @@
       "violations": [
         {
           "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
           "time": 1140000,
           "about": {
-            "trains": ["u1", "u4"],
-            "sections": ["T_T13", "T_T15"]
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T8", "T_T13"]
           }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 passed the end of its authority, signal T_S7",
-          "time": 591700,
-          "about": {
-            "trains": ["u1"],
-            "signals": ["T_S7"]
-          },
-          "why": "the train was braking late, needing up to 200 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 moved with no authority on its cab",
-          "time": 592100,
-          "about": {
-            "trains": ["u1"]
-          },
-          "why": "the train was braking late, needing up to 200 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -294,21 +160,12 @@
       "seed": 24,
       "violations": [
         {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S8",
-          "time": 120000,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["L_S8"]
-          }
-        },
-        {
           "invariant": "timetableRecovers",
           "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
           "time": 1140000,
           "about": {
             "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T11", "L_T5", "T_T13"]
+            "sections": ["L_T5", "T_T13", "T_T15"]
           }
         }
       ]
@@ -324,30 +181,6 @@
             "trains": ["u1"],
             "signals": ["L_S7"]
           }
-        },
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "T_T13", "T_T15"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 29,
-      "violations": [
-        {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["single"],
-            "sections": ["L_T1", "L_T13", "L_T15", "L_T2"],
-            "signals": ["L_S6"]
-          }
         }
       ]
     },
@@ -362,10 +195,36 @@
             "areas": ["junction"]
           }
         }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T1", "T_T1", "T_T5"]
+          },
+          "why": "u2, u4 stand where no signal's approach reaches, so they can't register again until a signaller moves them (decision 0011)"
+        }
       ]
     },
     {
       "seed": 31,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T9", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 34,
       "violations": [
         {
           "invariant": "timetableRecovers",
@@ -379,32 +238,6 @@
       ]
     },
     {
-      "seed": 36,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal J_S10",
-          "time": 631600,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["J_S10"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 717.9 s to 1137.9 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1137871,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["J_T5", "T_T13", "T_T9"]
-          },
-          "why": "u1, u2 stand where no signal's approach reaches, so they can't register again until a signaller moves them (decision 0011)"
-        }
-      ]
-    },
-    {
       "seed": 37,
       "violations": [
         {
@@ -414,17 +247,6 @@
           "about": {
             "areas": ["junction"]
           }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 moved with no authority on its cab",
-          "time": 486300,
-          "about": {
-            "trains": ["u1"]
-          },
-          "why": "the train was braking late, needing up to 93 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -459,19 +281,10 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 257400,
+          "time": 266000,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S2"]
-          },
-          "why": "the train was braking late, needing up to 59 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 257700,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 59 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -507,23 +320,12 @@
       "violations": [
         {
           "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 105600,
+          "message": "Train u2 passed the end of its authority, signal L_S8",
+          "time": 106200,
           "about": {
-            "trains": ["u2"]
+            "trains": ["u2"],
+            "signals": ["L_S8"]
           }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u4"],
-            "sections": ["T_T3", "T_T5"]
-          },
-          "why": "u4 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
         }
       ]
     },
@@ -550,39 +352,20 @@
             "signals": ["L_S2"]
           },
           "why": "the train was braking late, needing up to 190 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 257000,
-          "about": {
-            "trains": ["u2"]
-          },
-          "why": "the train was braking late, needing up to 190 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
     {
-      "seed": 47,
+      "seed": 49,
       "violations": [
         {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 680900,
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
           "about": {
-            "trains": ["u2"]
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
           }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train b1 moved with no authority on its cab",
-          "time": 556300,
-          "about": {
-            "trains": ["b1"]
-          },
-          "why": "the train was braking late, needing up to 194 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -598,27 +381,40 @@
             "signals": ["L_S7"]
           }
         }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S6",
+          "time": 349000,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S6"]
+          },
+          "why": "the train was braking late, needing up to 108 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T10", "L_T5", "T_T13"]
+          },
+          "why": "u2 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
       ]
     },
     {
       "seed": 55,
       "violations": [
         {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 262400,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["L_S2"]
-          }
-        },
-        {
           "invariant": "timetableRecovers",
           "message": "The railway stood still from 717.0 s to 1137.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
           "time": 1136995,
           "about": {
             "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "L_T7", "T_T13"]
+            "sections": ["L_T5", "L_T8", "T_T13"]
           }
         }
       ]
@@ -628,11 +424,21 @@
       "violations": [
         {
           "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.6 s to 1140.6 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
-          "time": 1140624,
+          "message": "The railway stood still from 720.7 s to 1140.7 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140729,
           "about": {
             "trains": ["u1", "u4"],
             "sections": ["T_T13", "T_T5"]
+          }
+        },
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area terminus held T_S7-T_J6 releasing, for no working still running",
+          "time": 1200000,
+          "about": {
+            "areas": ["terminus"],
+            "sections": ["T_T10", "T_T14", "T_T16", "T_T3", "T_T4", "T_T5", "T_T9"],
+            "signals": ["T_S7"]
           }
         }
       ]
@@ -654,19 +460,10 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S8",
-          "time": 109600,
+          "time": 109900,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S8"]
-          },
-          "why": "the train was braking late, needing up to 186 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 110200,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 186 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -689,79 +486,26 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S8",
-          "time": 112800,
+          "time": 112900,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S8"]
-          },
-          "why": "the train was braking late, needing up to 119 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 113200,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 119 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
     {
-      "seed": 63,
+      "seed": 66,
       "violations": [
         {
           "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
           "time": 1140000,
           "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "T_T13", "T_T15"]
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
           }
-        }
-      ]
-    },
-    {
-      "seed": 65,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S8",
-          "time": 110600,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["L_S8"]
-          }
-        },
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "L_T9", "T_T13"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 passed the end of its authority, signal L_S7",
-          "time": 82900,
-          "about": {
-            "trains": ["u1"],
-            "signals": ["L_S7"]
-          },
-          "why": "the train was braking late, needing up to 157 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 moved with no authority on its cab",
-          "time": 83400,
-          "about": {
-            "trains": ["u1"]
-          },
-          "why": "the train was braking late, needing up to 157 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -770,24 +514,12 @@
       "violations": [
         {
           "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S6",
-          "time": 343300,
+          "message": "Train u1 passed the end of its authority, signal T_S7",
+          "time": 457000,
           "about": {
-            "trains": ["u2"],
-            "signals": ["L_S6"]
+            "trains": ["u1"],
+            "signals": ["T_S7"]
           }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T10", "L_T5", "T_T13"]
-          },
-          "why": "u2 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
         }
       ]
     },
@@ -796,66 +528,11 @@
       "violations": [
         {
           "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
+          "message": "The railway stood still from 735.2 s to 1155.2 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave",
+          "time": 1155200,
           "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "L_T8", "T_T13"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 75,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u4 passed the end of its authority, signal L_S8",
-          "time": 708300,
-          "about": {
-            "trains": ["u4"],
-            "signals": ["L_S8"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 77,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 passed the end of its authority, signal T_S7",
-          "time": 542900,
-          "about": {
-            "trains": ["u1"],
-            "signals": ["T_S7"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 81,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "T_T13", "T_T15"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 83,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 138000,
-          "about": {
-            "trains": ["u2"]
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
           }
         }
       ]
@@ -864,90 +541,12 @@
       "seed": 84,
       "violations": [
         {
-          "invariant": "noOverrun",
-          "message": "Train u1 moved with no authority on its cab",
-          "time": 78700,
-          "about": {
-            "trains": ["u1"]
-          }
-        },
-        {
           "invariant": "timetableRecovers",
           "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
           "time": 1140000,
           "about": {
             "trains": ["u1", "u2", "u4"],
             "sections": ["L_T5", "T_T13", "T_T15"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 86,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 262300,
-          "about": {
-            "trains": ["u2"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 passed the end of its authority, signal T_S7",
-          "time": 554900,
-          "about": {
-            "trains": ["u1"],
-            "signals": ["T_S7"]
-          },
-          "why": "the train was braking late, needing up to 115 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 moved with no authority on its cab",
-          "time": 555300,
-          "about": {
-            "trains": ["u1"]
-          },
-          "why": "the train was braking late, needing up to 115 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 88,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal J_S10",
-          "time": 494900,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["J_S10"]
-          }
-        },
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["b1", "u1", "u4"],
-            "sections": ["J_T1", "T_T13", "T_T15"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 90,
-      "violations": [
-        {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area single held the overlap of T_S5-L_S8 locked, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["single"]
           }
         }
       ]
@@ -969,19 +568,10 @@
         {
           "invariant": "noOverrun",
           "message": "Train u4 passed the end of its authority, signal L_S8",
-          "time": 701400,
+          "time": 701500,
           "about": {
             "trains": ["u4"],
             "signals": ["L_S8"]
-          },
-          "why": "the train was braking late, needing up to 117 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u4 moved with no authority on its cab",
-          "time": 701700,
-          "about": {
-            "trains": ["u4"]
           },
           "why": "the train was braking late, needing up to 117 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -1010,15 +600,6 @@
             "signals": ["L_S8"]
           },
           "why": "the train was braking late, needing up to 93 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 112200,
-          "about": {
-            "trains": ["u2"]
-          },
-          "why": "the train was braking late, needing up to 93 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
       ]
     },
@@ -1039,19 +620,10 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 255100,
+          "time": 257000,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S2"]
-          },
-          "why": "the train was braking late, needing up to 121 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 255600,
-          "about": {
-            "trains": ["u2"]
           },
           "why": "the train was braking late, needing up to 121 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
         }
@@ -1074,98 +646,12 @@
         {
           "invariant": "noOverrun",
           "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 249900,
+          "time": 250100,
           "about": {
             "trains": ["u2"],
             "signals": ["L_S2"]
           },
           "why": "the train was braking late, needing up to 98 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        },
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 moved with no authority on its cab",
-          "time": 250500,
-          "about": {
-            "trains": ["u2"]
-          },
-          "why": "the train was braking late, needing up to 98 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 96,
-      "violations": [
-        {
-          "invariant": "noRunThrough",
-          "message": "Train u1 ran through trailing points T_P2",
-          "time": 678200,
-          "about": {
-            "trains": ["u1"],
-            "points": ["T_P2"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u1 passed the end of its authority, signal T_S3",
-          "time": 678200,
-          "about": {
-            "trains": ["u1"],
-            "signals": ["T_S3"]
-          },
-          "why": "the train was braking late, needing up to 137 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 97,
-      "violations": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 159400,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["L_S2"]
-          }
-        },
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["b1", "u1", "u2", "u4"],
-            "sections": ["J_T1", "L_T2", "L_T5", "T_T13"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 99,
-      "violations": [
-        {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area single held the overlap of T_S5-L_S8 locked, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["single"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 100,
-      "violations": [
-        {
-          "invariant": "noRoutesLeftLocked",
-          "message": "When the run ended, area single held L_S7-L_S1 approachLocked, for no working still running",
-          "time": 1200000,
-          "about": {
-            "areas": ["single"],
-            "sections": ["L_T1", "L_T13", "L_T15", "L_T2"],
-            "signals": ["L_S7"]
-          }
         }
       ]
     }

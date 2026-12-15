@@ -3,7 +3,7 @@
 // carried out by the plant as an input, so each beginning and end is in its notes (decision 0018).
 // Every one fails to the safe side, or is the train's own fault, which no interlocking prevents.
 import type { Chance, OwnFaultOptions, WorldFault } from '@kylewillett/troupe/rehearsal';
-import type { Layout } from '../layout/index.js';
+import { shortestOverlap, type Layout } from '../layout/index.js';
 import type { RailwayFault, RailwayFaultKind } from '../plant/index.js';
 
 /** Every kind of the railway's own faults, in the order they're declared to Rehearsal. */
@@ -22,18 +22,6 @@ export const RAILWAY_FAULT_KINDS: readonly RailwayFaultKind[] = [
  * railway as the fault begins, so this only needs to be at least the most there ever are.
  */
 const TRAIN_NUMBERS = 10;
-
-/** The length of the layout's shortest overlap, in metres, whole sections summed. */
-export function shortestOverlap(layout: Layout): number {
-  const lengths = new Map(layout.sections.map((s) => [s.id, s.length]));
-  let shortest = Infinity;
-  for (const route of layout.routeTable) {
-    if (route.overlap === null) continue;
-    const length = route.overlap.steps.reduce((sum, s) => sum + (lengths.get(s.section) ?? 0), 0);
-    shortest = Math.min(shortest, length);
-  }
-  return shortest;
-}
 
 const train = (chance: Chance): number => chance.int(0, TRAIN_NUMBERS - 1);
 

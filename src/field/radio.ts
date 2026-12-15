@@ -55,6 +55,13 @@ export type RadioDownlink =
        * there, so the train reports to it as well.
        */
       readonly accepted?: true;
+      /**
+       * Present when an overlap is held past the signal the authority ends at, so a train braking
+       * late within it runs into nothing. Absent for one that ends at a signal with none, as at a
+       * berth a train registered at, where the train plans to stop as if braking late (T8's
+       * hunt, decision 0011), and for one that ends at a joint.
+       */
+      readonly overlap?: true;
     }
   | {
       readonly type: 'noAuthority';

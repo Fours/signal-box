@@ -15,7 +15,7 @@
     "name": "keeps-leftover-routes",
     "bug": "keeps-leftover-routes",
     "invariant": "noRoutesLeftLocked",
-    "message": "When the run ended, area single held L_S3-T_S7 releasing, for no working still running"
+    "message": "When the run ended, area terminus held T_S4-L_S8 releasing, for no working still running"
   },
   {
     "name": "no-conflict-check",
@@ -24,10 +24,16 @@
     "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict"
   },
   {
+    "name": "no-overlap-end",
+    "bug": null,
+    "invariant": "noRunThrough",
+    "message": "Train u1 ran through trailing points T_P2"
+  },
+  {
     "name": "no-single-line-claim",
     "bug": "no-single-line-claim",
     "invariant": "timetableRecovers",
-    "message": "The railway stood still from 546.8 s to 966.8 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave"
+    "message": "The railway stood still from 551.8 s to 971.8 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave"
   },
   {
     "name": "radio-storm",

@@ -392,7 +392,15 @@ export function interlocking(
         continue;
       }
       last.replyTo.tell(
-        authorityDownlink(model, train, last.seq, last.head, ttlMs, isAccepted(after, run, id)),
+        authorityDownlink(
+          model,
+          after,
+          train,
+          last.seq,
+          last.head,
+          ttlMs,
+          isAccepted(after, run, id),
+        ),
       );
     }
   };
@@ -656,7 +664,7 @@ export function interlocking(
     if (!bound || run.accepted.has(key)) return ctx.none();
     run.accepted.add(key);
     const last = run.reports.get(cmd.train);
-    last?.replyTo.tell(authorityDownlink(model, train, last.seq, last.head, ttlMs, true));
+    last?.replyTo.tell(authorityDownlink(model, state, train, last.seq, last.head, ttlMs, true));
     return ctx.none();
   };
 

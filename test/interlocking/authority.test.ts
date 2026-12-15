@@ -245,7 +245,8 @@ describe('extending', () => {
     const t = authoritySetup();
     t.place('A');
     await t.to(1_000);
-    await t.report('A');
+    // Registered at S1, it holds no overlap past it (T8).
+    expect(await t.report('A')).not.toHaveProperty('overlap');
     expect(await t.set('S1-S4')).toEqual({ ok: true });
     await t.to(8_000);
 
@@ -257,6 +258,8 @@ describe('extending', () => {
       steps: ['T1', 'T2', 'T3', 'T9'].map((section) => ({ section, direction: 'up' })),
       end: { signal: 'S4' },
       ttlMs: 60_000,
+      // S1-S4's overlap is locked past S4.
+      overlap: true,
     });
     expect((await t.decisions()).slice(1)).toEqual([
       { type: 'routeSet', route: 'S1-S4', setting: 1 },

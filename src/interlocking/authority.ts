@@ -590,7 +590,7 @@ export function downlinkOf(
   if (train === undefined) {
     return { type: 'noAuthority', area: model.area, inReplyTo: report.seq, why };
   }
-  return authorityDownlink(model, train, report.seq, report.head, ttlMs, accepted);
+  return authorityDownlink(model, state, train, report.seq, report.head, ttlMs, accepted);
 }
 
 /**
@@ -599,6 +599,7 @@ export function downlinkOf(
  */
 export function authorityDownlink(
   model: AreaModel,
+  state: AreaState,
   train: Authority,
   inReplyTo: number,
   head: TrainHead | null,
@@ -615,5 +616,26 @@ export function authorityDownlink(
     end: train.end,
     ttlMs,
     ...(accepted && 'boundary' in train.end ? { accepted: true as const } : {}),
+    ...(endProtected(model, state, train) ? { overlap: true as const } : {}),
   };
+}
+
+/**
+ * Whether an overlap is held past the signal an authority ends at: it's the exit of one of the
+ * authority's routes, whose overlap is still locked, and held by the neighbour for a boundary
+ * route. Never at a berth the train registered at, nor at a joint.
+ */
+function endProtected(model: AreaModel, state: AreaState, train: Authority): boolean {
+  const { end } = train;
+  const signal = 'signal' in end ? end.signal : 'boundary' in end ? end.boundary : undefined;
+  if (signal === undefined) return false;
+  return train.routes.some((r) => {
+    const lock = state.routes[r.route];
+    return (
+      lock?.setting === r.setting &&
+      lock.overlapLocked &&
+      overlapHeld(model, state, r.route, r.setting) &&
+      model.routes.get(r.route)?.exit === signal
+    );
+  });
 }

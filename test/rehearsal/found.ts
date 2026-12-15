@@ -156,4 +156,27 @@ export const FOUND: readonly FoundBug[] = [
       'that reading.',
     test: 'test/plant/cab.test.ts',
   },
+  {
+    name: 'no-overlap-end',
+    mix: 'all',
+    mode: 'contract',
+    seed: 1,
+    invariant: 'noRunThrough',
+    message: 'Train u1 ran through trailing points T_P2',
+    faults: 44,
+    shrunkTo: 1,
+    runs: 151,
+    line: 'eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NjE5NjAwLCJ3b3JsZCI6ImxhdGVCcmFraW5nIiwibXMiOjEyNjQ1LCJkYXRhIjp7InRyYWluIjowLCJleHRyYU0iOjE3MH19XSwidW50aWxNcyI6NjM4OTAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9SdW5UaHJvdWdoIiwibWVzc2FnZSI6IlRyYWluIHUxIHJhbiB0aHJvdWdoIHRyYWlsaW5nIHBvaW50cyBUX1AyIn0sInNjZW5hcmlvVmVyc2lvbiI6IjA0MGQ0ZGMiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: '040d4dc',
+    wrong:
+      'u1 turned round at the terminus and registered at T_S3, 258 m back from it, braking late ' +
+      "by 170 m. A registration's authority ends at its signal with no overlap locked beyond " +
+      'it, but the computer braked toward it as toward any end, counting on an overlap to catch ' +
+      'it. u1 ran past T_S3, and through T_P2, set against it for u4.',
+    fix:
+      'An authority says whether its end has an overlap locked beyond it. Toward an end with ' +
+      "none, the computer plans as if braking late by the layout's shortest overlap, so a train " +
+      'braking that late still stops at the end.',
+    test: 'test/train/curve.test.ts',
+  },
 ];

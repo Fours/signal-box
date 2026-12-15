@@ -1,15 +1,16 @@
 // The on-board computer's arithmetic: how far its train may run, and how fast it may go and still
 // stop in time if the computer dies (decision 0011). Every function here is pure.
 import type { AuthorityEnd, CabAuthority, TrainHead } from '../field/index.js';
-import type {
-  AreaId,
-  JointId,
-  Layout,
-  Section,
-  SectionId,
-  Signal,
-  SignalId,
-  Step,
+import {
+  shortestOverlap,
+  type AreaId,
+  type JointId,
+  type Layout,
+  type Section,
+  type SectionId,
+  type Signal,
+  type SignalId,
+  type Step,
 } from '../layout/index.js';
 
 /** How far short of the end of authority the computer stops at a signal or buffers, in metres. */
@@ -24,6 +25,8 @@ export interface TrackModel {
   readonly signals: ReadonlyMap<SignalId, Signal>;
   /** The joints with buffer stops. */
   readonly buffers: ReadonlySet<JointId>;
+  /** The layout's shortest overlap, in metres: the most a train braking late may overrun by. */
+  readonly overlap: number;
 }
 
 export function trackModel(layout: Layout): TrackModel {
@@ -32,6 +35,7 @@ export function trackModel(layout: Layout): TrackModel {
     sections: new Map(layout.sections.map((s) => [s.id, s])),
     signals: new Map(layout.signals.map((s) => [s.id, s])),
     buffers: new Set(layout.joints.filter((j) => j.buffers === true).map((j) => j.id)),
+    overlap: shortestOverlap(layout),
   };
 }
 
@@ -63,6 +67,11 @@ export interface Held {
    * reports to it too. False for a part that ends anywhere else.
    */
   readonly accepted: boolean;
+  /**
+   * Whether an overlap is held past the signal this part ends at. True for a part that ends at a
+   * joint, where none is wanted: a train stops dead at buffers, and runs off at the edge.
+   */
+  readonly overlap: boolean;
 }
 
 /** The run of authority a train is on: its track from the head on, where it ends, and by when. */
@@ -73,6 +82,8 @@ export interface Run {
   readonly deadline: number;
   /** The areas whose authority it's made of, in order. */
   readonly areas: readonly AreaId[];
+  /** Whether an overlap is held past where it ends, as the part it ends in says. */
+  readonly overlap: boolean;
 }
 
 const sameStep = (a: Step | undefined, b: Step | undefined): boolean =>
@@ -88,7 +99,7 @@ export function runOf(parts: readonly Held[], head: TrainHead): Run | null {
     const at = first.steps.findIndex((s) => sameStep(s, head));
     if (at === -1) continue;
     let steps = first.steps.slice(at);
-    let { end, deadline } = first;
+    let { end, deadline, overlap } = first;
     const areas = [first.area];
     for (;;) {
       if (!('boundary' in end)) break;
@@ -96,11 +107,15 @@ export function runOf(parts: readonly Held[], head: TrainHead): Run | null {
       const part = areas.includes(next) ? undefined : parts.find((p) => p.area === next);
       if (part === undefined || !sameStep(part.steps[0], steps.at(-1))) break;
       steps = [...steps, ...part.steps.slice(1)];
+      // A part that ends at the boundary signal itself, as the next area's does once it has
+      // accepted the train there, runs no further: what lies past it is this area's route's.
+      const atBoundary = 'signal' in part.end && part.end.signal === end.boundary;
       end = part.end;
+      overlap = part.overlap || (atBoundary && overlap);
       deadline = Math.min(deadline, part.deadline);
       areas.push(next);
     }
-    return { steps, end, deadline, areas };
+    return { steps, end, deadline, areas, overlap };
   }
   return null;
 }
@@ -130,6 +145,18 @@ export function displayOf(end: AuthorityEnd): CabAuthority {
  */
 export function stoppingDistance(speed: number, braking: number, holdMs: number): number {
   return speed * (holdMs / 1000) + (speed * speed) / (2 * braking);
+}
+
+/**
+ * The braking rate to plan at toward an end with no overlap held past it: that of a train braking
+ * late by the layout's stated limit, needing `overlap` metres more to stop from line speed than at
+ * `braking` (decision 0011). A train braking that late, or less, still stops short of the end,
+ * which a train braking late runs past only where an overlap protects it (T8's hunt). At the rate
+ * given if no route has an overlap, for want of a limit.
+ */
+export function unprotectedBraking(braking: number, lineSpeed: number, overlap: number): number {
+  if (!Number.isFinite(overlap)) return braking;
+  return 1 / (1 / braking + (2 * overlap) / (lineSpeed * lineSpeed));
 }
 
 /** The highest speed from which a train stops within `room` metres, by `stoppingDistance`. */

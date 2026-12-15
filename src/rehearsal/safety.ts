@@ -4,7 +4,13 @@
 // two also find the same fact from occupancy, so a bug in how the plant judges an incident can't
 // hide one.
 import type { CabAuthority } from '../field/index.js';
-import type { Layout, PointsId, SectionId, Step } from '../layout/index.js';
+import {
+  shortestOverlap,
+  type Layout,
+  type PointsId,
+  type SectionId,
+  type Step,
+} from '../layout/index.js';
 import {
   aheadOf,
   beyond,
@@ -15,7 +21,6 @@ import {
   type Track,
   type TrainId,
 } from '../plant/index.js';
-import { shortestOverlap } from './faults.js';
 import { plantRecords, railwayOf, ticksOf, type Railway, type Tick } from './notes.js';
 import { episodes, sorted, type Episodes, type RailwayInvariant } from './violations.js';
 

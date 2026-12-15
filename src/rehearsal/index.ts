@@ -11,7 +11,8 @@ export {
 } from './scenario.js';
 export { isPlantedBug, PLANTED_BUGS, type PlantedBug } from '../sim/planted.js';
 export { PLANTED, plantedRow, type PlantedRow } from './planted.js';
-export { RAILWAY_FAULT_KINDS, railwayFaultOf, railwayFaults, shortestOverlap } from './faults.js';
+export { shortestOverlap } from '../layout/index.js';
+export { RAILWAY_FAULT_KINDS, railwayFaultOf, railwayFaults } from './faults.js';
 export {
   CLUSTER_RECOVERY_MS,
   livenessInvariants,

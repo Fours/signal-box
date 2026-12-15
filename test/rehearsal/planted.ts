@@ -114,14 +114,14 @@ export const PLANTED_RUNS: readonly (FoundPlanted | ToleratedPlanted)[] = [
     mix: 'railway',
     mode: 'contract',
     seed: 2,
-    seedsRun: 27,
+    seedsRun: 15,
     invariant: 'timetableRecovers',
     message:
-      "The railway stood still from 546.8 s to 966.8 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave",
+      "The railway stood still from 551.8 s to 971.8 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave",
     faults: 21,
     shrunkTo: 0,
     runs: 8,
-    line: 'eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6OTY2ODAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA1NDYuOCBzIHRvIDk2Ni44IHMsIDQyMC4wIHMgYWZ0ZXIgYSB0cmFpbiBsYXN0IG1vdmVkIHRoZSB0aW1ldGFibGUgb246IHUxLCB1NCBvbiBpdCByZWFjaGVkIG5vIGNhbGwgYW5kIGRpZG4ndCBsZWF2ZSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJkMmMwNGI3K2NoYW5nZXMrcGxhbnRlZD1uby1zaW5nbGUtbGluZS1jbGFpbSIsInZlcnNpb24iOiIxLjguMCJ9',
+    line: 'eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6OTcxODAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA1NTEuOCBzIHRvIDk3MS44IHMsIDQyMC4wIHMgYWZ0ZXIgYSB0cmFpbiBsYXN0IG1vdmVkIHRoZSB0aW1ldGFibGUgb246IHUxLCB1NCBvbiBpdCByZWFjaGVkIG5vIGNhbGwgYW5kIGRpZG4ndCBsZWF2ZSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIxNmE5YTYxK2NoYW5nZXMrcGxhbnRlZD1uby1zaW5nbGUtbGluZS1jbGFpbSIsInZlcnNpb24iOiIxLjguMCJ9',
   },
   {
     bug: 'keeps-leftover-routes',
@@ -131,10 +131,10 @@ export const PLANTED_RUNS: readonly (FoundPlanted | ToleratedPlanted)[] = [
     seedsRun: 15,
     invariant: 'noRoutesLeftLocked',
     message:
-      'When the run ended, area single held L_S3-T_S7 releasing, for no working still running',
+      'When the run ended, area terminus held T_S4-L_S8 releasing, for no working still running',
     faults: 39,
-    shrunkTo: 2,
-    runs: 139,
-    line: 'eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MzgzNDAzLCJkaXNrIjoibG9zdFJlcGxpZXMiLCJyYXRlIjowLjIzLCJtcyI6MTI0NX0seyJhdCI6NzE5OTk4LCJraWxsIjoibm9kZS0zIiwicmVzdGFydEFmdGVyTXMiOjF9XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vUm91dGVzTGVmdExvY2tlZCIsIm1lc3NhZ2UiOiJXaGVuIHRoZSBydW4gZW5kZWQsIGFyZWEgc2luZ2xlIGhlbGQgTF9TMy1UX1M3IHJlbGVhc2luZywgZm9yIG5vIHdvcmtpbmcgc3RpbGwgcnVubmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIwNDBkNGRjK2NoYW5nZXMrcGxhbnRlZD1rZWVwcy1sZWZ0b3Zlci1yb3V0ZXMiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    shrunkTo: 1,
+    runs: 112,
+    line: 'eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6Njk4MDAsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjExNDI4OSwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UMiJ9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1JvdXRlc0xlZnRMb2NrZWQiLCJtZXNzYWdlIjoiV2hlbiB0aGUgcnVuIGVuZGVkLCBhcmVhIHRlcm1pbnVzIGhlbGQgVF9TNC1MX1M4IHJlbGVhc2luZywgZm9yIG5vIHdvcmtpbmcgc3RpbGwgcnVubmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIxNmE5YTYxK2NoYW5nZXMrcGxhbnRlZD1rZWVwcy1sZWZ0b3Zlci1yb3V0ZXMiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
   },
 ];

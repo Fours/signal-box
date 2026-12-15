@@ -10,6 +10,7 @@
 import { signalAreas } from './areas.js';
 import { routeName, type LayoutProblem } from './checks.js';
 import type {
+  Layout,
   AreaId,
   Crossing,
   Direction,
@@ -527,4 +528,20 @@ function routeIds(paths: readonly Path[]): Map<Path, RouteId> {
 /** Orders ids so `S2` comes before `S10`. */
 function compareIds(a: string, b: string): number {
   return a.localeCompare(b, 'en', { numeric: true });
+}
+
+/**
+ * The length of the layout's shortest overlap, in metres, whole sections summed: how much further
+ * than it should a train may need to stop, braking late, and still be protected wherever an overlap
+ * is held (decision 0011). Infinite if no route has one.
+ */
+export function shortestOverlap(layout: Layout): number {
+  const lengths = new Map(layout.sections.map((s) => [s.id, s.length]));
+  let shortest = Infinity;
+  for (const route of layout.routeTable) {
+    if (route.overlap === null) continue;
+    const length = route.overlap.steps.reduce((sum, s) => sum + (lengths.get(s.section) ?? 0), 0);
+    shortest = Math.min(shortest, length);
+  }
+  return shortest;
 }

@@ -22,6 +22,7 @@ export {
   stoppingDistance,
   targetSpeed,
   trackModel,
+  unprotectedBraking,
   type Curve,
   type Held,
   type Run,

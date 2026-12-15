@@ -14,6 +14,7 @@ import {
   stoppingDistance,
   targetSpeed,
   trackModel,
+  unprotectedBraking,
   type Held,
 } from '../../src/train/index.js';
 import { STAND_OFF } from '../../src/train/curve.js';
@@ -31,6 +32,7 @@ const part = (overrides: Partial<Held>): Held => ({
   deadline: 60_000,
   seq: 1,
   accepted: false,
+  overlap: true,
   ...overrides,
 });
 
@@ -42,6 +44,7 @@ describe('runOf', () => {
       end: { signal: 'S2' },
       deadline: 60_000,
       areas: ['a'],
+      overlap: true,
     });
   });
 
@@ -60,14 +63,28 @@ describe('runOf', () => {
         end: { boundary: 'B1', next: 'b' },
         deadline: 50_000,
       }),
-      part({ area: 'b', steps: up('T2', 'T3', 'T4'), end: { signal: 'S9' }, deadline: 70_000 }),
+      part({
+        area: 'b',
+        steps: up('T2', 'T3', 'T4'),
+        end: { signal: 'S9' },
+        deadline: 70_000,
+        overlap: false,
+      }),
     ];
+    // Where an overlap is held, the part it ends in says: none past S9.
     expect(runOf(held, head('T1', 0))).toEqual({
       steps: up('T1', 'T2', 'T3', 'T4'),
       end: { signal: 'S9' },
       deadline: 50_000,
       areas: ['a', 'b'],
+      overlap: false,
     });
+    // A next area's part that ends at the boundary signal itself keeps what lies past it.
+    const accepted = [
+      part({ steps: up('T1', 'T2'), end: { boundary: 'B1', next: 'b' } }),
+      part({ area: 'b', steps: up('T2'), end: { signal: 'B1' }, overlap: false }),
+    ];
+    expect(runOf(accepted, head('T1', 0))).toMatchObject({ end: { signal: 'B1' }, overlap: true });
     // On the next area's part alone, once past the boundary.
     expect(runOf(held, head('T3', 0))).toMatchObject({ steps: up('T3', 'T4'), areas: ['b'] });
   });
@@ -151,5 +168,21 @@ describe('the braking curve', () => {
     expect(targetSpeed({ ...curve, maxSpeed: 10 })).toBe(10);
     expect(targetSpeed({ ...curve, room: 30 })).toBe(speedForRoom(30, 1, 2_000));
     expect(targetSpeed({ ...curve, leftMs: 7_000 })).toBe(5);
+  });
+
+  it('plans toward an end with no overlap as if braking late by the shortest overlap (T8)', () => {
+    // u2 on the demo network: 0.7 m/s², line speed 25 m/s, overlaps of 200 m at the least.
+    const rate = unprotectedBraking(0.7, 25, 200);
+    const extra = (v: number) => (v * v) / (2 * rate) - (v * v) / (2 * 0.7);
+    // From line speed it needs the whole overlap more to stop, and less the slower it goes.
+    expect(extra(25)).toBeCloseTo(200, 6);
+    expect(extra(12.5)).toBeCloseTo(50, 6);
+    // A train braking late by up to that, planning at this rate, stops within the room.
+    const v = speedForRoom(240, rate, 2_200);
+    for (const late of [rate, 0.6, 0.7]) {
+      expect(stoppingDistance(v, late, 2_200)).toBeLessThanOrEqual(240 + 1e-9);
+    }
+    expect(trackModel(builtIn('network')).overlap).toBe(200);
+    expect(unprotectedBraking(0.7, 25, Infinity)).toBe(0.7);
   });
 });
