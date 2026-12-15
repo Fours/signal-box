@@ -26,14 +26,14 @@ const TEN_TIMES_ITS_RATE = 60 / 22;
 const SEEDS = [1, 2];
 
 /**
- * What the hunt is to fix, by kind and seed (open question 9): a track circuit failed to occupied
- * on J_T16, the only section of route J_S8-J_J7 to the edge of the layout, after the route was set
- * for u2. Repaired, it read clear, and the junction took that for the train leaving, released the
- * route ahead of u2 at 20 m/s, and took its authority away.
+ * What the hunt is to fix, by kind and seed. Open question 9 was pinned here, as `noOverrun` at
+ * 655.6 s on seed 1 of `trackCircuitFailed`: a track circuit failed to occupied on J_T16, the only
+ * section of route J_S8-J_J7 to the edge of the layout, after the route was set for u2. Repaired,
+ * it read clear, the junction took that for the train leaving, released the route ahead of u2 at
+ * 20 m/s, and took its authority away, and u2's computer blanked its cab. Since T8's `blank-cab`
+ * fix the cab brakes under the display it shows, and no invariant breaks.
  */
-const FOUND: Partial<Record<string, Record<number, readonly string[]>>> = {
-  trackCircuitFailed: { 1: ['noOverrun at 655600: Train u2 moved with no authority on its cab'] },
-};
+const FOUND: Partial<Record<string, Record<number, readonly string[]>>> = {};
 
 /** What a run broke, in short, for a readable failure. */
 const broke = (run: Run) =>

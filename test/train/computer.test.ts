@@ -527,8 +527,11 @@ describe('what the computer ignores', () => {
     p.ref.tell({ type: 'noAuthority', area: 'dj', inReplyTo: (seq ?? 0) + 1_000, why: 'lapsed' });
     await kit.advance(1_000);
     expect(drives()).toEqual([]);
-    // An answer of no authority is: from then on it holds the train at 0.
+    // An answer of no authority is: from then on it holds the train at 0, once it stands (T8).
     p.ref.tell({ type: 'noAuthority', area: 'dj', inReplyTo: seq ?? 0, why: 'unregistered' });
+    await kit.advance(1_000);
+    expect(drives()).toEqual([]);
+    p.ref.tell({ ...p.odometry, speed: 0 });
     await kit.advance(1_000);
     expect(drives().at(-1)).toEqual({
       type: 'drive',
@@ -536,6 +539,53 @@ describe('what the computer ignores', () => {
       targetSpeed: 0,
       authority: null,
     });
+  });
+
+  it('drives nothing while its train runs on no authority it holds, so the cab brakes under the display it shows (T8)', async () => {
+    // T8's hunt: a computer restarted while its train moved off from a boundary signal's berth
+    // reported only to the area its head was in, which answered no authority, and blanked the
+    // cab of a train still running on the next area's authority.
+    const p = probed();
+    const moving = { ...p.odometry, speed: 10, display: { end: { signal: 'S1' } } };
+    p.ref.tell(moving);
+    await kit.settle();
+    const [seq] = p.seqs();
+    const drives = () => p.cab.messages().filter((m) => m.type === 'drive');
+    p.ref.tell({ type: 'noAuthority', area: 'dj', inReplyTo: seq ?? 0, why: 'left' });
+    for (let i = 0; i < 4; i += 1) {
+      p.ref.tell(moving);
+      await kit.advance(500);
+    }
+    expect(drives()).toEqual([]);
+    // Standing, it holds the train at 0 with nothing on the display.
+    p.ref.tell({ ...moving, speed: 0 });
+    await kit.advance(500);
+    expect(drives().at(-1)).toEqual({ type: 'drive', train: 'A', targetSpeed: 0, authority: null });
+  });
+
+  it('drives nothing once a deadline it held has passed while its train still moves (T8)', async () => {
+    const p = probed();
+    const moving = { ...p.odometry, speed: 10, display: { end: { signal: 'S1' } } };
+    p.ref.tell(moving);
+    await kit.settle();
+    const [first] = p.seqs();
+    p.ref.tell(p.authority(first ?? 0, 5));
+    const deadline = (await p.status()).held[0]?.deadline ?? 0;
+    expect(deadline).toBeGreaterThan(1_000);
+    await kit.advance(deadline - kit.scheduler.now() - 500);
+    expect(
+      p.cab
+        .messages()
+        .filter((m) => m.type === 'drive')
+        .at(-1),
+    ).toMatchObject({
+      authority: { end: { signal: 'S1' } },
+    });
+    for (let i = 0; i < 4; i += 1) {
+      p.ref.tell(moving);
+      await kit.advance(500);
+    }
+    expect(p.cab.messages().filter((m) => m.type === 'drive')).toEqual([]);
   });
 
   it('subscribes to its cab and radio again once the cab has gone unheard for holdMs, as after the plant member restarts', async () => {

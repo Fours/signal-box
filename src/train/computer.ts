@@ -173,8 +173,11 @@ export function trainTimings(
  * subscriber. It reports to
  * the area its head is in as soon as it knows where that is, and drives on whatever authority
  * comes back. Until an area answers it drives nothing, so a computer started while its train runs
- * doesn't blank the cab's display, and the cab brakes on its own if no answer comes. Answered with
- * no authority, it drives at 0 with nothing on the display, so the cab holds the train standing. It drives every `cycleMs` and reports to each area it holds authority from
+ * doesn't blank the cab's display, and the cab brakes on its own if no answer comes. Holding no
+ * authority, or only one past its deadline, it drives at 0 with nothing on the display once its
+ * train stands, so the cab holds it there, and nothing while it runs, so the cab brakes on its own
+ * under the display it shows. It drives every `cycleMs` and reports to each area it holds
+ * authority from
  * every `renewMs`, and at once when it comes to a stand, when it takes up or refuses a new
  * authority, and when it has turned round. An area whose authority ends at a boundary says when
  * the next area has accepted the train there, and from then on the train reports to that one as
@@ -256,6 +259,11 @@ export function trainComputer(
     const run = odometry === null ? null : runOf(state.held, odometry.head);
     const now = ctx.now();
     if (odometry === null || run === null || run.deadline <= now) {
+      // A train still running on no authority this computer holds is left undriven: its cab
+      // holds and brakes on its own, under the display it shows, as the curve allows for, rather
+      // than blanking the display of a train that may be on an area's authority it doesn't know
+      // of, as after a restart (T8's hunt). A standing train is held at 0 with nothing shown.
+      if (odometry !== null && odometry.speed > 0) return;
       cab.tell({ type: 'drive', train, targetSpeed: 0, authority: null });
       return;
     }

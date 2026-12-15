@@ -1,5 +1,11 @@
 [
   {
+    "name": "blank-cab",
+    "bug": null,
+    "invariant": "noOverrun",
+    "message": "Train u2 moved with no authority on its cab"
+  },
+  {
     "name": "clears-on-occupied",
     "bug": "clears-on-occupied",
     "invariant": "noUnsafeAuthority",

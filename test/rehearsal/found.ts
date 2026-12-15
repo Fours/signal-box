@@ -82,4 +82,27 @@ export const FOUND: readonly FoundBug[] = [
       'route, releases as one that clears behind the train.',
     test: 'test/interlocking/release.test.ts',
   },
+  {
+    name: 'blank-cab',
+    mix: 'all',
+    mode: 'contract',
+    seed: 48,
+    invariant: 'noOverrun',
+    message: 'Train u2 moved with no authority on its cab',
+    faults: 52,
+    shrunkTo: 2,
+    runs: 285,
+    line: 'eyJzZWVkIjo0OCwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjE3MDYwNywicGF1c2UiOiJub2RlLTMiLCJtcyI6MjAyMn0seyJhdCI6MTkwNTcwLCJsZWF2ZSI6Im5vZGUtMSIsInJlam9pbkFmdGVyTXMiOjI3ODJ9XSwidW50aWxNcyI6MTkxMjAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9PdmVycnVuIiwibWVzc2FnZSI6IlRyYWluIHUyIG1vdmVkIHdpdGggbm8gYXV0aG9yaXR5IG9uIGl0cyBjYWIifSwic2NlbmFyaW9WZXJzaW9uIjoiMDQwZDRkYyIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: '040d4dc',
+    wrong:
+      "A node left the cluster as u2 ran, and u2's computer started again on another. It " +
+      "reported only to the area its head was in, which didn't know the train and answered with " +
+      'no authority, and the computer drove the cab at 0 with nothing on the display, though ' +
+      "the train was still running on the next area's authority.",
+    fix:
+      'A computer with no authority it holds, or past its deadline, drives nothing while its ' +
+      'train moves, so the cab runs on under the display it shows and brakes by itself within ' +
+      'its hold. Standing, it holds the train at 0 with nothing on the display.',
+    test: 'test/train/computer.test.ts',
+  },
 ];
