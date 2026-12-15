@@ -254,8 +254,8 @@ function headsAt(
   records: readonly PlantRecord[],
   at: number,
   since: number,
-): Map<TrainId, { head: Step; moved: boolean }> {
-  const heads = new Map<TrainId, { head: Step; moved: boolean }>();
+): Map<TrainId, { head: Step; moved: boolean; overran: boolean }> {
+  const heads = new Map<TrainId, { head: Step; moved: boolean; entered: number }>();
   for (const r of records) {
     if (r.at > at) break;
     const moved = r.at > since;
@@ -263,20 +263,45 @@ function headsAt(
       heads.set(r.train, {
         head: { section: r.sections.at(-1) as SectionId, direction: r.direction },
         moved,
+        entered: r.at,
       });
     } else if (r.type === 'trainEntered') {
-      heads.set(r.train, { head: { section: r.section, direction: r.direction }, moved });
+      heads.set(r.train, {
+        head: { section: r.section, direction: r.direction },
+        moved,
+        entered: r.at,
+      });
     } else if (r.type === 'endsChanged') {
       const was = heads.get(r.train);
       heads.set(r.train, {
         head: { section: r.head, direction: r.direction },
         moved: was?.moved ?? false,
+        entered: was?.entered ?? r.at,
       });
     } else if (r.type === 'trainGone') {
       heads.delete(r.train);
     }
   }
-  return heads;
+  // An overrun is noted as the train enters the section past its end, on the same tick.
+  const overruns = overrunsBy(records, at);
+  return new Map(
+    [...heads].map(([train, { head, moved, entered }]) => [
+      train,
+      { head, moved, overran: (overruns.get(train) ?? -1) >= entered },
+    ]),
+  );
+}
+
+/** When each train last passed the end of its authority, or a signal at danger, by `at`. */
+function overrunsBy(records: readonly PlantRecord[], at: number): Map<TrainId, number> {
+  const overruns = new Map<TrainId, number>();
+  for (const r of records) {
+    if (r.at > at) break;
+    if (r.type === 'incident' && (r.kind === 'authorityOverrun' || r.kind === 'spad')) {
+      overruns.set(r.train, r.at);
+    }
+  }
+  return overruns;
 }
 
 export interface TimetableRecoversOptions {
@@ -313,16 +338,23 @@ function standingStill(
     time,
     about: { trains: [...trains], ...(sections.length > 0 ? { sections } : {}) },
   };
-  const stranded = on.filter((t) => {
-    const h = heads.get(t) as { head: Step; moved: boolean };
-    return !h.moved && !approaches.has(`${h.head.section}|${h.head.direction}`);
+  const standing = on.filter((t) => !(heads.get(t) as { moved: boolean }).moved);
+  const overran = standing.filter((t) => heads.get(t)?.overran === true);
+  const stranded = standing.filter((t) => {
+    const h = heads.get(t) as { head: Step; overran: boolean };
+    return !h.overran && !approaches.has(`${h.head.section}|${h.head.direction}`);
   });
-  if (stranded.length === 0) return violation;
-  const one = stranded.length === 1;
-  return {
-    ...violation,
-    expected: `${stranded.join(', ')} ${one ? 'stands' : 'stand'} where no signal's approach reaches, so ${one ? 'it' : 'they'} can't register again until a signaller moves ${one ? 'it' : 'them'} (decision 0011)`,
-  };
+  const why = [
+    overran.length > 0
+      ? `${overran.join(', ')} ${overran.length === 1 ? 'stands' : 'stand'} past the end of authority ${overran.length === 1 ? 'it' : 'they'} overran, until a signaller sends ${overran.length === 1 ? 'it' : 'them'} on`
+      : '',
+    stranded.length > 0
+      ? `${stranded.join(', ')} ${stranded.length === 1 ? 'stands' : 'stand'} where no signal's approach reaches, so ${stranded.length === 1 ? 'it' : 'they'} can't register again until a signaller moves ${stranded.length === 1 ? 'it' : 'them'}`
+      : '',
+  ].filter((w) => w !== '');
+  return why.length === 0
+    ? violation
+    : { ...violation, expected: `${why.join(', and ')} (decision 0011)` };
 }
 
 /**

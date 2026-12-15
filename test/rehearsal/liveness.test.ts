@@ -129,6 +129,27 @@ describe('timetableRecovers', () => {
     expect(atBerth[0]?.expected).toBeUndefined();
   });
 
+  it('marks a train standing past the end of authority it overran as expected (T8)', () => {
+    // T8's hunt: a train braking late overran its signal, as `noOverrun` expects of a fault of the
+    // train's own, and stood past it, where nothing but a signaller can send it on.
+    const overran: PlantRecord = {
+      at: 100_000,
+      type: 'incident',
+      kind: 'authorityOverrun',
+      train: 'u1',
+      display: { end: { signal: 'L_S3' } },
+    };
+    const records = [trip1[0] as PlantRecord, overran, entered(100_000, 'u1', 'L_T5', 'up')];
+    const found = recovers.check(history({ records: [...records, until(1_200_000)] }));
+    expect(found).toHaveLength(1);
+    expect(found[0]?.expected).toBe(
+      'u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)',
+    );
+    // A train that has entered a section since, here its berth again, is judged as any other.
+    const since = [...records, entered(150_000, 'u1', 'L_T5', 'up'), until(1_200_000)];
+    expect(recovers.check(history({ records: since }))[0]?.expected).toBeUndefined();
+  });
+
   it('finds a timetable that never started, and a train due that never entered', () => {
     expect(recovers.check(history({ records: [until(1_200_000)] }))).toEqual([
       {
