@@ -25,7 +25,8 @@ const mayBeInUse = (lock: RouteLock) => lock.phase !== 'set' && lock.phase !== '
  *   A section that goes clear with nothing ahead occupied, like a flicker, isn't released. The
  *   last section of a route with no overlap, which runs to the end of the track, has nothing
  *   ahead, and releases when it goes clear, which it can only do once every section before it
- *   has released behind the train.
+ *   has released behind the train, and once no train holding authority through the route still
+ *   has a step behind it that isn't known clear (open question 9).
  * - **Overlap release.** A route's overlap is released once the train has entered the next route:
  *   one from this route's exit signal whose signal has cleared, and whose first section is now
  *   occupied. A train that overruns the exit signal at danger leaves it locked, as it should.
@@ -62,7 +63,11 @@ function nextRelease(
     const front = lock.locked[0];
     if (front !== undefined && frontLeft(model, before, state, route, lock)) {
       const ahead = lock.locked[1] ?? route.overlap?.steps[0]?.section;
-      if (ahead === undefined || occupancy(state, ahead) === true) {
+      const left =
+        ahead === undefined
+          ? !stillToCome(state, route, setting, front)
+          : occupancy(state, ahead) === true;
+      if (left) {
         return { type: 'sectionReleased', ...at, section: front };
       }
     }
@@ -94,6 +99,22 @@ function nextTrainLockRelease(before: AreaState, state: AreaState): Interlocking
 
 const wentClear = (before: AreaState, after: AreaState, section: SectionId) =>
   occupancy(before, section) === true && occupancy(after, section) === false;
+
+/**
+ * Whether a train holding authority through the route still has a step behind the section that
+ * isn't known clear: it hasn't passed into the section yet, so the section reading clear isn't the
+ * train leaving it. A track circuit that failed to occupied ahead of a train, and was repaired,
+ * reads clear just the same (milestone 4's open question 9).
+ */
+function stillToCome(state: AreaState, route: Route, setting: number, section: SectionId) {
+  return Object.values(state.trains).some((train) =>
+    [train, ...(train.replaced === null ? [] : [train.replaced])].some((a) => {
+      if (!a.routes.some((r) => r.route === route.id && r.setting === setting)) return false;
+      const at = a.steps.findIndex((s) => s.section === section);
+      return a.steps.slice(0, Math.max(at, 0)).some((s) => occupancy(state, s.section) !== false);
+    }),
+  );
+}
 
 /**
  * Whether the train has left a route's front section: it went from occupied to clear. Or, in a

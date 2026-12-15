@@ -173,6 +173,63 @@ describe('sectional release', () => {
     expect(releasesOf(model, early, report)).toEqual([]);
   });
 
+  it('releases the last section of a route to the edge only once its train has passed into it (T8)', () => {
+    // Open question 9: S2-J6 locks T5 alone, to the edge of the layout, with no overlap. Its
+    // track circuit failed to occupied before A got there, and, repaired, read clear: the area
+    // took that for A leaving the layout, released the route ahead of A, and took its authority.
+    const model = areaModel(builtIn('double-junction'), 'dj');
+    const indicate = (values: Record<string, boolean>): InterlockingEvent => ({
+      type: 'indicated',
+      values: Object.entries(values).map(([id, occupied]) => ({
+        kind: 'section' as const,
+        id,
+        occupied,
+      })),
+    });
+    const fold = (events: InterlockingEvent[], from = model.initial) =>
+      events.reduce(model.onEvent, from);
+    const routes = [
+      { route: 'S1-S2', setting: 1 },
+      { route: 'S2-J6', setting: 1 },
+    ];
+    const granted = fold([
+      indicate({ T1: true, T2: false, T3: false, T4: false, T5: false }),
+      ...routes.flatMap((r): InterlockingEvent[] => [
+        { type: 'routeSet', ...r },
+        { type: 'signalCleared', ...r },
+      ]),
+      { type: 'trainRegistered', train: 'A', berth: 'S1' },
+      { type: 'authorityGranted', train: 'A', version: 2, routes, end: { joint: 'J6' } },
+    ]);
+    const failed = model.onEvent(granted, indicate({ T5: true }));
+    expect(failed.routes['S2-J6']).toMatchObject({ phase: 'releasing', locked: ['T5'] });
+    const repaired = model.onEvent(failed, indicate({ T5: false }));
+    // A still has T1 to T4 to run: T5 reading clear isn't A leaving.
+    expect(releasesOf(model, failed, repaired)).toEqual([]);
+
+    // Once A has passed into T5, and every section behind it reads clear, T5 going clear is A
+    // leaving the layout.
+    const at = { route: 'S1-S2', setting: 1 };
+    const inT5 = fold(
+      [
+        indicate({ T2: true, T1: false }),
+        indicate({ T3: true, T2: false }),
+        { type: 'sectionReleased', ...at, section: 'T2' },
+        indicate({ T4: true, T3: false }),
+        { type: 'sectionReleased', ...at, section: 'T3' },
+        indicate({ T5: true, T4: false }),
+        { type: 'sectionReleased', ...at, section: 'T4' },
+        { type: 'routeReleased', ...at },
+      ],
+      repaired,
+    );
+    const left = model.onEvent(inT5, indicate({ T5: false }));
+    expect(releasesOf(model, inT5, left)).toEqual([
+      { type: 'sectionReleased', route: 'S2-J6', setting: 1, section: 'T5' },
+      { type: 'routeReleased', route: 'S2-J6', setting: 1 },
+    ]);
+  });
+
   it('releases nothing in a route whose signal never cleared', () => {
     const model = areaModel(builtIn('double-junction'), 'dj');
     const indicate = (values: [string, boolean][]) => ({

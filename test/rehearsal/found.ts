@@ -21,7 +21,10 @@ export interface FoundBug {
   readonly runs: number;
   /** The shrunk run's line, printed at `code`. */
   readonly line: string;
-  /** The commit the line was printed at, and its run recorded: the last before the fix. */
+  /**
+   * The commit the line was printed at, and its run recorded: one before the fix, where the run
+   * broke the invariant. Round 1's finds were printed at 040d4dc, the commit round 1 ran at.
+   */
   readonly code: string;
   /** What went wrong. */
   readonly wrong: string;
@@ -104,5 +107,30 @@ export const FOUND: readonly FoundBug[] = [
       'train moves, so the cab runs on under the display it shows and brakes by itself within ' +
       'its hold. Standing, it holds the train at 0 with nothing on the display.',
     test: 'test/train/computer.test.ts',
+  },
+  {
+    name: 'repaired-track-circuit',
+    mix: 'railway',
+    mode: 'contract',
+    seed: 1,
+    invariant: 'noOverrun',
+    message: 'Train u2 moved with no authority on its cab',
+    faults: 19,
+    shrunkTo: 4,
+    runs: 24,
+    line: 'eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MTkyNjYyLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdEZhaWxlZCIsIm1zIjoxMTQ1MzksImRhdGEiOnsic2VjdGlvbiI6IkxfVDkifX0seyJhdCI6MzA3MjAxLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdEZhaWxlZCIsIm1zIjoyNzQyNCwiZGF0YSI6eyJzZWN0aW9uIjoiTF9UNyJ9fSx7ImF0Ijo0MzI0OTcsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjgxMTQ4LCJkYXRhIjp7InNlY3Rpb24iOiJMX1QxMyJ9fSx7ImF0Ijo1MzQxODksIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjExODQxMywiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMTYifX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9PdmVycnVuIiwibWVzc2FnZSI6IlRyYWluIHUyIG1vdmVkIHdpdGggbm8gYXV0aG9yaXR5IG9uIGl0cyBjYWIifSwic2NlbmFyaW9WZXJzaW9uIjoiMDQwZDRkYyIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: '040d4dc',
+    wrong:
+      "Found by T4's fail-safe test, with track circuits failing alone at ten times their rate " +
+      "(milestone 4's open question 9), and shrunk outside the hunt, a fault at a time. J_T16's " +
+      'track circuit failed to occupied after route J_S8-J_J7, its only section, to the edge of ' +
+      'the layout, was set for ' +
+      'u2. Repaired, it read clear, and the junction took that for u2 leaving the layout: it ' +
+      'released the route ahead of u2, running at 20 m/s two sections short of it, and took its ' +
+      'authority away.',
+    fix:
+      'The last section of a route to the edge releases on reading clear only once no train ' +
+      "holding authority through the route still has a step behind it that isn't known clear.",
+    test: 'test/interlocking/release.test.ts',
   },
 ];

@@ -30,8 +30,9 @@ const SEEDS = [1, 2];
  * 655.6 s on seed 1 of `trackCircuitFailed`: a track circuit failed to occupied on J_T16, the only
  * section of route J_S8-J_J7 to the edge of the layout, after the route was set for u2. Repaired,
  * it read clear, the junction took that for the train leaving, released the route ahead of u2 at
- * 20 m/s, and took its authority away, and u2's computer blanked its cab. Since T8's `blank-cab`
- * fix the cab brakes under the display it shows, and no invariant breaks.
+ * 20 m/s, and took its authority away, and u2's computer blanked its cab. T8 fixed both: the cab
+ * brakes under the display it shows (`blank-cab`), and the route holds its last section until u2
+ * has passed into it (`repaired-track-circuit`).
  */
 const FOUND: Partial<Record<string, Record<number, readonly string[]>>> = {};
 
