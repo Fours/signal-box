@@ -228,6 +228,44 @@ describe('registering on an approach through points', () => {
   });
 });
 
+describe('registering where two approaches meet (T8)', () => {
+  // On the demo network's passing loop, L_T7 is P2's toe, and down from it runs onto L_S4's
+  // approach with P2 normal, or L_S6's with P2 reverse: both approaches hold L_T7.
+  const single = areaModel(builtIn('network'), 'single');
+  const field = (p2: Detection, occupied: Readonly<Record<string, boolean>>): AreaState =>
+    single.onEvent(single.initial, {
+      type: 'indicated',
+      values: [
+        ...Object.entries(occupied).map(([id, value]): Indication => ({
+          kind: 'section',
+          id,
+          occupied: value,
+        })),
+        { kind: 'points', id: 'L_P2', detected: p2 },
+      ],
+    });
+  const onToe = from({ section: 'L_T7', offset: 50, direction: 'down' });
+  const clear = { L_T7: true, L_T6: false, L_T5: false, L_T12: false, L_T11: false };
+
+  it('holds the toe on both approaches', () => {
+    const holds = (signal: string) =>
+      single.approaches.get(signal)?.steps.some((s) => s.section === 'L_T7');
+    expect(holds('L_S4')).toBe(true);
+    expect(holds('L_S6')).toBe(true);
+  });
+
+  it('registers on the approach the points lie for, whichever comes first', () => {
+    expect(approachOf(single, field('normal', clear), onToe)?.berth).toBe('L_S4');
+    expect(approachOf(single, field('reverse', clear), onToe)?.berth).toBe('L_S6');
+    // A train standing on the main line, where the other approach runs, stops neither: T8's hunt
+    // found a train on the toe stranded for good with the points lying for the loop.
+    const mainHeld = { ...clear, L_T5: true };
+    expect(approachOf(single, field('reverse', mainHeld), onToe)?.berth).toBe('L_S6');
+    expect(approachOf(single, field('normal', mainHeld), onToe)).toBeNull();
+    expect(approachOf(single, field('none', clear), onToe)).toBeNull();
+  });
+});
+
 describe('the sections locked for the train', () => {
   const registered = after(sections(STRANDED), {
     type: 'trainRegistered',

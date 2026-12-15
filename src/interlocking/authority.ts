@@ -189,25 +189,27 @@ export function approachOf(
   report: Pick<RadioUplink, 'train' | 'head'>,
 ): { readonly berth: SignalId; readonly sections: readonly SectionId[] } | null {
   const { head } = report;
+  if (occupancy(state, head.section) !== true) return null;
+  // The toe of a set of points is on one approach for each leg, so a train there may register on
+  // whichever the points lie for: one approach failing its checks is no reason to refuse the next.
   for (const [signal, { steps, points }] of model.approaches) {
     const at = steps.findIndex((s) => s.section === head.section && s.direction === head.direction);
     if (at === -1 || at === steps.length - 1) continue;
     const sections = steps.slice(at).map((s) => s.section);
     const ahead = sections.slice(1);
-    if (occupancy(state, head.section) !== true) return null;
-    if (!ahead.every((s) => occupancy(state, s) === false)) return null;
+    if (!ahead.every((s) => occupancy(state, s) === false)) continue;
     const misplaced = Object.entries(points).some(
       ([id, position]) =>
         sections.includes(model.points.get(id)?.toe ?? '') &&
         state.points[id]?.detected !== position,
     );
-    if (misplaced) return null;
+    if (misplaced) continue;
     const taken = Object.entries(state.trains).some(
       ([id, t]) =>
         id !== report.train &&
         held(t).some((a) => a.steps.some((s) => sections.includes(s.section))),
     );
-    if (taken || sections.some((s) => lockedAgainst(model, state, s, head))) return null;
+    if (taken || sections.some((s) => lockedAgainst(model, state, s, head))) continue;
     return { berth: signal, sections };
   }
   return null;
