@@ -1,5 +1,5 @@
 {
-  "version": "e911b4d+changes",
+  "version": "b2dda11+changes",
   "mode": "contract",
   "mix": "all",
   "seeds": {
@@ -8,73 +8,16 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 42308,
+  "ms": 44459,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 4545,
-  "violated": {
-    "timetableRecovers": 3
-  },
-  "failed": 3,
-  "expected": 23,
+  "violated": {},
+  "failed": 0,
+  "expected": 24,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
-  "failingSeeds": [
-    {
-      "seed": 7,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "T_T13", "T_T15"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 19,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "L_T6", "T_T13"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 249500,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["L_S2"]
-          },
-          "why": "the train was braking late, needing up to 188 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 95,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u4"],
-            "sections": ["L_T9", "T_T13"]
-          }
-        }
-      ]
-    }
-  ]
+  "failingSeeds": []
 }

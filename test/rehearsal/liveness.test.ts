@@ -145,8 +145,25 @@ describe('timetableRecovers', () => {
     expect(found[0]?.expected).toBe(
       'u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)',
     );
-    // A train that has entered a section since, here its berth again, is judged as any other.
-    const since = [...records, entered(150_000, 'u1', 'L_T5', 'up'), until(1_200_000)];
+    // Rolling on into the next section as it brakes, or shown the end it overran again, or none,
+    // it still waits for a signaller (T8's hunt).
+    const display = (at: number, end: string | null): PlantRecord => ({
+      at,
+      type: 'cabDisplay',
+      train: 'u1',
+      display: end === null ? null : { end: { signal: end } },
+    });
+    const rolled = [
+      ...records,
+      entered(104_000, 'u1', 'L_T5', 'up'),
+      display(110_000, null),
+      display(120_000, 'L_S3'),
+    ];
+    expect(recovers.check(history({ records: [...rolled, until(1_200_000)] }))[0]?.expected).toBe(
+      'u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)',
+    );
+    // Shown a new end of authority since, it's judged as any other.
+    const since = [...rolled, display(150_000, 'L_S5'), until(1_200_000)];
     expect(recovers.check(history({ records: since }))[0]?.expected).toBeUndefined();
   });
 

@@ -1,5 +1,5 @@
 {
-  "version": "e911b4d+changes",
+  "version": "b2dda11+changes",
   "mode": "contract",
   "mix": "heavy",
   "seeds": {
@@ -8,33 +8,16 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 43085,
+  "ms": 43705,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 7908,
-  "violated": {
-    "timetableRecovers": 1
-  },
-  "failed": 1,
+  "violated": {},
+  "failed": 0,
   "expected": 28,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
-  "failingSeeds": [
-    {
-      "seed": 59,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u4"],
-            "sections": ["T_T13", "T_T5"]
-          }
-        }
-      ]
-    }
-  ]
+  "failingSeeds": []
 }

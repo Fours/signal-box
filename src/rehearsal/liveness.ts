@@ -249,13 +249,16 @@ function approachSteps(layout: Layout): Set<string> {
   return steps;
 }
 
-/** Each train's head, as the record puts it at a time, and whether it entered a section since. */
+/**
+ * Each train's head, as the record puts it at a time, whether it entered a section since, and
+ * whether it overran and is waiting for a signaller.
+ */
 function headsAt(
   records: readonly PlantRecord[],
   at: number,
   since: number,
 ): Map<TrainId, { head: Step; moved: boolean; overran: boolean }> {
-  const heads = new Map<TrainId, { head: Step; moved: boolean; entered: number }>();
+  const heads = new Map<TrainId, { head: Step; moved: boolean }>();
   for (const r of records) {
     if (r.at > at) break;
     const moved = r.at > since;
@@ -263,45 +266,47 @@ function headsAt(
       heads.set(r.train, {
         head: { section: r.sections.at(-1) as SectionId, direction: r.direction },
         moved,
-        entered: r.at,
       });
     } else if (r.type === 'trainEntered') {
-      heads.set(r.train, {
-        head: { section: r.section, direction: r.direction },
-        moved,
-        entered: r.at,
-      });
+      heads.set(r.train, { head: { section: r.section, direction: r.direction }, moved });
     } else if (r.type === 'endsChanged') {
       const was = heads.get(r.train);
       heads.set(r.train, {
         head: { section: r.head, direction: r.direction },
         moved: was?.moved ?? false,
-        entered: was?.entered ?? r.at,
       });
     } else if (r.type === 'trainGone') {
       heads.delete(r.train);
     }
   }
-  // An overrun is noted as the train enters the section past its end, on the same tick.
-  const overruns = overrunsBy(records, at);
+  const overran = overranBy(records, at);
   return new Map(
-    [...heads].map(([train, { head, moved, entered }]) => [
+    [...heads].map(([train, { head, moved }]) => [
       train,
-      { head, moved, overran: (overruns.get(train) ?? -1) >= entered },
+      { head, moved, overran: overran.has(train) },
     ]),
   );
 }
 
-/** When each train last passed the end of its authority, or a signal at danger, by `at`. */
-function overrunsBy(records: readonly PlantRecord[], at: number): Map<TrainId, number> {
-  const overruns = new Map<TrainId, number>();
+/**
+ * The trains that passed the end of their authority, or a signal at danger, by `at`, and haven't
+ * been sent on since: placed again, or shown a new end of authority on the cab. Rolling on as it
+ * brakes, or shown the end it overran again, or none, a train still waits for a signaller (T8's
+ * hunt).
+ */
+function overranBy(records: readonly PlantRecord[], at: number): Set<TrainId> {
+  const overran = new Map<TrainId, string>();
   for (const r of records) {
     if (r.at > at) break;
     if (r.type === 'incident' && (r.kind === 'authorityOverrun' || r.kind === 'spad')) {
-      overruns.set(r.train, r.at);
+      overran.set(r.train, r.kind === 'authorityOverrun' ? JSON.stringify(r.display) : '');
+    } else if (r.type === 'trainPlaced') {
+      overran.delete(r.train);
+    } else if (r.type === 'cabDisplay' && r.display !== null) {
+      if (overran.get(r.train) !== JSON.stringify(r.display)) overran.delete(r.train);
     }
   }
-  return overruns;
+  return new Set(overran.keys());
 }
 
 export interface TimetableRecoversOptions {

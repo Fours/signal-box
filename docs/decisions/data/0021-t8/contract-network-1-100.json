@@ -1,5 +1,5 @@
 {
-  "version": "e911b4d+changes",
+  "version": "b2dda11+changes",
   "mode": "contract",
   "mix": "network",
   "seeds": {
@@ -8,7 +8,7 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 42594,
+  "ms": 42807,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",

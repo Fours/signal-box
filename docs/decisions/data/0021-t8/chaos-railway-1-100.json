@@ -1,5 +1,5 @@
 {
-  "version": "e911b4d+changes",
+  "version": "b2dda11+changes",
   "mode": "chaos",
   "mix": "railway",
   "seeds": {
@@ -8,71 +8,16 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 39976,
+  "ms": 41262,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 2293,
-  "violated": {
-    "timetableRecovers": 2
-  },
-  "failed": 2,
+  "violated": {},
+  "failed": 0,
   "expected": 29,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],
-  "failingSeeds": [
-    {
-      "seed": 89,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "L_T6", "T_T13"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 251800,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["L_S2"]
-          },
-          "why": "the train was braking late, needing up to 177 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    },
-    {
-      "seed": 91,
-      "violations": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["b1", "u1", "u2", "u4"],
-            "sections": ["J_T1", "L_T2", "L_T6", "T_T13"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noOverrun",
-          "message": "Train u2 passed the end of its authority, signal L_S2",
-          "time": 149400,
-          "about": {
-            "trains": ["u2"],
-            "signals": ["L_S2"]
-          },
-          "why": "the train was braking late, needing up to 196 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
-        }
-      ]
-    }
-  ]
+  "failingSeeds": []
 }
