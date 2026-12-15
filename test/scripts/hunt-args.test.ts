@@ -1,5 +1,6 @@
-// Milestone 4, T5: the pure parts of `npm run hunt`: its options, the mode a replay line names,
-// and which violations fail a seed, given what's ignored and what an earlier hunt already found.
+// Milestone 4, T5 and T6: the pure parts of `npm run hunt`: its options, the mode and version a
+// replay line names, and which violations fail a seed, given what's ignored and what an earlier
+// hunt already found.
 import { describe, expect, it } from 'vitest';
 import {
   failingOf,
@@ -8,6 +9,7 @@ import {
   knownFrom,
   modeOfLine,
   parseHunt,
+  scenarioOfLine,
 } from '../../scripts/hunt-args.ts';
 
 const lineOf = (value: unknown): string =>
@@ -28,6 +30,7 @@ describe('parseHunt', () => {
       json: undefined,
       known: undefined,
       replay: undefined,
+      planted: undefined,
       worker: false,
     });
     expect(parseHunt([], 1).workers).toBe(1);
@@ -55,6 +58,8 @@ describe('parseHunt', () => {
       'out.json',
       '--known',
       'known.json',
+      '--planted',
+      'points-unlocked',
       '--worker',
     ];
     expect(parseHunt(argv, 8)).toEqual({
@@ -70,6 +75,7 @@ describe('parseHunt', () => {
       json: 'out.json',
       known: 'known.json',
       replay: undefined,
+      planted: 'points-unlocked',
       worker: true,
     });
     expect(parseHunt(['--replay', 'eyJ9'], 8).replay).toBe('eyJ9');
@@ -85,6 +91,7 @@ describe('parseHunt', () => {
     [['--mix', 'clocks'], '--mix must be one of all, nodes, network, railway, heavy, got clocks'],
     [['--workers', '0'], '--workers must be a whole number from 1'],
     [['--determinism-every', '1.5'], '--determinism-every must be a whole number from 0'],
+    [['--planted'], '--planted needs a value'],
   ])('refuses %j', (argv, message) => {
     expect(() => parseHunt(argv, 4)).toThrow(new HuntUsageError(message));
   });
@@ -100,6 +107,23 @@ describe('modeOfLine', () => {
     expect(() => modeOfLine('not a line!')).toThrow(HuntUsageError);
     expect(() => modeOfLine(lineOf({ seed: 1 }))).toThrow(/names no network mode/);
     expect(() => modeOfLine(lineOf(null))).toThrow(/names no network mode/);
+  });
+});
+
+describe('scenarioOfLine', () => {
+  it('reads the version a line was recorded at, which names a planted bug', () => {
+    const version = 'abc1234+planted=points-unlocked';
+    expect(
+      scenarioOfLine(lineOf({ seed: 1, mode: 'chaos', plan: [], scenarioVersion: version })),
+    ).toEqual({ mode: 'chaos', scenarioVersion: version });
+    expect(scenarioOfLine(lineOf({ seed: 1, mode: 'contract', plan: [] }))).toEqual({
+      mode: 'contract',
+      scenarioVersion: undefined,
+    });
+    expect(
+      scenarioOfLine(lineOf({ seed: 1, mode: 'contract', plan: [], scenarioVersion: 7 }))
+        .scenarioVersion,
+    ).toBeUndefined();
   });
 });
 

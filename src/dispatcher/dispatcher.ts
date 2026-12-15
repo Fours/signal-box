@@ -23,6 +23,7 @@ import {
 } from '../timetable/index.js';
 import { decide, viewOf } from './decide.js';
 import { INITIAL_DISPATCHER_STATE, onDispatcherEvent } from './fold.js';
+import type { DispatcherInternals } from './planted.js';
 import type {
   ChangeEnds,
   DispatcherEvent,
@@ -107,6 +108,7 @@ type DispatcherEffect = Effect<DispatcherEvent, DispatcherState>;
  */
 export function dispatcher(
   options: DispatcherOptions,
+  internals: DispatcherInternals = {},
 ): ActorDef<DispatcherMsg, PersistentState<DispatcherState>> {
   const { plan, persistence, areas, trains } = options;
   const pollMs = positiveMs('pollMs', options.pollMs ?? DEFAULT_POLL_MS);
@@ -184,6 +186,7 @@ export function dispatcher(
       view,
       ctx.now() - startsAt,
       run.pending,
+      internals.planted ?? null,
     );
     const act = (): void => {
       for (const { working, route, area } of asks) {

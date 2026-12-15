@@ -47,6 +47,7 @@ import {
   type AreaModel,
 } from './fold.js';
 import { answerEvents, answerWanted, fringeWanted, sameWanted } from './fringe.js';
+import type { InterlockingInternals } from './planted.js';
 import type {
   AreaState,
   AreaStatus,
@@ -250,6 +251,7 @@ type AreaEffect = Effect<InterlockingEvent, AreaState>;
  */
 export function interlocking(
   options: InterlockingOptions,
+  internals: InterlockingInternals = {},
 ): ActorDef<InterlockingMsg, PersistentState<AreaState>> {
   const { layout, area, field, persistence } = options;
   const cycleMs = positiveMs('cycleMs', options.cycleMs ?? DEFAULT_AREA_CYCLE_MS);
@@ -274,7 +276,7 @@ export function interlocking(
     options.fringeTimeoutMs ?? DEFAULT_FRINGE_TIMEOUT_MS,
   );
   const ttlMs = ttlOf(layout, options);
-  const model = areaModel(layout, area);
+  const model = areaModel(layout, area, internals.planted ?? null);
   const neighbours = neighboursOf(model, options.neighbours ?? {});
   const node = options.node ?? null;
   const status = (state: AreaState, run: Run): AreaStatus => ({

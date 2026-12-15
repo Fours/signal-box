@@ -24,6 +24,7 @@ import {
   type TrainMsg,
   type TrainStatus,
 } from '../../src/train/index.js';
+import type { TrainComputerInternals } from '../../src/train/planted.js';
 import { journalOf, plants, simSetup, type SimSetupOptions } from '../interlocking/helpers.js';
 import { builtIn, train } from '../plant/helpers.js';
 
@@ -384,19 +385,22 @@ describe('shortening', () => {
 
 describe('what the computer ignores', () => {
   /** A computer whose cab, radio and area are probes, driven by hand. */
-  function probed() {
+  function probed(internals: TrainComputerInternals = {}) {
     const layout = builtIn('double-junction');
     const cab = kit.probe<CabCommand>('cab');
     const radio = kit.probe<RadioCommand>('radio');
     const area = kit.probe<RadioUplink>('area');
     const ref = kit.system.spawn(
-      trainComputer({
-        layout,
-        train: 'A',
-        cab: cab.ref,
-        radio: radio.ref,
-        areas: { dj: area.ref },
-      }),
+      trainComputer(
+        {
+          layout,
+          train: 'A',
+          cab: cab.ref,
+          radio: radio.ref,
+          areas: { dj: area.ref },
+        },
+        internals,
+      ),
       'train-A',
     );
     const status = async () => {
@@ -449,6 +453,18 @@ describe('what the computer ignores', () => {
     expect((await p.status()).held).toMatchObject([{ version: 5 }]);
     p.ref.tell({ type: 'noAuthority', area: 'dj', inReplyTo: second, why: 'lapsed' });
     expect((await p.status()).held).toEqual([]);
+  });
+
+  it('measures its deadline from the report it answers, or the answer with deadline-from-answer planted (T6)', async () => {
+    const p = probed({ planted: 'deadline-from-answer' });
+    await kit.settle();
+    p.ref.tell(p.odometry);
+    await kit.settle();
+    const [first] = p.seqs();
+    // Answered a second after it reported: the lease runs a second longer than the area's.
+    await kit.advance(1_000);
+    p.ref.tell(p.authority(first ?? 0, 5));
+    expect((await p.status()).held).toMatchObject([{ version: 5, deadline: 56_000 }]);
   });
 
   it('drives nothing until an area answers, so a restart leaves a running train’s display', async () => {

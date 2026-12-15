@@ -21,6 +21,11 @@ export interface HuntSettings {
   readonly json: string | undefined;
   readonly known: string | undefined;
   readonly replay: string | undefined;
+  /**
+   * A bug to plant (T6), by name: the hunt stops at the first seed that breaks an invariant that
+   * catches it and passes that invariant without it, and shrinks it.
+   */
+  readonly planted: string | undefined;
   /** Whether this process is one of the main process's workers. */
   readonly worker: boolean;
 }
@@ -42,6 +47,7 @@ const FLAGS = new Set([
   '--json',
   '--known',
   '--replay',
+  '--planted',
 ]);
 
 /**
@@ -97,28 +103,49 @@ export function parseHunt(argv: readonly string[], cores: number): HuntSettings 
     json: value('--json'),
     known: value('--known'),
     replay: value('--replay'),
+    planted: value('--planted'),
     worker: argv.includes('--worker'),
   };
 }
 
+/** What a replay line says of the scenario that recorded it. */
+export interface LineScenario {
+  /** The network's mode, which the scenario that replays it must share. */
+  readonly mode: HuntMode;
+  /** The scenario's version, which names a planted bug as `+planted=<bug>`, if it gave one. */
+  readonly scenarioVersion: string | undefined;
+}
+
 /**
- * The network mode a replay line was recorded in. A line is base64url JSON (Troupe's 0034), and
- * the scenario that replays it must be in the same mode.
+ * What a replay line says of the scenario that recorded it. A line is base64url JSON (Troupe's
+ * 0034).
  * @throws HuntUsageError for anything that isn't a replay line.
  */
-export function modeOfLine(line: string): HuntMode {
+export function scenarioOfLine(line: string): LineScenario {
   let decoded: unknown;
   try {
     decoded = JSON.parse(atob(line.replace(/-/g, '+').replace(/_/g, '/')));
   } catch {
     throw new HuntUsageError("--replay needs a replay line, as the hunt prints one, in '…'");
   }
-  const mode = (decoded as { mode?: unknown } | null)?.mode;
+  const { mode, scenarioVersion } = (decoded ?? {}) as {
+    mode?: unknown;
+    scenarioVersion?: unknown;
+  };
   if (mode !== 'contract' && mode !== 'chaos') {
     throw new HuntUsageError('--replay needs a replay line, and this one names no network mode');
   }
-  return mode;
+  return {
+    mode,
+    scenarioVersion: typeof scenarioVersion === 'string' ? scenarioVersion : undefined,
+  };
 }
+
+/**
+ * The network mode a replay line was recorded in.
+ * @throws HuntUsageError for anything that isn't a replay line.
+ */
+export const modeOfLine = (line: string): HuntMode => scenarioOfLine(line).mode;
 
 /** A violation, as the hunt reports and keeps it. */
 export interface Found {

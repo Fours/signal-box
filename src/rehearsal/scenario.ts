@@ -12,6 +12,7 @@ import {
 } from '@kylewillett/troupe/rehearsal';
 import type { Layout } from '../layout/index.js';
 import { DEFAULT_NODES, PLANT_MEMBER } from '../sim/index.js';
+import { isPlantedBug, PLANTED_BUGS, type PlantedBug } from '../sim/planted.js';
 import type { TimetablePlan } from '../timetable/index.js';
 import { railwayInvariants } from './invariants.js';
 import { faultsOf, type Mix } from './mixes.js';
@@ -48,11 +49,52 @@ export interface RailwayScenarioOptions {
   readonly invariants?: readonly Invariant[];
   /** The code under test, so a replay line names what printed it: the commit. */
   readonly version?: string;
+  /**
+   * A bug to plant in the control system on every node incarnation, to show an invariant catches
+   * it (T6). The version gains `+planted=<bug>`, so every line the scenario prints names it. The
+   * site never sets it. Default none.
+   */
+  readonly planted?: PlantedBug;
+}
+
+/** What a scenario's version gains when it plants a bug. */
+const PLANTED_MARK = '+planted=';
+
+/** The version a scenario with `planted` gives Troupe: the code's, then the bug. */
+export function plantedVersion(version: string | undefined, planted: PlantedBug): string {
+  return `${version ?? ''}${PLANTED_MARK}${planted}`;
+}
+
+/**
+ * The bug a scenario's version says it planted, as a replay line's `scenarioVersion` carries it,
+ * or undefined for none.
+ * @throws RangeError for a version that names a bug there isn't.
+ */
+export function plantedOf(version: string | undefined): PlantedBug | undefined {
+  const at = version?.lastIndexOf(PLANTED_MARK) ?? -1;
+  if (version === undefined || at === -1) return undefined;
+  const name = version.slice(at + PLANTED_MARK.length);
+  if (!isPlantedBug(name)) throw new RangeError(`No planted bug is called ${name}`);
+  return name;
 }
 
 /** No faults drawn, with the network in `mode`, for a run on a plan of its own or a replay. */
 const noFaults = (mode: NetworkMode): FaultOptions =>
   mode === 'contract' ? {} : { network: mode, only: [] };
+
+/**
+ * The version a scenario gives Troupe: the code's, and the bug it plants.
+ * @throws RangeError for a planted bug there isn't.
+ */
+function versionOf({ version, planted }: RailwayScenarioOptions): string | undefined {
+  if (planted === undefined) return version;
+  if (!isPlantedBug(planted)) {
+    throw new RangeError(
+      `No planted bug is called ${String(planted)}: there are ${PLANTED_BUGS.join(', ')}`,
+    );
+  }
+  return plantedVersion(version, planted);
+}
 
 /** What `railwayScenario` hands Rehearsal's `scenario`, for tests that wrap its world. */
 export function railwayScenarioOptions(
@@ -68,6 +110,8 @@ export function railwayScenarioOptions(
   if (options.faults !== undefined && (options.mix !== undefined || options.mode !== undefined)) {
     throw new TypeError('A scenario takes a mix and a mode, or its own faults, not both');
   }
+  const { planted } = options;
+  const version = versionOf(options);
   const faults =
     options.faults ??
     (options.mix === undefined
@@ -80,16 +124,17 @@ export function railwayScenarioOptions(
     quietMs: QUIET_MS,
     cluster: { name: CLUSTER_NAME },
     world: (ctx) => railwayWorld(ctx, { layout, timetable }),
-    setup: railwaySetup,
+    setup: planted === undefined ? railwaySetup : (ctx) => railwaySetup(ctx, { planted }),
     faults,
     invariants: options.invariants ?? railwayInvariants(timetable),
-    ...(options.version === undefined ? {} : { version: options.version }),
+    ...(version === undefined ? {} : { version }),
   };
 }
 
 /**
  * The railway, rehearsed.
- * @throws RangeError for a timetable on another layout, or one that repeats.
+ * @throws RangeError for a timetable on another layout, one that repeats, or a planted bug there
+ * isn't.
  * @throws TypeError for a mix with faults of its own, or options Rehearsal's `scenario` refuses.
  */
 export function railwayScenario(options: RailwayScenarioOptions): Scenario {

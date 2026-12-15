@@ -15,6 +15,7 @@ import type {
   SignalId,
   Step,
 } from '../layout/index.js';
+import type { InterlockingBug } from './planted.js';
 import { onTrainEvent, trimPassed } from './trains.js';
 import type {
   AreaState,
@@ -60,6 +61,8 @@ export interface AreaModel {
   readonly approaches: ReadonlyMap<SignalId, Approach>;
   /** Every section's length in metres, the area's and its neighbours'. */
   readonly lengths: ReadonlyMap<SectionId, number>;
+  /** The bug a rehearsal planted in the area's rules, or null: always null outside one (T6). */
+  readonly planted: InterlockingBug | null;
   /** The state before any event: every section and set of points unknown, no route set. */
   readonly initial: AreaState;
   /** Folds one event into the state. Pure. */
@@ -86,10 +89,14 @@ export interface Outputs {
 }
 
 /**
- * The model of one area of a layout.
+ * The model of one area of a layout, with a bug planted in its rules only by a rehearsal.
  * @throws RangeError at once if the layout has no such area.
  */
-export function areaModel(layout: Layout, area: AreaId): AreaModel {
+export function areaModel(
+  layout: Layout,
+  area: AreaId,
+  planted: InterlockingBug | null = null,
+): AreaModel {
   if (!layout.areas.some((a) => a.id === area)) {
     throw new RangeError(`Layout ${layout.id} has no area ${area}`);
   }
@@ -157,6 +164,9 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
         // again once fresh indications prove it clear, and approach locking still applies. What
         // the neighbours hold is forgotten too, until they say again. The locks it holds for
         // them are decisions, and kept.
+        // Planted: trusts the journal's occupancy, as if nothing had moved while it was down.
+        if (planted === 'trusts-old-occupancy')
+          return { ...state, points: initial.points, fringeHeld: {} };
         return { ...state, sections: initial.sections, points: initial.points, fringeHeld: {} };
       case 'indicated':
         return releaseCleared(indicate(state, event.values));
@@ -288,7 +298,7 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
     let routesNow = state.routes;
     for (const [id, lock] of Object.entries(state.routes)) {
       const route = routes.get(id);
-      if (lock.phase === 'cleared' && route !== undefined && !routeIsClear(state, route)) {
+      if (lock.phase === 'cleared' && route !== undefined && !routeIsClear(state, route, planted)) {
         routesNow = { ...routesNow, [id]: { ...lock, phase: 'releasing' } };
       }
     }
@@ -309,6 +319,7 @@ export function areaModel(layout: Layout, area: AreaId): AreaModel {
     berths,
     approaches,
     lengths: new Map(layout.sections.map((s) => [s.id, s.length])),
+    planted,
     initial,
     onEvent,
   };
@@ -424,32 +435,26 @@ export function occupancy(state: AreaState, section: SectionId): Occupancy {
   return state.sections[section]?.occupied ?? 'unknown';
 }
 
-/**
- * Why `setRoute` must refuse a route, or null if it may be set. Checks in the protocol's order,
- * and gives the first reason found. A set of points the route needs, and that isn't detected
- * where it needs it, must move: it's locked if a route that doesn't need it there holds its
- * section, and it can't move if its section is occupied, or not known to be clear.
- */
-export function refusalToSet(model: AreaModel, state: AreaState, id: RouteId): Refusal | null {
-  const route = model.routes.get(id);
-  if (route === undefined) return { reason: 'unknownRoute' };
-  if (state.routes[id] !== undefined) return { reason: 'alreadySet' };
-  // A route set here, or a neighbour's route whose overlap this area holds locked for it.
-  const conflicting = (model.layout.conflicts[id] ?? []).find(
+/** A route set here that conflicts with `id`, or a neighbour's whose overlap this area holds. */
+function conflictOf(model: AreaModel, state: AreaState, id: RouteId): RouteId | undefined {
+  // Planted: no-conflict-check sets a route whatever conflicts with it.
+  if (model.planted === 'no-conflict-check') return undefined;
+  return (model.layout.conflicts[id] ?? []).find(
     (r) => state.routes[r] !== undefined || state.fringeLocks[r] !== undefined,
   );
-  if (conflicting !== undefined) return { reason: 'conflict', with: conflicting };
-  const over = [...route.steps, ...(route.overlap?.steps ?? [])].map((s) => s.section);
-  for (const [train, sections] of Object.entries(state.trainLocks)) {
-    const section = sections.find((s) => over.includes(s));
-    if (section !== undefined) return { reason: 'heldByTrain', train, section };
-  }
+}
 
-  const toMove = Object.entries(pointsNeeded(route)).flatMap(([pointsId, position]) => {
-    const points = model.points.get(pointsId);
-    const detected = state.points[pointsId]?.detected ?? 'unknown';
-    return points === undefined || detected === position ? [] : [{ points, position }];
-  });
+/**
+ * Why points a route needs can't move, by their locks: a route that doesn't need them where this
+ * one does holds their section, or a train occupies it. Null if neither.
+ */
+function pointsLockRefusal(
+  model: AreaModel,
+  state: AreaState,
+  toMove: readonly { readonly points: Points; readonly position: PointsPosition }[],
+): Refusal | null {
+  // Planted: points-unlocked moves points whatever holds or occupies their section.
+  if (model.planted === 'points-unlocked') return null;
   const set = setRoutes(model, state);
   for (const { points, position } of toMove) {
     const holder = set.find(
@@ -466,6 +471,34 @@ export function refusalToSet(model: AreaModel, state: AreaState, id: RouteId): R
       return { reason: 'pointsOccupied', points: points.id };
     }
   }
+  return null;
+}
+
+/**
+ * Why `setRoute` must refuse a route, or null if it may be set. Checks in the protocol's order,
+ * and gives the first reason found. A set of points the route needs, and that isn't detected
+ * where it needs it, must move: it's locked if a route that doesn't need it there holds its
+ * section, and it can't move if its section is occupied, or not known to be clear.
+ */
+export function refusalToSet(model: AreaModel, state: AreaState, id: RouteId): Refusal | null {
+  const route = model.routes.get(id);
+  if (route === undefined) return { reason: 'unknownRoute' };
+  if (state.routes[id] !== undefined) return { reason: 'alreadySet' };
+  const conflicting = conflictOf(model, state, id);
+  if (conflicting !== undefined) return { reason: 'conflict', with: conflicting };
+  const over = [...route.steps, ...(route.overlap?.steps ?? [])].map((s) => s.section);
+  for (const [train, sections] of Object.entries(state.trainLocks)) {
+    const section = sections.find((s) => over.includes(s));
+    if (section !== undefined) return { reason: 'heldByTrain', train, section };
+  }
+
+  const toMove = Object.entries(pointsNeeded(route)).flatMap(([pointsId, position]) => {
+    const points = model.points.get(pointsId);
+    const detected = state.points[pointsId]?.detected ?? 'unknown';
+    return points === undefined || detected === position ? [] : [{ points, position }];
+  });
+  const locked = pointsLockRefusal(model, state, toMove);
+  if (locked !== null) return locked;
   for (const { points } of toMove) {
     if (occupancy(state, points.section) === 'unknown') {
       return { reason: 'pointsUnknown', points: points.id };
@@ -484,13 +517,20 @@ export function refusalToCancel(model: AreaModel, state: AreaState, id: RouteId)
 /**
  * Whether a route's signal may show proceed: every set of points the route and its overlap need
  * is detected where it should be, and every section of both is known to be clear. Anything
- * unknown counts as occupied. Says nothing of the route's phase.
+ * unknown counts as occupied. Says nothing of the route's phase. `planted` is the area's planted
+ * bug, from its model.
  */
-export function routeIsClear(state: AreaState, route: Route): boolean {
+export function routeIsClear(
+  state: AreaState,
+  route: Route,
+  planted: InterlockingBug | null = null,
+): boolean {
   const pointsReady = Object.entries(pointsNeeded(route)).every(
     ([id, position]) => state.points[id]?.detected === position,
   );
   const sections = [...route.steps, ...(route.overlap?.steps ?? [])].map((s) => s.section);
+  // Planted: clears-on-occupied reads only the points.
+  if (planted === 'clears-on-occupied') return pointsReady;
   return pointsReady && sections.every((s) => occupancy(state, s) === false);
 }
 
@@ -503,7 +543,7 @@ export function routesToClear(model: AreaModel, state: AreaState): [RouteId, num
     .filter(
       ([route, lock]) =>
         lock.phase === 'set' &&
-        routeIsClear(state, route) &&
+        routeIsClear(state, route, model.planted) &&
         overlapHeld(model, state, route.id, lock.setting),
     )
     .map(([route, lock]) => [route.id, lock.setting]);
@@ -526,7 +566,7 @@ export function outputsOf(model: AreaModel, state: AreaState): Outputs {
   for (const [route, lock] of setRoutes(model, state)) {
     if (
       lock.phase === 'cleared' &&
-      routeIsClear(state, route) &&
+      routeIsClear(state, route, model.planted) &&
       overlapHeld(model, state, route.id, lock.setting)
     ) {
       aspects[route.entrance] = 'proceed';

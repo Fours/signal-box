@@ -83,7 +83,7 @@ export function sharedEnds(state: AreaState): SignalId[] {
 /** Whether a cleared route may be granted to a train now: its signal shows proceed. */
 const grantable = (model: AreaModel, state: AreaState, route: Route, lock: RouteLock) =>
   lock.phase === 'cleared' &&
-  routeIsClear(state, route) &&
+  routeIsClear(state, route, model.planted) &&
   overlapHeld(model, state, route.id, lock.setting);
 
 /**

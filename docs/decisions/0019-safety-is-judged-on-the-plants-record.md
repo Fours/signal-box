@@ -62,6 +62,23 @@ Proposed. T3 builds and tests the invariants. T6's planted bugs prove each one c
 
 - **T5 (2026-12-14):** `src/rehearsal/liveness.ts`. Hand-written histories of the demo network in `test/rehearsal/liveness.test.ts`: `timetableRecovers` finds a train that never moves again, a timetable that never starts and trains due that never enter, judges only from when the faults end, judges nothing in a run cut short, and marks a train standing where no approach reaches as expected but not one at a berth. `noRoutesLeftLocked` finds a route left set for a working that has ended, and an overlap and a train lock held for no working, and passes the same held for a working still running. A fault-free run of the rush stands still for at most 225 s. The rush passes every invariant with no faults, and with the plant's member cut off for 20 s (`test/rehearsal/scenario.test.ts`). In the first hundred seeds of the `all` mix, `timetableRecovers` fails 28 of them, most from the radio storm of the spec's open question 9, and `noRoutesLeftLocked` five.
 
+- **T6 (2026-12-14):** the planted bugs, `src/interlocking/planted.ts`, `src/train/planted.ts`, `src/dispatcher/planted.ts` and `src/rehearsal/planted.ts`, hunted with `npm run hunt -- --planted <bug> --seeds 1..1000` in contract mode, each stopping at its first find, at d2c04b7 with T6's changes. Each found bug is the lowest seed whose run broke an invariant on its row with the bug and passed it without, shrunk for that invariant alone. Its line replays in `test/rehearsal/planted.test.ts`, with the bug and the same violation, and without it, as the site would, clean.
+
+  | Bug | Mix | Seeds run | Found at | Invariant | Faults | Shrink runs |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `no-conflict-check` | railway | 17 | 1 | `noConflictingRoutes` | 21 → 0 | 6 |
+  | `points-unlocked` | railway | 1,000 | tolerated | | | |
+  | `clears-on-occupied` | railway | 40 | 13 | `noUnsafeAuthority` | 22 → 1 | 38 |
+  | `releases-at-head` | railway | 1,000 | tolerated | | | |
+  | `trusts-old-occupancy` | nodes, all | 1,000 each | tolerated | | | |
+  | `deadline-from-answer` | railway | 1,000 | tolerated | | | |
+  | `no-single-line-claim` | railway | 27 | 2 | `timetableRecovers` | 21 → 0 | 8 |
+  | `keeps-leftover-routes` | nodes | 24 | 2 | `noRoutesLeftLocked` | 39 → 1 | 86 |
+
+  - **Tolerated, with why.** `points-unlocked`: every train the area knows is held by its route's lock or its own train lock, and `setRoute` checks both before the points' locks (`test/interlocking/planted.test.ts`). `releases-at-head`: a section released at the head is still behind its route, which stays in the conflict table until the tail leaves its last section; on every built-in layout it changes no answer to `setRoute` and no aspect (the same file). `trusts-old-occupancy`: a restarted area has every set of points unknown, so clears nothing over points, and refuses routes until the field's first full report replaces every section (the same file). `deadline-from-answer`: the lease does run late (`test/train/computer.test.ts`), but radio delays of 10 s on eight trains break no safety invariant, since the area still holds the track locked for each (`test/rehearsal/tolerated.test.ts`, as T5's drift test found for drift).
+  - **Not yet shown:** `noPointsUnderTrain` and `noRunThrough` have no planted bug found, and `noCollision` broke on one seed of `clears-on-occupied`'s hunt but isn't the invariant any line records (the milestone's open question 11).
+  - **The hunt's baseline,** checked with public calls, never had to reject a shrunk line: each was clean without its bug.
+
 ## Consequences
 
 - The project's claim rests on the five plant invariants. `noConflictingRoutes` says where the claim broke when it does, and is the one T6's interlocking bugs should trip first.

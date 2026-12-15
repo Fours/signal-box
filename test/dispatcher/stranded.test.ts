@@ -67,6 +67,24 @@ describe('routes left with nothing to do', () => {
     expect(decision.cancels).toEqual(stranded(status));
   });
 
+  it('cancels none with keeps-leftover-routes planted (T6)', () => {
+    const status = single(
+      { 'L_S4-J_S10': 'releasing' },
+      { L_T1: { occupied: false, lockedBy: ['L_S4-J_S10'] } },
+    );
+    const view = viewOf(plan, [status]);
+    expect(view.stranded()).toEqual([{ route: 'L_S4-J_S10', area: 'single' }]);
+    const decision = decide(
+      plan,
+      INITIAL_DISPATCHER_STATE,
+      view,
+      0,
+      new Set(),
+      'keeps-leftover-routes',
+    );
+    expect(decision.cancels).toEqual([]);
+  });
+
   it('leaves a releasing route a train may be in, or has authority through', () => {
     const occupied = single(
       { 'L_S5-T_S7': 'releasing' },

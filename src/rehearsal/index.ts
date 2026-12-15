@@ -5,9 +5,12 @@ export {
   QUIET_MS,
   RUN_MS,
   railwayScenario,
+  plantedOf,
   railwayScenarioOptions,
   type RailwayScenarioOptions,
 } from './scenario.js';
+export { isPlantedBug, PLANTED_BUGS, type PlantedBug } from '../sim/planted.js';
+export { PLANTED, plantedRow, type PlantedRow } from './planted.js';
 export { RAILWAY_FAULT_KINDS, railwayFaultOf, railwayFaults, shortestOverlap } from './faults.js';
 export {
   CLUSTER_RECOVERY_MS,

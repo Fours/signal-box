@@ -1,0 +1,136 @@
+// Milestone 4, T6: each invariant is shown to catch what it's there for. Every planted bug was
+// found from random seeds by `npm run hunt -- --planted <bug>`, by an invariant on its row, and
+// shrunk: its line replays here with the bug, and finds the same violation, and without it, as the
+// site would replay it, runs clean. A bug the hunt couldn't find names the test that shows why.
+// And nothing the site runs can plant one.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { replay } from '@kylewillett/troupe/rehearsal';
+import { describe, expect, it } from 'vitest';
+import * as app from '../../src/index.js';
+import {
+  PLANTED,
+  PLANTED_BUGS,
+  plantedOf,
+  plantedRow,
+  railwayInvariants,
+  railwayScenario,
+  type PlantedBug,
+} from '../../src/rehearsal/index.js';
+import { plantedVersion } from '../../src/rehearsal/scenario.js';
+import { scenarioOfLine } from '../../scripts/hunt-args.ts';
+import { timetable } from '../dispatcher/helpers.js';
+import { madeSoFar, unsafeOnPurpose } from '../setup/every-plant.js';
+import { PLANTED_RUNS, type FoundPlanted } from './planted.js';
+
+const rush = timetable('network-rush');
+const root = fileURLToPath(new URL('../../', import.meta.url));
+
+const scenarioOf = (mode: FoundPlanted['mode'], planted?: PlantedBug) =>
+  railwayScenario({
+    layout: rush.layout,
+    timetable: rush,
+    mode,
+    // As the hunt's --replay builds it, with the railway's own kinds of fault.
+    mix: 'railway',
+    ...(planted === undefined ? {} : { planted }),
+  });
+
+const found = PLANTED_RUNS.filter((r): r is FoundPlanted => 'line' in r);
+
+describe('the planted bugs', () => {
+  it('are listed once each, in the spec’s order, each caught by invariants a run is checked on', () => {
+    expect(PLANTED.map((r) => r.name)).toEqual([...PLANTED_BUGS]);
+    expect(PLANTED_RUNS.map((r) => r.bug)).toEqual([...PLANTED_BUGS]);
+    const names = railwayInvariants(rush).map((i) => i.name);
+    for (const row of PLANTED) {
+      expect(row.caughtBy.length).toBeGreaterThan(0);
+      for (const name of row.caughtBy) expect(names).toContain(name);
+    }
+    expect(() => plantedRow('nope')).toThrow(RangeError);
+  });
+
+  it.each(found)(
+    '$bug: its line reproduces $invariant with the bug, and runs clean without it',
+    async (row) => {
+      expect(plantedRow(row.bug).caughtBy).toContain(row.invariant);
+      const before = madeSoFar().plants.length;
+      const replayed = await replay(scenarioOf(row.mode, row.bug), row.line);
+      // The plants of the run with the bug are unsafe on purpose. The one without is judged too.
+      for (const plant of madeSoFar().plants.slice(before)) {
+        unsafeOnPurpose(plant, `${row.bug} is planted, and its line breaks ${row.invariant}`);
+      }
+      expect(replayed.message).toMatch(/^reproduced: /);
+      expect(replayed.reproduced).toBe(true);
+      expect(replayed.found?.invariant).toBe(row.invariant);
+      expect(replayed.run?.plan.length).toBe(row.shrunkTo);
+      expect(row.shrunkTo).toBeLessThanOrEqual(5);
+      // The line names its bug, so the hunt's --replay plants it again.
+      expect(plantedOf(scenarioOfLine(row.line).scenarioVersion)).toBe(row.bug);
+
+      // As the site would replay it: with no bug planted.
+      const without = await scenarioOf(row.mode).run({ replay: row.line });
+      expect(without.violations).toEqual([]);
+    },
+    180_000,
+  );
+
+  it('names the test that shows why for each one the hunt did not find', () => {
+    for (const row of PLANTED_RUNS) {
+      if ('line' in row) continue;
+      expect(row.why.length).toBeGreaterThan(0);
+      expect(existsSync(join(root, row.test))).toBe(true);
+    }
+  });
+});
+
+describe('nothing the site runs can plant a bug', () => {
+  /** Every file under `dir`, recursively. */
+  const files = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      return statSync(path).isDirectory() ? files(path) : [path];
+    });
+
+  it('the worker and the site never name one', () => {
+    for (const file of [...files(join(root, 'src/worker')), ...files(join(root, 'site/src'))]) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(/planted|PLANTED/);
+    }
+  });
+
+  it('the app’s entry exports no bug, and createNetwork takes none', () => {
+    const exported = Object.keys(app);
+    for (const name of ['PLANTED', 'PLANTED_BUGS', 'isPlantedBug', 'INTERLOCKING_BUGS']) {
+      expect(exported).not.toContain(name);
+    }
+    expect(exported).not.toContain('TRAIN_BUGS');
+    expect(exported).not.toContain('DISPATCHER_BUGS');
+    // createNetwork builds its members' config field by field, so an option it doesn't know is
+    // dropped: none of it names a bug.
+    expect(readFileSync(join(root, 'src/sim/network.ts'), 'utf8')).not.toMatch(/planted/);
+  });
+
+  it('a scenario plants only a bug there is, and its version names it', () => {
+    expect(() =>
+      railwayScenario({
+        layout: rush.layout,
+        timetable: rush,
+        planted: 'nope' as PlantedBug,
+      }),
+    ).toThrow(/No planted bug is called nope/);
+    const s = railwayScenario({
+      layout: rush.layout,
+      timetable: rush,
+      version: 'abc1234',
+      planted: 'points-unlocked',
+    });
+    expect(s.version).toBe('abc1234+planted=points-unlocked');
+    expect(railwayScenario({ layout: rush.layout, timetable: rush }).version).toBeUndefined();
+    expect(plantedOf(s.version)).toBe('points-unlocked');
+    expect(plantedOf(plantedVersion(undefined, 'releases-at-head'))).toBe('releases-at-head');
+    expect(plantedOf('abc1234+changes')).toBeUndefined();
+    expect(plantedOf(undefined)).toBeUndefined();
+    expect(() => plantedOf('abc1234+planted=nope')).toThrow(RangeError);
+  });
+});

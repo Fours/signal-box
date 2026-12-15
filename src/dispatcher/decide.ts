@@ -18,6 +18,7 @@ import {
   type WorkingPlan,
 } from '../timetable/index.js';
 import { onDispatcherEvent } from './fold.js';
+import type { DispatcherBug } from './planted.js';
 import type { Claim, DispatcherEvent, DispatcherState } from './protocol.js';
 
 /** Where an area's authority for a train ends. */
@@ -228,6 +229,8 @@ interface Poll {
   readonly view: View;
   readonly now: number;
   readonly pending: ReadonlySet<RouteId>;
+  /** The bug a rehearsal planted, or null: always null outside one (T6). */
+  readonly planted: DispatcherBug | null;
   /** The state, with every event decided so far folded in. */
   state: DispatcherState;
   readonly events: DispatcherEvent[];
@@ -278,6 +281,8 @@ function releaseClaims(poll: Poll): void {
 
 /** Claims each stretch the working's `k`th route runs onto, with the place beyond, if it can. */
 function claimStretches(poll: Poll, train: TimetableTrainId, h: Headcode, k: number): boolean {
+  // Planted: no-single-line-claim sets routes onto a single line without claiming it.
+  if (poll.planted === 'no-single-line-claim') return true;
   const w = workingOf(poll, h);
   const route = w.routes[k] as WorkingPlan['routes'][number];
   for (const line of poll.plan.singleLines) {
@@ -426,15 +431,27 @@ export function decide(
   view: View,
   now: number,
   pending: ReadonlySet<RouteId>,
+  planted: DispatcherBug | null = null,
 ): Decision {
-  const poll: Poll = { plan, view, now, pending, state, events: [], asks: [], changeEnds: [] };
+  const poll: Poll = {
+    plan,
+    view,
+    now,
+    pending,
+    planted,
+    state,
+    events: [],
+    asks: [],
+    changeEnds: [],
+  };
   releaseClaims(poll);
   for (const { train, current } of trainsToAdvance(poll)) advance(poll, train, current);
   endCycles(poll);
   return {
     events: poll.events,
     asks: poll.asks,
-    cancels: view.stranded(),
+    // Planted: keeps-leftover-routes never cancels a route left set with nothing in it.
+    cancels: planted === 'keeps-leftover-routes' ? [] : view.stranded(),
     changeEnds: poll.changeEnds,
   };
 }

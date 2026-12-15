@@ -138,7 +138,8 @@ describe('the members, set up on clusters joined by hand', () => {
     } finally {
       await t.shutdown();
     }
-  });
+    // Five minutes of the railway: about 2 s alone, and more beside the rehearsed tests' runs.
+  }, 30_000);
 
   it("a node without a timetable hosts no dispatcher, and the plant's member wakes none", () => {
     const scheduler = new ManualScheduler();

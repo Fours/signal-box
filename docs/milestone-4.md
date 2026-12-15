@@ -245,7 +245,7 @@ An invariant that never fails proves nothing. As Troupe's 0040 did, each invaria
 | Bug | What it does | Caught by |
 | --- | --- | --- |
 | `no-conflict-check` | The interlocking sets a route without checking for conflicts | `noConflictingRoutes`, `noCollision` |
-| `points-unlocked` | A set route doesn't lock its points | `noPointsUnderTrain`, `noRunThrough` |
+| `points-unlocked` | A set route doesn't lock its points. **T6:** nor do the trains on them: points move whatever route holds their section, or train stands on it | `noPointsUnderTrain`, `noRunThrough` |
 | `clears-on-occupied` | A signal clears with a section of its route occupied | `noUnsafeAuthority`, `noCollision` |
 | `releases-at-head` | A section is released when the train's head leaves it, not its tail | `noCollision`, `noUnsafeAuthority` |
 | `trusts-old-occupancy` | A restarted area takes its journal's last occupancy as known, not unknown | `noCollision`, `noUnsafeAuthority` |
@@ -253,9 +253,26 @@ An invariant that never fails proves nothing. As Troupe's 0040 did, each invaria
 | `no-single-line-claim` | The dispatcher sets routes onto the single line without claiming it | `timetableRecovers` |
 | `keeps-leftover-routes` | The dispatcher never cancels a route left set by a train run through while its area was down | `noRoutesLeftLocked` |
 
-- **The planted code is reachable only from the scenario's `planted` option,** which the site never sets. The definitions take an internal `planted` name, as Troupe's internals do, and the public entry doesn't export it.
-- **A planted bug's hunt** stops at the first seed whose run breaks an invariant that catches the bug and passes without it, and shrinks it. Its seed and line go in `test/rehearsal/planted.ts`, which a test replays. A bug some fix makes harmless is recorded as tolerated, with the test that shows why, as Troupe's `gossip-backwards` is.
-- **Their failing runs are recorded** for the site, so a visitor can watch what each rule is there to prevent.
+- **The planted code is reachable only from the scenario's `planted` option,** which the site never sets. The definitions take an internal `planted` name, as Troupe's internals do, and the public entry doesn't export it. **T6:** each folder declares its own bugs (`src/interlocking/planted.ts`, `src/train/planted.ts`, `src/dispatcher/planted.ts`), so the fences stay as they are. Each definition takes them as a second, `internals` argument, as `nodeSetup` does, and an area's model carries its bug, so the rules stay pure. `createNetwork` builds its members' config field by field, and `src/index.ts` exports none of it.
+- **A planted bug's hunt,** `npm run hunt -- --planted <bug>`, stops at the first seed whose run breaks an invariant that catches the bug and passes without it, and shrinks it. Its seed and line go in `test/rehearsal/planted.ts`, which a test replays. A bug some fix makes harmless is recorded as tolerated, with the test that shows why, as Troupe's `gossip-backwards` is. **T6:** Troupe's `rehearse` takes a baseline scenario only through its internals, so the hunt checks the baseline itself, with public calls: on the seed before shrinking, and on the shrunk line after, shrinking for the counted invariant alone, with every other ignored. Troupe's baseline also applies at each step of a shrink. If a shrink keeps landing on plans that fail without the bug too, a public `baseline` is the ask to raise with Troupe.
+- **Their failing runs are recorded** for the site, so a visitor can watch what each rule is there to prevent. **T6** records each bug's line in `test/rehearsal/planted.ts`. Their trimmed histories, which need T7's `samples` notes and `--record`, are written in T7.
+- **A planted line names its bug.** A scenario with `planted` gives Troupe its version as `<commit>+planted=<bug>`, so every line it prints carries the bug (open question 10). `--replay` reads it and plants the bug again. The site never plants, so the same line there runs clean, and Troupe's replay says the line came from another version.
+- **Every fix moves the lines.** A change to what runs draw, or when, such as each of T8's fixes, changes the seeds and the lines. They're recorded again with `--planted`, never edited by hand, as Troupe's 0040 says of its own.
+- **What T6's hunts found,** up to 1,000 seeds each in contract mode, at d2c04b7 with T6's changes. Four were found, shrunk, and replay clean without their bug. Four were found in none of their seeds, and are tolerated, each with the test that shows why ([0019](decisions/0019-safety-is-judged-on-the-plants-record.md) has the numbers):
+
+  | Bug | Mix | Result |
+  | --- | --- | --- |
+  | `no-conflict-check` | railway | Seed 1, `noConflictingRoutes`, 21 faults shrunk to none |
+  | `points-unlocked` | railway | Tolerated: a train the area knows is held by its route's lock or its own train lock, both checked before the points' locks |
+  | `clears-on-occupied` | railway | Seed 13, `noUnsafeAuthority`, 22 faults shrunk to one radio cut |
+  | `releases-at-head` | railway | Tolerated: on every layout it changes no answer to `setRoute` and no aspect, since the route stays set until its tail leaves |
+  | `trusts-old-occupancy` | nodes, all | Tolerated: a restarted area has its points unknown and refuses routes until the field's first full report |
+  | `deadline-from-answer` | railway | Tolerated: an authority that outlives the area's lease covers only track still locked for the train |
+  | `no-single-line-claim` | railway | Seed 2, `timetableRecovers`, 21 faults shrunk to none |
+  | `keeps-leftover-routes` | nodes | Seed 2, `noRoutesLeftLocked`, 39 faults shrunk to node-1 cut off for 3.3 s |
+
+  `points-unlocked` as the table first had it, dropping only the check for a route holding the points, can't be reached: the conflict table refuses every such route first, since two routes that need a set of points in different positions conflict. It drops the check for a train standing on them too, and still isn't found. That leaves `noPointsUnderTrain` and `noRunThrough` with no planted bug found (open question 11).
+- **`--replay` builds its scenario with the railway mix,** so a line with the railway's own faults replays. T5's had no mix, which declares none of them, and refused `clears-on-occupied`'s radio cut. A replay runs the line's plan and draws nothing, so the mix changes nothing else.
 
 ### Runs drawn from their history
 
@@ -299,7 +316,7 @@ Do these in order. Each one ends with passing tests.
 | T3. Safety invariants | Done | 799354b |
 | T4. Faults of the railway's own | Done | 7047ae2 |
 | T5. Liveness, mixes and `npm run hunt` | Done | e6cf6d7 |
-| T6. Planted bugs | | |
+| T6. Planted bugs | Done | |
 | T7. Runs drawn from their history, and replay on the panel | | |
 | T8. The hunt | | |
 | T9. The hunt page and the write-up | | |
@@ -382,8 +399,8 @@ Waits for Troupe's release with the world.
 
 **Done when:**
 
-- [ ] Every planted bug is found from random seeds by an invariant it lists, shrunk, and its line replays in `planted.test.ts`, or is shown harmless since a fix, with the test that shows it.
-- [ ] The site can't plant a bug: nothing in the worker's protocol reaches the `planted` option, and a planted bug's line, replayed without its bug as the site would, runs clean.
+- [x] Every planted bug is found from random seeds by an invariant it lists, shrunk, and its line replays in `planted.test.ts`, or is shown harmless since a fix, with the test that shows it. Four found, by `noConflictingRoutes`, `noUnsafeAuthority`, `timetableRecovers` and `noRoutesLeftLocked`, each shrunk to one fault or none. Four tolerated, with their tests in `test/interlocking/planted.test.ts`, `test/train/computer.test.ts` and `test/rehearsal/tolerated.test.ts`.
+- [x] The site can't plant a bug: nothing in the worker's protocol reaches the `planted` option, and a planted bug's line, replayed without its bug as the site would, runs clean. `test/rehearsal/planted.test.ts` checks that no file in `src/worker/` or `site/src/` names one, that the app's entry exports none, and that each found line runs with no violation without its bug.
 
 ### T7. Runs drawn from their history, and replay on the panel
 
@@ -461,4 +478,5 @@ Updates: 0001 (the invariants judge the plant's notes, and read both sides witho
    - **Overruns with nothing on the display.** 12 of 50 seeds record `authorityOverrun` with `display: null`. The computer stops showing any authority once its deadline passes, while the train is still moving, under drift and clock jumps. Likely `noOverrun`'s first finding in T3 or T5, and maybe 0011's margin at work.
    - **A repaired track circuit releases a route ahead of its train (T4).** With track circuits failing at ten times their rate, alone, on the rush, seed 1: route `J_S8-J_J7` runs to the edge of the layout, has no overlap, and locks only `J_T16`. It was set for u2 at 519 s, and `J_T16`'s track circuit failed to occupied at 534 s. When it was repaired at 652.7 s, the section read clear, and sectional release took that for the train leaving the layout: "the last section of a route with no overlap … releases when it goes clear, which it can only do once every section before it has released behind the train". A failed circuit breaks that assumption. The junction released the route with u2 at 20 m/s two sections short of it, and took its authority away. u2 braked with nothing on its cab, which `noOverrun` caught at 655.6 s, and ran on into a section no longer locked for it. A wrong-side failure of the interlocking, not of the fault: the likely fix is to release that last section only once a train has been seen entering it from the section behind. T4 leaves it alone, pinned in `test/rehearsal/fail-safe.test.ts`, so T8 records its failing run before fixing it.
    - **Slow recovery after a blackout.** A 20 s partition of the plant's member at 30 s delays the last train by about 70 s and a branch train by nine minutes. The junction lost its indications while a train left it, so it never saw it leave, and held its route until the train's authority from it lapsed. Fail-safe as 0010 means, but `timetableRecovers`, at about 5 minutes, would flag it. T5 decides whether it's a bug or the limit it marks expected. **T5: neither, as `timetableRecovers` judges.** The railway never stands still for longer than 295 s in that run, inside the seven minutes: the branch train is late because it's put behind others at the junction, not stuck, and every working ends. The scenario test passes it with every invariant.
-10. **A planted bug in a replay line (T6).** A line carries Troupe's `plant` for Troupe's own planted bugs, and refuses to replay on a scenario that doesn't plant the same one. Signal Box's planted bugs are the scenario's, not Troupe's, so a line has nowhere to name one, and `--replay` would replay a planted bug's line without its bug. T6 decides how a line says which bug it was found with: in the scenario's `version`, say, as `<commit>+<bug>`, which the replay already compares, or by asking Troupe for a field a scenario may fill.
+10. **A planted bug in a replay line (T6).** A line carries Troupe's `plant` for Troupe's own planted bugs, and refuses to replay on a scenario that doesn't plant the same one. Signal Box's planted bugs are the scenario's, not Troupe's, so a line has nowhere to name one, and `--replay` would replay a planted bug's line without its bug. T6 decides how a line says which bug it was found with: in the scenario's `version`, say, as `<commit>+<bug>`, which the replay already compares, or by asking Troupe for a field a scenario may fill. **T6: in the version,** as `<commit>+planted=<bug>`, which needs nothing from Troupe. `--replay` plants the bug a line names, and the site, which never plants, replays it clean.
+11. **Invariants no planted bug has caught (T6).** The outcome asks that each invariant be shown catching what it's for. `noPointsUnderTrain` and `noRunThrough` aren't yet: `points-unlocked`, their bug, is tolerated, since every train the area knows is held by a lock checked before the points' own. `noRunThrough` does fail, in 37 of the 1,000 railway seeds, with or without a bug, and T8 takes those up. A bug past every lock, such as a signal that clears before its points are detected, would show both, and is a candidate for T8 or milestone 5. Milestone 5 should also look at `trusts-old-occupancy`'s window: three of the junction's routes have no points, so a restarted junction could clear one on its journal's occupancy before the field's first report, over the train it was set for.

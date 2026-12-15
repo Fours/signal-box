@@ -15,6 +15,7 @@ import { cabActor, fieldActor, radioActor, type RadioActorOptions } from '../pla
 import type { TimetablePlan } from '../timetable/index.js';
 import { trainComputer, type TrainMsg } from '../train/index.js';
 import type { AreaSimOptions, DispatcherSimOptions, TrainSimOptions } from './options.js';
+import { internalsOf, type NodeInternals, type PlantedBug } from './planted.js';
 import type { World } from './world.js';
 
 /** The plant's member: its system's name, and its address. */
@@ -153,6 +154,8 @@ interface Hosting {
   readonly node: string;
   readonly persistence: Persistence;
   readonly startsAt: () => number | null;
+  /** A bug a rehearsal planted. Never set outside one. */
+  readonly planted?: PlantedBug;
 }
 
 /**
@@ -168,21 +171,25 @@ function controlTypes(
 ): ControlTypes {
   const { layout, timetable: plan } = config;
   const host = hosting !== null;
+  const internals = internalsOf(hosting?.planted);
   const remember = host ? { remember: true } : {};
   const areas: EntityType<InterlockingMsg> = cluster.sharding.init({
     type: 'area',
     entity: hosting
       ? (area: AreaId) =>
-          interlocking({
-            ...config.interlocking,
-            layout,
-            area,
-            field: plant.fields.ref(area),
-            ref: areas.ref(area),
-            neighbours: everyArea(layout, (n) => areas.ref(n)),
-            node: hosting.node,
-            persistence: hosting.persistence,
-          })
+          interlocking(
+            {
+              ...config.interlocking,
+              layout,
+              area,
+              field: plant.fields.ref(area),
+              ref: areas.ref(area),
+              neighbours: everyArea(layout, (n) => areas.ref(n)),
+              node: hosting.node,
+              persistence: hosting.persistence,
+            },
+            internals.area,
+          )
       : elsewhere('area', 'the nodes'),
     shardCount: NETWORK_SHARD_COUNT,
     host,
@@ -192,17 +199,20 @@ function controlTypes(
     type: 'train',
     entity: hosting
       ? (train: TrainId) =>
-          trainComputer({
-            ...config.train,
-            layout,
-            train,
-            cab: plant.cabs.ref(train),
-            radio: plant.radios.ref(train),
-            areas: everyArea(layout, (a) => areas.ref(a)),
-            ref: trains.ref(train),
-            node: hosting.node,
-            holdMs: config.holdMs,
-          })
+          trainComputer(
+            {
+              ...config.train,
+              layout,
+              train,
+              cab: plant.cabs.ref(train),
+              radio: plant.radios.ref(train),
+              areas: everyArea(layout, (a) => areas.ref(a)),
+              ref: trains.ref(train),
+              node: hosting.node,
+              holdMs: config.holdMs,
+            },
+            internals.train,
+          )
       : elsewhere('train', 'the nodes'),
     shardCount: NETWORK_SHARD_COUNT,
     host,
@@ -218,15 +228,18 @@ function controlTypes(
                 // Only woken once the timetable has started, so its time 0 is known.
                 const startsAt = hosting.startsAt();
                 if (startsAt === null) throw new Error('The timetable has not started');
-                return dispatcher({
-                  ...config.dispatcher,
-                  plan,
-                  persistence: hosting.persistence,
-                  areas: everyArea(layout, (a) => areas.ref(a)),
-                  trains: (t) => trains.ref(t),
-                  node: hosting.node,
-                  startsAt,
-                });
+                return dispatcher(
+                  {
+                    ...config.dispatcher,
+                    plan,
+                    persistence: hosting.persistence,
+                    areas: everyArea(layout, (a) => areas.ref(a)),
+                    trains: (t) => trains.ref(t),
+                    node: hosting.node,
+                    startsAt,
+                  },
+                  internals.dispatcher,
+                );
               }
             : elsewhere('dispatcher', 'the nodes'),
           shardCount: NETWORK_SHARD_COUNT,
@@ -295,17 +308,20 @@ export function plantMemberSetup({ cluster, world, config }: PlantMemberSetup): 
 
 /**
  * Sets up a node: it hosts the areas, the trains' computers and the dispatcher, remembered, on
- * the journal it's handed, and reaches the plant's types, which it never holds.
+ * the journal it's handed, and reaches the plant's types, which it never holds. Only a rehearsal
+ * plants a bug in what it hosts, through `internals`.
  */
-export function nodeSetup({
-  cluster,
-  node,
-  persistence,
-  startsAt,
-  config,
-}: NodeSetup): MemberTypes {
+export function nodeSetup(
+  { cluster, node, persistence, startsAt, config }: NodeSetup,
+  internals: NodeInternals = {},
+): MemberTypes {
   const plant = plantTypes(cluster, config, null);
-  const control = controlTypes(cluster, config, plant, { node, persistence, startsAt });
+  const control = controlTypes(cluster, config, plant, {
+    node,
+    persistence,
+    startsAt,
+    ...(internals.planted === undefined ? {} : { planted: internals.planted }),
+  });
   return {
     ...plant,
     ...control,

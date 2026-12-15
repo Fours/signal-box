@@ -26,6 +26,7 @@ import {
   trackModel,
   type Held,
 } from './curve.js';
+import type { TrainComputerInternals } from './planted.js';
 
 export interface TrainComputerOptions {
   readonly layout: Layout;
@@ -183,6 +184,7 @@ export function trainTimings(
  */
 export function trainComputer(
   options: TrainComputerOptions,
+  internals: TrainComputerInternals = {},
 ): ActorDef<TrainMsg, TrainComputerState> {
   const { layout, train, cab, radio, areas } = options;
   const { cycleMs, renewMs, marginMs, holdMs } = trainTimings(options);
@@ -283,7 +285,9 @@ export function trainComputer(
     const sent = state.sent.find((s) => s.seq === msg.inReplyTo);
     if (sent === undefined) return state;
     state = { ...state, heard: true };
-    const deadline = sent.at + msg.ttlMs - marginMs;
+    // Planted: deadline-from-answer measures the lease from the answer, not the report.
+    const from = internals.planted === 'deadline-from-answer' ? ctx.now() : sent.at;
+    const deadline = from + msg.ttlMs - marginMs;
     const before = state.held.find((h) => h.area === msg.area);
     if (before !== undefined && msg.version < before.version) return state;
     const part: Held = {

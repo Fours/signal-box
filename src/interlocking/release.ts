@@ -57,7 +57,7 @@ function nextRelease(
     if (lock.locked.length === 0 && !lock.overlapLocked) return { type: 'routeReleased', ...at };
 
     const front = lock.locked[0];
-    if (front !== undefined && wentClear(before, state, front)) {
+    if (front !== undefined && frontLeft(model, before, state, lock)) {
       const ahead = lock.locked[1] ?? route.overlap?.steps[0]?.section;
       if (ahead === undefined || occupancy(state, ahead) === true) {
         return { type: 'sectionReleased', ...at, section: front };
@@ -91,6 +91,26 @@ function nextTrainLockRelease(before: AreaState, state: AreaState): Interlocking
 
 const wentClear = (before: AreaState, after: AreaState, section: SectionId) =>
   occupancy(before, section) === true && occupancy(after, section) === false;
+
+/** Whether the train has left a route's front section: it went from occupied to clear. */
+function frontLeft(model: AreaModel, before: AreaState, after: AreaState, lock: RouteLock) {
+  const [front = '', next] = lock.locked;
+  if (wentClear(before, after, front)) return true;
+  // Planted: releases-at-head lets a section go once the train's head is past it.
+  return model.planted === 'releases-at-head' && headLeft(before, after, front, next);
+}
+
+/** Planted (releases-at-head): the section ahead has just been entered, from an occupied one. */
+const headLeft = (
+  before: AreaState,
+  after: AreaState,
+  section: SectionId,
+  ahead: SectionId | undefined,
+) =>
+  ahead !== undefined &&
+  occupancy(after, section) === true &&
+  occupancy(before, ahead) === false &&
+  occupancy(after, ahead) === true;
 
 /** Whether a train has entered a route from this route's exit signal, under its proceed. */
 function nextRouteEntered(model: AreaModel, state: AreaState, route: Route): boolean {
