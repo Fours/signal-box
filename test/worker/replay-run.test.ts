@@ -1,0 +1,157 @@
+// Milestone 4, T7: the worker's replay run. A line runs on the railway's scenario with samples on,
+// saying how far it has got as it goes, then serves the panel each moment it asks for; a recorded
+// run is fetched and played the same way; a line from another commit says so; and anything that
+// can't be played says why, without touching what was playing.
+import { readFileSync } from 'node:fs';
+import { isJsonValue, jsonProblem } from '@kylewillett/troupe';
+import { scenario } from '@kylewillett/troupe/rehearsal';
+import { describe, expect, it } from 'vitest';
+import { railwayScenarioOptions } from '../../src/rehearsal/index.js';
+import type { FromWorker, Replayed } from '../../src/worker/index.js';
+import { createReplayRun, PROGRESS_EVERY_MS } from '../../src/worker/replay-run.js';
+import { timetable } from '../dispatcher/helpers.js';
+
+const rush = timetable('network-rush');
+const RUNS = new URL('../../docs/decisions/data/0021-runs-2026-12-15/', import.meta.url);
+
+/** A line of a short run with a kill and a railway fault, from code at `version`. */
+async function lineOf(version?: string): Promise<string> {
+  const s = scenario(
+    railwayScenarioOptions({
+      layout: rush.layout,
+      timetable: rush,
+      mix: 'railway',
+      ...(version === undefined ? {} : { version }),
+    }),
+  );
+  const run = await s.run({
+    seed: 4,
+    plan: [
+      { at: 20_000, kill: 'node-2', restartAfterMs: 5_000 },
+      { at: 30_000, world: 'radioCut', ms: 10_000, data: { train: 0 } },
+    ],
+    untilMs: 60_000,
+  });
+  return run.replay;
+}
+
+function setup(version?: string) {
+  const posted: FromWorker[] = [];
+  const fetched: string[] = [];
+  const run = createReplayRun({
+    plan: rush,
+    post: (m) => posted.push(m),
+    fetchJson: (url) => {
+      fetched.push(url);
+      return Promise.resolve(JSON.parse(readFileSync(new URL(url, RUNS), 'utf8')) as unknown);
+    },
+    ...(version === undefined ? {} : { version }),
+  });
+  const until = async (type: FromWorker['type']): Promise<FromWorker> => {
+    for (let i = 0; i < 2_000; i += 1) {
+      const found = posted.find((m) => m.type === type);
+      if (found !== undefined) return found;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    throw new Error(`Nothing posted of type ${type}`);
+  };
+  return { run, posted, fetched, until };
+}
+
+describe('replaying a line', () => {
+  it('says how far it has run, then plays it, to every moment asked for', async () => {
+    const line = await lineOf('abc1234');
+    const s = setup('abc1234');
+    s.run.receive({ type: 'replay', line });
+    expect(s.run.playing()).toBe(true);
+    const replayed = (await s.until('replayed')) as Replayed & { type: 'replayed' };
+    const progress = s.posted.filter((m) => m.type === 'replaying');
+    expect(progress[0]).toEqual({ type: 'replaying', doneMs: 0, untilMs: 60_000 });
+    expect(progress.length).toBe(60_000 / PROGRESS_EVERY_MS + 1);
+    expect(replayed).toMatchObject({
+      line,
+      recorded: null,
+      seed: 4,
+      mode: 'contract',
+      reproduced: true,
+      otherCode: null,
+      recordedViolation: null,
+    });
+    expect(replayed.plan).toHaveLength(2);
+    // A mark as each fault began and ended.
+    expect(replayed.marks.filter((m) => m.kind === 'fault')).toHaveLength(2);
+    expect(replayed.marks.filter((m) => m.kind === 'cleared')).toHaveLength(2);
+    expect(replayed.to).toBeGreaterThan(replayed.from);
+    s.run.receive({ type: 'viewAt', at: 25_000, ask: 3 });
+    const past = s.posted.at(-1);
+    expect(past?.type).toBe('past');
+    if (past?.type !== 'past') return;
+    expect(past.ask).toBe(3);
+    expect(past.view.at).toBe(25_000);
+    expect(past.view.live).toBe(false);
+    for (const m of s.posted) expect(jsonProblem(m), m.type).toBeUndefined();
+    expect(s.posted.every((m) => isJsonValue(m))).toBe(true);
+  }, 60_000);
+
+  it('says a line from another commit may not reproduce here', async () => {
+    const s = setup('def5678');
+    s.run.receive({ type: 'replay', line: await lineOf('abc1234+changes') });
+    const replayed = (await s.until('replayed')) as Replayed;
+    expect(replayed.otherCode).toBe('abc1234');
+  }, 60_000);
+
+  it('drops a replay asked for before the last, and one that ends after end()', async () => {
+    const line = await lineOf();
+    const s = setup();
+    s.run.receive({ type: 'replay', line: 'nonsense' });
+    s.run.receive({ type: 'replay', line });
+    await s.until('replayed');
+    expect(s.posted.filter((m) => m.type === 'replayFailed')).toEqual([]);
+    const later = setup();
+    later.run.receive({ type: 'replay', line });
+    later.run.end();
+    expect(later.run.playing()).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    expect(later.posted.filter((m) => m.type === 'replayed')).toEqual([]);
+    later.run.receive({ type: 'viewAt', at: 1_000, ask: 1 });
+    expect(later.posted.filter((m) => m.type === 'past')).toEqual([]);
+  }, 60_000);
+});
+
+describe('playing a recorded run', () => {
+  it('fetches it and plays it to its violation, drawn where it is', async () => {
+    const s = setup();
+    s.run.receive({ type: 'recorded', url: 'no-conflict-check.json' });
+    const replayed = (await s.until('replayed')) as Replayed;
+    expect(s.fetched).toEqual(['no-conflict-check.json']);
+    expect(replayed.recorded).toBe('no-conflict-check');
+    expect(replayed.reproduced).toBe(true);
+    const first = replayed.violations[0];
+    expect(first?.invariant).toBe('noConflictingRoutes');
+    expect(first?.about.areas).toEqual(['single']);
+    expect(replayed.marks.some((m) => m.kind === 'violation' && m.at === first?.at)).toBe(true);
+  });
+});
+
+describe('what can’t be played', () => {
+  it.each([
+    ['a line that isn’t one', { type: 'replay', line: 'not a line' } as const, /decode/],
+    ['a recorded run that isn’t one', { type: 'recorded', url: 'index.json' } as const, /recorded/],
+  ])('%s says why', async (_name, message, why) => {
+    const s = setup();
+    s.run.receive(message);
+    const failed = await s.until('replayFailed');
+    expect(failed.type === 'replayFailed' && failed.message).toMatch(why);
+    expect(s.run.playing()).toBe(false);
+  });
+
+  it('ignores the live run’s messages, and needs its functions', () => {
+    const s = setup();
+    s.run.receive({ type: 'speed', speed: 4 });
+    s.run.receive({ type: 'viewAt', at: 0, ask: 1 });
+    expect(s.posted).toEqual([]);
+    expect(() =>
+      createReplayRun({ plan: rush, post: 3 as never, fetchJson: () => Promise.resolve(null) }),
+    ).toThrow(TypeError);
+  });
+});

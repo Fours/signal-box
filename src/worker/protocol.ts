@@ -1,5 +1,6 @@
 // What crosses between the page and the live run in its worker. Every message is a JSON value, so
 // it crosses the worker's boundary as it is, and a run's script can be kept and played again.
+import type { JsonValue } from '@kylewillett/troupe';
 import type { BackstageRequest, BackstageResponse, Frame } from '@kylewillett/troupe/backstage';
 import type { Aspect, CabAuthority, Detection, TrainId } from '../field/index.js';
 import type { AreaStatus, Occupancy, Refusal, RouteReply } from '../interlocking/index.js';
@@ -33,7 +34,16 @@ export type ToWorker =
   /** Back to live: the run moves again at the speed it had before the timeline paused it. */
   | { readonly type: 'live' }
   /** Backstage, for the system the page is inspecting. Never in the script: it only watches. */
-  | { readonly type: 'backstage'; readonly request: BackstageWorkerRequest };
+  | { readonly type: 'backstage'; readonly request: BackstageWorkerRequest }
+  /**
+   * Replays a Rehearsal run from its line, as the hunt prints it, in place of the live run, which
+   * stands still until the next `start` (decision 0020). The worker answers `replaying` as it
+   * goes, then `replayed`, then serves the run's moments through `viewAt` and `past`, at railway
+   * time.
+   */
+  | { readonly type: 'replay'; readonly line: string }
+  /** Plays a recorded run, fetched from `url`, as `replay` plays a line. */
+  | { readonly type: 'recorded'; readonly url: string };
 
 /**
  * What the page's Backstage asks the worker. Each connection follows its system by name, across
@@ -102,7 +112,74 @@ export type FromWorker =
   | { readonly type: 'past'; readonly ask: number; readonly view: PanelView }
   | { readonly type: 'backstage'; readonly frame: BackstageWorkerFrame }
   /** The run threw, and has stopped: the page says so and offers a new seed. */
-  | { readonly type: 'failed'; readonly message: string };
+  | { readonly type: 'failed'; readonly message: string }
+  /** How far a replay has run, in ms of simulation time, of `untilMs`. */
+  | { readonly type: 'replaying'; readonly doneMs: number; readonly untilMs: number }
+  /** A replay has run, or a recorded run is read: what the panel plays it with. */
+  | ({ readonly type: 'replayed' } & Replayed)
+  /** A line or a recorded run couldn't be played, and why. The live run is as it was. */
+  | { readonly type: 'replayFailed'; readonly message: string };
+
+/** A fault of the run's plan, or a violation, as the timeline marks it, at railway time. */
+export interface ReplayMark {
+  readonly at: number;
+  readonly kind: 'fault' | 'cleared' | 'violation';
+  readonly text: string;
+}
+
+/** The objects on the railway a violation is about. A kind with none is left out. */
+export interface ViolationAbout {
+  readonly sections?: readonly SectionId[];
+  readonly points?: readonly PointsId[];
+  readonly signals?: readonly SignalId[];
+  readonly trains?: readonly TrainId[];
+  readonly areas?: readonly AreaId[];
+}
+
+/** A violation a replayed run found, with what it's about, at railway time. */
+export interface ReplayViolation {
+  readonly invariant: string;
+  readonly message: string;
+  readonly at: number;
+  /** When it stopped being true, if it did. */
+  readonly until?: number;
+  /** The objects on the railway it's about: none for one of Troupe's own invariants. */
+  readonly about: ViolationAbout;
+  /** Why it's a stated limit rather than a bug, if its invariant said so. */
+  readonly expected?: string;
+}
+
+/** What a replayed or recorded run is, for the panel to play it. */
+export interface Replayed {
+  /** The line it was run from. */
+  readonly line: string;
+  /** For a recorded run, its name, as the site serves it; null for a line. */
+  readonly recorded: string | null;
+  readonly seed: number;
+  readonly mode: 'contract' | 'chaos';
+  /** Its plan, as the line has it: Rehearsal's faults and the railway's own. */
+  readonly plan: readonly JsonValue[];
+  /** The span of railway time the panel can draw: the first and last samples. */
+  readonly from: number;
+  readonly to: number;
+  /** Every violation found that isn't a stated limit, oldest first. */
+  readonly violations: readonly ReplayViolation[];
+  /** The violations its invariants marked as stated limits. */
+  readonly expected: readonly ReplayViolation[];
+  /** A mark for each fault of the plan as it began and ended, and each violation. */
+  readonly marks: readonly ReplayMark[];
+  /** The violation the line recorded, if it recorded one. */
+  readonly recordedViolation: { readonly invariant: string; readonly message: string } | null;
+  /** Whether the run found the violation its line recorded, or passed if it recorded none. */
+  readonly reproduced: boolean;
+  /** What happened, in Rehearsal's words. */
+  readonly message: string;
+  /**
+   * The code the line came from, if another commit than the site's: it may not reproduce here.
+   * Null when it's the same commit, or for a recorded run, which plays as it was recorded.
+   */
+  readonly otherCode: string | null;
+}
 
 /** One line of the log, at railway time: ms from the timetable's time 0. */
 export type LogEntry = { readonly at: number } & (

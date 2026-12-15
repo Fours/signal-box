@@ -2,11 +2,13 @@
 // its own name from source. The page imports only types from it, so the app's code loads in the
 // worker only. Each build writes which modules went into which chunk to `dist/.vite/chunks.json`,
 // so e2e/bundle.spec.ts can check that.
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { recordedRuns } from './recorded-runs.ts';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const repo = fileURLToPath(new URL('..', import.meta.url));
@@ -43,11 +45,34 @@ function listChunks(build: ChunkList['build']): Plugin {
   };
 }
 
+/**
+ * The commit the site is built from, so a replay line from another says it may not reproduce
+ * (milestone 4, T7). `+changes` for a build with changes not committed, and null outside git.
+ */
+function commit(): string | null {
+  try {
+    const git = (...args: string[]) =>
+      execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+    const hash = git('rev-parse', '--short', 'HEAD');
+    return git('status', '--porcelain', '--untracked-files=no') === '' ? hash : `${hash}+changes`;
+  } catch {
+    return null;
+  }
+}
+
+const source = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
 export default defineConfig({
   root,
-  plugins: [react(), listChunks('page')],
+  plugins: [react(), listChunks('page'), recordedRuns(join(repo, 'docs/decisions/data'))],
+  define: { __SIGNAL_BOX_COMMIT__: JSON.stringify(commit()) },
   resolve: {
-    alias: { 'signal-box': fileURLToPath(new URL('../src/index.ts', import.meta.url)) },
+    alias: [
+      { find: /^signal-box$/, replacement: source('../src/index.ts') },
+      // Rehearsal, for replaying a line, which the worker loads only when one is played.
+      { find: /^signal-box\/replay$/, replacement: source('../src/replay.ts') },
+      { find: /^signal-box\/rehearsal$/, replacement: source('../src/rehearsal/index.ts') },
+    ],
   },
   worker: { format: 'es', plugins: () => [listChunks('worker')] },
   build: {

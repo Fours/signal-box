@@ -77,3 +77,18 @@ test("the worker's chunk holds all three, so the check above would see them", ()
   expect(modules).toContain('src/worker/live-run.ts');
   expect(modules).toContain('site/src/worker.ts');
 });
+
+test('Rehearsal is a worker chunk of its own, loaded only when a run is replayed', () => {
+  const rehearsal = (m: string) => m.startsWith('node_modules/@kylewillett/troupe/dist/rehearsal/');
+  const worker = chunks.filter((c) => c.build === 'worker');
+  const entry = worker.filter((c) => c.entry).flatMap((c) => c.modules);
+  expect(entry.filter(rehearsal)).toEqual([]);
+  expect(entry.filter((m) => m.startsWith('src/rehearsal/'))).toEqual([]);
+  const own = worker.filter((c) => !c.entry && c.modules.some(rehearsal));
+  expect(own.map((c) => c.file)).toEqual([
+    expect.stringMatching(/^assets\/replay-.*\.js$/) as unknown,
+  ]);
+  expect(own[0]?.modules).toContain('src/worker/replay-run.ts');
+  const page = chunks.filter((c) => c.build === 'page').flatMap((c) => c.modules);
+  expect(page.filter(rehearsal)).toEqual([]);
+});

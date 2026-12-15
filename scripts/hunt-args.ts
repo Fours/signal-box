@@ -22,6 +22,11 @@ export interface HuntSettings {
   readonly known: string | undefined;
   readonly replay: string | undefined;
   /**
+   * Where to write the replay's run, recorded for the site to play (T7), with `--replay`. Its
+   * folder's `index.json` lists every run recorded there.
+   */
+  readonly record: string | undefined;
+  /**
    * A bug to plant (T6), by name: the hunt stops at the first seed that breaks an invariant that
    * catches it and passes that invariant without it, and shrinks it.
    */
@@ -47,6 +52,7 @@ const FLAGS = new Set([
   '--json',
   '--known',
   '--replay',
+  '--record',
   '--planted',
 ]);
 
@@ -90,6 +96,11 @@ export function parseHunt(argv: readonly string[], cores: number): HuntSettings 
     fail(`--mix must be one of ${HUNT_MIXES.join(', ')}, got ${mix}`);
   }
   const ignore = value('--ignore');
+  const record = value('--record');
+  if (record !== undefined && value('--replay') === undefined) fail('--record needs --replay');
+  if (record !== undefined && !/(^|\/)[a-z0-9][a-z0-9-]*\.json$/.test(record)) {
+    fail(`--record writes <name>.json, the name in lower case, digits and dashes, got ${record}`);
+  }
   return {
     from,
     to,
@@ -103,6 +114,7 @@ export function parseHunt(argv: readonly string[], cores: number): HuntSettings 
     json: value('--json'),
     known: value('--known'),
     replay: value('--replay'),
+    record,
     planted: value('--planted'),
     worker: argv.includes('--worker'),
   };

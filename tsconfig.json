@@ -26,7 +26,8 @@
     // The editor and typecheck read the source instead, so neither needs a build.
     "paths": {
       "signal-box": ["./src/index.ts"],
-      "signal-box/rehearsal": ["./src/rehearsal/index.ts"]
+      "signal-box/rehearsal": ["./src/rehearsal/index.ts"],
+      "signal-box/replay": ["./src/replay.ts"]
     },
     // Node runs examples/ and scripts/ as TypeScript, and needs their own imports to name `.ts`.
     "rewriteRelativeImportExtensions": true

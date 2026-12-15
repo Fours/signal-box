@@ -22,6 +22,7 @@ The panel shows what each interlocking knows and decided, as well as the plant's
   - **Placings**: the holders and which nodes are alive, kept whenever a live view reads them changed, and at the moment a node is killed or started, since whatever ran on a dead node runs nowhere from then.
   - **The span**: an hour of the run's clock. What's older is dropped, but for the last checkpoint and placing before it, which later moments fold on from.
   - **A past view stands still**: `live: false`, at rate 0 and speed 0, since asking for one pauses the run ([0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md)).
+- **A Rehearsal history is drawn by the same function** (milestone 4, T7). A replayed or recorded run reads the plant from its notes, the trains from its `sample` notes, each journal from the history's `journal` entry, timed by the appends that stored them, and the holders from each node's own shard events, and hands them to `buildView` too. So live views, past views and a replay's views are one program, and a test compares a replay's views with views built from the run's live objects ([0020](0020-a-run-is-drawn-from-its-history.md)). A view can also mark what a violation is about, which the panel draws as broken.
 - **The panel draws what the control system knows, and the trains as the plant has them.** A section is lit by its area's belief, a failed track circuit flashes, and a train is drawn wherever the plant has it, whatever the interlocking shows. An area with no interlocking running is greyed, with what it last journaled.
 - **The panel keeps no state but what's hovered.** It takes a layout and a view and draws them, so a component test draws hand-written views.
 
@@ -54,4 +55,5 @@ Accepted in milestone 3, T9. T4 proved the live view, and T7 that a view from hi
 - The view reads the journals the areas write, so a change to an area's events or its fold changes the panel too. That's the point: there is one fold.
 - Which train each node runs comes from the store's `remembered` list, which `remember: true` keeps. A type that stopped remembering would show no node for its entities.
 - The worker keeps every area's folded state alongside the journals, and the history keeps a minute's checkpoints of them. T7's cost is in the milestone 3 spec's open question 5.
+- A Rehearsal history doesn't record lease renewals, so a replay takes its holders from the nodes' own events rather than the store's, and can lag the store by up to a lease after a partition ([0020](0020-a-run-is-drawn-from-its-history.md)).
 - A fault's line in the log is told when the plant records it, not when the command landed, so a mark on the timeline is the moment the fault shows (T7).

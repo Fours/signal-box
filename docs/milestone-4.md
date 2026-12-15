@@ -280,7 +280,7 @@ The panel draws a `PanelView`, built by one function from what the railway recor
 
 - **The plant** from its notes, replayed to the moment drawn, and the trains from the last `sample` at or before it.
 - **Each area's and the dispatcher's state** from the history's `journal` entry, each event timed by the `db` append that stored it, folded with their own `onEvent` and drawn with `statusOf`.
-- **Which node holds each area and train** from the `db` entries for `shards.acquire` and `shards.release`, and the `start` and `stop` entries, so a shard whose holder has stopped draws as nothing running.
+- **Which node holds each area and train** from the `db` entries for `shards.acquire` and `shards.release`, and the `start` and `stop` entries, so a shard whose holder has stopped draws as nothing running. **T7:** from each node's own `shardAcquired` and `shardReleased` events instead, with `spawned` for which shard each entity is on, since the `db` entries can't say who holds a lease (open question 12).
 - **The nodes** from `start` and `stop`, and the run's faults from `fault` entries, for the timeline's marks.
 
 `viewAt(history, layout, t)` in `src/worker/` reads these into the same parts milestone 3's live view builds from, and hands them to the same function. So live views, the timeline's past views and a replay's views can't drift apart. A test checks that a replay's view at every sampled time equals the view built from the run's live objects at that moment, read by an observer in the world, as milestone 3's T7 checked the timeline. Decision record 0020 records it, and updates 0017.
@@ -293,10 +293,10 @@ The panel draws a `PanelView`, built by one function from what the railway recor
 - **The worker runs it.** It replays the line with `railwayScenario({ samples: true })` and Rehearsal's `run({ replay })`, posting progress as the run goes, then serves views from the history with `viewAt`. Rehearsal's module loads in the worker only, so the page's bundle still has none of Troupe (milestone 3, T1). A shrunk line ends soon after its violation, so most replays are short. T7 measures a twenty-minute run in Chromium, and if it takes longer than about 10 s, the worker plays views as they come instead of waiting for the end.
 - **The panel plays it, read only,** as it draws the past (milestone 3, T7): no routes, no faults, no Kill or Start. The timeline spans the whole run, with a mark for every fault in the plan, Rehearsal's and the railway's, and every violation. It plays from the start at the chosen speed, and stops at the first violation, drawn where it happened, with the invariant's message in the log. The visitor can scrub on past it, to the end of the run.
 - **Where a violation is drawn.** Signal Box's invariants return the objects each violation is about (sections, points, signals, trains, an area) beside the message they give Rehearsal. The worker runs them on the history again to get them, which is cheap, since they're pure.
-- **A line from another commit** plays with a notice that it may not reproduce, and if its violation doesn't happen, the log says so at the moment it should have.
+- **A line from another commit** plays with a notice that it may not reproduce, and if its violation doesn't happen, the log says so at the moment it should have. **T7:** at the end of the run, since a line names its violation but not its time. A shrunk line ends soon after it.
 - **Recorded runs** play the same way, from their trimmed history, fetched when chosen.
 
-The protocol grows `{ type: 'replay'; line }` and `{ type: 'recorded'; url }` to the worker, and `{ type: 'replaying'; doneMs; untilMs }` and `{ type: 'replayed'; seed; plan; violations; expected; untilMs }` back, then milestone 3's `view` and `past` messages. Decision record 0016 is updated: a live run is its seed and script, and a rehearsed run is its replay line, and the panel plays both.
+The protocol grows `{ type: 'replay'; line }` and `{ type: 'recorded'; url }` to the worker, and `{ type: 'replaying'; doneMs; untilMs }` and `{ type: 'replayed'; seed; plan; violations; expected; untilMs }` back, then milestone 3's `view` and `past` messages. **T7:** `replayed` carries the run's span (`from`, `to`) in place of `untilMs`, its marks, its mode, the recorded violation and whether it reproduced, a commit the line names that isn't the site's, and `replayFailed` for a line that can't be replayed. Decision record 0016 is updated: a live run is its seed and script, and a rehearsed run is its replay line, and the panel plays both.
 
 ### The hunt page
 
@@ -317,7 +317,7 @@ Do these in order. Each one ends with passing tests.
 | T4. Faults of the railway's own | Done | 7047ae2 |
 | T5. Liveness, mixes and `npm run hunt` | Done | e6cf6d7 |
 | T6. Planted bugs | Done | 7bfa7e5 |
-| T7. Runs drawn from their history, and replay on the panel | | |
+| T7. Runs drawn from their history, and replay on the panel | Done | |
 | T8. The hunt | | |
 | T9. The hunt page and the write-up | | |
 
@@ -408,15 +408,16 @@ Waits for Troupe's release with the world.
 - The rehearsal's `samples` notes
 - `site/src/panel/`: "Replay a line", the `#replay=` fragment, playing to the first violation, the violation drawn, and the plan's marks
 - Decision record 0020, Proposed. Update 0016 and 0017.
+- **As T7 built it.** `replayOf(history, plan)` and `viewAt` in `src/worker/replay.ts`, `createReplayRun` in `src/worker/replay-run.ts`, and recorded runs in `src/worker/recorded.ts`, exported as `signal-box/replay`, which the worker loads as a chunk of its own the first time a run is replayed. The line's reader and the history's trim are in `src/rehearsal/`. Holders come from the nodes' shard events, not the database's (open question 12). A whole twenty-minute run replays in 2.3 s in Chromium, so the worker waits for the end, and the page plays the views, asking for one a frame ([0020](decisions/0020-a-run-is-drawn-from-its-history.md) has the numbers). The four found planted bugs' runs are recorded in `docs/decisions/data/0021-runs-2026-12-15/`, at 24dec80 with T7's changes, and each reproduced.
 
 **Done when** tests cover:
 
-- [ ] A replay's view at every sampled time equals the view built from the run's live objects then.
-- [ ] A history with samples, less its `sample` notes, is the history without them.
-- [ ] A trimmed history draws the same as the whole one.
-- [ ] In Chromium, a line opened from a link plays on the panel to its end, with a mark for each fault of its plan.
-- [ ] In Chromium, a planted bug's recorded run plays on the panel and stops at its violation, drawn where it happened, and a scrub goes past it.
-- [ ] The page's main chunk still contains no Troupe, no Zod and no simulation.
+- [x] A replay's view at every sampled time equals the view built from the run's live objects then.
+- [x] A history with samples, less its `sample` notes, is the history without them.
+- [x] A trimmed history draws the same as the whole one.
+- [x] In Chromium, a line opened from a link plays on the panel to its end, with a mark for each fault of its plan.
+- [x] In Chromium, a planted bug's recorded run plays on the panel and stops at its violation, drawn where it happened, and a scrub goes past it.
+- [x] The page's main chunk still contains no Troupe, no Zod and no simulation.
 
 ### T8. The hunt
 
@@ -480,3 +481,4 @@ Updates: 0001 (the invariants judge the plant's notes, and read both sides witho
    - **Slow recovery after a blackout.** A 20 s partition of the plant's member at 30 s delays the last train by about 70 s and a branch train by nine minutes. The junction lost its indications while a train left it, so it never saw it leave, and held its route until the train's authority from it lapsed. Fail-safe as 0010 means, but `timetableRecovers`, at about 5 minutes, would flag it. T5 decides whether it's a bug or the limit it marks expected. **T5: neither, as `timetableRecovers` judges.** The railway never stands still for longer than 295 s in that run, inside the seven minutes: the branch train is late because it's put behind others at the junction, not stuck, and every working ends. The scenario test passes it with every invariant.
 10. **A planted bug in a replay line (T6).** A line carries Troupe's `plant` for Troupe's own planted bugs, and refuses to replay on a scenario that doesn't plant the same one. Signal Box's planted bugs are the scenario's, not Troupe's, so a line has nowhere to name one, and `--replay` would replay a planted bug's line without its bug. T6 decides how a line says which bug it was found with: in the scenario's `version`, say, as `<commit>+<bug>`, which the replay already compares, or by asking Troupe for a field a scenario may fill. **T6: in the version,** as `<commit>+planted=<bug>`, which needs nothing from Troupe. `--replay` plants the bug a line names, and the site, which never plants, replays it clean.
 11. **Invariants no planted bug has caught (T6).** The outcome asks that each invariant be shown catching what it's for. `noPointsUnderTrain` and `noRunThrough` aren't yet: `points-unlocked`, their bug, is tolerated, since every train the area knows is held by a lock checked before the points' own. `noRunThrough` does fail, in 37 of the 1,000 railway seeds, with or without a bug, and T8 takes those up. A bug past every lock, such as a signal that clears before its points are detected, would show both, and is a candidate for T8 or milestone 5. Milestone 5 should also look at `trusts-old-occupancy`'s window: three of the junction's routes have no points, so a restarted junction could clear one on its journal's occupancy before the field's first report, over the train it was set for.
+12. **Who held a lease, from a history alone (T7).** Rehearsal records the database's `journal.append`, `shards.acquire` and `shards.release`, but not `shards.renewAll` or `remember`, and an acquire answers `ok` whether or not it got the lease. So a history can't say which node held a shard from its database entries. T7 takes the holders from each node's own `shardAcquired` and `shardReleased` events and its `spawned` events' paths, `/system/sharding/<type>/<shard>/<id>`, which say which shard each entity is on. A node cut off by a partition draws as holding its shards until it says its lease ran out, by its own clock, and the store may have granted the lease to another node first. The panel then lags the store by up to a lease. Raised with Troupe, in its roadmap under "Later ideas": record `renewAll` in the history, with whether each lease was granted, and export `shardOf` (or `entityOf`) and `decodeReplay` from the Rehearsal entry, so a scenario needn't parse paths or decode a line by hand. `src/rehearsal/line.ts` reads a line's base64url JSON itself meanwhile.

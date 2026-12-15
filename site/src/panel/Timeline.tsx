@@ -7,7 +7,7 @@ import { clock } from './clock.ts';
 import { logRefused, logText, type PageLogEntry } from './text.ts';
 
 /** What a mark on the timeline is of, for its look. */
-export type MarkKind = 'fault' | 'cleared' | 'node' | 'refused' | 'incident';
+export type MarkKind = 'fault' | 'cleared' | 'node' | 'refused' | 'incident' | 'violation';
 
 export interface Mark {
   /** Railway time. */
@@ -57,12 +57,26 @@ export interface TimelineProps {
   /** Asks for the view at a moment, in railway time. */
   readonly onScrub: (at: number) => void;
   readonly onLive: () => void;
+  /**
+   * Whether it spans a replayed run rather than the live one: the whole run, which `at` always
+   * draws a moment of, and back to live leaves the replay (milestone 4, T7). Default false.
+   */
+  readonly replay?: boolean;
 }
 
 /** The slider's step: the history samples the trains every second. */
 const STEP = 1_000;
 
-export function Timeline({ from, to, at, marks, dayStartsAt, onScrub, onLive }: TimelineProps) {
+export function Timeline({
+  from,
+  to,
+  at,
+  marks,
+  dayStartsAt,
+  onScrub,
+  onLive,
+  replay = false,
+}: TimelineProps) {
   // The slider's ends lie on whole seconds, around the span kept. A range input snaps its value
   // to its steps, counted from its min, so with the live end, `to`, as its max and value, the thumb
   // sat at the last whole second, short of the end by up to a second's share of the span, and
@@ -72,21 +86,24 @@ export function Timeline({ from, to, at, marks, dayStartsAt, onScrub, onLive }: 
   const shown = (time: number) => clock(dayStartsAt + time);
   const share = (time: number) => `${String(((time - low) / (high - low)) * 100)}%`;
   const live = at === null;
+  const said = (moment: number) =>
+    replay ? `Replay: ${shown(moment)}.` : `Past: ${shown(moment)}. The railway is paused.`;
   return (
-    <section className={`timeline${live ? '' : ' past'}`} aria-label="Timeline">
+    <section
+      className={`timeline${live ? '' : ' past'}${replay ? ' replay' : ''}`}
+      aria-label="Timeline"
+    >
       <div className="timeline-head">
         <h2>Timeline</h2>
-        <output aria-label="Timeline time">
-          {live ? 'Live' : `Past: ${shown(at)}. The railway is paused.`}
-        </output>
-        <button type="button" disabled={live} onClick={onLive}>
-          Back to live
+        <output aria-label="Timeline time">{live ? 'Live' : said(at)}</output>
+        <button type="button" disabled={live && !replay} onClick={onLive}>
+          {replay ? 'Back to the live railway' : 'Back to live'}
         </button>
       </div>
       <div className="track">
         <input
           type="range"
-          aria-label="Scrub through the last hour"
+          aria-label={replay ? 'Scrub through the replay' : 'Scrub through the last hour'}
           aria-valuetext={live ? `Live, ${shown(to)}` : shown(at)}
           min={low}
           max={high}

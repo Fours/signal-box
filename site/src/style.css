@@ -577,6 +577,12 @@ button:focus-visible {
   background: var(--danger);
 }
 
+.timeline .mark.violation {
+  background: var(--danger);
+  height: 16px;
+  outline: 1px solid var(--fg);
+}
+
 .timeline .ends {
   display: flex;
   justify-content: space-between;
@@ -663,6 +669,92 @@ button:focus-visible {
 .train.selected .box {
   stroke: var(--authority);
   stroke-width: 0.14;
+}
+
+/* A replayed run (milestone 4, T7): what its violation is about, pulsing, and the replay's own
+   controls and notices. */
+.section.violation {
+  stroke: var(--danger);
+  stroke-width: 0.42;
+  animation: violation 1s ease-in-out infinite alternate;
+}
+
+.points.violation .leg,
+.signal.violation .lamp {
+  stroke: var(--danger);
+  stroke-width: 0.16;
+}
+
+.train.violation .box {
+  stroke: var(--danger);
+  stroke-width: 0.18;
+}
+
+.area-label.violation .area-name {
+  fill: var(--danger);
+}
+
+@keyframes violation {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section.violation {
+    animation: none;
+  }
+}
+
+.replay-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.replay-form label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.replay-form textarea {
+  font:
+    12px ui-monospace,
+    monospace;
+  color: var(--fg);
+  background: var(--desk);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 6px;
+  word-break: break-all;
+}
+
+.replaying,
+.replay-notice,
+.replay-error {
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.replay-notice {
+  color: var(--unknown);
+}
+
+.replay-error {
+  color: var(--danger);
+}
+
+.timeline.replay .timeline-head output {
+  color: var(--authority);
 }
 
 /* The notice a small or touch-only screen gets instead of the panel. */

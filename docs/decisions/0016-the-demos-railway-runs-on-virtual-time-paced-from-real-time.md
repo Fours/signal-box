@@ -21,6 +21,7 @@ Troupe faced the same choice for its demo and drove virtual time from animation 
 - **An incident stops the run where it happened** (T7). Once a slice ends with a new incident in the plant's record, the pace stops there and the speed goes to 0, so the visitor sees it within a second of railway time of when it happened, and the log says so. It moves again when the visitor picks a speed.
 - **A long visit starts a fresh run** (T7). After 100 hours of railway time, the worker starts a run on a seed drawn from the last one's, at the same speed, and the log says so. The plant's record and the journals grow about 1.2 MB an hour, so this keeps a tab under about 130 MB. Drawing the seed from the last one keeps a run repeatable: a seed and a script still say everything that happened.
 - **Every message across the boundary is a JSON value.** A command the worker can't carry out, such as cutting the radio of a train that has gone, is answered in the log, never by throwing.
+- **A rehearsed run is its replay line** (milestone 4, T7). A live run is its seed and its script. A run Rehearsal found is its line: the seed, the mode, the plan of faults and the commit, which Rehearsal's `replay` plays again exactly. The panel plays both. Replaying a line stands the live run still in the same worker, at speed 0, and anything else the page asks of the railway leaves the replay, so the live run goes on from where it stood. A replay isn't paced from real time: Rehearsal runs it to its end as fast as it can, and the page plays its views at the chosen speed ([0020](0020-a-run-is-drawn-from-its-history.md)).
 - **Backstage isn't in the script** (T8). Inspecting a system attaches a source that only watches (Troupe's 0021), so what the page asks Backstage, and when, changes nothing in the railway, and a run is still its seed and its script ([0008](0008-the-simulation-runs-in-a-web-worker.md)).
 
 ## Alternatives considered
@@ -68,6 +69,6 @@ Accepted in milestone 3, T9. T1 proved the pacing and the script, and measured t
 ## Consequences
 
 - Pausing, slowing down and speeding up are exact, and the unit tests describe what the worker does, since both drive the same loop.
-- A run can be played again from its seed and script, which milestone 4's replay line needs. Today's script names commands by virtual time from the run's start; the log and the view count railway time from the timetable's time 0.
+- A run can be played again from its seed and script. Milestone 4 names a rehearsed run by its replay line instead, since Rehearsal's faults have no place in a script, and draws it from its history ([0020](0020-a-run-is-drawn-from-its-history.md)). Today's script names commands by virtual time from the run's start; the log and the view count railway time from the timetable's time 0.
 - At 256×, an hour of railway goes by in 14 s. T8 measured it with Backstage open, and the top speed holds.
 - The live run can't use anything that resolves on real time, since a settle assumes everything finishes within a few turns of the event loop.

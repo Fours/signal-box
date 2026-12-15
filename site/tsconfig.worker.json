@@ -5,5 +5,5 @@
     "lib": ["ES2023", "WebWorker"],
     "types": ["vite/client"]
   },
-  "include": ["src/worker.ts"]
+  "include": ["src/worker.ts", "src/env.d.ts"]
 }

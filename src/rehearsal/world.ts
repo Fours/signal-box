@@ -3,9 +3,12 @@
 // notes every entry of the plant's record into the run's history as the plant writes it, so the
 // invariants judge on the plant's record and nothing else (decision 0001). The railway's own faults
 // land here, and the plant carries them out.
+import type { JsonValue } from '@kylewillett/troupe';
 import type { WorldContext } from '@kylewillett/troupe/rehearsal';
 import { seededRandom } from '@kylewillett/troupe/testkit';
-import type { Layout } from '../layout/index.js';
+import type { CabAuthority } from '../field/index.js';
+import type { Layout, Step } from '../layout/index.js';
+import type { PlantState, TrainId } from '../plant/index.js';
 import {
   checkTrainParts,
   createWorld,
@@ -18,11 +21,52 @@ import { railwayFaultOf } from './faults.js';
 
 /** The name of the notes that carry the plant's record. */
 export const PLANT_NOTE = 'plant';
+/** The name of the notes that sample the trains, for drawing a run on the panel (T7). */
+export const SAMPLE_NOTE = 'sample';
+/** How often the trains are sampled, in ms of simulation time: every whole second. */
+export const SAMPLE_EVERY_MS = 1_000;
+
+/** A train as a sample has it: where it is, how fast, and what its cab displays. */
+export interface SampledTrain {
+  readonly id: TrainId;
+  readonly headcode: string;
+  /** The sections under it, from tail to head, with the way it runs along each. */
+  readonly steps: readonly Step[];
+  readonly offset: number;
+  readonly speed: number;
+  /** The end of authority its cab displays, or null for none, or a train driven by sight. */
+  readonly authority: CabAuthority;
+}
+
+/** What a `sample` note says: the timetable's time 0, and every train, in the plant's order. */
+export interface Sample {
+  /** When the timetable started, in ms of simulation time, or null if it hasn't yet. */
+  readonly startsAt: number | null;
+  readonly trains: readonly SampledTrain[];
+}
+
+/** The trains of the plant's state, as a sample has them. */
+export function sampledTrains(plant: PlantState): SampledTrain[] {
+  return Object.values(plant.trains).map((t) => ({
+    id: t.id,
+    headcode: t.headcode,
+    steps: t.steps,
+    offset: t.offset,
+    speed: t.speed,
+    authority: t.driver.kind === 'cab' ? t.driver.display : null,
+  }));
+}
 
 export interface RailwayWorldOptions {
   readonly layout: Layout;
   /** The timetable to run, once through, as `loadTimetable` gives it, on the same layout. */
   readonly timetable: TimetablePlan;
+  /**
+   * Whether to note every train's position, speed and cab display after the plant's tick on each
+   * whole second of simulation time, as `sample` notes, so the run can be drawn on the panel.
+   * Nothing else in the run changes. Default false: the hunt leaves it off.
+   */
+  readonly samples?: boolean;
 }
 
 /** What every incarnation's setup gets: the world, the time it runs on, and the members' config. */
@@ -61,10 +105,18 @@ export function railwayWorld(ctx: WorldContext, options: RailwayWorldOptions): R
   };
   // Added before any member's, so a tick's changes are noted before anything acts on them.
   let noted = 0;
-  plant.field.onTick(() => {
+  const samples = options.samples ?? false;
+  plant.field.onTick((at) => {
     const { record } = plant;
     for (const entry of record.slice(noted)) note(PLANT_NOTE, entry);
     noted = record.length;
+    if (samples && at % SAMPLE_EVERY_MS === 0) {
+      const sample: Sample = {
+        startsAt: world.timetableStartsAt(),
+        trains: sampledTrains(plant.snapshot()),
+      };
+      note(SAMPLE_NOTE, sample as unknown as JsonValue);
+    }
   });
   // The plant's id for each fault under way, by the fault as the plan has it, oldest first.
   const ids = new Map<string, number[]>();

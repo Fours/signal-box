@@ -62,5 +62,17 @@ export {
   type ViolationObjects,
 } from './violations.js';
 export { incarnationView, railwaySetup, type IncarnationView } from './setup.js';
-export { PLANT_NOTE, railwayWorld, type RailwayWorld, type RailwayWorldOptions } from './world.js';
+export {
+  PLANT_NOTE,
+  railwayWorld,
+  SAMPLE_EVERY_MS,
+  SAMPLE_NOTE,
+  sampledTrains,
+  type RailwayWorld,
+  type RailwayWorldOptions,
+  type Sample,
+  type SampledTrain,
+} from './world.js';
+export { codeOf, readLine, type LineSummary } from './line.js';
+export { trimHistory } from './trim.js';
 export { faultsOf, isMix, MIXES, type Mix } from './mixes.js';

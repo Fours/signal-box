@@ -1,9 +1,19 @@
 // The worker's shell: the only file that touches the worker's globals (milestone 3, "Repo shape").
 // It loads network-hour, hands the live run how to post to the page, how to read real time and how
-// to wait a turn, and paces it about every 16 ms of real time (decision 0016).
-import { createLiveRun, loadLayout, loadTimetable, type ToWorker } from 'signal-box';
+// to wait a turn, and paces it about every 16 ms of real time (decision 0016). A replay line or a
+// recorded run loads the replay, and Rehearsal with it, the first time one is played, and stands
+// the live run still until the page asks anything else of it (decision 0020).
+import {
+  createLiveRun,
+  loadLayout,
+  loadTimetable,
+  type FromWorker,
+  type ToWorker,
+} from 'signal-box';
+import type { ReplayRun } from 'signal-box/replay';
 import layoutJson from '../../layouts/network.json' with { type: 'json' };
 import timetableJson from '../../timetables/network-hour.json' with { type: 'json' };
+import rushJson from '../../timetables/network-rush.json' with { type: 'json' };
 
 /** How often the worker paces the run, in ms of real time: about once a frame. */
 const PACE_MS = 16;
@@ -21,18 +31,64 @@ const turn = (): Promise<void> =>
     channel.port2.postMessage(null);
   });
 
+const post = (message: FromWorker): void => {
+  self.postMessage(message);
+};
+
 const layout = loadLayout(layoutJson);
 const run = createLiveRun({
   plan: loadTimetable(timetableJson, layout),
-  post: (message) => {
-    self.postMessage(message);
-  },
+  post,
   now: () => performance.now(),
   turn,
 });
 
+// The replay, once one has been asked for, and whether the page is playing one.
+let replayer: Promise<ReplayRun> | null = null;
+let replaying = false;
+const replay = (): Promise<ReplayRun> => {
+  replayer ??= import('signal-box/replay').then(({ createReplayRun }) =>
+    createReplayRun({
+      plan: loadTimetable(rushJson, layout),
+      post,
+      fetchJson: (url) => fetch(url).then((r) => r.json() as Promise<unknown>),
+      ...(__SIGNAL_BOX_COMMIT__ === null ? {} : { version: __SIGNAL_BOX_COMMIT__ }),
+    }),
+  );
+  return replayer;
+};
+
 self.onmessage = (event: MessageEvent<ToWorker>) => {
-  run.receive(event.data);
+  const message = event.data;
+  if (message.type === 'replay' || message.type === 'recorded') {
+    replaying = true;
+    // The live run stands still while the page plays a replay.
+    run.receive({ type: 'speed', speed: 0 });
+    void replay().then(
+      (r) => {
+        r.receive(message);
+      },
+      (error: unknown) => {
+        post({ type: 'replayFailed', message: String(error) });
+      },
+    );
+    return;
+  }
+  if (replaying && message.type === 'viewAt') {
+    void replay().then((r) => {
+      r.receive(message);
+    });
+    return;
+  }
+  // Anything else the page asks of the railway (a start, a speed, going live, a command) means it
+  // has left the replay: a replay still running is dropped, and the live run takes the message.
+  if (replaying && message.type !== 'backstage') {
+    replaying = false;
+    void replayer?.then((r) => {
+      r.end();
+    });
+  }
+  run.receive(message);
 };
 
 const wait = (ms: number): Promise<void> =>

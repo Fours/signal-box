@@ -1,8 +1,10 @@
 // The demo site's page: starts the live run in its worker, draws what it posts on the panel, and
 // sends the visitor's routes and switches back as commands. The timeline below asks the worker for
 // views from its history, and the panel draws them, read only, until back to live. Backstage opens
-// beside the panel, on a client over the worker, with the selection linked both ways. It imports
-// only types from the app, since the railway runs in the worker.
+// beside the panel, on a client over the worker, with the selection linked both ways. A replay
+// line, pasted or in the link's fragment, or a recorded run, plays on the panel read only in the
+// live run's place, until back to the live railway (milestone 4, T7). It imports only types from
+// the app, since the railway runs in the worker.
 import {
   useCallback,
   useEffect,
@@ -12,7 +14,17 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import type { AreaId, Command, FromWorker, Layout, PanelView, ToWorker, TrainId } from 'signal-box';
+import type {
+  AreaId,
+  Command,
+  FromWorker,
+  Layout,
+  PanelView,
+  Replayed,
+  ToWorker,
+  TrainId,
+  ViolationAbout,
+} from 'signal-box';
 import { eventOf } from './analytics.ts';
 import { analytics } from './browser-analytics.ts';
 import { BackstagePane } from './panel/Backstage.tsx';
@@ -22,10 +34,26 @@ import { Log, LOG_LENGTH } from './panel/Log.tsx';
 import { Panel, type PanelInspect } from './panel/Panel.tsx';
 import { useRoutePicking } from './panel/routes.ts';
 import type { PageLogEntry } from './panel/text.ts';
+import {
+  hashOf,
+  ReplayForm,
+  Replaying,
+  replayFromHash,
+  replayLog,
+  replayMarks,
+  usePlayback,
+  violationAt,
+  type ReplayAsk,
+} from './panel/Replay.tsx';
 import { marksOf, Timeline, type Mark } from './panel/Timeline.tsx';
 
 /** The speed a visit starts at unless `?speed=` says otherwise: an hour's timetable in 15 minutes. */
 const DEFAULT_SPEED = 4;
+
+/** A replay: running in the worker, or ready to play. */
+type ReplayState =
+  | { readonly status: 'running'; readonly doneMs: number; readonly untilMs: number }
+  | { readonly status: 'ready'; readonly replayed: Replayed };
 
 interface Ready {
   readonly layout: Layout;
@@ -67,6 +95,16 @@ export function App() {
   const [system, setSystem] = useState('node-1');
   const [want, setWant] = useState<{ kind: EntityKind; id: string } | null>(null);
   const [path, setPath] = useState<string | undefined>(undefined);
+  // A replay, in the live run's place, and the form a line is pasted into.
+  const [replay, setReplay] = useState<ReplayState | null>(null);
+  const [replayError, setReplayError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [playSpeed, setPlaySpeed] = useState(() => fromUrl().speed);
+  const replaying = useRef(false);
+  // The live run's speed as a replay took its place, to go back to.
+  const liveSpeed = useRef(DEFAULT_SPEED);
+  const replayed = replay?.status === 'ready' ? replay.replayed : null;
+  const playback = usePlayback({ replayed, speed: playSpeed, onSpeed: setPlaySpeed });
 
   const send = (message: ToWorker) => {
     worker.current?.postMessage(message);
@@ -113,6 +151,29 @@ export function App() {
     drawn.current = asked.current;
     setPast(null);
   };
+  // The live run's last view, for its speed as a replay takes its place.
+  const lastView = useRef<PanelView | null>(null);
+  const startReplay = (ask: ReplayAsk) => {
+    if (!replaying.current) liveSpeed.current = lastView.current?.speed ?? DEFAULT_SPEED;
+    replaying.current = true;
+    goLive();
+    setAsking(false);
+    setReplayError(null);
+    setReplay({ status: 'running', doneMs: 0, untilMs: 0 });
+    window.history.replaceState(null, '', hashOf(ask));
+    send(
+      ask.kind === 'line'
+        ? { type: 'replay', line: ask.line }
+        : { type: 'recorded', url: new URL(`runs/${ask.name}.json`, window.location.href).href },
+    );
+  };
+  const leaveReplay = () => {
+    replaying.current = false;
+    goLive();
+    setReplay(null);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    send({ type: 'speed', speed: liveSpeed.current });
+  };
 
   useEffect(() => {
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
@@ -131,6 +192,7 @@ export function App() {
         setPath(undefined);
       } else if (message.type === 'view') {
         const live = message.view;
+        lastView.current = live;
         setView(live);
         const keeps = readied.current?.keeps ?? Number.POSITIVE_INFINITY;
         setMarks((old) => {
@@ -144,55 +206,125 @@ export function App() {
         }
       } else if (message.type === 'log') addLog(message.entries);
       else if (message.type === 'backstage') hub.receive(message.frame);
-      else setFailed(message.message);
+      else if (message.type === 'replaying') {
+        if (!replaying.current) return;
+        const { doneMs, untilMs } = message;
+        setReplay((old) =>
+          old?.status === 'ready' ? old : { status: 'running', doneMs, untilMs },
+        );
+      } else if (message.type === 'replayed') {
+        if (!replaying.current) return;
+        goLive();
+        setReplay({ status: 'ready', replayed: message });
+        setPlaySpeed(fromUrl().speed);
+      } else if (message.type === 'replayFailed') {
+        if (!replaying.current) return;
+        leaveReplay();
+        setReplayError(message.message);
+      } else setFailed(message.message);
     };
     w.postMessage({ type: 'start', ...fromUrl() } satisfies ToWorker);
+    const linked = replayFromHash(window.location.hash);
+    if (linked !== null) startReplay(linked);
     return () => {
       w.terminate();
       worker.current = null;
     };
   }, []);
 
+  // Each moment a replay plays, or is scrubbed to, asked of the worker, which answers `past`.
+  useEffect(() => {
+    if (replayed === null) return;
+    asked.current += 1;
+    send({ type: 'viewAt', at: playback.at, ask: asked.current });
+  }, [replayed, playback.at]);
+
+  const replayView = replayed === null ? null : past;
+  const shown = replayView ?? past ?? view;
+
   return (
     <main className="site">
       <header className="controls">
         <h1>Signal Box</h1>
-        {view === null || ready === null ? null : (
+        {view === null || ready === null || shown === null ? null : (
           <>
-            <Clock view={past ?? view} dayStartsAt={ready.dayStartsAt} />
+            <Clock view={shown} dayStartsAt={ready.dayStartsAt} />
             <SpeedControl
               speeds={ready.speeds}
-              speed={view.speed}
+              speed={replay === null ? view.speed : playSpeed}
               onSpeed={(speed) => {
+                if (replay !== null) {
+                  setPlaySpeed(speed);
+                  return;
+                }
                 // A speed picked while looking back goes back to live at it.
                 goLive();
                 send({ type: 'speed', speed });
               }}
             />
-            <Dispatcher
-              view={view}
-              onDispatcher={(on) => {
-                command({ type: 'dispatcher', on });
-              }}
-            />
-            <Incidents view={past ?? view} />
+            {replay !== null ? null : (
+              <Dispatcher
+                view={view}
+                onDispatcher={(on) => {
+                  command({ type: 'dispatcher', on });
+                }}
+              />
+            )}
+            <Incidents view={shown} />
+            {replay !== null ? null : (
+              <button
+                type="button"
+                className="open-backstage"
+                aria-pressed={inspecting}
+                onClick={() => {
+                  if (!inspecting) analytics.track({ event: 'backstage_opened' });
+                  setInspecting(!inspecting);
+                }}
+              >
+                Backstage
+              </button>
+            )}
             <button
               type="button"
-              className="open-backstage"
-              aria-pressed={inspecting}
+              className="open-replay"
+              aria-expanded={asking}
               onClick={() => {
-                if (!inspecting) analytics.track({ event: 'backstage_opened' });
-                setInspecting(!inspecting);
+                setAsking(!asking);
               }}
             >
-              Backstage
+              Replay a line
             </button>
           </>
         )}
         <span className="seed">
-          Seed <output aria-label="Seed">{ready?.seed ?? ''}</output>
+          {replayed === null ? 'Seed' : 'Replaying seed'}{' '}
+          <output aria-label="Seed">{replayed?.seed ?? ready?.seed ?? ''}</output>
         </span>
       </header>
+      {asking ? (
+        <ReplayForm
+          onPlay={(line) => {
+            startReplay({ kind: 'line', line });
+          }}
+          onCancel={() => {
+            setAsking(false);
+          }}
+        />
+      ) : null}
+      {replayError === null ? null : (
+        <p role="alert" className="replay-error">
+          That couldn't be replayed: {replayError}
+        </p>
+      )}
+      {replay?.status === 'running' ? (
+        <Replaying doneMs={replay.doneMs} untilMs={replay.untilMs} />
+      ) : null}
+      {replayed?.otherCode == null ? null : (
+        <p className="replay-notice" role="note">
+          This line was printed by commit {replayed.otherCode}, not the one this site runs, so it
+          may not play out the same.
+        </p>
+      )}
       {failed !== null && (
         <p role="alert">
           The run stopped: {failed}{' '}
@@ -209,6 +341,31 @@ export function App() {
       )}
       {view === null || ready === null ? (
         <p className="starting">Starting the railway…</p>
+      ) : replayed !== null ? (
+        replayView === null ? (
+          <p className="starting">Drawing the run…</p>
+        ) : (
+          <>
+            <Desk
+              ready={ready}
+              view={replayView}
+              log={replayLog(replayed, playback.at)}
+              command={command}
+              note={() => undefined}
+              violation={violationAt(replayed, playback.at)}
+            />
+            <Timeline
+              from={replayed.from}
+              to={replayed.to}
+              at={playback.at}
+              marks={replayMarks(replayed)}
+              dayStartsAt={ready.dayStartsAt}
+              onScrub={playback.scrub}
+              onLive={leaveReplay}
+              replay
+            />
+          </>
+        )
       ) : (
         <>
           <Desk
@@ -300,13 +457,15 @@ interface DeskProps {
   readonly inspect?: PanelInspect;
   /** Backstage, beside the panel and the log, when it's open. */
   readonly beside?: ReactNode;
+  /** What a replayed run's violation is about, drawn on the panel. */
+  readonly violation?: ViolationAbout | undefined;
 }
 
 /**
  * The panel, worked by clicks and the keyboard, with its faults, and the nodes, to kill and start,
  * and the log beside it. A view from the past is drawn read only: nothing on it can be worked.
  */
-function Desk({ ready, view, log, command, note, inspect, beside }: DeskProps) {
+function Desk({ ready, view, log, command, note, inspect, beside, violation }: DeskProps) {
   const { layout } = ready;
   const picking = useRoutePicking(
     layout,
@@ -335,7 +494,7 @@ function Desk({ ready, view, log, command, note, inspect, beside }: DeskProps) {
           }}
         />
       ) : (
-        <Panel layout={layout} view={view} />
+        <Panel layout={layout} view={view} {...(violation === undefined ? {} : { violation })} />
       )}
       <aside>
         <h2>Nodes</h2>

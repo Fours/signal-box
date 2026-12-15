@@ -55,6 +55,11 @@ export interface RailwayScenarioOptions {
    * site never sets it. Default none.
    */
   readonly planted?: PlantedBug;
+  /**
+   * Whether the world samples the trains every second, as `sample` notes, for drawing the run on
+   * the panel (T7). A replay and a recorded run turn it on; the hunt leaves it off. Default false.
+   */
+  readonly samples?: boolean;
 }
 
 /** What a scenario's version gains when it plants a bug. */
@@ -111,6 +116,7 @@ export function railwayScenarioOptions(
     throw new TypeError('A scenario takes a mix and a mode, or its own faults, not both');
   }
   const { planted } = options;
+  const samples = options.samples ?? false;
   const version = versionOf(options);
   const faults =
     options.faults ??
@@ -123,7 +129,7 @@ export function railwayScenarioOptions(
     durationMs: RUN_MS,
     quietMs: QUIET_MS,
     cluster: { name: CLUSTER_NAME },
-    world: (ctx) => railwayWorld(ctx, { layout, timetable }),
+    world: (ctx) => railwayWorld(ctx, { layout, timetable, ...(samples ? { samples } : {}) }),
     setup: planted === undefined ? railwaySetup : (ctx) => railwaySetup(ctx, { planted }),
     faults,
     invariants: options.invariants ?? railwayInvariants(timetable),

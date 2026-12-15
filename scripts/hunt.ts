@@ -6,6 +6,7 @@
 //   npm run hunt -- --seeds 1..1000                 every core but one, the all mix, contract mode
 //   npm run hunt -- --seeds 1..100 --mix railway --mode chaos --determinism-every 10
 //   npm run hunt -- --replay '<line>'
+//   npm run hunt -- --replay '<line>' --record docs/decisions/data/0021-runs-<date>/<name>.json
 //   npm run hunt -- --planted no-conflict-check --mix railway --seeds 1..1000
 //
 // Options:
@@ -23,6 +24,9 @@
 //   --json <file>            also writes the summary there, as JSON, with every failing seed
 //   --replay <line>          runs one line, in this process, and says whether it reproduced. A
 //                            line found with a planted bug, as its version says, runs with it
+//   --record <file>          with --replay, writes the run there for the site to play: its history
+//                            trimmed, with samples, and its line (T7). <file> is <name>.json, and
+//                            its folder's index.json lists every run recorded there
 //   --planted <bug>          plants a bug (T6) and hunts for it: the first seed that breaks an
 //                            invariant that catches it, and passes that invariant without it, is
 //                            shrunk for that invariant alone, and its line run without the bug
@@ -33,7 +37,8 @@
 import { execFileSync, fork, type ChildProcess } from 'node:child_process';
 import console from 'node:console';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { availableParallelism } from 'node:os';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -55,6 +60,7 @@ import {
   RUN_MS,
   type PlantedBug,
 } from 'signal-box/rehearsal';
+import { recordedEntry, recordRun, type RecordedEntry } from 'signal-box/replay';
 import {
   failingOf,
   firstOfEach,
@@ -92,11 +98,13 @@ function scenarioOf(
   mix: HuntMix | undefined,
   version: string | undefined,
   planted?: PlantedBug,
+  samples = false,
 ) {
   return railwayScenario({
     layout,
     timetable: rush,
     mode,
+    ...(samples ? { samples } : {}),
     ...(mix === undefined ? {} : { mix }),
     ...(version === undefined ? {} : { version }),
     ...(planted === undefined ? {} : { planted }),
@@ -575,7 +583,42 @@ function report(
   }
 }
 
-async function replayLine(line: string, version: string | undefined): Promise<number> {
+/** Writes a replay's run where `--record` says, and lists it in its folder's index.json. */
+function record(
+  file: string,
+  line: string,
+  version: string | undefined,
+  planted: PlantedBug | undefined,
+  result: Awaited<ReturnType<typeof replay>>,
+): void {
+  if (result.run === undefined)
+    throw new HuntUsageError(`The run stalled, so there's nothing to record: ${result.message}`);
+  const run = recordRun({
+    name: basename(file, '.json'),
+    line,
+    code: version ?? 'unknown',
+    bug: planted ?? null,
+    reproduced: result.reproduced,
+    message: result.message,
+    history: result.run.history,
+  });
+  writeFileSync(file, `${JSON.stringify(run)}\n`);
+  const index = join(dirname(file), 'index.json');
+  const listed = existsSync(index)
+    ? (JSON.parse(readFileSync(index, 'utf8')) as RecordedEntry[])
+    : [];
+  const entries = [...listed.filter((e) => e.name !== run.name), recordedEntry(run)].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+  writeFileSync(index, `${JSON.stringify(entries, null, 2)}\n`);
+  console.log(`recorded ${run.name}: ${String(run.history.length)} entries, to ${file}`);
+}
+
+async function replayLine(
+  line: string,
+  version: string | undefined,
+  recordTo: string | undefined,
+): Promise<number> {
   const { mode, scenarioVersion } = scenarioOfLine(line);
   // A line found with a planted bug replays with it: its version names it.
   let planted: PlantedBug | undefined;
@@ -587,12 +630,14 @@ async function replayLine(line: string, version: string | undefined): Promise<nu
   if (planted !== undefined) console.log(`with ${planted} planted, as the line was found`);
   // With the railway's own kinds of fault, so a line that has them replays. A replay runs the
   // line's plan, and draws nothing, so the mix changes nothing else.
-  const result = await replay(scenarioOf(mode, 'railway', version, planted), line);
+  const recording = recordTo !== undefined;
+  const result = await replay(scenarioOf(mode, 'railway', version, planted, recording), line);
   const plan = result.run?.plan;
   console.log(
     `seed ${String(result.run?.seed ?? '?')} in ${mode} mode${plan === undefined ? '' : `, ${String(plan.length)} faults: ${JSON.stringify(plan)}`}`,
   );
   console.log(`${result.reproduced ? '✓' : '✗'} ${result.message}`);
+  if (recordTo !== undefined) record(recordTo, line, version, planted, result);
   return result.reproduced ? 0 : 1;
 }
 
@@ -601,7 +646,7 @@ try {
   const version = commit();
   if (settings.worker) await worker(settings, version);
   else if (settings.replay !== undefined)
-    process.exitCode = await replayLine(settings.replay, version);
+    process.exitCode = await replayLine(settings.replay, version, settings.record);
   else process.exitCode = await main(settings, version);
 } catch (error) {
   if (!(error instanceof HuntUsageError)) throw error;

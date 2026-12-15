@@ -18,6 +18,10 @@
     "./rehearsal": {
       "types": "./dist/rehearsal/index.d.ts",
       "default": "./dist/rehearsal/index.js"
+    },
+    "./replay": {
+      "types": "./dist/replay.d.ts",
+      "default": "./dist/replay.js"
     }
   },
   "engines": {

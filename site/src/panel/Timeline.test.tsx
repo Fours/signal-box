@@ -323,3 +323,31 @@ describe('an incident on the panel', () => {
     );
   });
 });
+
+describe('a replay', () => {
+  it('spans the whole run, says so, and goes back to the live railway', () => {
+    act(() => {
+      root.render(
+        <Timeline
+          from={0}
+          to={240_000}
+          at={12_000}
+          marks={[{ at: 12_000, kind: 'violation', text: 'noConflictingRoutes: two at once' }]}
+          dayStartsAt={DAY}
+          onScrub={(t) => scrubbed.push(t)}
+          onLive={() => (lived += 1)}
+          replay
+        />,
+      );
+    });
+    expect(one('output').textContent).toBe('Replay: 07:00:12.');
+    expect(one('input[type="range"]').getAttribute('aria-label')).toBe('Scrub through the replay');
+    expect(one('[data-mark="violation"]').className).toBe('mark violation');
+    const back = one('.timeline-head button') as HTMLButtonElement;
+    expect(back.textContent).toBe('Back to the live railway');
+    act(() => {
+      back.click();
+    });
+    expect(lived).toBe(1);
+  });
+});

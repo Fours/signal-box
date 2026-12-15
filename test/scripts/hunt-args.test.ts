@@ -79,6 +79,13 @@ describe('parseHunt', () => {
       worker: true,
     });
     expect(parseHunt(['--replay', 'eyJ9'], 8).replay).toBe('eyJ9');
+    expect(
+      parseHunt(['--replay', 'eyJ9', '--record', 'runs/no-conflict-check.json'], 8),
+    ).toMatchObject({
+      replay: 'eyJ9',
+      record: 'runs/no-conflict-check.json',
+    });
+    expect(parseHunt([], 8).record).toBeUndefined();
   });
 
   it.each([
@@ -92,6 +99,11 @@ describe('parseHunt', () => {
     [['--workers', '0'], '--workers must be a whole number from 1'],
     [['--determinism-every', '1.5'], '--determinism-every must be a whole number from 0'],
     [['--planted'], '--planted needs a value'],
+    [['--record', 'a.json'], '--record needs --replay'],
+    [
+      ['--replay', 'eyJ9', '--record', 'runs/No Conflict.json'],
+      '--record writes <name>.json, the name in lower case, digits and dashes, got runs/No Conflict.json',
+    ],
   ])('refuses %j', (argv, message) => {
     expect(() => parseHunt(argv, 4)).toThrow(new HuntUsageError(message));
   });

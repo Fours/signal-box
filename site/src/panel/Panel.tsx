@@ -7,7 +7,7 @@
 // section fails or repairs its track circuit, and one on a train, or Enter on it, cuts or restores
 // its radio. Given Backstage, a click on an area's name, or on a train, selects its entity there,
 // and what Backstage has selected is marked. Any incident the plant recorded, which should never
-// happen, is marked where it happened.
+// happen, is marked where it happened, and so is what a replayed run's violation is about.
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import type {
   AreaId,
@@ -20,6 +20,7 @@ import type {
   SignalView,
   TrainId,
   TrainView,
+  ViolationAbout,
 } from 'signal-box';
 import { along, endAt, headAt, pathFrom, signalAt, towards, type Point } from './geometry.ts';
 import { ChooseRoute, ConfirmCancel, RadioFault, TrackCircuitFault } from './Popovers.tsx';
@@ -43,6 +44,8 @@ export interface PanelProps {
   readonly faults?: PanelFaults;
   /** Backstage, when it's open: what a click selects there, and what it has selected. */
   readonly inspect?: PanelInspect;
+  /** What a replayed run's violation is about, drawn as broken (milestone 4, T7). Default none. */
+  readonly violation?: ViolationAbout;
 }
 
 export interface PanelInspect {
@@ -119,7 +122,7 @@ function areaLabels(layout: Layout, top: number) {
 const dropped = (signal: SignalView | undefined): boolean =>
   signal?.aspect === 'proceed' && signal.lamp === 'danger';
 
-export function Panel({ layout, view, picking, faults, inspect }: PanelProps) {
+export function Panel({ layout, view, picking, faults, inspect, violation }: PanelProps) {
   // What's hovered or focused is kept by its key, and its words read from this render's, so they
   // follow the view as it changes underneath.
   const [hovered, setHovered] = useState<string | null>(null);
@@ -128,6 +131,18 @@ export function Panel({ layout, view, picking, faults, inspect }: PanelProps) {
   const svg = useRef<SVGSVGElement>(null);
   const box = bounds(layout);
   const sectionArea = new Map(layout.sections.map((s) => [s.id, s.area]));
+  const broken = {
+    sections: new Set(violation?.sections ?? []),
+    points: new Set(violation?.points ?? []),
+    signals: new Set(violation?.signals ?? []),
+    trains: new Set(violation?.trains ?? []),
+    areas: new Set(violation?.areas ?? []),
+  };
+  /** The class and data attribute that mark what the violation is about. */
+  const marked = (kind: keyof typeof broken, id: string) =>
+    broken[kind].has(id)
+      ? { className: ' violation', data: { 'data-violation': '' } }
+      : { className: '', data: {} };
   const show = (key: string) => () => {
     setHovered(key);
   };
@@ -238,8 +253,9 @@ export function Panel({ layout, view, picking, faults, inspect }: PanelProps) {
             return (
               <g
                 key={area.id}
-                className={`area-label${node === null ? ' dark' : ''}${selected('area', area.id) ? ' selected' : ''}`}
+                className={`area-label${node === null ? ' dark' : ''}${selected('area', area.id) ? ' selected' : ''}${marked('areas', area.id).className}`}
                 data-area-label={area.id}
+                {...marked('areas', area.id).data}
                 data-selected={selected('area', area.id) ? '' : undefined}
                 {...button}
               >
@@ -275,7 +291,8 @@ export function Panel({ layout, view, picking, faults, inspect }: PanelProps) {
                 data-section={section.id}
                 data-light={light}
                 data-failed={s.failed ? '' : undefined}
-                className={`section ${light}${s.failed ? ' failed' : ''}${dark(section.area) ? ' dark' : ''}`}
+                className={`section ${light}${s.failed ? ' failed' : ''}${dark(section.area) ? ' dark' : ''}${marked('sections', section.id).className}`}
+                {...marked('sections', section.id).data}
                 points={section.path.map((p) => p.join(',')).join(' ')}
                 {...hover(`section ${section.id}`, words)}
               >
@@ -342,7 +359,8 @@ export function Panel({ layout, view, picking, faults, inspect }: PanelProps) {
                 data-points={points.id}
                 data-lying={p.lying}
                 data-locked={locked ? '' : undefined}
-                className={`points${dark(sectionArea.get(points.section)) ? ' dark' : ''}`}
+                className={`points${dark(sectionArea.get(points.section)) ? ' dark' : ''}${marked('points', points.id).className}`}
+                {...marked('points', points.id).data}
                 {...hover(`points ${points.id}`, words)}
               >
                 <title>{words}</title>
@@ -412,7 +430,8 @@ export function Panel({ layout, view, picking, faults, inspect }: PanelProps) {
                 data-dropped={isDropped ? '' : undefined}
                 data-entrance={entrance ? '' : undefined}
                 data-candidate={candidate ? '' : undefined}
-                className={`signal${dark(layout.signalAreas[signal.id]) ? ' dark' : ''}${entrance ? ' entrance' : ''}${candidate ? ' candidate' : ''}`}
+                className={`signal${dark(layout.signalAreas[signal.id]) ? ' dark' : ''}${entrance ? ' entrance' : ''}${candidate ? ' candidate' : ''}${marked('signals', signal.id).className}`}
+                {...marked('signals', signal.id).data}
                 {...hover(`signal ${signal.id}`, words)}
                 {...pick}
               >
@@ -454,6 +473,7 @@ export function Panel({ layout, view, picking, faults, inspect }: PanelProps) {
                 words={words}
                 hovering={hover(`train ${train.id}`, words)}
                 selected={selected('train', train.id)}
+                broken={broken.trains.has(train.id)}
                 {...(faults === undefined && inspect === undefined ? {} : { onOpen: open })}
               />
             );
@@ -646,11 +666,13 @@ interface TrainProps {
   readonly hovering: ReturnType<Hover>;
   /** Whether Backstage has its computer selected. */
   readonly selected: boolean;
+  /** Whether a replayed run's violation is about it. */
+  readonly broken: boolean;
   /** Opens the train's radio popover, or selects it in Backstage. Without it, the train only draws. */
   readonly onOpen?: () => void;
 }
 
-function Train({ layout, train, head, words, hovering, selected, onOpen }: TrainProps) {
+function Train({ layout, train, head, words, hovering, selected, broken, onOpen }: TrainProps) {
   if (head === null) return null;
   const end = train.authority === null ? null : endAt(layout, train.authority.end);
   const [x, y] = head;
@@ -672,7 +694,8 @@ function Train({ layout, train, head, words, hovering, selected, onOpen }: Train
       data-standing={standing(train) ? '' : undefined}
       data-moving={train.speed > 0 ? '' : undefined}
       data-selected={selected ? '' : undefined}
-      className={`train${standing(train) ? ' standing' : ''}${selected ? ' selected' : ''}`}
+      data-violation={broken ? '' : undefined}
+      className={`train${standing(train) ? ' standing' : ''}${selected ? ' selected' : ''}${broken ? ' violation' : ''}`}
       {...hovering}
       {...open}
     >

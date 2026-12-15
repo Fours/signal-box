@@ -8,8 +8,8 @@
 //   built-ins or globals.
 // - src/ reads time and chance only through what it's handed (decision 0003).
 // - dev/, examples/, scripts/, site/ and e2e/ reach src/ only through the app's own name,
-//   `signal-box`, and its Rehearsal entry, `signal-box/rehearsal`, so they use what those export
-//   and nothing else. src/rehearsal/ judges the plant and the control system side by side, and
+//   `signal-box`, its Rehearsal entry, `signal-box/rehearsal`, and its replay entry,
+//   `signal-box/replay`, so they use what those export and nothing else. src/rehearsal/ judges the plant and the control system side by side, and
 //   nothing but worker/ imports it (milestone 4).
 // - The site's page imports only types from the app, and nothing of Troupe but Backstage's UI, so
 //   its bundle holds no Troupe core, no Zod and no simulation. Only the worker's shell,
@@ -155,6 +155,7 @@ export const fences = [
           paths: [
             { name: 'signal-box', message: page, allowTypeImports: true },
             { name: 'signal-box/rehearsal', message: page, allowTypeImports: true },
+            { name: 'signal-box/replay', message: page, allowTypeImports: true },
           ],
           patterns: [
             {
