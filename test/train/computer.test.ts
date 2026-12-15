@@ -435,6 +435,49 @@ describe('what the computer ignores', () => {
     return { ref, cab, radio, status, odometry, seqs, authority };
   }
 
+  it('reports to the area of a boundary signal whose berth it stands at, as well as its own (T8)', async () => {
+    // T8's hunt: u2's authority lapsed as it stood at L_S8, the boundary from the terminus into
+    // the single line, its radio cut. It reported only to the terminus, whose track it stood in,
+    // which can't register it at the single line's signal, and nobody took it up again.
+    const layout = builtIn('network');
+    const radio = kit.probe<RadioCommand>('radio');
+    const terminus = kit.probe<RadioUplink>('terminus');
+    const single = kit.probe<RadioUplink>('single');
+    const ref = kit.system.spawn(
+      trainComputer({
+        layout,
+        train: 'u2',
+        cab: kit.probe<CabCommand>('cab').ref,
+        radio: radio.ref,
+        areas: {
+          terminus: terminus.ref,
+          single: single.ref,
+          junction: kit.probe<RadioUplink>('junction').ref,
+        },
+      }),
+      'train-u2',
+    );
+    await kit.settle();
+    const at = (direction: 'up' | 'down') => ({
+      type: 'odometry' as const,
+      train: 'u2',
+      at: 0,
+      head: { section: 'T_T15', offset: 279, direction },
+      speed: 0,
+      characteristics: { length: 120, maxSpeed: 25, acceleration: 0.6, braking: 0.7 },
+      display: null,
+    });
+    const to = () => radio.messages().flatMap((m) => (m.type === 'uplink' ? [m.to] : []));
+    ref.tell(at('down'));
+    await kit.settle();
+    expect(layout.signals.find((s) => s.id === 'L_S8')?.section).toBe('T_T15');
+    expect(new Set(to())).toEqual(new Set([terminus.ref, single.ref]));
+    // Facing the other way, it's at no signal of the single line's.
+    ref.tell(at('up'));
+    await kit.advance(5_000);
+    expect(new Set(to())).toEqual(new Set([terminus.ref]));
+  });
+
   it('ignores answers to reports it never sent, older versions, and older refusals', async () => {
     const p = probed();
     await kit.settle();

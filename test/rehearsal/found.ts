@@ -452,4 +452,29 @@ export const FOUND: readonly FoundBug[] = [
       'authority ends there.',
     test: 'test/dispatcher/stranded.test.ts',
   },
+  {
+    name: 'unheard-at-boundary',
+    mix: 'all',
+    mode: 'contract',
+    seed: 7,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+    faults: 47,
+    shrunkTo: 3,
+    runs: 97,
+    line: 'eyJzZWVkIjo3LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MTU3MDUwLCJkaXNrIjoiZXJyb3IiLCJyYXRlIjowLjk3LCJtcyI6NjA1OH0seyJhdCI6MTU4NzY3LCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjc4NTEzLCJkYXRhIjp7InRyYWluIjoyfX0seyJhdCI6Njk2OTEzLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdEZhaWxlZCIsIm1zIjoyMzA4NywiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMTQifX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA3MjAuMCBzIHRvIDExNDAuMCBzLCA0MjAuMCBzIGFmdGVyIHRoZSBmYXVsdHMgZW5kZWQ6IHUxLCB1MiwgdTQgb24gaXQgcmVhY2hlZCBubyBjYWxsIGFuZCBkaWRuJ3QgbGVhdmUifSwic2NlbmFyaW9WZXJzaW9uIjoiYWIwOTQ1NiIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: 'ab09456',
+    wrong:
+      'Shrunk outside the hunt, keeping only plans that ran clean with the fix. u2 stood at ' +
+      'L_S8, the boundary from the terminus into the single line, when its radio was cut, and ' +
+      'its authority lapsed in both areas. With its radio back, its computer reported only to ' +
+      'the terminus, whose track it stood in. The terminus answered that its authority had ' +
+      "lapsed, and can't register it at the single line's signal, so nobody took u2 up again, " +
+      'and u1 and u4 waited behind it for good.',
+    fix:
+      'The computer also reports to the area whose signal its head stands at the berth of, ' +
+      'which registers it there.',
+    test: 'test/train/computer.test.ts',
+  },
 ];

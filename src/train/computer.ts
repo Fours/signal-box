@@ -17,6 +17,7 @@ import type {
 import type { AreaId, Layout, SignalId } from '../layout/index.js';
 import {
   areaOf,
+  berthAreaOf,
   berthStep,
   displayOf,
   roomOf,
@@ -214,8 +215,9 @@ export function trainComputer(
   const me = (ctx: Ctx): ActorRef<TrainMsg> => options.ref ?? ctx.self;
 
   /**
-   * Sends a report to every area the train has authority from, the one its head is in, and each
-   * that has accepted it at a boundary its authority ends at.
+   * Sends a report to every area the train has authority from, the one its head is in, the one
+   * whose signal its head stands at the berth of, which may register it there (T8's hunt), and
+   * each that has accepted it at a boundary its authority ends at.
    */
   const report = (state: TrainComputerState, ctx: Ctx): TrainComputerState => {
     const { odometry } = state;
@@ -228,6 +230,8 @@ export function trainComputer(
     for (const h of state.held) if (h.accepted && 'boundary' in h.end) to.add(h.end.next);
     const here = areaOf(track, odometry.head.section);
     if (here !== undefined) to.add(here);
+    const berth = berthAreaOf(track, odometry.head);
+    if (berth !== undefined) to.add(berth);
     for (const area of [...to].sort()) {
       const ref = areas[area];
       if (ref === undefined) continue;

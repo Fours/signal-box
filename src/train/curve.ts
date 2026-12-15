@@ -27,6 +27,8 @@ export interface TrackModel {
   readonly buffers: ReadonlySet<JointId>;
   /** The layout's shortest overlap, in metres: the most a train braking late may overrun by. */
   readonly overlap: number;
+  /** The area each signal belongs to: the one it faces into. */
+  readonly signalAreas: Readonly<Record<SignalId, AreaId>>;
 }
 
 export function trackModel(layout: Layout): TrackModel {
@@ -36,12 +38,27 @@ export function trackModel(layout: Layout): TrackModel {
     signals: new Map(layout.signals.map((s) => [s.id, s])),
     buffers: new Set(layout.joints.filter((j) => j.buffers === true).map((j) => j.id)),
     overlap: shortestOverlap(layout),
+    signalAreas: layout.signalAreas,
   };
 }
 
 /** The area a section is in, or undefined for one the layout doesn't have. */
 export const areaOf = (track: TrackModel, section: SectionId): AreaId | undefined =>
   track.sections.get(section)?.area;
+
+/**
+ * The area of the signal whose berth the head is in, facing it, if any: a boundary signal's is
+ * the next area, though the head is in this one's track.
+ */
+export function berthAreaOf(track: TrackModel, head: TrainHead): AreaId | undefined {
+  for (const signal of track.signals.keys()) {
+    const berth = berthStep(track, signal);
+    if (berth?.section === head.section && berth.direction === head.direction) {
+      return track.signalAreas[signal];
+    }
+  }
+  return undefined;
+}
 
 /** A signal's berth: the section right behind it, facing it. Undefined for an unknown signal. */
 export function berthStep(track: TrackModel, signal: SignalId): Step | undefined {
