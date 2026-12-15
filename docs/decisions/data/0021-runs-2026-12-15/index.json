@@ -12,6 +12,12 @@
     "message": "Train b1's cab shows authority to signal L_S3 over L_T5, where train u1 is"
   },
   {
+    "name": "handoff-after-restart",
+    "bug": null,
+    "invariant": "noOverrun",
+    "message": "Train u1 passed the end of its authority, signal L_S7"
+  },
+  {
     "name": "keeps-leftover-routes",
     "bug": "keeps-leftover-routes",
     "invariant": "noRoutesLeftLocked",

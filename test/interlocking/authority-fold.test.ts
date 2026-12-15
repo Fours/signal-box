@@ -221,6 +221,23 @@ describe('handoff', () => {
     // Asked again, it answers without persisting anything, and a second event changes nothing.
     expect(acceptEvents(east, state, handed)).toEqual([]);
     expect(fold(east, [{ type: 'trainAccepted', ...handed }], state)).toBe(state);
+    // Extended since, from E_S1 on, it's still the train accepted there: asked again, as by a west
+    // that restarted, it answers, so west says so to the train again (T8).
+    const extended = fold(
+      east,
+      [
+        { type: 'routeSet', route: 'E_S1-E_S3', setting: 1 },
+        {
+          type: 'authorityGranted',
+          train: 'A',
+          version: 2,
+          routes: [{ route: 'E_S1-E_S3', setting: 1 }],
+          end: { signal: 'E_S3' },
+        },
+      ],
+      state,
+    );
+    expect(acceptEvents(east, extended, handed)).toEqual([]);
     // A train it knows bound for another signal isn't accepted here.
     expect(acceptEvents(east, state, { ...handed, at: 'E_S3' })).toBeNull();
   });

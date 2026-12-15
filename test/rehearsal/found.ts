@@ -179,4 +179,29 @@ export const FOUND: readonly FoundBug[] = [
       'braking that late still stops at the end.',
     test: 'test/train/curve.test.ts',
   },
+  {
+    name: 'handoff-after-restart',
+    mix: 'all',
+    mode: 'contract',
+    seed: 237,
+    invariant: 'noOverrun',
+    message: 'Train u1 passed the end of its authority, signal L_S7',
+    faults: 45,
+    shrunkTo: 1,
+    runs: 123,
+    line: 'eyJzZWVkIjoyMzcsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0Ijo2Mjk5NSwiZGlzayI6ImhhbmciLCJtcyI6Nzc1Mn1dLCJ1bnRpbE1zIjo3MjYwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vT3ZlcnJ1biIsIm1lc3NhZ2UiOiJUcmFpbiB1MSBwYXNzZWQgdGhlIGVuZCBvZiBpdHMgYXV0aG9yaXR5LCBzaWduYWwgTF9TNyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIwNDczOTI0IiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: '0473924',
+    wrong:
+      'A disk hung for 7.8 s, and every area stopped and started again as u1 ran toward L_S7, ' +
+      'the boundary from the junction into single. The junction came back asking single every ' +
+      'half second to expect u1. Single had accepted u1 at L_S7 already, and extended its ' +
+      "authority past it, so it no longer took the junction's train for the one it had " +
+      "accepted, and never answered. u1 held only the junction's authority to L_S7, with no " +
+      "acceptance, and from its speed couldn't stop: it passed L_S7.",
+    fix:
+      "A train the area knows, holding authority that runs on from the signal's berth, is the " +
+      'train accepted there, and the area answers the neighbour as it does for one whose ' +
+      'authority ends at the signal.',
+    test: 'test/interlocking/authority-fold.test.ts',
+  },
 ];

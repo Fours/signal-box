@@ -501,10 +501,12 @@ export function expectedTrains(state: AreaState): Expected[] {
 
 /**
  * What the area persists when a neighbour asks it to expect a train at one of its signals:
- * `trainAccepted`, for a train it doesn't know; nothing, for one it knows already, which is
- * answered as accepted; or null, a refusal, which isn't answered, so the neighbour asks again. It
- * refuses a signal that isn't one of its own with its berth in the neighbour's track, and one
- * another train's authority ends at or covers the berth of.
+ * `trainAccepted`, for a train it doesn't know; nothing, for one it knows already there, which is
+ * answered as accepted; or null, a refusal, which isn't answered, so the neighbour asks again. A
+ * train it knows is there if its authority ends at the signal, or runs on from its berth, as once
+ * a route from it has been granted: a neighbour that restarted asks again, and must hear (T8's
+ * hunt). It refuses a signal that isn't one of its own with its berth in the neighbour's track,
+ * and one another train's authority ends at or covers the berth of.
  */
 export function acceptEvents(
   model: AreaModel,
@@ -512,8 +514,15 @@ export function acceptEvents(
   msg: { readonly train: TrainId; readonly at: SignalId; readonly from: AreaId },
 ): InterlockingEvent[] | null {
   const known = state.trains[msg.train];
-  if (known !== undefined) return endSignal(known.end) === msg.at ? [] : null;
   const berth = model.berths.get(msg.at);
+  if (known !== undefined) {
+    const fromBerth =
+      berth !== undefined &&
+      held(known).some(
+        (a) => a.steps[0]?.section === berth.section && a.steps[0].direction === berth.direction,
+      );
+    return endSignal(known.end) === msg.at || fromBerth ? [] : null;
+  }
   if (berth === undefined || !model.fringe.includes(berth.section)) return null;
   const taken = Object.values(state.trains).some((t) =>
     held(t).some(
