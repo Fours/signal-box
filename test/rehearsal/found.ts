@@ -580,4 +580,29 @@ export const FOUND: readonly FoundBug[] = [
       'its steps.',
     test: 'test/interlocking/release.test.ts',
   },
+  {
+    name: 'gap-behind',
+    mix: 'network',
+    mode: 'contract',
+    seed: 483,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+    faults: 37,
+    shrunkTo: 4,
+    runs: 77,
+    line: 'eyJzZWVkIjo0ODMsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoyMjQxLCJ3b3JsZCI6InBvaW50c1VuZGV0ZWN0ZWQiLCJtcyI6ODE5NDQsImRhdGEiOnsicG9pbnRzIjoiSl9QMyJ9fSx7ImF0Ijo4NDE4NSwicGFydGl0aW9uIjpbWyJub2RlLTEiLCJub2RlLTIiLCJwbGFudCJdLFsibm9kZS0zIl1dLCJtcyI6NzE2MX0seyJhdCI6OTEzNDYsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NTA0NDgsImRhdGEiOnsidHJhaW4iOjV9fSx7ImF0Ijo2NzIxNzIsIndvcmxkIjoicmFkaW9EZWxheSIsIm1zIjo0NzgyOCwiZGF0YSI6eyJ0cmFpbiI6MywibWF4TXMiOjk2NjV9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJ0aW1ldGFibGVSZWNvdmVycyIsIm1lc3NhZ2UiOiJUaGUgcmFpbHdheSBzdG9vZCBzdGlsbCBmcm9tIDcyMC4wIHMgdG8gMTE0MC4wIHMsIDQyMC4wIHMgYWZ0ZXIgdGhlIGZhdWx0cyBlbmRlZDogYjEsIHUxLCB1MiwgdTQgb24gaXQgcmVhY2hlZCBubyBjYWxsIGFuZCBkaWRuJ3QgbGVhdmUifSwic2NlbmFyaW9WZXJzaW9uIjoiODQxMWVkMiIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: '8411ed2',
+    wrong:
+      "Shrunk outside the hunt, keeping only plans that ran clean with the fix. u1's radio was " +
+      'cut as it stood at J_S2, and the junction let its authority lapse and cancelled ' +
+      'J_S2-L_S7. u1 registered again at J_S2, but the single line kept the authority it had ' +
+      'already given u1 beyond L_S7, to L_S3. Going by the furthest end, the dispatcher looked ' +
+      'only past L_S3, and never asked for J_S2-L_S7 again, so u1 stood for good, and every ' +
+      'other train waited.',
+    fix:
+      "A train standing at the berth of a signal an area's authority ends at, with that " +
+      "signal's route unset, gets that route asked for first.",
+    test: 'test/dispatcher/stranded.test.ts',
+  },
 ];

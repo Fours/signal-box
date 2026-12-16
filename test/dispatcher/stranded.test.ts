@@ -258,3 +258,56 @@ const trainAt = (signal: string): TrainAuthority => ({
   end: { signal },
   replaced: null,
 });
+
+describe('a train given authority ahead that the area behind let lapse (T8)', () => {
+  // T8's hunt: the junction let u1's authority lapse under a radio cut as it stood at J_S2, and
+  // cancelled J_S2-L_S7. u1 registered again at J_S2, while the single line kept the authority it
+  // had given u1 beyond L_S7, to L_S3. Going by the furthest end, the dispatcher never asked for
+  // J_S2-L_S7 again, and u1 stood for good.
+  const w = plan.workings.get('1T01');
+  const k = w?.routes.findIndex((r) => r.id === 'J_S2-L_S7') ?? -1;
+  const ahead = [
+    { route: 'L_S7-L_S1', setting: 1 },
+    { route: 'L_S1-L_S3', setting: 1 },
+  ];
+  const statuses = (speed: number): AreaStatus[] =>
+    plan.layout.areas.map((a) => {
+      const base = { ...single({}, {}), area: a.id };
+      if (a.id === 'junction') {
+        return {
+          ...base,
+          routes: { 'J_S2-L_S7': { phase: 'unset' as const, setting: 1 } },
+          trains: { u1: trainAt('J_S2') },
+          reports: {
+            u1: { head: { section: 'J_T4', offset: 390, direction: 'up' }, speed, seq: 9 },
+          },
+        };
+      }
+      if (a.id === 'single') {
+        return {
+          ...single(
+            { 'L_S7-L_S1': 'releasing', 'L_S1-L_S3': 'releasing' },
+            {},
+            { u1: { routes: ahead, end: { signal: 'L_S3' } } },
+          ),
+        };
+      }
+      return base;
+    });
+  const started = onDispatcherEvent(INITIAL_DISPATCHER_STATE, {
+    type: 'workingStarted',
+    working: '1T01',
+  });
+  const asked = (speed: number) =>
+    decide(plan, started, viewOf(plan, statuses(speed)), 600_000, new Set()).asks.filter(
+      (a) => a.working === '1T01',
+    );
+
+  it('asks again for the route from the signal it stands at', () => {
+    expect(k).toBeGreaterThan(0);
+    expect(plan.layout.signalAreas[w?.signals[k] as string]).toBe('junction');
+    expect(asked(0)).toEqual([{ working: '1T01', route: 'J_S2-L_S7', area: 'junction' }]);
+    // Not for a train still running up to the signal: it goes by the furthest end.
+    expect(asked(5).some((a) => a.route === 'J_S2-L_S7')).toBe(false);
+  });
+});

@@ -165,6 +165,25 @@ export function reachOf(working: WorkingPlan, ends: readonly AuthorityEnd[]): nu
   return -1;
 }
 
+/**
+ * The route a working's train needs next, by index: `reachOf`, unless the train stands at the
+ * berth of a signal one area's authority ends at, with that signal's route unset. The area behind
+ * let its authority lapse, and it registered again at the berth, while the area ahead kept the
+ * authority it had already given it, beyond that route (T8's hunt).
+ */
+function nextOf(poll: Poll, w: WorkingPlan, train: TimetableTrainId): number {
+  const ends = poll.view.ends(train);
+  const report = poll.view.report(train);
+  for (const end of ends) {
+    if (!('signal' in end)) continue;
+    const k = reachOf(w, [end]);
+    const route = w.routes[k];
+    if (route === undefined || poll.view.routePhase(route.id) !== 'unset') continue;
+    if (standing(report, signalBerth(poll.plan.layout, end.signal))) return k;
+  }
+  return reachOf(w, ends);
+}
+
 /** Where along a working's path the head is, or -1 if it isn't on it. */
 export function headIndex(working: WorkingPlan, report: TrainReport | undefined): number {
   if (report === undefined) return -1;
@@ -389,7 +408,7 @@ function advance(poll: Poll, train: TimetableTrainId, h: Headcode): void {
     add(poll, { type: 'workingEnded', working: h });
     return;
   }
-  const k = reachOf(w, poll.view.ends(train));
+  const k = nextOf(poll, w, train);
   if (k < 0) return;
   if (k === w.routes.length) {
     turnRound(poll, train, h, w);
