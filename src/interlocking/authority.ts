@@ -224,6 +224,10 @@ export function approachOf(
  * radio cut, and the computer stopped it. With nothing to take it up, it stood for good, holding
  * the route (T8's hunt). A train in the route's last section, at an exit signal, registers at that
  * signal's berth instead, here or in the next area; one at the end of the track doesn't.
+ *
+ * A route `approachLocked` is taken up the same way: its authority lapsed with the train still on
+ * the approach, and the train, braking late, ran on into it on the authority its cab still showed,
+ * over sections the approach locking kept locked (T8's hunt).
  */
 export function resumeOf(
   model: AreaModel,
@@ -233,7 +237,8 @@ export function resumeOf(
   const { head } = report;
   if (report.speed !== 0 || occupancy(state, head.section) !== true) return null;
   for (const [route, lock] of setRoutes(model, state)) {
-    if (lock.phase !== 'releasing' || !lock.locked.includes(head.section)) continue;
+    const entered = lock.phase === 'releasing' || lock.phase === 'approachLocked';
+    if (!entered || !lock.locked.includes(head.section)) continue;
     const at = route.steps.findIndex(
       (s) => s.section === head.section && s.direction === head.direction,
     );

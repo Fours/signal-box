@@ -112,7 +112,9 @@ function onApproach(
 
 /**
  * A train taken up again inside a route: authority over the route from its head's section on, to
- * the route's end. Once only: a train the area knows keeps the authority it has.
+ * the route's end. Once only: a train the area knows keeps the authority it has. A route approach
+ * locked behind it has the train in it, so it releases behind it from now on, as one entered on a
+ * clear signal does (T8's hunt).
  */
 function resumed(model: TrainFoldModel, state: AreaState, event: Event<'trainResumed'>): AreaState {
   const steps = model.routes.get(event.route)?.steps ?? [];
@@ -124,7 +126,12 @@ function resumed(model: TrainFoldModel, state: AreaState, event: Event<'trainRes
     known !== undefined && [known, known.replaced].some((a) => (a?.routes.length ?? 0) > 0);
   if (at === -1 || holds) return state;
   const version = state.authorityVersion + 1;
-  return withTrain({ ...state, authorityVersion: version }, event.train, {
+  const lock = state.routes[event.route];
+  const routes =
+    lock?.setting === event.setting && lock.phase === 'approachLocked'
+      ? { ...state.routes, [event.route]: { ...lock, phase: 'releasing' as const } }
+      : state.routes;
+  return withTrain({ ...state, routes, authorityVersion: version }, event.train, {
     version,
     routes: [{ route: event.route, setting: event.setting }],
     steps: steps.slice(at),

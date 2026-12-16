@@ -701,4 +701,30 @@ export const FOUND: readonly FoundBug[] = [
       'a signaller sends it on, is expected, as its standstill already was.',
     test: 'test/rehearsal/liveness.test.ts',
   },
+  {
+    name: 'ran-into-cancelled',
+    mix: 'network',
+    mode: 'chaos',
+    seed: 5925,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 549.8 s to 969.8 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave",
+    faults: 39,
+    shrunkTo: 3,
+    runs: 216,
+    line: 'eyJzZWVkIjo1OTI1LCJtb2RlIjoiY2hhb3MiLCJwbGFuIjpbeyJhdCI6Mjc4OTIyLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdEZhaWxlZCIsIm1zIjoxMTEwNzgsImRhdGEiOnsic2VjdGlvbiI6IlRfVDE2In19LHsiYXQiOjQyNTIwMCwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo4NTM2MiwiZGF0YSI6eyJ0cmFpbiI6MH19LHsiYXQiOjQ0NzEwMCwid29ybGQiOiJsYXRlQnJha2luZyIsIm1zIjo4NTc3MywiZGF0YSI6eyJ0cmFpbiI6MCwiZXh0cmFNIjoxOTR9fV0sInVudGlsTXMiOjk2OTgwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6InRpbWV0YWJsZVJlY292ZXJzIiwibWVzc2FnZSI6IlRoZSByYWlsd2F5IHN0b29kIHN0aWxsIGZyb20gNTQ5LjggcyB0byA5NjkuOCBzLCA0MjAuMCBzIGFmdGVyIGEgdHJhaW4gbGFzdCBtb3ZlZCB0aGUgdGltZXRhYmxlIG9uOiB1MSwgdTQgb24gaXQgcmVhY2hlZCBubyBjYWxsIGFuZCBkaWRuJ3QgbGVhdmUifSwic2NlbmFyaW9WZXJzaW9uIjoiZGYyNTU3OSIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: 'df25579',
+    wrong:
+      "u1's radio was cut as it ran toward T_S7, and both areas let its authority lapse while " +
+      'it was still on the approach, so the terminus cancelled T_S7-T_J6 under approach ' +
+      'locking. Braking late, by 194 m, u1 ran on past T_S7 into T_T15 on the authority its cab ' +
+      'still showed, and stood there with its tail in L_T9. The terminus took up only a train ' +
+      'standing in a route releasing, so nothing took u1 up, and with u1 across the boundary u4 ' +
+      'never got the single line.',
+    fix:
+      "A train the area doesn't know, standing in a route approach locked behind it, facing its " +
+      'way, with every section ahead still locked and known clear, is taken up again as in one ' +
+      'releasing, and the route releases behind it from then on.',
+    test: 'test/interlocking/authority-fold.test.ts',
+  },
 ];

@@ -458,6 +458,37 @@ describe('taking a train up again inside a route (T8)', () => {
     expect(resumeOf(model, atExit, report('T4'))).toBeNull();
   });
 
+  it('takes up a train that ran on into a route approach locked behind it (T8)', () => {
+    // T8's hunt: u1's authority lapsed under a radio cut as it ran toward T_S7, and the terminus
+    // cancelled T_S7-T_J6 under approach locking. Braking late, u1 ran on into the route on the
+    // authority its cab still showed, and stood in T_T15, where nothing took it up. Here A ran on
+    // past S1 into T2.
+    const cancelled = fold(model, [
+      ...granted,
+      { type: 'signalCleared', route: 'S1-S2', setting: 1 },
+      indicate({ T1: true, T2: false, T3: false, T4: false, T5: false }),
+      { type: 'authorityLapsed', train: 'A', version: 2 },
+      { type: 'routeCancelled', route: 'S1-S2', setting: 1, approachLocked: true },
+      indicate({ T2: true, T1: false }),
+    ]);
+    expect(cancelled.trains.A).toBeUndefined();
+    expect(cancelled.routes['S1-S2']).toMatchObject({ phase: 'approachLocked' });
+    const fromT2: InterlockingEvent = { ...resumed, section: 'T2' };
+    expect(reportEvents(model, cancelled, report('T2'), none, none)[0]).toEqual(fromT2);
+    // Taken up, it's in the route, which releases behind it from then on.
+    const taken = fold(model, [fromT2], cancelled);
+    expect(taken.trains.A).toMatchObject({
+      routes: [{ route: 'S1-S2', setting: 1 }],
+      steps: ['T2', 'T3', 'T4'].map((section) => ({ section, direction: 'up' })),
+    });
+    expect(taken.routes['S1-S2']).toMatchObject({ phase: 'releasing' });
+    // Not while it moves, nor with anything ahead.
+    expect(resumeOf(model, cancelled, report('T2', 2))).toBeNull();
+    expect(
+      resumeOf(model, fold(model, [indicate({ T3: true })], cancelled), report('T2')),
+    ).toBeNull();
+  });
+
   it('takes up a train it knows only as due at the route’s entrance, standing inside it (T8)', () => {
     // T8's hunt: u1's authority lapsed in the terminus under two radio cuts, with its head past
     // T_S7 in T_S7-T_J6. The single line, still holding its tail, asked the terminus to expect it
