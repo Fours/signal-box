@@ -462,8 +462,8 @@ function coveredApproach(
  * approach-locked route no live authority reaches, with only this train in its approach
  * (`trainStopped`, then the releases). A train the area doesn't know lets a boundary route go the
  * same way: one whose authority lapsed as it stood at the exit, and that registered again in the
- * next area, reports here only as a train in the area's track (T8's hunt). So does a route to the
- * end of the track, to any train standing in its last section, as one turned round there and
+ * next area, reports here only as a train in the area's track (T8's hunt). So does a route to
+ * buffers, to any train standing in its last section, as one turned round there and
  * registered again, facing out, holds none of it (T8's hunt). A route would otherwise
  * hold its last section until the train left it, and a route the other way that conflicts with it,
  * the route out of a platform, or the other train's route at a loop, could never be set. The
@@ -485,8 +485,8 @@ function stoppedEvents(
       route.exit === null ||
       (train === undefined ? model.boundary.has(route.id) : atExitOf(train, route));
     const standing = mine.has(key)
-      ? standingIn(state, route, lock, report)
-      : atExit && standingIn(state, route, lock, report) === 'route'
+      ? standingIn(model, state, route, lock, report)
+      : atExit && standingIn(model, state, route, lock, report) === 'route'
         ? 'route'
         : null;
     if (standing === 'overlap') {
@@ -525,12 +525,15 @@ function atExitOf(train: TrainAuthority, route: Route): boolean {
  * What a train standing with its head in a route lets go: the overlap, if its head is in the
  * route's last section, occupied, facing the way the route runs, and the route has been entered;
  * or the whole route, once it holds no overlap, and of its sections only that one and ones before
- * it that read known clear, with no other train holding authority through it. In a route to the
- * end of the track, a train may face either way, having turned round there. A failed track
+ * it that read known clear, with no other train holding authority through it. In a route to
+ * buffers, a train may face either way, having turned round there. A route off the edge of the
+ * railway is never let go so: a train standing in it has stopped short of running off, under a
+ * fault, and taken up again it runs on (T8's hunt). A failed track
  * circuit can hold a route's front section as its train runs through, so that none releases
  * behind it (T8's hunt). Null if neither.
  */
 function standingIn(
+  model: AreaModel,
   state: AreaState,
   route: Route,
   lock: RouteLock,
@@ -545,14 +548,33 @@ function standingIn(
   if (!inLast) return null;
   if (lock.overlapLocked && lock.phase !== 'set' && lock.phase !== 'cleared') return 'overlap';
   const behindClear = lock.locked.every((s) => s === head.section || occupancy(state, s) === false);
-  const others = Object.entries(state.trains).some(
+  const done =
+    lock.locked.includes(head.section) && behindClear && !heldByOther(state, lock, route, report);
+  return lock.phase === 'releasing' && done && stopsAt(model, route) && !lock.overlapLocked
+    ? 'route'
+    : null;
+}
+
+/** Whether a train other than the reporting one holds authority through a route's setting. */
+function heldByOther(
+  state: AreaState,
+  lock: RouteLock,
+  route: Route,
+  report: Pick<RadioUplink, 'train'>,
+): boolean {
+  return Object.entries(state.trains).some(
     ([t, a]) =>
       t !== report.train &&
       held(a).some((h) => h.routes.some((r) => r.route === route.id && r.setting === lock.setting)),
   );
-  const done = lock.locked.includes(head.section) && behindClear && !others;
-  return lock.phase === 'releasing' && done && !lock.overlapLocked ? 'route' : null;
 }
+
+/**
+ * Whether a train may stop for good at a route's end: at its exit signal, or at buffers, not off
+ * the edge of the railway, where it runs on.
+ */
+const stopsAt = (model: AreaModel, route: Route): boolean =>
+  route.exit !== null || model.layout.joints.some((j) => j.id === route.end && j.buffers === true);
 
 /**
  * The trains that have left the area: granted at least one route, every section of every route of

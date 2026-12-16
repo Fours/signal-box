@@ -243,10 +243,11 @@ describe('releasing behind a train on its own report (T8)', () => {
   });
 });
 
-describe('a train turned round at the end of the track (T8)', () => {
+describe('a train standing at the end of the track (T8)', () => {
   // T8's hunt: failed track circuits held a route into a platform at buffers until its train had
   // turned round there and registered again, facing out. Its new authority held nothing of the
-  // route, which held the platform for good.
+  // route, which held the platform for good. At buffers, standing lets the route go (the next
+  // describe); off the edge of the railway, it doesn't.
   const indicate = (values: Record<string, boolean>): InterlockingEvent => ({
     type: 'indicated',
     values: Object.entries(values).map(([id, occupied]) => ({
@@ -280,21 +281,24 @@ describe('a train turned round at the end of the track (T8)', () => {
     { type: 'authorityLapsed', train: 'A', version: 2 },
   ]);
 
-  it('lets a route to the end of the track go, once it holds only the section a train stands in', () => {
+  it('keeps a route off the edge of the railway, which a train standing in it hasn’t left (T8)', () => {
+    // T8's hunt: b1's computer stopped it short in J_T10, on J_S4-J_J15 off the edge of the
+    // railway, under a long radio loss. Standing there let the route go, so once its authority
+    // lapsed nothing could take it up again, and it stood for good. J6 here isn't buffers either.
     expect(inT5.routes['S2-J6']).toMatchObject({ phase: 'releasing', locked: ['T5'] });
     for (const direction of ['down', 'up'] as const) {
-      expect(reportEvents(model, inT5, report(direction), none, none)).toContainEqual({
-        type: 'routeReleased',
-        ...at,
-      });
+      expect(
+        reportEvents(model, inT5, report(direction), none, none).filter(
+          (e) => e.type === 'routeReleased',
+        ),
+      ).toEqual([]);
     }
-    // Not while the section reads clear.
-    const clear = fold(model, [indicate({ T5: false })], inT5);
-    expect(
-      reportEvents(model, clear, report('down'), none, none).filter(
-        (e) => e.type === 'routeReleased',
-      ),
-    ).toEqual([]);
+    // Standing facing the way the route runs, it's taken up again, to the edge.
+    expect(resumeOf(model, inT5, report('up'))).toEqual({
+      ...at,
+      section: 'T5',
+      end: { joint: 'J6' },
+    });
   });
 });
 

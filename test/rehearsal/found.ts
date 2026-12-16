@@ -528,4 +528,30 @@ export const FOUND: readonly FoundBug[] = [
       "they've released.",
     test: 'test/interlocking/authority-fold.test.ts',
   },
+  {
+    name: 'edge-let-go',
+    mix: 'heavy',
+    mode: 'chaos',
+    seed: 594,
+    invariant: 'noRoutesLeftLocked',
+    message:
+      'When the run ended, area junction held J_S1-J_S4 releasing, for no working still running',
+    faults: 80,
+    shrunkTo: 10,
+    runs: 175,
+    line: 'eyJzZWVkIjo1OTQsIm1vZGUiOiJjaGFvcyIsInBsYW4iOlt7ImF0Ijo2MTQwLCJwYXVzZSI6Im5vZGUtMyIsIm1zIjoyNjI4fSx7ImF0IjoxNjQ4NCwid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6OTIxODksImRhdGEiOnsidHJhaW4iOjksImxvc3MiOjAuNjl9fSx7ImF0IjoxNzg3NCwiZGlzayI6InNsb3ciLCJsYXRlbmN5TXMiOlsyODEsMTA4NF0sIm1zIjo0MDY0fSx7ImF0IjoyNDA1Mywid29ybGQiOiJyYWRpb0RlbGF5IiwibXMiOjExMzcxNywiZGF0YSI6eyJ0cmFpbiI6NSwibWF4TXMiOjQwNTV9fSx7ImF0Ijo0MDU3MCwiZGlzayI6ImVycm9yIiwicmF0ZSI6MC4xMywibXMiOjIzMTR9LHsiYXQiOjQyODg0LCJraWxsIjoibm9kZS0zIiwicmVzdGFydEFmdGVyTXMiOjMyNjV9LHsiYXQiOjQ2MTQ5LCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjoxMDY3NjAsImRhdGEiOnsidHJhaW4iOjQsImxvc3MiOjAuNzZ9fSx7ImF0IjoxODk3NTcsIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjExMjgxMCwiZGF0YSI6eyJ0cmFpbiI6OCwibG9zcyI6MC42Mn19LHsiYXQiOjE5NTQyMiwia2lsbCI6Im5vZGUtMyIsInJlc3RhcnRBZnRlck1zIjo3NjY3fSx7ImF0IjoyMDMwODksIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjYzMDE5LCJkYXRhIjp7InRyYWluIjo4LCJsb3NzIjowLjUzfX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Sb3V0ZXNMZWZ0TG9ja2VkIiwibWVzc2FnZSI6IldoZW4gdGhlIHJ1biBlbmRlZCwgYXJlYSBqdW5jdGlvbiBoZWxkIEpfUzEtSl9TNCByZWxlYXNpbmcsIGZvciBubyB3b3JraW5nIHN0aWxsIHJ1bm5pbmcifSwic2NlbmFyaW9WZXJzaW9uIjoiMTJjMzY2MCIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: '12c3660',
+    wrong:
+      "Shrunk outside the hunt, keeping only plans that ran clean with the fix. b1's computer " +
+      'was killed and started again as b1 ran on J_S4-J_J15, off the edge of the railway, under ' +
+      "a long radio loss. No authority reached it, so it never drove again, and the cab's hold " +
+      "stopped b1 just inside J_T10, its tail still in J_T9. Standing in the route's last " +
+      "section let the route go, so once b1's authority lapsed nothing could take it up again, " +
+      'and it held J_S1-J_S4 by its tail for good.',
+    fix:
+      'A route off the edge of the railway is never let go by a train standing in it: only a ' +
+      'route to buffers or to an exit signal is. Taken up again inside the route, the train ' +
+      'runs on off the railway.',
+    test: 'test/interlocking/authority-fold.test.ts',
+  },
 ];

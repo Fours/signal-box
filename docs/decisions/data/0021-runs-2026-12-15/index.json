@@ -24,6 +24,12 @@
     "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave"
   },
   {
+    "name": "edge-let-go",
+    "bug": null,
+    "invariant": "noRoutesLeftLocked",
+    "message": "When the run ended, area junction held J_S1-J_S4 releasing, for no working still running"
+  },
+  {
     "name": "front-failed",
     "bug": null,
     "invariant": "timetableRecovers",
