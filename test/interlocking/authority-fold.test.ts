@@ -298,6 +298,92 @@ describe('a train turned round at the end of the track (T8)', () => {
   });
 });
 
+describe('a train turned round past a failed track circuit (T8)', () => {
+  // T8's hunt: u1 ran into a platform at buffers on a route whose first section's track circuit
+  // had failed. Nothing released behind it, and once the track circuit was repaired u1 stood in
+  // the route's last section, with every section before it clear. Its authority lapsed under a
+  // radio cut, and it registered again facing out: the route held the platform for good.
+  const terminus = areaModel(builtIn('terminus'), 'tm');
+  const indicate = (values: Record<string, boolean>): InterlockingEvent => ({
+    type: 'indicated',
+    values: Object.entries(values).map(([id, occupied]) => ({
+      kind: 'section' as const,
+      id,
+      occupied,
+    })),
+  });
+  const report = (direction: 'up' | 'down', train = 'A') =>
+    ({
+      type: 'report',
+      train,
+      seq: 9,
+      head: { section: 'T5', offset: 10, direction },
+      speed: 0,
+      length: 50,
+      holds: 0,
+      replyTo: null,
+    }) as unknown as Parameters<typeof reportEvents>[2];
+  const none = new Set<string>();
+  const at = { route: 'S2-J6', setting: 1 };
+  const ran = fold(terminus, [
+    indicate({ T2: true, T3: false, T4: false, T5: false }),
+    { type: 'routeSet', ...at },
+    { type: 'trainRegistered', train: 'A', berth: 'S2' },
+    { type: 'signalCleared', ...at },
+    {
+      type: 'authorityGranted',
+      train: 'A',
+      version: 2,
+      routes: [at],
+      end: { joint: 'J6' },
+    },
+    indicate({ T3: true }),
+    indicate({ T2: false }),
+    indicate({ T4: true }),
+    indicate({ T5: true }),
+    indicate({ T4: false }),
+    { type: 'authorityLapsed', train: 'A', version: 2 },
+  ]);
+  const repaired = fold(terminus, [indicate({ T3: false })], ran);
+
+  it('lets the route go once every section before the one the train stands in reads clear', () => {
+    expect(repaired.routes['S2-J6']).toMatchObject({
+      phase: 'releasing',
+      locked: ['T3', 'T4', 'T5'],
+    });
+    for (const direction of ['down', 'up'] as const) {
+      expect(reportEvents(terminus, repaired, report(direction), none, none)).toContainEqual({
+        type: 'routeReleased',
+        ...at,
+      });
+    }
+    // Not while a section behind it reads occupied, as T3 did before its repair.
+    const released = (state: typeof ran, train = 'A') =>
+      reportEvents(terminus, state, report('down', train), none, none).filter(
+        (e) => e.type === 'routeReleased',
+      );
+    expect(released(ran)).toEqual([]);
+    // Nor while the section it stands in reads clear.
+    expect(released(fold(terminus, [indicate({ T5: false })], repaired))).toEqual([]);
+    // Nor while another train holds authority through the route.
+    const other = fold(
+      terminus,
+      [
+        {
+          type: 'trainResumed',
+          train: 'B',
+          route: 'S2-J6',
+          setting: 1,
+          section: 'T5',
+          end: { joint: 'J6' },
+        },
+      ],
+      repaired,
+    );
+    expect(released(other)).toEqual([]);
+  });
+});
+
 describe('taking a train up again inside a route (T8)', () => {
   // T8's hunt: a train whose authority lapsed under a long radio cut stood where its computer
   // stopped it, inside a route, where no berth or approach could register it, and held the route

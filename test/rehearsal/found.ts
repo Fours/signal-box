@@ -502,4 +502,30 @@ export const FOUND: readonly FoundBug[] = [
       'inside the route it has entered, is taken up again there, with the rest of the route.',
     test: 'test/interlocking/authority-fold.test.ts',
   },
+  {
+    name: 'front-failed',
+    mix: 'nodes',
+    mode: 'contract',
+    seed: 191,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 714.5 s to 1134.5 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+    faults: 35,
+    shrunkTo: 6,
+    runs: 73,
+    line: 'eyJzZWVkIjoxOTEsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxODU0Miwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo2MTQyMiwiZGF0YSI6eyJ0cmFpbiI6MH19LHsiYXQiOjU2MDAyLCJwYXVzZSI6Im5vZGUtMiIsIm1zIjo2OTQ4fSx7ImF0Ijo3OTk2NCwia2lsbCI6Im5vZGUtMiIsInJlc3RhcnRBZnRlck1zIjo0MDUwfSx7ImF0Ijo0OTg2MDUsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjk3Njg1LCJkYXRhIjp7InNlY3Rpb24iOiJUX1QxNSJ9fSx7ImF0Ijo1OTYyOTAsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6Nzc3NjEsImRhdGEiOnsidHJhaW4iOjZ9fSx7ImF0Ijo3MDg3MzUsImRpc2siOiJoYW5nIiwibXMiOjU3NjJ9XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6InRpbWV0YWJsZVJlY292ZXJzIiwibWVzc2FnZSI6IlRoZSByYWlsd2F5IHN0b29kIHN0aWxsIGZyb20gNzE0LjUgcyB0byAxMTM0LjUgcywgNDIwLjAgcyBhZnRlciB0aGUgZmF1bHRzIGVuZGVkOiB1MSwgdTQgb24gaXQgcmVhY2hlZCBubyBjYWxsIGFuZCBkaWRuJ3QgbGVhdmUifSwic2NlbmFyaW9WZXJzaW9uIjoiNDFiYjgxYiIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: '41bb81b',
+    wrong:
+      "Shrunk outside the hunt, keeping only plans that ran clean with the fix. T_T15's track " +
+      'circuit failed to occupied as u1 ran into the terminus on T_S7-T_J6, to the platform at ' +
+      "buffers. T_T15 is the route's first section, so nothing released behind u1. Repaired, it " +
+      "read clear with u1 standing in T_T5, but u1's radio had been cut, its authority lapsed, " +
+      'and it registered again at T_S3, facing out, holding none of the route. The route held ' +
+      'every section for good, and u1 and u4 waited.',
+    fix:
+      "A train standing in a route's last section lets the route go once every section before " +
+      'it reads known clear, with no other train holding authority through it, not only once ' +
+      "they've released.",
+    test: 'test/interlocking/authority-fold.test.ts',
+  },
 ];

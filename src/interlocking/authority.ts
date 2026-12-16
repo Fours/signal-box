@@ -457,8 +457,8 @@ function coveredApproach(
 /**
  * What a train reported standing still releases at once: the overlap of a route of its authority
  * whose last section it stands in, occupied, facing the way the route runs; a route of its
- * authority, or one ending at the signal its authority ends at, that holds only that last section,
- * its overlap gone, such as into a platform at buffers or a loop where trains cross; and an
+ * authority, or one ending at the signal its authority ends at, that holds only that last section
+ * and sections before it that read clear, its overlap gone, such as into a platform at buffers or a loop where trains cross; and an
  * approach-locked route no live authority reaches, with only this train in its approach
  * (`trainStopped`, then the releases). A train the area doesn't know lets a boundary route go the
  * same way: one whose authority lapsed as it stood at the exit, and that registered again in the
@@ -485,8 +485,8 @@ function stoppedEvents(
       route.exit === null ||
       (train === undefined ? model.boundary.has(route.id) : atExitOf(train, route));
     const standing = mine.has(key)
-      ? standingIn(state, route, lock, report.head)
-      : atExit && standingIn(state, route, lock, report.head) === 'route'
+      ? standingIn(state, route, lock, report)
+      : atExit && standingIn(state, route, lock, report) === 'route'
         ? 'route'
         : null;
     if (standing === 'overlap') {
@@ -524,15 +524,19 @@ function atExitOf(train: TrainAuthority, route: Route): boolean {
 /**
  * What a train standing with its head in a route lets go: the overlap, if its head is in the
  * route's last section, occupied, facing the way the route runs, and the route has been entered;
- * or the whole route, once it holds only that section and no overlap. In a route to the end of
- * the track, a train may face either way, having turned round there (T8's hunt). Null if neither.
+ * or the whole route, once it holds no overlap, and of its sections only that one and ones before
+ * it that read known clear, with no other train holding authority through it. In a route to the
+ * end of the track, a train may face either way, having turned round there. A failed track
+ * circuit can hold a route's front section as its train runs through, so that none releases
+ * behind it (T8's hunt). Null if neither.
  */
 function standingIn(
   state: AreaState,
   route: Route,
   lock: RouteLock,
-  head: TrainHead,
+  report: Pick<RadioUplink, 'train' | 'head'>,
 ): 'overlap' | 'route' | null {
+  const { head } = report;
   const last = route.steps.at(-1);
   const inLast =
     last?.section === head.section &&
@@ -540,8 +544,14 @@ function standingIn(
     occupancy(state, last.section) === true;
   if (!inLast) return null;
   if (lock.overlapLocked && lock.phase !== 'set' && lock.phase !== 'cleared') return 'overlap';
-  const onlyLast = lock.locked.length === 1 && lock.locked[0] === head.section;
-  return lock.phase === 'releasing' && onlyLast && !lock.overlapLocked ? 'route' : null;
+  const behindClear = lock.locked.every((s) => s === head.section || occupancy(state, s) === false);
+  const others = Object.entries(state.trains).some(
+    ([t, a]) =>
+      t !== report.train &&
+      held(a).some((h) => h.routes.some((r) => r.route === route.id && r.setting === lock.setting)),
+  );
+  const done = lock.locked.includes(head.section) && behindClear && !others;
+  return lock.phase === 'releasing' && done && !lock.overlapLocked ? 'route' : null;
 }
 
 /**
