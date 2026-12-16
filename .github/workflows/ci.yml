@@ -8,8 +8,8 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # The suite runs twice, as tests and for coverage, and milestone 4's rehearsed runs take
-    # minutes of it on the runner.
+    # Milestone 4's rehearsed runs take minutes of the suite on the runner, so it runs once, for
+    # coverage, which fails on any test that does.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -22,8 +22,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
-      # Enforces the 90% line threshold on src/.
+      # The suite, enforcing the 90% line threshold on src/.
       - run: npm run coverage
       - run: npm run build
       # The milestone's outcome, narrated, as the README runs it. It exits 1 on any incident.
