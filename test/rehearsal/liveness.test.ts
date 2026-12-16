@@ -162,9 +162,21 @@ describe('timetableRecovers', () => {
     expect(recovers.check(history({ records: [...rolled, until(1_200_000)] }))[0]?.expected).toBe(
       'u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)',
     );
-    // Shown a new end of authority since, it's judged as any other.
-    const since = [...rolled, display(150_000, 'L_S5'), until(1_200_000)];
-    expect(recovers.check(history({ records: since }))[0]?.expected).toBeUndefined();
+    // Registered again off its working's path, and shown a new end of authority there, it still
+    // waits: the dispatcher has no route for it (T8's hunt).
+    const registered = [...rolled, display(150_000, 'L_S5')];
+    expect(
+      recovers.check(history({ records: [...registered, until(1_200_000)] }))[0]?.expected,
+    ).toBe(
+      'u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)',
+    );
+    // Once it reaches its next progress point, here turning round at the terminus, it's judged as
+    // any other.
+    const on = recovers.check(
+      history({ records: [...registered, changedEnds(300_000, 'u1', 'T_T5'), until(1_200_000)] }),
+    );
+    expect(on).toHaveLength(1);
+    expect(on[0]?.expected).toBeUndefined();
   });
 
   it('finds a timetable that never started, and a train due that never entered', () => {

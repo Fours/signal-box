@@ -422,7 +422,7 @@ Waits for Troupe's release with the world.
 
 ### T8. The hunt
 
-- Rounds across every mix and both modes to the size T2 set, each failure shrunk, recorded, fixed and kept in `test/rehearsal/found.ts`
+- Rounds across every mix and both modes to the size T2 set, each failure shrunk, recorded, fixed and kept in `test/rehearsal/found.ts`. The last is 10,000 seeds, not the 100,000 first planned, which would take about four days on this machine ([0021](decisions/0021-the-hunt.md))
 - Raise with Troupe whatever the hunt finds that's Troupe's, rather than working around it here
 - Decision record 0021 with the table of bugs and the numbers, raw data in `docs/decisions/data/`
 

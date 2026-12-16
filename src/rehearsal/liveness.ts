@@ -255,6 +255,7 @@ function approachSteps(layout: Layout): Set<string> {
  */
 function headsAt(
   records: readonly PlantRecord[],
+  progressed: readonly Progressed[],
   at: number,
   since: number,
 ): Map<TrainId, { head: Step; moved: boolean; overran: boolean }> {
@@ -279,7 +280,7 @@ function headsAt(
       heads.delete(r.train);
     }
   }
-  const overran = overranBy(records, at);
+  const overran = overranBy(records, progressed, at);
   return new Map(
     [...heads].map(([train, { head, moved }]) => [
       train,
@@ -290,23 +291,27 @@ function headsAt(
 
 /**
  * The trains that passed the end of their authority, or a signal at danger, by `at`, and haven't
- * been sent on since: placed again, or shown a new end of authority on the cab. Rolling on as it
- * brakes, or shown the end it overran again, or none, a train still waits for a signaller (T8's
- * hunt).
+ * moved the timetable on since: reached a progress point, or been placed again. Rolling on as it
+ * brakes, or registered again off its working's path, where the dispatcher has no route for it, a
+ * train still waits for a signaller (T8's hunt).
  */
-function overranBy(records: readonly PlantRecord[], at: number): Set<TrainId> {
-  const overran = new Map<TrainId, string>();
+function overranBy(
+  records: readonly PlantRecord[],
+  progressed: readonly Progressed[],
+  at: number,
+): Set<TrainId> {
+  const overrun = new Map<TrainId, number>();
   for (const r of records) {
     if (r.at > at) break;
     if (r.type === 'incident' && (r.kind === 'authorityOverrun' || r.kind === 'spad')) {
-      overran.set(r.train, r.kind === 'authorityOverrun' ? JSON.stringify(r.display) : '');
-    } else if (r.type === 'trainPlaced') {
-      overran.delete(r.train);
-    } else if (r.type === 'cabDisplay' && r.display !== null) {
-      if (overran.get(r.train) !== JSON.stringify(r.display)) overran.delete(r.train);
+      overrun.set(r.train, r.at);
     }
   }
-  return new Set(overran.keys());
+  for (const p of progressed) {
+    if (p.at > at) break;
+    if (p.at > (overrun.get(p.train) ?? Infinity)) overrun.delete(p.train);
+  }
+  return new Set(overrun.keys());
 }
 
 export interface TimetableRecoversOptions {
@@ -323,13 +328,14 @@ const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
  */
 function standingStill(
   records: readonly PlantRecord[],
+  progressed: readonly Progressed[],
   approaches: ReadonlySet<string>,
   trains: readonly TrainId[],
   from: number,
   time: number,
   after: string,
 ): RailwayViolation {
-  const heads = headsAt(records, time, time - DEFAULT_TTL_MS);
+  const heads = headsAt(records, progressed, time, time - DEFAULT_TTL_MS);
   const on = trains.filter((t) => heads.has(t));
   const due = trains.filter((t) => !heads.has(t));
   const sections = sorted(on.map((t) => (heads.get(t) as { head: Step }).head.section));
@@ -418,6 +424,7 @@ export function timetableRecovers(
         found.push(
           standingStill(
             records,
+            progress.progressed,
             approaches,
             trains,
             spell.from,
