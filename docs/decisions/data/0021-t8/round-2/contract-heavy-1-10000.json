@@ -1,0 +1,64 @@
+{
+  "version": "df25579",
+  "mode": "contract",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 10000
+  },
+  "ran": 10000,
+  "runs": 10511,
+  "ms": 4634058,
+  "workers": 10,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 804812,
+  "violated": {
+    "noRoutesLeftLocked": 1
+  },
+  "failed": 1,
+  "expected": 2652,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 3744,
+      "invariant": "noRoutesLeftLocked",
+      "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running",
+      "faults": 71,
+      "shrunkTo": 8,
+      "untilMs": 1200000,
+      "runs": 501,
+      "line": "eyJzZWVkIjozNzQ0LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NDA1MzAwLCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjgwODI2LCJkYXRhIjp7InRyYWluIjo0fX0seyJhdCI6NDE2ODQxLCJkaXNrIjoiaGFuZyIsIm5vZGUiOiJub2RlLTIiLCJtcyI6MzM4OH0seyJhdCI6NDUwNDAwLCJkaXNrIjoiZXJyb3IiLCJyYXRlIjowLjYzLCJtcyI6Mjg2N30seyJhdCI6NDU4MjUzLCJkaXNrIjoiaGFuZyIsIm5vZGUiOiJub2RlLTIiLCJtcyI6NjM3N30seyJhdCI6NDYxNTA2LCJkaXNrIjoiaGFuZyIsIm5vZGUiOiJub2RlLTEiLCJtcyI6NjI5MH0seyJhdCI6NDc0OTc1LCJ3b3JsZCI6ImxhdGVCcmFraW5nIiwibXMiOjEwNTU2MywiZGF0YSI6eyJ0cmFpbiI6NCwiZXh0cmFNIjoxMzl9fSx7ImF0Ijo1NzIzMjMsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NTIyMjMsImRhdGEiOnsidHJhaW4iOjF9fSx7ImF0Ijo2MjAwMDAsIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjcxMDUsImRhdGEiOnsidHJhaW4iOjMsImxvc3MiOjAuMTN9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1JvdXRlc0xlZnRMb2NrZWQiLCJtZXNzYWdlIjoiV2hlbiB0aGUgcnVuIGVuZGVkLCBhcmVhIHNpbmdsZSBoZWxkIExfUzYtSl9TMTAgcmVsZWFzaW5nLCBmb3Igbm8gd29ya2luZyBzdGlsbCBydW5uaW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImRmMjU1NzkiLCJ2ZXJzaW9uIjoiMS44LjAifQ"
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 3744,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running",
+          "time": 1200000,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T13"],
+            "signals": ["L_S6"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal J_S10",
+          "time": 546600,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["J_S10"]
+          },
+          "why": "the train was braking late, needing up to 139 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
+        }
+      ]
+    }
+  ]
+}

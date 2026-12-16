@@ -1,5 +1,5 @@
 {
-  "version": "22dc8c1+changes",
+  "version": "54b9ae7+changes",
   "mode": "chaos",
   "mix": "heavy",
   "seeds": {
@@ -8,7 +8,7 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 44389,
+  "ms": 43309,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",

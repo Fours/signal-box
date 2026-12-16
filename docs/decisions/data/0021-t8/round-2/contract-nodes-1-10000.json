@@ -1,0 +1,23 @@
+{
+  "version": "df25579",
+  "mode": "contract",
+  "mix": "nodes",
+  "seeds": {
+    "from": 1,
+    "to": 10000
+  },
+  "ran": 10000,
+  "runs": 10010,
+  "ms": 3595761,
+  "workers": 10,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 386984,
+  "violated": {},
+  "failed": 0,
+  "expected": 1855,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

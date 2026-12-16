@@ -1,0 +1,51 @@
+{
+  "version": "df25579",
+  "mode": "chaos",
+  "mix": "network",
+  "seeds": {
+    "from": 1,
+    "to": 10000
+  },
+  "ran": 10000,
+  "runs": 10226,
+  "ms": 3944776,
+  "workers": 10,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 353819,
+  "violated": {
+    "timetableRecovers": 1
+  },
+  "failed": 1,
+  "expected": 1958,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 5925,
+      "invariant": "timetableRecovers",
+      "message": "The railway stood still from 549.8 s to 969.8 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave",
+      "faults": 39,
+      "shrunkTo": 3,
+      "untilMs": 969801,
+      "runs": 216,
+      "line": "eyJzZWVkIjo1OTI1LCJtb2RlIjoiY2hhb3MiLCJwbGFuIjpbeyJhdCI6Mjc4OTIyLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdEZhaWxlZCIsIm1zIjoxMTEwNzgsImRhdGEiOnsic2VjdGlvbiI6IlRfVDE2In19LHsiYXQiOjQyNTIwMCwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo4NTM2MiwiZGF0YSI6eyJ0cmFpbiI6MH19LHsiYXQiOjQ0NzEwMCwid29ybGQiOiJsYXRlQnJha2luZyIsIm1zIjo4NTc3MywiZGF0YSI6eyJ0cmFpbiI6MCwiZXh0cmFNIjoxOTR9fV0sInVudGlsTXMiOjk2OTgwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6InRpbWV0YWJsZVJlY292ZXJzIiwibWVzc2FnZSI6IlRoZSByYWlsd2F5IHN0b29kIHN0aWxsIGZyb20gNTQ5LjggcyB0byA5NjkuOCBzLCA0MjAuMCBzIGFmdGVyIGEgdHJhaW4gbGFzdCBtb3ZlZCB0aGUgdGltZXRhYmxlIG9uOiB1MSwgdTQgb24gaXQgcmVhY2hlZCBubyBjYWxsIGFuZCBkaWRuJ3QgbGVhdmUifSwic2NlbmFyaW9WZXJzaW9uIjoiZGYyNTU3OSIsInZlcnNpb24iOiIxLjguMCJ9"
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 5925,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T15"]
+          }
+        }
+      ]
+    }
+  ]
+}

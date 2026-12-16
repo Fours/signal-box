@@ -1,0 +1,101 @@
+{
+  "version": "df25579",
+  "mode": "contract",
+  "mix": "network",
+  "seeds": {
+    "from": 1,
+    "to": 10000
+  },
+  "ran": 10000,
+  "runs": 10865,
+  "ms": 4581922,
+  "workers": 10,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 317053,
+  "violated": {
+    "noRoutesLeftLocked": 2
+  },
+  "failed": 2,
+  "expected": 2145,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 5194,
+      "invariant": "noRoutesLeftLocked",
+      "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running",
+      "faults": 34,
+      "shrunkTo": 5,
+      "untilMs": 1200000,
+      "runs": 501,
+      "line": "eyJzZWVkIjo1MTk0LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MTQ5OTk3LCJ3b3JsZCI6InBvaW50c1VuZGV0ZWN0ZWQiLCJtcyI6NjYzMDMsImRhdGEiOnsicG9pbnRzIjoiTF9QMiJ9fSx7ImF0IjozNTc1MjIsIndvcmxkIjoicmFkaW9EZWxheSIsIm1zIjoyNTA3OCwiZGF0YSI6eyJ0cmFpbiI6NiwibWF4TXMiOjIzMzR9fSx7ImF0Ijo0MTIwMDAsIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjc3NDQzLCJkYXRhIjp7InRyYWluIjo3LCJsb3NzIjowLjc3fX0seyJhdCI6NTY4OTAwLCJ3b3JsZCI6ImxhdGVCcmFraW5nIiwibXMiOjUzMDAwLCJkYXRhIjp7InRyYWluIjoxLCJleHRyYU0iOjE4MX19LHsiYXQiOjY2MjEwMCwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo1Nzg5OCwiZGF0YSI6eyJ0cmFpbiI6NH19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vUm91dGVzTGVmdExvY2tlZCIsIm1lc3NhZ2UiOiJXaGVuIHRoZSBydW4gZW5kZWQsIGFyZWEgc2luZ2xlIGhlbGQgTF9TNi1KX1MxMCByZWxlYXNpbmcsIGZvciBubyB3b3JraW5nIHN0aWxsIHJ1bm5pbmcifSwic2NlbmFyaW9WZXJzaW9uIjoiZGYyNTU3OSIsInZlcnNpb24iOiIxLjguMCJ9"
+    },
+    {
+      "seed": 7539,
+      "invariant": "noRoutesLeftLocked",
+      "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running",
+      "faults": 37,
+      "shrunkTo": 4,
+      "untilMs": 1200000,
+      "runs": 354,
+      "line": "eyJzZWVkIjo3NTM5LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NDA1MjAwLCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjcyNjExLCJkYXRhIjp7InRyYWluIjo3fX0seyJhdCI6NDgwMzAwLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdEZhaWxlZCIsIm1zIjo0MTI1NCwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMiJ9fSx7ImF0Ijo1MTgzMDAsIndvcmxkIjoibGF0ZUJyYWtpbmciLCJtcyI6MjcxNDMsImRhdGEiOnsidHJhaW4iOjEsImV4dHJhTSI6Njl9fSx7ImF0Ijo2NDMwMzQsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NzY5NjUsImRhdGEiOnsidHJhaW4iOjR9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1JvdXRlc0xlZnRMb2NrZWQiLCJtZXNzYWdlIjoiV2hlbiB0aGUgcnVuIGVuZGVkLCBhcmVhIHNpbmdsZSBoZWxkIExfUzYtSl9TMTAgcmVsZWFzaW5nLCBmb3Igbm8gd29ya2luZyBzdGlsbCBydW5uaW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImRmMjU1NzkiLCJ2ZXJzaW9uIjoiMS44LjAifQ"
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 5194,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running",
+          "time": 1200000,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T13"],
+            "signals": ["L_S6"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal J_S10",
+          "time": 562200,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["J_S10"]
+          },
+          "why": "the train was braking late, needing up to 181 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
+        }
+      ]
+    },
+    {
+      "seed": 7539,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running",
+          "time": 1200000,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T13"],
+            "signals": ["L_S6"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal J_S10",
+          "time": 555300,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["J_S10"]
+          },
+          "why": "the train was braking late, needing up to 69 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
+        }
+      ]
+    }
+  ]
+}

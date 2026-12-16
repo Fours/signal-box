@@ -1,0 +1,64 @@
+{
+  "version": "df25579",
+  "mode": "chaos",
+  "mix": "all",
+  "seeds": {
+    "from": 1,
+    "to": 10000
+  },
+  "ran": 10000,
+  "runs": 10342,
+  "ms": 4501065,
+  "workers": 10,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 480681,
+  "violated": {
+    "noRoutesLeftLocked": 1
+  },
+  "failed": 1,
+  "expected": 1519,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 4082,
+      "invariant": "noRoutesLeftLocked",
+      "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running",
+      "faults": 53,
+      "shrunkTo": 4,
+      "untilMs": 1200000,
+      "runs": 332,
+      "line": "eyJzZWVkIjo0MDgyLCJtb2RlIjoiY2hhb3MiLCJwbGFuIjpbeyJhdCI6NDAwMTAwLCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjU5MzQzLCJkYXRhIjp7InRyYWluIjo0fX0seyJhdCI6NDU1OTQwLCJwYXJ0aXRpb24iOltbIm5vZGUtMSJdLFsibm9kZS0yIiwibm9kZS0zIiwicGxhbnQiXV0sIm1zIjozMDE5fSx7ImF0Ijo0OTg3MDAsIndvcmxkIjoibGF0ZUJyYWtpbmciLCJtcyI6MTEzMTkzLCJkYXRhIjp7InRyYWluIjo3LCJleHRyYU0iOjU4fX0seyJhdCI6NjYwMTIyLCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjU5ODc3LCJkYXRhIjp7InRyYWluIjoxfX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Sb3V0ZXNMZWZ0TG9ja2VkIiwibWVzc2FnZSI6IldoZW4gdGhlIHJ1biBlbmRlZCwgYXJlYSBzaW5nbGUgaGVsZCBMX1M2LUpfUzEwIHJlbGVhc2luZywgZm9yIG5vIHdvcmtpbmcgc3RpbGwgcnVubmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJkZjI1NTc5IiwidmVyc2lvbiI6IjEuOC4wIn0"
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 4082,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running",
+          "time": 1200000,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T13"],
+            "signals": ["L_S6"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal J_S10",
+          "time": 522600,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["J_S10"]
+          },
+          "why": "the train was braking late, needing up to 58 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own"
+        }
+      ]
+    }
+  ]
+}
