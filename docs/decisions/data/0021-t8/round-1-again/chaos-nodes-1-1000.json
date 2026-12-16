@@ -1,0 +1,23 @@
+{
+  "version": "22dc8c1",
+  "mode": "chaos",
+  "mix": "nodes",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1001,
+  "ms": 365110,
+  "workers": 10,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 38428,
+  "violated": {},
+  "failed": 0,
+  "expected": 172,
+  "checkedTwice": 1,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

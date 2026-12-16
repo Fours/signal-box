@@ -652,4 +652,28 @@ export const FOUND: readonly FoundBug[] = [
       "of another of the area's signals it stands still at.",
     test: 'test/interlocking/authority-fold.test.ts',
   },
+  {
+    name: 'handed-behind',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 663,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+    faults: 68,
+    shrunkTo: 6,
+    runs: 501,
+    line: 'eyJzZWVkIjo2NjMsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoyODYxMiwicGF1c2UiOiJub2RlLTMiLCJtcyI6NTgyMX0seyJhdCI6NDEwMDAsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjEwMjM5MCwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMiJ9fSx7ImF0IjoyNzgwMjUsImRpc2siOiJlcnJvciIsInJhdGUiOjAuOSwibXMiOjI4OTB9LHsiYXQiOjI3OTMwMCwicGFydGl0aW9uIjpbWyJub2RlLTEiXSxbIm5vZGUtMiIsIm5vZGUtMyIsInBsYW50Il1dLCJtcyI6NjkxMn0seyJhdCI6Mjg3MzM0LCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjgzNjc5LCJkYXRhIjp7InRyYWluIjo5fX0seyJhdCI6NzE4NjE5LCJkaXNrIjoibG9zdFJlcGxpZXMiLCJyYXRlIjowLjQzLCJtcyI6MTM4MH1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA3MjAuMCBzIHRvIDExNDAuMCBzLCA0MjAuMCBzIGFmdGVyIHRoZSBmYXVsdHMgZW5kZWQ6IHUxLCB1MiwgdTQgb24gaXQgcmVhY2hlZCBubyBjYWxsIGFuZCBkaWRuJ3QgbGVhdmUifSwic2NlbmFyaW9WZXJzaW9uIjoiMjJkYzhjMSIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: '22dc8c1',
+    wrong:
+      "Found by the second run of round 1, with every earlier fix in. The single line let u1's " +
+      "authority lapse under a radio cut as it stood at L_S3. The junction, which J_T2's failed " +
+      'track circuit had kept from seeing u1 leave, asked the single line to expect it at L_S7 ' +
+      'again, and the single line gave u1 L_S7-L_S1, a route behind it. Holding a route, u1 ' +
+      "couldn't register at L_S3, and stood there for good, and every other train waited.",
+    fix:
+      "A train handed on, every authority it holds starting in the neighbour's track, that " +
+      "stands still at another of the area's berths off every step of them registers there.",
+    test: 'test/interlocking/authority-fold.test.ts',
+  },
 ];

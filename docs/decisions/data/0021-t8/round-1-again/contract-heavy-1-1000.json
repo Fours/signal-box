@@ -1,0 +1,51 @@
+{
+  "version": "22dc8c1",
+  "mode": "contract",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1502,
+  "ms": 1511135,
+  "workers": 10,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 80376,
+  "violated": {
+    "timetableRecovers": 1
+  },
+  "failed": 1,
+  "expected": 283,
+  "checkedTwice": 1,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 663,
+      "invariant": "timetableRecovers",
+      "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+      "faults": 68,
+      "shrunkTo": 6,
+      "untilMs": 1200000,
+      "runs": 501,
+      "line": "eyJzZWVkIjo2NjMsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoyODYxMiwicGF1c2UiOiJub2RlLTMiLCJtcyI6NTgyMX0seyJhdCI6NDEwMDAsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjEwMjM5MCwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMiJ9fSx7ImF0IjoyNzgwMjUsImRpc2siOiJlcnJvciIsInJhdGUiOjAuOSwibXMiOjI4OTB9LHsiYXQiOjI3OTMwMCwicGFydGl0aW9uIjpbWyJub2RlLTEiXSxbIm5vZGUtMiIsIm5vZGUtMyIsInBsYW50Il1dLCJtcyI6NjkxMn0seyJhdCI6Mjg3MzM0LCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjgzNjc5LCJkYXRhIjp7InRyYWluIjo5fX0seyJhdCI6NzE4NjE5LCJkaXNrIjoibG9zdFJlcGxpZXMiLCJyYXRlIjowLjQzLCJtcyI6MTM4MH1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA3MjAuMCBzIHRvIDExNDAuMCBzLCA0MjAuMCBzIGFmdGVyIHRoZSBmYXVsdHMgZW5kZWQ6IHUxLCB1MiwgdTQgb24gaXQgcmVhY2hlZCBubyBjYWxsIGFuZCBkaWRuJ3QgbGVhdmUifSwic2NlbmFyaW9WZXJzaW9uIjoiMjJkYzhjMSIsInZlcnNpb24iOiIxLjguMCJ9"
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 663,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T11", "L_T5", "T_T13"]
+          }
+        }
+      ]
+    }
+  ]
+}

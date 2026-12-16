@@ -500,6 +500,38 @@ describe('taking a train up again inside a route (T8)', () => {
       ),
     ).toEqual([]);
   });
+
+  it('registers a train handed on behind it, given a route it isn’t in, at a berth further on (T8)', () => {
+    // T8's hunt: the single line let u1's authority lapse under a radio cut as it stood at L_S3.
+    // The junction, which a failed track circuit had kept from seeing u1 leave, asked it to expect
+    // u1 at L_S7 again, and the single line gave u1 L_S7-L_S1, behind it. Holding a route it would
+    // never run, u1 stood for good.
+    const single = areaModel(builtIn('network'), 'single');
+    const at = { route: 'L_S7-L_S1', setting: 2 };
+    const handed = fold(single, [
+      indicate({ L_T13: false, L_T15: false, L_T1: false, L_T2: false, L_T5: true }),
+      { type: 'trainAccepted', train: 'u1', at: 'L_S7', from: 'junction' },
+      { type: 'routeSet', ...at },
+      { type: 'signalCleared', ...at },
+      { type: 'authorityGranted', train: 'u1', version: 1, routes: [at], end: { signal: 'L_S1' } },
+    ]);
+    const u1 = (section: string, speed = 0) => ({ ...report(section, speed), train: 'u1' });
+    const live = new Set(['u1']);
+    const registered = { type: 'trainRegistered', train: 'u1', berth: 'L_S3' };
+    expect(reportEvents(single, handed, u1('L_T5'), live, none)[0]).toEqual(registered);
+    // Not while it moves, nor from the neighbour's track it was handed on from, where it's due.
+    const registers = (r: ReturnType<typeof u1>) =>
+      reportEvents(single, handed, r, live, none).filter((e) => e.type === 'trainRegistered');
+    expect(registers(u1('L_T5', 2))).toEqual([]);
+    expect(registers(u1('J_T5'))).toEqual([]);
+    // Nor once it has entered the route it was given, its steps trimmed to where it is.
+    const entered = fold(single, [indicate({ L_T13: true })], handed);
+    expect(
+      reportEvents(single, entered, u1('L_T13'), live, none).filter(
+        (e) => e.type === 'trainRegistered',
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe('handoff', () => {

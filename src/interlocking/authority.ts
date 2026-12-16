@@ -355,7 +355,8 @@ function takenUp(
  * from that signal which it has entered, taken up again there by `resumeOf`; or that stands still
  * at the berth of another of the area's signals, registered there. Its authority lapsed there
  * under a long radio cut, and the area behind, still holding its tail, asked this one to expect it
- * at the signal it had passed (T8's hunt).
+ * at the signal it had passed (T8's hunt). So may a train handed on that holds routes, given it
+ * once it was due, while it stood at such a berth off every step of its authority.
  */
 function resumedPast(
   model: AreaModel,
@@ -364,12 +365,14 @@ function resumedPast(
   report: RadioUplink,
 ): InterlockingEvent | null {
   const signal = endSignal(train.end);
-  if (signal === null || held(train).some((a) => a.routes.length > 0)) return null;
+  if (signal === null) return null;
+  const routed = held(train).some((a) => a.routes.length > 0);
+  if (routed && !handedOnBehind(model, train, report)) return null;
   const others = Object.fromEntries(
     Object.entries(state.trains).filter(([t]) => t !== report.train),
   );
   const without = { ...state, trains: others };
-  const resume = resumeOf(model, without, report);
+  const resume = routed ? null : resumeOf(model, without, report);
   if (resume !== null && model.routes.get(resume.route)?.entrance === signal) {
     return { type: 'trainResumed', train: report.train, ...resume };
   }
@@ -377,6 +380,27 @@ function resumedPast(
   return berth === null || berth === signal
     ? null
     : { type: 'trainRegistered', train: report.train, berth };
+}
+
+/**
+ * Whether a train is still due from a neighbour, every authority it holds starting in the
+ * neighbour's track, while it reports its head in this area's track off every step of them: not
+ * where the neighbour said it would come from, so its authority is behind it (T8's hunt).
+ */
+function handedOnBehind(model: AreaModel, train: TrainAuthority, report: RadioUplink): boolean {
+  const own = new Set(model.sections);
+  const { section } = report.head;
+  return (
+    own.has(section) &&
+    held(train).every((a) => {
+      const first = a.steps[0];
+      return (
+        first !== undefined &&
+        !own.has(first.section) &&
+        !a.steps.some((s) => s.section === section)
+      );
+    })
+  );
 }
 
 /**
