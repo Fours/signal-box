@@ -554,4 +554,30 @@ export const FOUND: readonly FoundBug[] = [
       'runs on off the railway.',
     test: 'test/interlocking/authority-fold.test.ts',
   },
+  {
+    name: 'two-failed',
+    mix: 'railway',
+    mode: 'contract',
+    seed: 851,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+    faults: 28,
+    shrunkTo: 5,
+    runs: 59,
+    line: 'eyJzZWVkIjo4NTEsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxMTg2Nywid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo0Nzc2NCwiZGF0YSI6eyJ0cmFpbiI6Nn19LHsiYXQiOjUwNzkwLCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6MjM4MzgsImRhdGEiOnsidHJhaW4iOjMsIm1heE1zIjo5ODE4fX0seyJhdCI6MjI0NDYwLCJ3b3JsZCI6InBvaW50c1VuZGV0ZWN0ZWQiLCJtcyI6NDk5NjQsImRhdGEiOnsicG9pbnRzIjoiTF9QMiJ9fSx7ImF0Ijo2MzY4MzgsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjgzMTYyLCJkYXRhIjp7InNlY3Rpb24iOiJMX1Q4In19LHsiYXQiOjY3NzA3NCwid29ybGQiOiJ0cmFja0NpcmN1aXRGYWlsZWQiLCJtcyI6MzcyODYsImRhdGEiOnsic2VjdGlvbiI6IkxfVDkifX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA3MjAuMCBzIHRvIDExNDAuMCBzLCA0MjAuMCBzIGFmdGVyIHRoZSBmYXVsdHMgZW5kZWQ6IHUxLCB1NCBvbiBpdCByZWFjaGVkIG5vIGNhbGwgYW5kIGRpZG4ndCBsZWF2ZSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI5ZjY0YzEwIiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: '9f64c10',
+    wrong:
+      "Shrunk outside the hunt, keeping only plans that ran clean with the fix. L_T8's track " +
+      "circuit failed to occupied, then L_T9's, as u4 ran from the terminus toward them on " +
+      "L_S8-L_S2. When L_T9's was repaired, it went from occupied to clear with L_T8 occupied, " +
+      'as a train leaving it would, and the single line released it while u4, still in the ' +
+      "terminus's T_T16, held authority through it. u4 came to a stand just inside L_T9, a " +
+      'section no longer in its authority, and stayed there, and u1 waited.',
+    fix:
+      'No section releases while a train holding authority through its route still has a step ' +
+      "behind it that isn't known clear, or last reported its head in a neighbour's track, off " +
+      'its steps.',
+    test: 'test/interlocking/release.test.ts',
+  },
 ];

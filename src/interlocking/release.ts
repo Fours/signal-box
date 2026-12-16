@@ -26,28 +26,31 @@ const mayBeInUse = (lock: RouteLock) => lock.phase !== 'set' && lock.phase !== '
  *   A section that goes clear with nothing ahead occupied, like a flicker, isn't released. The
  *   last section of a route with no overlap, which runs to the end of the track, has nothing
  *   ahead, and releases when it goes clear, which it can only do once every section before it
- *   has released behind the train, and once no train holding authority through the route still
- *   has a step behind it that isn't known clear (open question 9). In a route a train has
- *   entered, the front also releases when it and every section up to an occupied one further on
- *   read known clear. A train's own report releases too: see `passedEvents`.
+ *   has released behind the train. No section releases while a train holding authority through
+ *   the route still has a step behind it that isn't known clear (open question 9, and T8's
+ *   hunt). In a route a train has entered, the front also releases when it and every section up
+ *   to an occupied one further on read known clear. A train's own report releases too: see
+ *   `passedEvents`.
  * - **Overlap release.** A route's overlap is released once the train has entered the next route:
  *   one from this route's exit signal whose signal has cleared, and whose first section is now
  *   occupied. A train that overruns the exit signal at danger leaves it locked, as it should.
  * - **Route release.** A route that holds nothing more is released.
  *
  * One change may release several sections in turn, so this runs until nothing more releases.
+ * `heads` is where each train last reported its head, as far as this run of the area has heard.
  */
 export function releasesOf(
   model: AreaModel,
   before: AreaState,
   after: AreaState,
+  heads: ReadonlyMap<TrainId, TrainHead> = new Map(),
 ): InterlockingEvent[] {
   const events: InterlockingEvent[] = [];
   let state = after;
-  for (let next = nextRelease(model, before, state); next !== null;) {
+  for (let next = nextRelease(model, before, state, heads); next !== null;) {
     events.push(next);
     state = model.onEvent(state, next);
-    next = nextRelease(model, before, state);
+    next = nextRelease(model, before, state, heads);
   }
   return events;
 }
@@ -56,6 +59,7 @@ function nextRelease(
   model: AreaModel,
   before: AreaState,
   state: AreaState,
+  heads: ReadonlyMap<TrainId, TrainHead>,
 ): InterlockingEvent | null {
   for (const [route, lock] of setRoutes(model, state)) {
     if (!mayBeInUse(lock)) continue;
@@ -66,7 +70,7 @@ function nextRelease(
     const front = lock.locked[0];
     if (
       front !== undefined &&
-      (trainLeft(model, before, state, route, lock) || trainFurtherOn(state, route, lock))
+      (trainLeft(model, before, state, route, lock, heads) || trainFurtherOn(state, route, lock))
     ) {
       return { type: 'sectionReleased', ...at, section: front };
     }
@@ -99,20 +103,26 @@ function nextTrainLockRelease(before: AreaState, state: AreaState): Interlocking
 const wentClear = (before: AreaState, after: AreaState, section: SectionId) =>
   occupancy(before, section) === true && occupancy(after, section) === false;
 
-/** Whether the train has left the route's front section, into the next it locks or past it. */
+/**
+ * Whether the train has left the route's front section, into the next it locks or past it, and no
+ * train holding authority through the route still has a step behind it that isn't known clear. Two
+ * failed track circuits, the one ahead still failed and the front repaired, look just like a train
+ * leaving the front, with the train still to come (T8's hunt).
+ */
 function trainLeft(
   model: AreaModel,
   before: AreaState,
   state: AreaState,
   route: Route,
   lock: RouteLock,
+  heads: ReadonlyMap<TrainId, TrainHead>,
 ): boolean {
   const [front = ''] = lock.locked;
   if (!frontLeft(model, before, state, route, lock)) return false;
   const ahead = lock.locked[1] ?? route.overlap?.steps[0]?.section;
-  return ahead === undefined
-    ? !stillToCome(state, route, lock.setting, front)
-    : occupancy(state, ahead) === true;
+  if (stillToCome(state, route, lock.setting, front)) return false;
+  if (stillInNeighbour(model, state, route, lock.setting, heads)) return false;
+  return ahead === undefined || occupancy(state, ahead) === true;
 }
 
 /**
@@ -144,6 +154,32 @@ function stillToCome(state: AreaState, route: Route, setting: number, section: S
       return a.steps.slice(0, Math.max(at, 0)).some((s) => occupancy(state, s.section) !== false);
     }),
   );
+}
+
+/**
+ * Whether a train holding authority through the route, ending in this area, last reported its head
+ * in a neighbour's track, off its authority's steps: handed on, it hasn't reached them yet. Its
+ * steps start at the fringe section behind the boundary signal, which reads clear while the train
+ * is further back (T8's hunt).
+ */
+function stillInNeighbour(
+  model: AreaModel,
+  state: AreaState,
+  route: Route,
+  setting: number,
+  heads: ReadonlyMap<TrainId, TrainHead>,
+): boolean {
+  const own = new Set(model.sections);
+  return Object.entries(state.trains).some(([train, authority]) => {
+    const head = heads.get(train);
+    if (head === undefined || own.has(head.section)) return false;
+    return [authority, ...(authority.replaced === null ? [] : [authority.replaced])].some(
+      (a) =>
+        !('boundary' in a.end) &&
+        a.routes.some((r) => r.route === route.id && r.setting === setting) &&
+        !a.steps.some((s) => s.section === head.section),
+    );
+  });
 }
 
 /**

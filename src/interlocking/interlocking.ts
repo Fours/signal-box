@@ -532,7 +532,8 @@ export function interlocking(
     const values = changedIndications(state, report.values);
     if (values.length === 0) return ctx.none();
     const indicated: InterlockingEvent = { type: 'indicated', values };
-    const releases = releasesOf(model, state, model.onEvent(state, indicated));
+    const heads = new Map([...run.reports].map(([train, r]) => [train, r.head]));
+    const releases = releasesOf(model, state, model.onEvent(state, indicated), heads);
     return decide(state, [indicated, ...releases], ctx);
   };
 

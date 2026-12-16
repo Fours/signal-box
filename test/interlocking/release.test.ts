@@ -230,6 +230,76 @@ describe('sectional release', () => {
     ]);
   });
 
+  it('releases no section ahead of its train for two failed track circuits, one repaired (T8)', () => {
+    // T8's hunt: L_T8's track circuit had failed to occupied, and L_T9's, repaired, went from
+    // occupied to clear, just as a train leaving L_T9 for L_T8 would look. The single line released
+    // L_T9 ahead of u4, which still held authority through it, and once u4 ran into it, it stood
+    // outside its own authority. Here T3 and T2 fail ahead of A, standing in T1, and T2 is repaired.
+    const model = areaModel(builtIn('double-junction'), 'dj');
+    const indicate = (values: Record<string, boolean>): InterlockingEvent => ({
+      type: 'indicated',
+      values: Object.entries(values).map(([id, occupied]) => ({
+        kind: 'section' as const,
+        id,
+        occupied,
+      })),
+    });
+    const fold = (events: InterlockingEvent[], from = model.initial) =>
+      events.reduce(model.onEvent, from);
+    const at = { route: 'S1-S2', setting: 1 };
+    const failed = fold([
+      indicate({ T1: true, T2: false, T3: false, T4: false, T5: false }),
+      { type: 'routeSet', ...at },
+      { type: 'signalCleared', ...at },
+      { type: 'trainRegistered', train: 'A', berth: 'S1' },
+      { type: 'authorityGranted', train: 'A', version: 2, routes: [at], end: { signal: 'S2' } },
+      indicate({ T3: true }),
+      indicate({ T2: true }),
+    ]);
+    const repaired = model.onEvent(failed, indicate({ T2: false }));
+    // A still stands in T1, behind T2: T2 going clear isn't A leaving it.
+    expect(releasesOf(model, failed, repaired)).toEqual([]);
+    // Once A has run into T2 and out of T1, T2 going clear with T3 occupied is A leaving it.
+    const inT2 = fold([indicate({ T2: true }), indicate({ T1: false })], repaired);
+    const left = model.onEvent(inT2, indicate({ T2: false }));
+    expect(releasesOf(model, inT2, left)).toEqual([
+      { type: 'sectionReleased', ...at, section: 'T2' },
+    ]);
+  });
+
+  it('releases no section ahead of a train handed on that is still in the neighbour’s track (T8)', () => {
+    // T8's hunt, as above, on the single line: u4, accepted at L_S8 from the terminus, was still in
+    // T_T16, behind the fringe section T_T15 that its authority here starts at, which read clear.
+    const model = areaModel(builtIn('network'), 'single');
+    const indicate = (values: Record<string, boolean>): InterlockingEvent => ({
+      type: 'indicated',
+      values: Object.entries(values).map(([id, occupied]) => ({
+        kind: 'section' as const,
+        id,
+        occupied,
+      })),
+    });
+    const at = { route: 'L_S8-L_S2', setting: 1 };
+    const events: InterlockingEvent[] = [
+      indicate({ T_T15: false, L_T9: false, L_T8: false, L_T7: false }),
+      { type: 'routeSet', ...at },
+      { type: 'signalCleared', ...at },
+      { type: 'trainAccepted', train: 'u4', at: 'L_S8', from: 'terminus' },
+      { type: 'authorityGranted', train: 'u4', version: 1, routes: [at], end: { signal: 'L_S2' } },
+      indicate({ L_T8: true }),
+      indicate({ L_T9: true }),
+    ];
+    const failed = events.reduce(model.onEvent, model.initial);
+    const repaired = model.onEvent(failed, indicate({ L_T9: false }));
+    const head = (section: string) =>
+      new Map([['u4', { section, offset: 10, direction: 'down' as const }]]);
+    expect(releasesOf(model, failed, repaired, head('T_T16'))).toEqual([]);
+    // With its head on its steps, or no report heard, the track circuits decide as before.
+    const released = [{ type: 'sectionReleased', ...at, section: 'L_T9' }];
+    expect(releasesOf(model, failed, repaired, head('L_T8'))).toEqual(released);
+    expect(releasesOf(model, failed, repaired)).toEqual(released);
+  });
+
   it('releases a front section known clear behind a train two sections on, once the route is entered (T8)', () => {
     // T8's hunt: failed track circuits held a route's front while the train ran on. Repaired, the
     // front read clear with the next section clear too, which is how a flicker looks, and the
