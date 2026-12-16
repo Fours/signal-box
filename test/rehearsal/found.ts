@@ -676,4 +676,29 @@ export const FOUND: readonly FoundBug[] = [
       "stands still at another of the area's berths off every step of them registers there.",
     test: 'test/interlocking/authority-fold.test.ts',
   },
+  {
+    name: 'overran-in-route',
+    mix: 'network',
+    mode: 'contract',
+    seed: 7539,
+    invariant: 'noRoutesLeftLocked',
+    message:
+      'When the run ended, area single held L_S6-J_S10 releasing, for no working still running',
+    faults: 37,
+    shrunkTo: 4,
+    runs: 354,
+    line: 'eyJzZWVkIjo3NTM5LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NDA1MjAwLCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjcyNjExLCJkYXRhIjp7InRyYWluIjo3fX0seyJhdCI6NDgwMzAwLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdEZhaWxlZCIsIm1zIjo0MTI1NCwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMiJ9fSx7ImF0Ijo1MTgzMDAsIndvcmxkIjoibGF0ZUJyYWtpbmciLCJtcyI6MjcxNDMsImRhdGEiOnsidHJhaW4iOjEsImV4dHJhTSI6Njl9fSx7ImF0Ijo2NDMwMzQsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NzY5NjUsImRhdGEiOnsidHJhaW4iOjR9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1JvdXRlc0xlZnRMb2NrZWQiLCJtZXNzYWdlIjoiV2hlbiB0aGUgcnVuIGVuZGVkLCBhcmVhIHNpbmdsZSBoZWxkIExfUzYtSl9TMTAgcmVsZWFzaW5nLCBmb3Igbm8gd29ya2luZyBzdGlsbCBydW5uaW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImRmMjU1NzkiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: 'df25579',
+    wrong:
+      "u2's late braking, by 69 m, carried it past J_S10, the end of its authority, as it left " +
+      'the single line for the junction. It stood with its head in J_T5 and its tail in L_T13, ' +
+      "the last section of single's route L_S6-J_S10, which single rightly kept locked under " +
+      "it. A radio cut let u2's authority lapse in both areas, the dispatcher ended its " +
+      'working, and no area could take up a train that overran, so the invariant found the ' +
+      'route held for no working still running.',
+    fix:
+      'No change to the railway: a route held under a train that overran, standing in it until ' +
+      'a signaller sends it on, is expected, as its standstill already was.',
+    test: 'test/rehearsal/liveness.test.ts',
+  },
 ];

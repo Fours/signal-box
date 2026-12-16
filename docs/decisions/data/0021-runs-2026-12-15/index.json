@@ -96,6 +96,12 @@
     "message": "The railway stood still from 551.8 s to 971.8 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave"
   },
   {
+    "name": "overran-in-route",
+    "bug": null,
+    "invariant": "noRoutesLeftLocked",
+    "message": "When the run ended, area single held L_S6-J_S10 releasing, for no working still running"
+  },
+  {
     "name": "platform-held",
     "bug": null,
     "invariant": "timetableRecovers",

@@ -19,7 +19,16 @@ import {
   timetableRecovers,
 } from '../../src/rehearsal/index.js';
 import { timetable } from '../dispatcher/helpers.js';
-import { entered, gone, history, occupancy, placed, UNUSED, type Append } from './histories.js';
+import {
+  entered,
+  gone,
+  history,
+  incident,
+  occupancy,
+  placed,
+  UNUSED,
+  type Append,
+} from './histories.js';
 
 const trip = timetable('one-trip');
 const { layout } = trip;
@@ -293,6 +302,30 @@ describe('noRoutesLeftLocked', () => {
         },
       },
     ]);
+  });
+
+  it('marks a route held under a train that overran as expected (T8)', () => {
+    // T8's hunt: a train braking late overran the signal at the end of its route and stood with
+    // its tail still in the route, so the area rightly held it, until a signaller sends it on.
+    const ended = dispatched(4_000, { type: 'workingEnded', working: '1T01' });
+    const appends = [started, set, ended];
+    const overran = incident(3_000, {
+      kind: 'authorityOverrun',
+      train: 'u1',
+      display: { end: { signal: 'J_S2' } },
+    });
+    const inRoute = [placed(1_500, 'u1', ['J_T3', 'J_T4'], 'up'), overran];
+    expect(invariant.check(history({ records: inRoute, appends }))[0]?.expected).toBe(
+      'u1 stands in it past the end of authority it overran, until a signaller sends it on (decision 0011)',
+    );
+    // A train that didn't overrun, or that overran standing clear of the route, leaves it a bug.
+    const notOverran = [placed(1_500, 'u1', ['J_T3', 'J_T4'], 'up')];
+    const clearOf = [placed(1_500, 'u1', ['J_T1'], 'up'), overran];
+    for (const records of [notOverran, clearOf]) {
+      const found = invariant.check(history({ records, appends }));
+      expect(found).toHaveLength(1);
+      expect(found[0]?.expected).toBeUndefined();
+    }
   });
 
   it("finds a neighbour's overlap and a train's lock left held for no working", () => {

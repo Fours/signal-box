@@ -28,7 +28,7 @@ import {
   type WorkingPlan,
 } from '../timetable/index.js';
 import { streamEvents } from './journal.js';
-import { plantRecords } from './notes.js';
+import { plantRecords, railwayOf } from './notes.js';
 import { sorted, type RailwayInvariant, type RailwayViolation } from './violations.js';
 
 export const TIMETABLE_RECOVERS = 'timetableRecovers';
@@ -439,18 +439,61 @@ export function timetableRecovers(
 }
 
 /**
+ * The trains that, when the run ends, stand past the end of authority they overran, waiting for a
+ * signaller, each with the sections under it, by the plant's record.
+ */
+function overranAtEnd(
+  layout: Layout,
+  points: ReadonlyMap<TrainId, readonly ProgressPoint[]>,
+  history: History,
+  end: number,
+): Map<TrainId, ReadonlySet<SectionId>> {
+  const records = plantRecords(history);
+  const overran = overranBy(records, progressOf(points, records).progressed, end);
+  const railway = railwayOf(layout);
+  for (const r of records) railway.apply(r);
+  return new Map(
+    [...railway.trains]
+      .filter(([train]) => overran.has(train))
+      .map(([train, { sections }]) => [train, new Set(sections)]),
+  );
+}
+
+/**
+ * Why a route left locked over `locked` is expected: a train that overran stands in it, until a
+ * signaller sends it on. Undefined if none does.
+ */
+function heldUnder(
+  overran: ReadonlyMap<TrainId, ReadonlySet<SectionId>>,
+  locked: readonly SectionId[],
+): string | undefined {
+  const under = sorted(
+    [...overran]
+      .filter(([, sections]) => locked.some((s) => sections.has(s)))
+      .map(([train]) => train),
+  );
+  if (under.length === 0) return undefined;
+  const one = under.length === 1;
+  return `${under.join(', ')} ${one ? 'stands' : 'stand'} in it past the end of authority ${one ? 'it' : 'they'} overran, until a signaller sends ${one ? 'it' : 'them'} on (decision 0011)`;
+}
+
+/**
  * When the run ends, every route an area holds, set or releasing, every overlap it holds for a
  * neighbour's route, and every section it holds locked for a train on an approach, is for a
  * working still running, by the dispatcher's journal: one it has started and not ended. Each
- * area's and the dispatcher's events are folded with their own `onEvent`.
+ * area's and the dispatcher's events are folded with their own `onEvent`. A route held under a
+ * train that overran, standing in it until a signaller sends it on, is `expected`, as its
+ * standstill is (T8's hunt).
  */
 export function noRoutesLeftLocked(layout: Layout, plan: TimetablePlan): RailwayInvariant {
   const models = new Map(layout.areas.map((a) => [a.id, areaModel(layout, a.id)]));
   const dispatcher = dispatcherStreamId(plan);
+  const points = progressPoints(plan);
   return {
     name: NO_ROUTES_LEFT_LOCKED,
     check(history) {
       const end = history.at(-1)?.time ?? 0;
+      const overran = overranAtEnd(layout, points, history, end);
       let working: DispatcherState = INITIAL_DISPATCHER_STATE;
       for (const { event } of streamEvents<DispatcherEvent>(history, dispatcher)) {
         working = onDispatcherEvent(working, event);
@@ -470,22 +513,31 @@ export function noRoutesLeftLocked(layout: Layout, plan: TimetablePlan): Railway
         )) {
           state = model.onEvent(state, event);
         }
-        const left = (message: string, about: RailwayViolation['about']): void => {
+        const left = (
+          message: string,
+          about: RailwayViolation['about'],
+          expected?: string,
+        ): void => {
           found.push({
             invariant: NO_ROUTES_LEFT_LOCKED,
             message: `When the run ended, area ${area} ${message}, for no working still running`,
             time: end,
             entity: `area/${area}`,
             about: { areas: [area], ...about },
+            ...(expected === undefined ? {} : { expected }),
           });
         };
         for (const [route, lock] of Object.entries(state.routes)) {
           if (routes.has(route)) continue;
           const signal = layout.routeTable.find((r) => r.id === route)?.entrance;
-          left(`held ${route} ${lock.phase}`, {
-            sections: sorted(lock.locked),
-            ...(signal === undefined ? {} : { signals: [signal] }),
-          });
+          left(
+            `held ${route} ${lock.phase}`,
+            {
+              sections: sorted(lock.locked),
+              ...(signal === undefined ? {} : { signals: [signal] }),
+            },
+            heldUnder(overran, lock.locked),
+          );
         }
         for (const route of sorted(Object.keys(state.fringeLocks))) {
           if (routes.has(route)) continue;
