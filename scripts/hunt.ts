@@ -22,6 +22,8 @@
 //                            that runs out stops the hunt, naming the seed it was running
 //   --mode contract|chaos    the network's mode (default contract)
 //   --mix <mix>              the fault mix: all, nodes, network, railway or heavy (default all)
+//   --timings site|tight     the railway's timings (default the site's): tight ones have a
+//                            shorter authority and a slower field (T8), and every line says so
 //   --ignore a,b             invariants whose violations are counted but don't fail a seed
 //   --known <file>           a summary an earlier hunt wrote with --json: a seed fails only on an
 //                            invariant it doesn't already record that seed failing
@@ -32,7 +34,8 @@
 //   --json <file>            also writes the summary there, as JSON, with every failing seed,
 //                            what each violation is about, and what its run marked expected
 //   --replay <line>          runs one line, in this process, and says whether it reproduced. A
-//                            line found with a planted bug, as its version says, runs with it
+//                            line found with a planted bug or on tight timings, as its version
+//                            says, runs with them
 //   --record <file>          with --replay, writes the run there for the site to play: its history
 //                            trimmed, with samples, and its line (T7). <file> is <name>.json, and
 //                            its folder's index.json lists every run recorded there
@@ -67,6 +70,7 @@ import {
   railwayInvariants,
   railwayScenario,
   RUN_MS,
+  timingsOf,
   type PlantedBug,
 } from 'signal-box/rehearsal';
 import { recordedEntry, recordRun, type RecordedEntry } from 'signal-box/replay';
@@ -85,6 +89,7 @@ import {
   type Found,
   type HuntMix,
   type HuntMode,
+  type HuntTimings,
   type HuntSettings,
   type Limit,
   type SeedCursor,
@@ -109,12 +114,18 @@ function commit(): string | undefined {
   }
 }
 
+/** What else a hunt's scenario may run with: a planted bug, samples, and its timings. */
+interface ScenarioExtras {
+  readonly planted?: PlantedBug | undefined;
+  readonly samples?: boolean;
+  readonly timings?: HuntTimings;
+}
+
 function scenarioOf(
   mode: HuntMode,
   mix: HuntMix | undefined,
   version: string | undefined,
-  planted?: PlantedBug,
-  samples = false,
+  { planted, samples = false, timings = 'site' }: ScenarioExtras = {},
 ) {
   return railwayScenario({
     layout,
@@ -124,6 +135,7 @@ function scenarioOf(
     ...(mix === undefined ? {} : { mix }),
     ...(version === undefined ? {} : { version }),
     ...(planted === undefined ? {} : { planted }),
+    ...(timings === 'site' ? {} : { timings }),
   });
 }
 
@@ -286,9 +298,11 @@ async function shrinkSeed(
 
 async function worker(settings: HuntSettings, version: string | undefined): Promise<void> {
   const bug = plantedBug(settings.planted);
-  const s = scenarioOf(settings.mode, settings.mix, version, bug);
+  const { timings } = settings;
+  const s = scenarioOf(settings.mode, settings.mix, version, { planted: bug, timings });
   // The same scenario with no bug planted, whose runs a planted bug's must differ from.
-  const baseline = bug === undefined ? undefined : scenarioOf(settings.mode, settings.mix, version);
+  const baseline =
+    bug === undefined ? undefined : scenarioOf(settings.mode, settings.mix, version, { timings });
   const send = (msg: FromWorker): void => {
     process.send?.(msg);
   };
@@ -337,6 +351,8 @@ interface Summary {
   readonly version: string | undefined;
   readonly mode: HuntMode;
   readonly mix: HuntMix;
+  /** The timings, when they aren't the site's. */
+  readonly timings?: HuntTimings;
   /** The seeds run: one range, or several. */
   readonly seeds: SeedRange | readonly SeedRange[];
   readonly ran: number;
@@ -542,6 +558,7 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
     version,
     mode: settings.mode,
     mix: settings.mix,
+    ...(settings.timings === 'site' ? {} : { timings: settings.timings }),
     seeds: settings.seeds.length === 1 ? (settings.seeds[0] as SeedRange) : settings.seeds,
     ran,
     runs,
@@ -606,7 +623,7 @@ function report(
     .map(([name, n]) => `${name} ${String(n)}`)
     .join(', ');
   console.log(
-    `${thousands(summary.ran)} seeds in ${summary.mode} mode on the ${summary.mix} mix: ${thousands(summary.runs)} runs in ${seconds(summary.ms)} on ${String(summary.workers)} workers, Node ${summary.node}${summary.version === undefined ? '' : `, at ${summary.version}`}`,
+    `${thousands(summary.ran)} seeds in ${summary.mode} mode on the ${summary.mix} mix${summary.timings === undefined ? '' : `, on ${summary.timings} timings`}: ${thousands(summary.runs)} runs in ${seconds(summary.ms)} on ${String(summary.workers)} workers, Node ${summary.node}${summary.version === undefined ? '' : `, at ${summary.version}`}`,
   );
   console.log(
     `  ${thousands(summary.faults)} faults; seeds with violations: ${counts === '' ? 'none' : counts}`,
@@ -676,18 +693,24 @@ async function replayLine(
   recordTo: string | undefined,
 ): Promise<number> {
   const { mode, scenarioVersion } = scenarioOfLine(line);
-  // A line found with a planted bug replays with it: its version names it.
+  // A line found with a planted bug, or on tight timings, replays with them: its version names them.
   let planted: PlantedBug | undefined;
+  let timings: HuntTimings;
   try {
     planted = plantedOf(scenarioVersion);
+    timings = timingsOf(scenarioVersion);
   } catch (error) {
     throw new HuntUsageError(error instanceof Error ? error.message : String(error));
   }
   if (planted !== undefined) console.log(`with ${planted} planted, as the line was found`);
+  if (timings !== 'site') console.log(`on ${timings} timings, as the line was found`);
   // With the railway's own kinds of fault, so a line that has them replays. A replay runs the
   // line's plan, and draws nothing, so the mix changes nothing else.
   const recording = recordTo !== undefined;
-  const result = await replay(scenarioOf(mode, 'railway', version, planted, recording), line);
+  const result = await replay(
+    scenarioOf(mode, 'railway', version, { planted, samples: recording, timings }),
+    line,
+  );
   const plan = result.run?.plan;
   console.log(
     `seed ${String(result.run?.seed ?? '?')} in ${mode} mode${plan === undefined ? '' : `, ${String(plan.length)} faults: ${JSON.stringify(plan)}`}`,

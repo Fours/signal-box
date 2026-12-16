@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { railwayInvariants, railwayScenario } from '../../src/rehearsal/index.js';
+import { railwayInvariants, railwayScenario, timingsOf } from '../../src/rehearsal/index.js';
 import { recordedRunOf } from '../../src/worker/recorded.js';
 import { replayOf, violationsOf } from '../../src/worker/replay.js';
 import { scenarioOfLine } from '../../scripts/hunt-args.ts';
@@ -70,9 +70,16 @@ describe('the bugs the hunt found', () => {
   it.each(FOUND)(
     '$name: its line replays on the fixed code with every invariant, and breaks none',
     async (bug) => {
-      const { mode } = scenarioOfLine(bug.line);
-      // As the hunt's --replay builds it, with the railway's own kinds of fault.
-      const s = railwayScenario({ layout: rush.layout, timetable: rush, mode, mix: 'railway' });
+      const { mode, scenarioVersion } = scenarioOfLine(bug.line);
+      // As the hunt's --replay builds it, with the railway's own kinds of fault, on the line's
+      // timings.
+      const s = railwayScenario({
+        layout: rush.layout,
+        timetable: rush,
+        mode,
+        mix: 'railway',
+        timings: timingsOf(scenarioVersion),
+      });
       const run = await s.run({ replay: bug.line });
       expect(run.violations).toEqual([]);
     },

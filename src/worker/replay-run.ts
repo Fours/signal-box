@@ -8,6 +8,7 @@ import {
   RUN_MS,
   railwayScenarioOptions,
   readLine,
+  timingsOf,
   type LineSummary,
 } from '../rehearsal/index.js';
 import type { TimetablePlan } from '../timetable/index.js';
@@ -115,6 +116,8 @@ export function createReplayRun(options: ReplayRunOptions): ReplayRun {
       mix: 'railway',
       mode: line.mode,
       samples: true,
+      // On the timings the line was found on, as its version names them.
+      timings: timingsOf(line.scenarioVersion),
       ...(version === undefined ? {} : { version }),
     });
     const build = opts.world;

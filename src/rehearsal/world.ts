@@ -18,6 +18,7 @@ import {
 } from '../sim/index.js';
 import type { TimetablePlan } from '../timetable/index.js';
 import { railwayFaultOf } from './faults.js';
+import { TIGHT_TIMINGS, type Timings } from './timings.js';
 
 /** The name of the notes that carry the plant's record. */
 export const PLANT_NOTE = 'plant';
@@ -67,6 +68,8 @@ export interface RailwayWorldOptions {
    * Nothing else in the run changes. Default false: the hunt leaves it off.
    */
   readonly samples?: boolean;
+  /** The timings every member runs on: the site's, or tight ones (T8). Default the site's. */
+  readonly timings?: Timings;
 }
 
 /** What every incarnation's setup gets: the world, the time it runs on, and the members' config. */
@@ -74,7 +77,7 @@ export interface RailwayWorld {
   readonly world: World;
   /** Simulation time, in ms, which never drifts or pauses. */
   readonly now: () => number;
-  /** What every member is set up with, as `createNetwork` sets it up with its defaults. */
+  /** What every member is set up with, as `createNetwork` sets it up: its defaults, or tight. */
   readonly config: RailwayConfig;
 }
 
@@ -97,11 +100,13 @@ export function railwayWorld(ctx: WorldContext, options: RailwayWorldOptions): R
     plant: { faultRandom },
   });
   const { plant } = world;
+  const timings = options.timings === 'tight' ? TIGHT_TIMINGS : {};
   const config: RailwayConfig = {
     layout,
     timetable,
-    holdMs: checkTrainParts(plant, {}),
+    holdMs: checkTrainParts(plant, timings),
     wakeMs: DEFAULT_WAKE_MS,
+    ...timings,
   };
   // Added before any member's, so a tick's changes are noted before anything acts on them.
   let noted = 0;

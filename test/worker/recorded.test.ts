@@ -10,6 +10,7 @@ import {
   railwayScenario,
   readLine,
   SAMPLE_NOTE,
+  timingsOf,
   trimHistory,
 } from '../../src/rehearsal/index.js';
 import { recordedEntry, recordedRunOf, recordRun } from '../../src/worker/recorded.js';
@@ -32,6 +33,7 @@ async function whole(bug: (typeof found)[number]): Promise<History> {
     mix: 'railway',
     mode,
     samples: true,
+    timings: timingsOf(scenarioVersion),
     ...(planted === undefined ? {} : { planted }),
   });
   const run = await s.run({ replay: bug.line });

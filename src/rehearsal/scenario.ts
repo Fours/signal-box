@@ -17,6 +17,7 @@ import type { TimetablePlan } from '../timetable/index.js';
 import { railwayInvariants } from './invariants.js';
 import { faultsOf, type Mix } from './mixes.js';
 import { railwaySetup } from './setup.js';
+import { isTimings, TIMINGS, timingsVersion, type Timings } from './timings.js';
 import { railwayWorld, type RailwayWorld } from './world.js';
 
 /** How long a run lasts, in ms of simulation time (the spec's T2 sets it). */
@@ -60,6 +61,12 @@ export interface RailwayScenarioOptions {
    * the panel (T7). A replay and a recorded run turn it on; the hunt leaves it off. Default false.
    */
   readonly samples?: boolean;
+  /**
+   * The timings the railway runs on: the site's, or tight ones to look for orderings the site's
+   * hide (T8). On tight ones the version gains `+timings=tight`, before any planted bug, so every
+   * line the scenario prints names them. Default the site's.
+   */
+  readonly timings?: Timings;
 }
 
 /** What a scenario's version gains when it plants a bug. */
@@ -88,10 +95,13 @@ const noFaults = (mode: NetworkMode): FaultOptions =>
   mode === 'contract' ? {} : { network: mode, only: [] };
 
 /**
- * The version a scenario gives Troupe: the code's, and the bug it plants.
+ * The version a scenario gives Troupe: the code's, its timings if they're tight, and the bug it
+ * plants.
  * @throws RangeError for a planted bug there isn't.
  */
-function versionOf({ version, planted }: RailwayScenarioOptions): string | undefined {
+function versionOf(options: RailwayScenarioOptions, timings: Timings): string | undefined {
+  const { planted } = options;
+  const version = timingsVersion(options.version, timings);
   if (planted === undefined) return version;
   if (!isPlantedBug(planted)) {
     throw new RangeError(
@@ -99,6 +109,15 @@ function versionOf({ version, planted }: RailwayScenarioOptions): string | undef
     );
   }
   return plantedVersion(version, planted);
+}
+
+/**
+ * The timings a scenario runs on: the site's unless it's given others.
+ * @throws RangeError for timings there aren't.
+ */
+function timingsIn({ timings = 'site' }: RailwayScenarioOptions): Timings {
+  if (isTimings(timings)) return timings;
+  throw new RangeError(`No timings are called ${String(timings)}: there are ${TIMINGS.join(', ')}`);
 }
 
 /** What `railwayScenario` hands Rehearsal's `scenario`, for tests that wrap its world. */
@@ -117,7 +136,8 @@ export function railwayScenarioOptions(
   }
   const { planted } = options;
   const samples = options.samples ?? false;
-  const version = versionOf(options);
+  const timings = timingsIn(options);
+  const version = versionOf(options, timings);
   const faults =
     options.faults ??
     (options.mix === undefined
@@ -129,7 +149,13 @@ export function railwayScenarioOptions(
     durationMs: RUN_MS,
     quietMs: QUIET_MS,
     cluster: { name: CLUSTER_NAME },
-    world: (ctx) => railwayWorld(ctx, { layout, timetable, ...(samples ? { samples } : {}) }),
+    world: (ctx) =>
+      railwayWorld(ctx, {
+        layout,
+        timetable,
+        ...(samples ? { samples } : {}),
+        ...(timings === 'site' ? {} : { timings }),
+      }),
     setup: planted === undefined ? railwaySetup : (ctx) => railwaySetup(ctx, { planted }),
     faults,
     invariants: options.invariants ?? railwayInvariants(timetable),
@@ -139,8 +165,8 @@ export function railwayScenarioOptions(
 
 /**
  * The railway, rehearsed.
- * @throws RangeError for a timetable on another layout, one that repeats, or a planted bug there
- * isn't.
+ * @throws RangeError for a timetable on another layout, one that repeats, or a planted bug or
+ * timings there aren't.
  * @throws TypeError for a mix with faults of its own, or options Rehearsal's `scenario` refuses.
  */
 export function railwayScenario(options: RailwayScenarioOptions): Scenario {

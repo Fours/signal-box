@@ -6,6 +6,9 @@
 export const HUNT_MIXES = ['all', 'nodes', 'network', 'railway', 'heavy'] as const;
 export type HuntMix = (typeof HUNT_MIXES)[number];
 export type HuntMode = 'contract' | 'chaos';
+/** The timings, as `src/rehearsal/timings.ts` names them: repeated here so this file needs no build. */
+export const HUNT_TIMINGS = ['site', 'tight'] as const;
+export type HuntTimings = (typeof HUNT_TIMINGS)[number];
 
 /** Seeds `from` to `to`, both included. */
 export interface SeedRange {
@@ -39,6 +42,8 @@ export interface HuntSettings {
   readonly workerHeapMb: number;
   readonly mode: HuntMode;
   readonly mix: HuntMix;
+  /** The timings the railway runs on: the site's, or tight ones (T8). */
+  readonly timings: HuntTimings;
   readonly ignore: readonly string[];
   readonly determinismEvery: number;
   readonly maxShrinkRuns: number;
@@ -73,6 +78,7 @@ const FLAGS = new Set([
   '--worker-heap',
   '--mode',
   '--mix',
+  '--timings',
   '--ignore',
   '--determinism-every',
   '--max-shrink-runs',
@@ -198,6 +204,10 @@ export function parseHunt(argv: readonly string[], machine: HuntMachine): HuntSe
   if (!(HUNT_MIXES as readonly string[]).includes(mix)) {
     fail(`--mix must be one of ${HUNT_MIXES.join(', ')}, got ${mix}`);
   }
+  const timings = value('--timings') ?? 'site';
+  if (!(HUNT_TIMINGS as readonly string[]).includes(timings)) {
+    fail(`--timings must be ${HUNT_TIMINGS.join(' or ')}, got ${timings}`);
+  }
   const ignore = value('--ignore');
   const record = value('--record');
   if (record !== undefined && value('--replay') === undefined) fail('--record needs --replay');
@@ -211,6 +221,7 @@ export function parseHunt(argv: readonly string[], machine: HuntMachine): HuntSe
     workerHeapMb,
     mode: mode as HuntMode,
     mix: mix as HuntMix,
+    timings: timings as HuntTimings,
     ignore: ignore === undefined ? [] : ignore.split(',').filter((name) => name !== ''),
     determinismEvery: int('--determinism-every', 0, 0),
     maxShrinkRuns: int('--max-shrink-runs', 500, 0),

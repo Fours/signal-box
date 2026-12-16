@@ -77,3 +77,11 @@ export {
 export { codeOf, readLine, type LineSummary } from './line.js';
 export { trimHistory } from './trim.js';
 export { faultsOf, isMix, MIXES, type Mix } from './mixes.js';
+export {
+  isTimings,
+  TIGHT_TIMINGS,
+  TIMINGS,
+  timingsOf,
+  timingsVersion,
+  type Timings,
+} from './timings.js';
