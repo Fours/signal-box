@@ -1,0 +1,24 @@
+{
+  "version": "ba3ee40",
+  "mode": "chaos",
+  "mix": "heavy",
+  "timings": "tight",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1001,
+  "ms": 324626,
+  "workers": 10,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 84321,
+  "violated": {},
+  "failed": 0,
+  "expected": 243,
+  "checkedTwice": 1,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}
