@@ -1,5 +1,5 @@
 {
-  "version": "b2dda11+changes",
+  "version": "0009ca4+changes",
   "mode": "chaos",
   "mix": "heavy",
   "seeds": {
@@ -8,7 +8,7 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 43678,
+  "ms": 43237,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",

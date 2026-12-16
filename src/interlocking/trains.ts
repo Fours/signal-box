@@ -117,7 +117,12 @@ function onApproach(
 function resumed(model: TrainFoldModel, state: AreaState, event: Event<'trainResumed'>): AreaState {
   const steps = model.routes.get(event.route)?.steps ?? [];
   const at = steps.findIndex((s) => s.section === event.section);
-  if (at === -1 || state.trains[event.train] !== undefined) return state;
+  // A train the area knows keeps what it has, unless that's no route at all: due at a signal it
+  // has passed (T8's hunt).
+  const known = state.trains[event.train];
+  const holds =
+    known !== undefined && [known, known.replaced].some((a) => (a?.routes.length ?? 0) > 0);
+  if (at === -1 || holds) return state;
   const version = state.authorityVersion + 1;
   return withTrain({ ...state, authorityVersion: version }, event.train, {
     version,

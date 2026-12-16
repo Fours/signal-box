@@ -367,6 +367,28 @@ describe('taking a train up again inside a route (T8)', () => {
     const atExit = fold(model, [indicate({ T4: true, T3: false })], stood);
     expect(resumeOf(model, atExit, report('T4'))).toBeNull();
   });
+
+  it('takes up a train it knows only as due at the route’s entrance, standing inside it (T8)', () => {
+    // T8's hunt: u1's authority lapsed in the terminus under two radio cuts, with its head past
+    // T_S7 in T_S7-T_J6. The single line, still holding its tail, asked the terminus to expect it
+    // at T_S7, so the terminus knew it only as due at a signal behind it, and it stood for good.
+    const due = fold(model, [{ type: 'trainRegistered', train: 'A', berth: 'S1' }], stood);
+    expect(due.trains.A).toMatchObject({ end: { signal: 'S1' }, routes: [] });
+    const events = reportEvents(model, due, report('T3'), new Set(['A']), none);
+    expect(events[0]).toEqual(resumed);
+    expect(fold(model, [resumed], due).trains.A).toMatchObject({
+      routes: [{ route: 'S1-S2', setting: 1 }],
+      steps: ['T3', 'T4'].map((section) => ({ section, direction: 'up' })),
+      end: { signal: 'S2' },
+    });
+    // Not one due at another signal.
+    const elsewhere = fold(model, [{ type: 'trainRegistered', train: 'A', berth: 'S2' }], stood);
+    expect(
+      reportEvents(model, elsewhere, report('T3'), new Set(['A']), none).filter(
+        (e) => e.type === 'trainResumed',
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe('handoff', () => {

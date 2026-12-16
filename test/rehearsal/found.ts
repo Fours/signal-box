@@ -477,4 +477,29 @@ export const FOUND: readonly FoundBug[] = [
       'which registers it there.',
     test: 'test/train/computer.test.ts',
   },
+  {
+    name: 'due-behind',
+    mix: 'all',
+    mode: 'contract',
+    seed: 923,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+    faults: 46,
+    shrunkTo: 4,
+    runs: 95,
+    line: 'eyJzZWVkIjo5MjMsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjozOTIxODYsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NDczMDYsImRhdGEiOnsidHJhaW4iOjl9fSx7ImF0Ijo0Mzk0OTIsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NjYyMjksImRhdGEiOnsidHJhaW4iOjZ9fSx7ImF0Ijo0NDg5MzQsImN1dCI6Im5vZGUtMiIsIm1zIjo3NjY1fSx7ImF0Ijo2ODc1OTUsIndvcmxkIjoicmFkaW9EZWxheSIsIm1zIjozMjQwNSwiZGF0YSI6eyJ0cmFpbiI6MiwibWF4TXMiOjk1OTV9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJ0aW1ldGFibGVSZWNvdmVycyIsIm1lc3NhZ2UiOiJUaGUgcmFpbHdheSBzdG9vZCBzdGlsbCBmcm9tIDcyMC4wIHMgdG8gMTE0MC4wIHMsIDQyMC4wIHMgYWZ0ZXIgdGhlIGZhdWx0cyBlbmRlZDogdTEsIHU0IG9uIGl0IHJlYWNoZWQgbm8gY2FsbCBhbmQgZGlkbid0IGxlYXZlIn0sInNjZW5hcmlvVmVyc2lvbiI6IjAwMDljYTQiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: '0009ca4',
+    wrong:
+      "Shrunk outside the hunt, keeping only plans that ran clean with the fix. u1's radio was " +
+      'cut twice in a row as it ran into the terminus on T_S7-T_J6, and its computer stopped it ' +
+      'with its head past T_S7 and its tail still on the single line. The terminus let its ' +
+      'authority lapse. The single line, still holding u1 by its tail, asked the terminus to ' +
+      'expect it at T_S7, so the terminus knew u1 only as due at a signal behind it, and gave ' +
+      'it nothing more. u1 stood there for good, and u4 waited behind it.',
+    fix:
+      "A train an area knows only as due at a route's entrance, holding no route, that stands " +
+      'inside the route it has entered, is taken up again there, with the rest of the route.',
+    test: 'test/interlocking/authority-fold.test.ts',
+  },
 ];

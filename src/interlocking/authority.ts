@@ -310,6 +310,7 @@ export function reportEvents(
     return [{ type: 'trainLeft', train: report.train }];
   }
   const turned = train === undefined ? null : turnedAt(model, state, train, report);
+  const again = train === undefined ? null : resumedPast(model, state, train, report);
   if (train === undefined) {
     const taken = takenUp(model, state, report);
     // A train the area doesn't know may still stand at the end of a boundary route.
@@ -317,6 +318,9 @@ export function reportEvents(
     apply([taken, ...grantEvents(model, model.onEvent(now, taken))]);
   } else if (turned !== null) {
     apply([{ type: 'trainRegistered', train: report.train, berth: turned }]);
+    apply(grantEvents(model, now));
+  } else if (again !== null) {
+    apply([again]);
     apply(grantEvents(model, now));
   } else if (train.replaced !== null && report.holds === train.version) {
     apply([{ type: 'authorityAcknowledged', train: report.train, version: train.version }]);
@@ -344,6 +348,28 @@ function takenUp(
   if (approach !== null) return { type: 'trainRegistered', train: report.train, ...approach };
   const resume = resumeOf(model, state, report);
   return resume === null ? null : { type: 'trainResumed', train: report.train, ...resume };
+}
+
+/**
+ * A train the area knows only as due at a signal, holding no route, that stands inside a route
+ * from that signal which it has entered, taken up again there by `resumeOf`. Its authority lapsed
+ * there under a long radio cut, and the area behind, still holding its tail, asked this one to
+ * expect it at the signal it had passed (T8's hunt).
+ */
+function resumedPast(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainAuthority,
+  report: RadioUplink,
+): InterlockingEvent | null {
+  const signal = endSignal(train.end);
+  if (signal === null || held(train).some((a) => a.routes.length > 0)) return null;
+  const others = Object.fromEntries(
+    Object.entries(state.trains).filter(([t]) => t !== report.train),
+  );
+  const resume = resumeOf(model, { ...state, trains: others }, report);
+  if (resume === null || model.routes.get(resume.route)?.entrance !== signal) return null;
+  return { type: 'trainResumed', train: report.train, ...resume };
 }
 
 /**
