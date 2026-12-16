@@ -479,6 +479,27 @@ describe('taking a train up again inside a route (T8)', () => {
       ),
     ).toEqual([]);
   });
+
+  it('registers a train it knows only as due behind it, standing at a berth further on (T8)', () => {
+    // T8's hunt: the single line let u1's authority lapse under a radio cut as it stood at L_S1,
+    // at the end of L_S7-L_S1, and the junction, still holding u1, asked it to expect u1 at L_S7
+    // again. Known only as due at a signal behind it, u1 couldn't register at L_S1, and stood for
+    // good. Here A stands at S2's berth, in T4, known only as due at S1.
+    const atS2 = fold(model, [indicate({ T4: true, T3: false })], stood);
+    const due = fold(model, [{ type: 'trainRegistered', train: 'A', berth: 'S1' }], atS2);
+    const events = reportEvents(model, due, report('T4'), new Set(['A']), none);
+    expect(events[0]).toEqual({ type: 'trainRegistered', train: 'A', berth: 'S2' });
+    expect(fold(model, [events[0] as InterlockingEvent], due).trains.A).toMatchObject({
+      end: { signal: 'S2' },
+      routes: [],
+    });
+    // Not while it moves.
+    expect(
+      reportEvents(model, due, report('T4', 2), new Set(['A']), none).filter(
+        (e) => e.type === 'trainRegistered',
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe('handoff', () => {

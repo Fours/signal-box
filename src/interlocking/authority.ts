@@ -352,9 +352,10 @@ function takenUp(
 
 /**
  * A train the area knows only as due at a signal, holding no route, that stands inside a route
- * from that signal which it has entered, taken up again there by `resumeOf`. Its authority lapsed
- * there under a long radio cut, and the area behind, still holding its tail, asked this one to
- * expect it at the signal it had passed (T8's hunt).
+ * from that signal which it has entered, taken up again there by `resumeOf`; or that stands still
+ * at the berth of another of the area's signals, registered there. Its authority lapsed there
+ * under a long radio cut, and the area behind, still holding its tail, asked this one to expect it
+ * at the signal it had passed (T8's hunt).
  */
 function resumedPast(
   model: AreaModel,
@@ -367,9 +368,15 @@ function resumedPast(
   const others = Object.fromEntries(
     Object.entries(state.trains).filter(([t]) => t !== report.train),
   );
-  const resume = resumeOf(model, { ...state, trains: others }, report);
-  if (resume === null || model.routes.get(resume.route)?.entrance !== signal) return null;
-  return { type: 'trainResumed', train: report.train, ...resume };
+  const without = { ...state, trains: others };
+  const resume = resumeOf(model, without, report);
+  if (resume !== null && model.routes.get(resume.route)?.entrance === signal) {
+    return { type: 'trainResumed', train: report.train, ...resume };
+  }
+  const berth = report.speed === 0 ? berthOf(model, without, report) : null;
+  return berth === null || berth === signal
+    ? null
+    : { type: 'trainRegistered', train: report.train, berth };
 }
 
 /**

@@ -627,4 +627,29 @@ export const FOUND: readonly FoundBug[] = [
     fix: 'The computer subscribes to its radio again once two renewals have gone unanswered.',
     test: 'test/train/computer.test.ts',
   },
+  {
+    name: 'due-at-berth',
+    mix: 'heavy',
+    mode: 'chaos',
+    seed: 768,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+    faults: 81,
+    shrunkTo: 5,
+    runs: 165,
+    line: 'eyJzZWVkIjo3NjgsIm1vZGUiOiJjaGFvcyIsInBsYW4iOlt7ImF0IjozMjkwMiwid29ybGQiOiJwb2ludHNVbmRldGVjdGVkIiwibXMiOjI3NDE5LCJkYXRhIjp7InBvaW50cyI6IlRfUDYifX0seyJhdCI6NzQ5MTAsInBhdXNlIjoibm9kZS0xIiwibXMiOjY2ODB9LHsiYXQiOjgxNTkwLCJkaXNrIjoibG9zdFJlcGxpZXMiLCJub2RlIjoibm9kZS0xIiwicmF0ZSI6MC40MSwibXMiOjI5MjV9LHsiYXQiOjgzNzE0LCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjc2NDA1LCJkYXRhIjp7InRyYWluIjoyfX0seyJhdCI6Njk2NzM2LCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjoyMzI2NCwiZGF0YSI6eyJ0cmFpbiI6MywibG9zcyI6MC42Nn19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6InRpbWV0YWJsZVJlY292ZXJzIiwibWVzc2FnZSI6IlRoZSByYWlsd2F5IHN0b29kIHN0aWxsIGZyb20gNzIwLjAgcyB0byAxMTQwLjAgcywgNDIwLjAgcyBhZnRlciB0aGUgZmF1bHRzIGVuZGVkOiBiMSwgdTEsIHUyLCB1NCBvbiBpdCByZWFjaGVkIG5vIGNhbGwgYW5kIGRpZG4ndCBsZWF2ZSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIwZjAxNDQ4IiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: '0f01448',
+    wrong:
+      "Shrunk outside the hunt, keeping only plans that ran clean with the fix. u1's radio was " +
+      'cut as it stood at L_S1, at the end of L_S7-L_S1, and the single line let its authority ' +
+      'lapse. The junction, still holding u1, asked the single line to expect it at L_S7 again, ' +
+      'so the single line knew u1 only as due at a signal behind it. A train the area knows ' +
+      "doesn't register at a berth, so u1 couldn't register at L_S1, and stood there for good, " +
+      'and every other train waited.',
+    fix:
+      'A train an area knows only as due at a signal, holding no route, registers at the berth ' +
+      "of another of the area's signals it stands still at.",
+    test: 'test/interlocking/authority-fold.test.ts',
+  },
 ];
