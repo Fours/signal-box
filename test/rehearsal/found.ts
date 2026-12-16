@@ -605,4 +605,26 @@ export const FOUND: readonly FoundBug[] = [
       "signal's route unset, gets that route asked for first.",
     test: 'test/dispatcher/stranded.test.ts',
   },
+  {
+    name: 'radio-unsubscribed',
+    mix: 'network',
+    mode: 'chaos',
+    seed: 927,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+    faults: 42,
+    shrunkTo: 2,
+    runs: 87,
+    line: 'eyJzZWVkIjo5MjcsIm1vZGUiOiJjaGFvcyIsInBsYW4iOlt7ImF0IjozOTA5LCJsb3NlIjoicGxhbnQiLCJwZWVyIjoibm9kZS0xIiwicmF0ZSI6MC4yMywibXMiOjYyOTZ9LHsiYXQiOjY2OTU5NCwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo1MDQwNiwiZGF0YSI6eyJ0cmFpbiI6Nn19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6InRpbWV0YWJsZVJlY292ZXJzIiwibWVzc2FnZSI6IlRoZSByYWlsd2F5IHN0b29kIHN0aWxsIGZyb20gNzIwLjAgcyB0byAxMTQwLjAgcywgNDIwLjAgcyBhZnRlciB0aGUgZmF1bHRzIGVuZGVkOiB1MSwgdTIsIHU0IG9uIGl0IHJlYWNoZWQgbm8gY2FsbCBhbmQgZGlkbid0IGxlYXZlIn0sInNjZW5hcmlvVmVyc2lvbiI6IjI4ZjY4NGIiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: '28f684b',
+    wrong:
+      'Shrunk outside the hunt, keeping only plans that ran clean with the fix. A fault ' +
+      "dropping messages between node-1 and the plant's member lost u2's computer's subscribe " +
+      'to its radio, 5 s into the run. Its subscribe to its cab got through, and the cab kept ' +
+      'talking, so the computer never subscribed again, and no answer reached it all run. u2 ' +
+      'never drove, and u1 and u4 waited for it.',
+    fix: 'The computer subscribes to its radio again once two renewals have gone unanswered.',
+    test: 'test/train/computer.test.ts',
+  },
 ];

@@ -1,5 +1,5 @@
 {
-  "version": "8411ed2+changes",
+  "version": "28f684b+changes",
   "mode": "contract",
   "mix": "heavy",
   "seeds": {
@@ -8,14 +8,14 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 43481,
+  "ms": 43031,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 7908,
   "violated": {},
   "failed": 0,
-  "expected": 27,
+  "expected": 28,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],

@@ -12,7 +12,7 @@ Each train has an on-board computer that drives it on its movement authority ([0
 
 **The computer is an ordinary actor, not a persistent one.** Its state is what it has heard since it started, and nothing in it is journaled. On every start it:
 
-1. subscribes to its train's cab and radio, and waits for odometry, subscribing again once the cab has gone unheard for `holdMs`, as it does when the plant's member restarts (milestone 4);
+1. subscribes to its train's cab and radio, and waits for odometry, subscribing again once the cab has gone unheard for `holdMs`, as it does when the plant's member restarts (milestone 4), and to its radio alone once two renewals have gone unanswered, as when its subscribe was lost on the way (milestone 4, T8);
 2. reports to the area its head is in, over the radio;
 3. drives on whatever authority comes back, which after a restart is the authority the area remembers, renewed.
 
@@ -54,6 +54,7 @@ Accepted. T6 proved it on one area, and T9 on three nodes, where computers die w
 - **T10 (2026-12-11):** in `npm run example:network`, with and without `--kill node-2 --at 20m`, a killed node's trains brake to a stand on their cabs, and their computers come back on the other nodes and drive them on from what the areas know. The dev view draws each train's end of authority from its computer's status.
 - **Milestone 4, T2 (2026-12-13):** in a Rehearsal run, the plant's member restarts when a partition downs it, and its cabs and radios forget their subscribers. Computers that subscribed only on start never heard their trains again, and drove on a cab that told them nothing. Now a computer subscribes to its cab and radio again on the first cycle `holdMs` after it last heard the cab, and once each `holdMs` after that, in `test/train/computer.test.ts`, and the railway runs on after the partition heals, in `test/rehearsal/scenario.test.ts`.
 - **Milestone 4, T8 (2026-12-15):** the hunt found u2's authority lapsing as it stood at L_S8, the boundary from the terminus into the single line, its radio cut. Its computer reported only to the terminus, whose track it stood in, which answered that its authority had lapsed and can't register it at the single line's signal, so nobody took u2 up again and the trains behind it waited for good (`unheard-at-boundary` in [0021](0021-the-hunt.md)). The computer also reports to the area whose signal its head stands at the berth of (`test/train/computer.test.ts`).
+- **Milestone 4, T8 (2026-12-15):** round 1 found u2's subscribe to its radio lost to a fault dropping messages between its computer's node and the plant's, 5 s into the run. Its subscribe to its cab got through, and the cab kept talking, so the computer never subscribed again. No answer reached it all run, so it never drove; once its areas let it lapse, the single line forgot it for good (`radio-unsubscribed` in [0021](0021-the-hunt.md)). Now the computer subscribes to its radio again once two renewals have gone unanswered (`test/train/computer.test.ts`).
 
 ## Consequences
 

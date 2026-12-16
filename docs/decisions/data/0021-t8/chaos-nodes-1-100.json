@@ -1,5 +1,5 @@
 {
-  "version": "8411ed2+changes",
+  "version": "28f684b+changes",
   "mode": "chaos",
   "mix": "nodes",
   "seeds": {
@@ -8,14 +8,14 @@
   },
   "ran": 100,
   "runs": 110,
-  "ms": 43075,
+  "ms": 42998,
   "workers": 10,
   "workerHeapMb": 768,
   "node": "v26.12.1",
   "faults": 3822,
   "violated": {},
   "failed": 0,
-  "expected": 21,
+  "expected": 20,
   "checkedTwice": 10,
   "nondeterministic": [],
   "shrunk": [],

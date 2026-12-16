@@ -120,6 +120,13 @@ export interface TrainComputerState {
    * the cab has been unheard for `holdMs` the computer subscribes again.
    */
   readonly cabHeardAt: number;
+  /**
+   * When the computer last subscribed to its radio, or last heard an answer over it, on its own
+   * clock. A subscribe can be lost on its way to the plant's member, and the cab's can get
+   * through, so once two renewals have gone unanswered the computer subscribes to its radio again
+   * (T8's hunt).
+   */
+  readonly radioHeardAt: number;
   /** When the cab's last odometry came, on the computer's clock: how old what it says is. */
   readonly odometryAt: number;
 }
@@ -468,9 +475,9 @@ export function trainComputer(
         ctx.stop();
         return state;
       case 'authority':
-        return authority(state, msg, ctx);
+        return authority({ ...state, radioHeardAt: ctx.now() }, msg, ctx);
       case 'noAuthority':
-        return noAuthority(state, msg);
+        return noAuthority({ ...state, radioHeardAt: ctx.now() }, msg);
       case 'changeEnds':
         return changeEnds(state, msg.berth, ctx);
       case 'status':
@@ -484,9 +491,13 @@ export function trainComputer(
         // otherwise wait for the renewal, and the train must brake for the boundary meanwhile.
         const next = awaitingNext(state) ? report(state, ctx) : state;
         const now = ctx.now();
-        if (now - next.cabHeardAt < holdMs) return next;
-        subscribe(ctx);
-        return { ...next, cabHeardAt: now };
+        if (now - next.cabHeardAt >= holdMs) {
+          subscribe(ctx);
+          return { ...next, cabHeardAt: now, radioHeardAt: now };
+        }
+        if (now - next.radioHeardAt < 2 * renewMs) return next;
+        radio.tell({ type: 'subscribe', train, replyTo: me(ctx) });
+        return { ...next, radioHeardAt: now };
       }
       case 'renew':
         return report(state, ctx);
@@ -507,6 +518,7 @@ export function trainComputer(
         reportNext: true,
         heard: false,
         cabHeardAt: ctx.now(),
+        radioHeardAt: ctx.now(),
         odometryAt: ctx.now(),
       };
     },

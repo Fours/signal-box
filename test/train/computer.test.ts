@@ -728,6 +728,37 @@ describe('what the computer ignores', () => {
     }
   });
 
+  it('subscribes to its radio again once two renewals have gone unanswered (T8)', async () => {
+    // T8's hunt: u2's subscribe to its radio was lost to a fault between its node and the plant's.
+    // Its cab's got through, so the computer never subscribed again, and no answer reached it all
+    // run: it never drove.
+    const p = probed();
+    await kit.settle();
+    const subscribes = (probe: typeof p.cab | typeof p.radio) =>
+      probe.messages().filter((m) => m.type === 'subscribe').length;
+    expect([subscribes(p.cab), subscribes(p.radio)]).toEqual([1, 1]);
+    const answer: TrainMsg = { type: 'noAuthority', area: 'dj', inReplyTo: 0, why: 'unregistered' };
+    // Answered every 5 s, as an area answers each renewal: it never subscribes again.
+    for (let i = 0; i < 30; i += 1) {
+      p.ref.tell(p.odometry);
+      if (i % 10 === 0) p.ref.tell(answer);
+      await kit.advance(500);
+    }
+    expect([subscribes(p.cab), subscribes(p.radio)]).toEqual([0, 0]);
+    // Last answered at 10 s. Unanswered for two renewals, 10 s, it subscribes to its radio again
+    // by 20.5 s, and not to its cab, which it still hears.
+    for (let i = 0; i < 9; i += 1) {
+      p.ref.tell(p.odometry);
+      await kit.advance(500);
+    }
+    expect([subscribes(p.cab), subscribes(p.radio)]).toEqual([0, 0]);
+    for (let i = 0; i < 2; i += 1) {
+      p.ref.tell(p.odometry);
+      await kit.advance(500);
+    }
+    expect([subscribes(p.cab), subscribes(p.radio)]).toEqual([0, 1]);
+  });
+
   it('subscribes to its cab and radio again once the cab has gone unheard for holdMs, as after the plant member restarts', async () => {
     const p = probed();
     await kit.settle();
