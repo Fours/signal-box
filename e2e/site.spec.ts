@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LOCAL, SITE_HOST } from './site.ts';
 
-// T9: both pages as the deployed site serves them. Each names its own URL on
+// T9: every page as the deployed site serves them, the hunt page since milestone 4's T9. Each names its own URL on
 // signalbox.kylewillett.com for search engines and link previews. PostHog is a chunk of its own
 // that neither page waits for: not among the page's scripts or preloads, but imported once the
 // page is idle, after the first render (site/src/analytics.ts). Under automation it never loads,
@@ -18,6 +18,11 @@ const PAGES = [
     path: '/how-it-works/',
     url: `${SITE}how-it-works/`,
     ready: (page: Page) => page.getByRole('heading', { name: 'How Signal Box works' }),
+  },
+  {
+    path: '/hunt/',
+    url: `${SITE}hunt/`,
+    ready: (page: Page) => page.getByRole('heading', { name: 'What the hunt found' }),
   },
 ];
 

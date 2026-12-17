@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What the hunt found · Signal Box</title>
+    <meta
+      name="description"
+      content="Signal Box's hunt: 281,000 seeded runs of a railway and its cluster under faults, the 28 bugs they found, and each one failing on the signalling panel."
+    />
+    <link rel="canonical" href="https://signalbox.kylewillett.com/hunt/" />
+    <meta property="og:title" content="What the hunt found · Signal Box" />
+    <meta
+      property="og:description"
+      content="A railway on a Troupe cluster, run under faults seed by seed until no two trains could meet: the bugs the hunt found, and each one failing on the panel."
+    />
+    <meta property="og:url" content="https://signalbox.kylewillett.com/hunt/" />
+    <meta property="og:type" content="article" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="article">
+      <nav class="top">
+        <a href="/">← The signalling panel</a> &middot; <a href="/how-it-works/">How it works</a>
+      </nav>
+
+      <h1>What the hunt found</h1>
+      <p class="lede">
+        Signal Box is meant never to let two trains meet, whatever breaks. The hunt tests that by
+        running the railway and its cluster over and over, each time under a different set of faults
+        drawn from a <strong>seed</strong>, and judging every run on the railway's own record of
+        what really happened. It ran the railway 281,000 times and found 28 bugs. None of them was a
+        collision. Each is fixed, and you can watch each one fail on the signalling panel, from a
+        run recorded before its fix.
+      </p>
+      <p>
+        How the hunt works is on the <a href="/how-it-works/#rehearsal">how-it-works page</a>, and
+        the full record, with every number, is
+        <a href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0021-the-hunt.md"
+          >decision 0021</a
+        >.
+      </p>
+      <p>
+        Each <strong>Watch it</strong> opens the panel on that run, read only, at 16 times real
+        time. It plays from the start and stops where the run went wrong, with what broke drawn on
+        the panel and the invariant's words in the log. Drag the timeline to see the rest.
+      </p>
+
+      <h2 id="numbers">The last round: 100,000 runs, no violations</h2>
+      <p>
+        Each run is twenty minutes of the morning rush: eight trains on three areas, the control
+        system on three nodes, with faults for the first twelve minutes and none after, so the
+        railway has time to get moving again. A seed draws its faults from one of five
+        <strong>mixes</strong>, and runs in one of two network modes. The last round ran seeds 1 to
+        10,000 of every mix in both modes on the fixed code, and no run broke an invariant.
+      </p>
+      <div class="numbers">
+        <table>
+          <thead>
+            <tr>
+              <th>Mix</th>
+              <th>Mode</th>
+              <th>Seeds</th>
+              <th>Faults</th>
+              <th>Violations</th>
+              <th>Expected</th>
+              <th>Hours</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-summary="contract-all">
+              <td>all</td>
+              <td>contract</td>
+              <td>10,000</td>
+              <td>461,711</td>
+              <td>0</td>
+              <td>1,676</td>
+              <td>1.0</td>
+            </tr>
+            <tr data-summary="chaos-all">
+              <td>all</td>
+              <td>chaos</td>
+              <td>10,000</td>
+              <td>480,681</td>
+              <td>0</td>
+              <td>1,519</td>
+              <td>1.0</td>
+            </tr>
+            <tr data-summary="contract-nodes">
+              <td>nodes</td>
+              <td>contract</td>
+              <td>10,000</td>
+              <td>386,984</td>
+              <td>0</td>
+              <td>1,855</td>
+              <td>1.0</td>
+            </tr>
+            <tr data-summary="chaos-nodes">
+              <td>nodes</td>
+              <td>chaos</td>
+              <td>10,000</td>
+              <td>386,984</td>
+              <td>0</td>
+              <td>1,855</td>
+              <td>1.0</td>
+            </tr>
+            <tr data-summary="contract-network">
+              <td>network</td>
+              <td>contract</td>
+              <td>10,000</td>
+              <td>317,053</td>
+              <td>0</td>
+              <td>2,144</td>
+              <td>1.0</td>
+            </tr>
+            <tr data-summary="chaos-network">
+              <td>network</td>
+              <td>chaos</td>
+              <td>10,000</td>
+              <td>353,819</td>
+              <td>0</td>
+              <td>1,958</td>
+              <td>1.0</td>
+            </tr>
+            <tr data-summary="contract-railway">
+              <td>railway</td>
+              <td>contract</td>
+              <td>10,000</td>
+              <td>234,054</td>
+              <td>0</td>
+              <td>2,232</td>
+              <td>1.0</td>
+            </tr>
+            <tr data-summary="chaos-railway">
+              <td>railway</td>
+              <td>chaos</td>
+              <td>10,000</td>
+              <td>234,054</td>
+              <td>0</td>
+              <td>2,232</td>
+              <td>0.9</td>
+            </tr>
+            <tr data-summary="contract-heavy">
+              <td>heavy</td>
+              <td>contract</td>
+              <td>10,000</td>
+              <td>804,812</td>
+              <td>0</td>
+              <td>2,652</td>
+              <td>1.0</td>
+            </tr>
+            <tr data-summary="chaos-heavy">
+              <td>heavy</td>
+              <td>chaos</td>
+              <td>10,000</td>
+              <td>849,877</td>
+              <td>0</td>
+              <td>2,508</td>
+              <td>1.0</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Every mix</td>
+              <td>both</td>
+              <td>100,000</td>
+              <td>4,510,029</td>
+              <td>0</td>
+              <td>20,631</td>
+              <td>9.8</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <ul>
+        <li>
+          <strong>The mixes.</strong> <code>all</code> draws node, clock, network and disk faults,
+          and the railway's own. <code>nodes</code> kills, pauses and stops nodes, with disk faults.
+          <code>network</code> cuts, slows and drops the network. <code>railway</code> draws only
+          the railway's own: radios that drop and delay messages, points that stick or lose
+          detection, track circuits that fail, trains that brake late. <code>heavy</code> draws
+          everything at twice the rate, three at once. Every mix but <code>railway</code> draws the
+          railway's own faults too.
+        </li>
+        <li>
+          <strong>The modes.</strong> In contract mode the network keeps each connection's messages
+          in order. In chaos mode it may reorder them too. Safety has to hold in both.
+        </li>
+        <li>
+          <strong>Expected</strong> violations are the limits no interlocking can defend against,
+          and the invariants say why: a train braking late overruns its signal by no more than the
+          shortest overlap, a train that overran then waits for a signaller, and a train stranded
+          where no signal can register it waits too.
+        </li>
+        <li>
+          <strong>Hours</strong> are wall time on ten worker processes on one laptop. Every
+          thousandth seed ran twice, and gave the same run both times.
+        </li>
+      </ul>
+      <p>
+        It took five rounds to get there. The first sweep, 10,000 seeds of each mix, failed between
+        a fifth and a half of them. Round 1, a thousand seeds of each mix in each mode with the
+        radio storm fixed, failed 3,397 of 10,000 runs. Run again with round 1's fixes, it failed
+        one. Round 2, ten times the size, failed five of 100,000, and run again with those fixed,
+        none. One more round ran on tight timings, to look for orderings the site's timings hide.
+      </p>
+
+      <h2 id="unsafe">Bugs that let a train go further than it should</h2>
+      <p>
+        No train ever hit another, and no points ever moved under a train. But these eight let a
+        train run past the end of its authority, or showed it authority it shouldn't have had. None
+        of them led to a collision, but each took away a margin the railway relies on to keep trains
+        apart.
+      </p>
+      <article class="bug" id="blank-cab">
+        <h3>A cab gone blank while its train ran <code>blank-cab</code></h3>
+        <p class="found">
+          Caught by <code>noOverrun</code> on seed 48 of the <code>all</code> mix in contract mode:
+          52 faults, shrunk to 2.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> A node left the cluster as u2 ran, and u2's computer
+          started again on another node. It asked only the area its front was in, which didn't know
+          u2 and answered with no authority. So the computer blanked u2's cab while u2 was still
+          running on the next area's authority, and u2 ran on with nothing on its display.
+        </p>
+        <p>
+          <strong>The fix.</strong> A computer with no authority, or past its deadline, stops
+          driving a moving train, so the cab brakes on its own under what it last showed.
+          <a href="https://github.com/Fours/signal-box/commit/82dc332">82dc332</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=blank-cab">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="repaired-track-circuit">
+        <h3>
+          A repaired track circuit taken for a train leaving <code>repaired-track-circuit</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noOverrun</code> on seed 1 of track circuits failing alone, at ten times
+          their rate, in contract mode: 19 faults, shrunk to 4.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> Route J_S8&ndash;J_J7 runs off the edge of the railway
+          through one section, J_T16. Its track circuit failed, showing occupied, after the route
+          was set for u2. Repaired, it read clear, and the junction took that for u2 leaving the
+          railway: it released the route with u2 two sections short of it at 20&nbsp;m/s, and took
+          its authority away.
+        </p>
+        <p>
+          <strong>The fix.</strong> That last section releases on reading clear only once no train
+          with authority through the route is still behind it.
+          <a href="https://github.com/Fours/signal-box/commit/c2685f6">c2685f6</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=repaired-track-circuit">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="stale-drives">
+        <h3>Driving from where the train used to be <code>stale-drives</code></h3>
+        <p class="found">
+          Caught by <code>noOverrun</code> on seed 107 of the <code>all</code> mix in contract mode:
+          45 faults, shrunk to 7.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u2's computer started again on another node as u2 ran at
+          18&nbsp;m/s toward L_S6. Two late commands reached the cab together, and the computer
+          planned as if u2 were where the cab's last reading put it, not where it had run on to
+          since. u2 braked too late and passed L_S6.
+        </p>
+        <p>
+          <strong>The fix.</strong> Every command names the reading it was planned from, the cab
+          ignores one planned from a reading too old, and the computer allows for how far the train
+          may have run since.
+          <a href="https://github.com/Fours/signal-box/commit/f7e85ee">f7e85ee</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=stale-drives">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="no-overlap-end">
+        <h3>Braking for an end with no overlap <code>no-overlap-end</code></h3>
+        <p class="found">
+          Caught by <code>noRunThrough</code> on seed 1 of the <code>all</code> mix in contract
+          mode: 44 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u1 turned round at the terminus and was registered at
+          T_S3, 258&nbsp;m back. A train registered where it stands has no overlap beyond the end of
+          its authority, but its computer braked for that end as for any other. Under a fault that
+          made it brake late by 170&nbsp;m, u1 ran past T_S3 and through points T_P2, set against it
+          for u4.
+        </p>
+        <p>
+          <strong>The fix.</strong> An authority says whether its end has an overlap. Toward one
+          without, the computer plans as if it brakes late by the shortest overlap.
+          <a href="https://github.com/Fours/signal-box/commit/0473924">0473924</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=no-overlap-end">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="handoff-after-restart">
+        <h3>A handoff forgotten in a restart <code>handoff-after-restart</code></h3>
+        <p class="found">
+          Caught by <code>noOverrun</code> on seed 237 of the <code>all</code> mix in contract mode:
+          45 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> A disk hang restarted every area as u1 ran toward L_S7,
+          the boundary into the single line. The junction asked the single line again to expect u1.
+          The single line had already given u1 authority past L_S7, no longer took it for the train
+          it had accepted, and never answered. u1 ran on to L_S7 on the junction's authority alone,
+          couldn't stop, and passed it.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train the area knows, with authority running on from the
+          boundary signal, is the train it accepted there, and is answered as such.
+          <a href="https://github.com/Fours/signal-box/commit/563f611">563f611</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=handoff-after-restart">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="short-of-boundary">
+        <h3>Braking for a boundary too late to stop <code>short-of-boundary</code></h3>
+        <p class="found">
+          Caught by <code>noOverrun</code> on seed 35 of the <code>all</code> mix in contract mode:
+          52 faults, shrunk to 7.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u2's computer started again on another node as u2 ran at
+          20&nbsp;m/s toward J_S10, the boundary into the junction. It heard only the single line's
+          authority, which ends at J_S10. The junction, whose authority u2 was running on, was
+          moving to another node and didn't answer for ten seconds. Braking for J_S10 from too close
+          to stop, u2 passed it.
+        </p>
+        <p>
+          <strong>The fix.</strong> Short of a boundary it can't stop at, the computer stops
+          driving, so the cab brakes under the authority it still shows, and it reports every cycle
+          until the next area answers.
+          <a href="https://github.com/Fours/signal-box/commit/09bdee8">09bdee8</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=short-of-boundary">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="drive-before-turn">
+        <h3>A command from before the train turned round <code>drive-before-turn</code></h3>
+        <p class="found">
+          Caught by <code>noUnsafeAuthority</code> on seed 74 of the <code>heavy</code> mix in chaos
+          mode: 101 faults, shrunk to 14.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u1 turned round in a terminus platform. A command
+          planned before the turn, held up in the network, arrived after it, and the cab showed the
+          end u1 had just reached, now behind it, as if it were ahead: across points lying the wrong
+          way.
+        </p>
+        <p>
+          <strong>The fix.</strong> The cab ignores a command planned from a reading taken before
+          the train last changed ends.
+          <a href="https://github.com/Fours/signal-box/commit/991b374">991b374</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=drive-before-turn">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="late-drive-hold">
+        <h3>A late command that kept the train going <code>late-drive-hold</code></h3>
+        <p class="found">
+          Caught by <code>noOverrun</code> on seed 38 of the <code>all</code> mix in chaos mode: 56
+          faults, shrunk to 12.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> A disk hang held up a command to u2 for 1.7&nbsp;s as it
+          ran at 19&nbsp;m/s toward J_S10. The cab ran on at that speed for its full 2&nbsp;s hold
+          from when the command arrived, 1.7&nbsp;s longer than the computer had allowed for, and u2
+          passed J_S10 braking.
+        </p>
+        <p>
+          <strong>The fix.</strong> The cab's hold counts from the reading a command was planned
+          from, not from when it arrives.
+          <a href="https://github.com/Fours/signal-box/commit/c60286a">c60286a</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=late-drive-hold">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+
+      <h2 id="stuck">Bugs that left the railway stuck</h2>
+      <p>
+        None of these is dangerous. The railway fails safe: a train with nothing to go on stops. But
+        a railway that stops for good once the faults are over is broken too, and someone would have
+        to come and tidy it up by hand. Each of these left a train standing, or track locked, for
+        the rest of the run.
+      </p>
+      <article class="bug" id="radio-storm">
+        <h3>The radio storm <code>radio-storm</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 87 of the <code>all</code> mix in
+          contract mode: 43 faults, shrunk to 9.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> A train's computer started again while its train stood
+          just short of a signal, inside the 20&nbsp;m it stops short by. It worked out less than no
+          room left, and refused the authority it was given, though the train was standing. The area
+          answered with the same authority, and the computer refused it and asked again at once: up
+          to 6,145 answers in ten seconds, for the rest of the run, and the train never moved.
+        </p>
+        <p>
+          <strong>The fix.</strong> A standing train takes any authority, and one already refused is
+          refused again without asking.
+          <a href="https://github.com/Fours/signal-box/commit/040d4dc">040d4dc</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=radio-storm">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="release-after-restart">
+        <h3>
+          Sections that came back clear, but never released <code>release-after-restart</code>
+        </h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 10 of the <code>all</code> mix in
+          contract mode: 54 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> A partition cut the terminus's node off for 7.6&nbsp;s
+          as a train ran out through a route that had begun to release. Started again, the terminus
+          saw the sections behind the train come back clear from unknown, never from occupied, which
+          isn't proof a train left them. So none released, and the route held two sections for good.
+        </p>
+        <p>
+          <strong>The fix.</strong> A section that comes back clear behind a train already releasing
+          the route releases as one that cleared.
+          <a href="https://github.com/Fours/signal-box/commit/b99c789">b99c789</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=release-after-restart">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="ran-on-past">
+        <h3>A train that left, still holding its route <code>ran-on-past</code></h3>
+        <p class="found">
+          Caught by <code>noRoutesLeftLocked</code> on seed 385 of the <code>all</code> mix in
+          contract mode: 50 faults, shrunk to 4.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> The terminus was cut off as u4 ran out on
+          T_S5&ndash;L_S8 into the single line. Started again, it saw the route's sections only as
+          clear, so none released. u4 kept reporting to it, and its authority to the boundary was
+          renewed for the rest of the run, holding the route and its overlap in the single line.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train whose own report puts its front past the boundary, in
+          the next area, with all its authority here known clear, has left.
+          <a href="https://github.com/Fours/signal-box/commit/62af15e">62af15e</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=ran-on-past">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="unknown-at-exit">
+        <h3>A stranger at the exit <code>unknown-at-exit</code></h3>
+        <p class="found">
+          Caught by <code>noRoutesLeftLocked</code> on seed 295 of the <code>all</code> mix in
+          contract mode: 49 faults, shrunk to 2.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u2's radio was cut as it drew up at J_S10, the boundary
+          into the junction, and its authority lapsed in both areas as it stood there. The single
+          line now took it for a train it didn't know, and a train it didn't know, standing in the
+          route's last section, didn't let the route go as a known one would have.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train the area doesn't know, standing in a boundary route's
+          last section, lets the route go.
+          <a href="https://github.com/Fours/signal-box/commit/83e1f43">83e1f43</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=unknown-at-exit">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="taken-up-in-route">
+        <h3>A train stopped inside its own route <code>taken-up-in-route</code></h3>
+        <p class="found">
+          Caught by <code>noRoutesLeftLocked</code> on seed 94 of the <code>all</code> mix in
+          contract mode: 38 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1's radio was cut for 56&nbsp;s just after it was given
+          route J_S1&ndash;J_S4. Its computer stopped it inside the route and its authority lapsed.
+          No signal could register a train standing there, so it stood for good, holding the route.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train standing inside a route, facing its way, with the track
+          ahead locked and clear and nobody else holding it, is given the rest of the route again.
+          <a href="https://github.com/Fours/signal-box/commit/c6b910f">c6b910f</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=taken-up-in-route">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="restart-before-release">
+        <h3>A restart on the wrong tick <code>restart-before-release</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 12 of the <code>nodes</code> mix in
+          contract mode: 50 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> The terminus restarted on the very tick u1's tail left
+          the first section of T_S7&ndash;T_J6, before any of the route had released. That section
+          came back clear from unknown, which isn't proof the train left it, so the route held every
+          section behind u1 for good, and u4 never left the terminus.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train's own report releases the sections of its route that
+          read clear behind its front.
+          <a href="https://github.com/Fours/signal-box/commit/176220d">176220d</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=restart-before-release">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="platform-held">
+        <h3>A platform held by a flicker <code>platform-held</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 63 of the <code>network</code> mix in
+          contract mode: 34 faults, shrunk to 5.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> T_T3's track circuit failed as u1 ran through it into a
+          platform. Repaired, it read clear along with the section after it, which looks just like a
+          flicker, so nothing released. By then u1 had turned round and been registered at T_S3,
+          holding none of the route, which held T_T5 for good, so u4 never left.
+        </p>
+        <p>
+          <strong>The fix.</strong> In a route a train has entered, the front releases once it and
+          every section up to an occupied one read clear, and a route to buffers goes once all it
+          holds is the section a train stands in.
+          <a href="https://github.com/Fours/signal-box/commit/742bcce">742bcce</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=platform-held">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="left-by-lapse">
+        <h3>A working ended too soon <code>left-by-lapse</code></h3>
+        <p class="found">
+          Caught by <code>noRoutesLeftLocked</code> on seed 3 of the <code>heavy</code> mix in chaos
+          mode: 96 faults, shrunk to 10.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1's authority lapsed as it was leaving, with its radio
+          losing nine messages in ten, and every area let it go, so the dispatcher ended its working
+          as if it had left the railway. Taken up again, b1 ran to J_S4 and stood there for good
+          with J_S1&ndash;J_S4 still held: nothing asked for the route out.
+        </p>
+        <p>
+          <strong>The fix.</strong> A leaving working that was ended starts again once an area knows
+          its train again. <a href="https://github.com/Fours/signal-box/commit/e911b4d">e911b4d</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=left-by-lapse">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="set-for-lapsed">
+        <h3>A route set for a train that lost its authority <code>set-for-lapsed</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 38 of the <code>nodes</code> mix in
+          contract mode: 38 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> L_S8&ndash;L_S2 was set for u2, whose authority lapsed
+          under a radio cut before the signal cleared. u2 was registered again at L_S2 and ran into
+          the route's sections, so the route could neither clear nor release, and it blocked u2's
+          next route for good.
+        </p>
+        <p>
+          <strong>The fix.</strong> The dispatcher cancels a set route that no train's authority
+          ends at, once every area has answered.
+          <a href="https://github.com/Fours/signal-box/commit/ab09456">ab09456</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=set-for-lapsed">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="unheard-at-boundary">
+        <h3>Unheard at a boundary <code>unheard-at-boundary</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 7 of the <code>all</code> mix in contract
+          mode: 47 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u2's authority lapsed under a radio cut as it stood at
+          L_S8, the boundary from the terminus into the single line. Its computer reported only to
+          the terminus, whose track it stood in, and the terminus can't register a train at the
+          single line's signal, so nobody took it up again.
+        </p>
+        <p>
+          <strong>The fix.</strong> The computer also reports to the area whose signal it stands at.
+          <a href="https://github.com/Fours/signal-box/commit/b2dda11">b2dda11</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=unheard-at-boundary">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="due-behind">
+        <h3>Due at a signal it had already passed <code>due-behind</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 923 of the <code>all</code> mix in
+          contract mode: 46 faults, shrunk to 4.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u1's authority lapsed in the terminus under two radio
+          cuts, with its front already past T_S7. The single line, still holding its tail, asked the
+          terminus to expect u1 at T_S7, so the terminus knew it only as due at a signal behind it,
+          and it stood there for good.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train an area knows only as due at a route's entrance,
+          standing inside the route, is taken up again there.
+          <a href="https://github.com/Fours/signal-box/commit/41bb81b">41bb81b</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=due-behind">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="front-failed">
+        <h3>A failed track circuit at the start of a route <code>front-failed</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 191 of the <code>nodes</code> mix in
+          contract mode: 35 faults, shrunk to 6.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> T_T15's track circuit failed as u1 ran into a platform
+          on T_S7&ndash;T_J6. It was the route's first section, so nothing released behind u1. By
+          the time it was repaired, u1's authority had lapsed under a radio cut and it had been
+          registered again at T_S3, holding none of the route, which held every section for good.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train standing in a route's last section lets the route go
+          once every section before it reads clear and no other train has authority through it.
+          <a href="https://github.com/Fours/signal-box/commit/12c3660">12c3660</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=front-failed">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="edge-let-go">
+        <h3>Let go at the edge of the railway <code>edge-let-go</code></h3>
+        <p class="found">
+          Caught by <code>noRoutesLeftLocked</code> on seed 594 of the <code>heavy</code> mix in
+          chaos mode: 80 faults, shrunk to 10.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1's computer was killed and started again as b1 ran on
+          J_S4&ndash;J_J15, off the edge of the railway, while its radio was losing messages. The
+          cab's hold stopped b1 just inside the route, its tail behind the signal. An earlier fix
+          let a train standing in a route let the route go, so once b1's authority lapsed nothing
+          could take it up again, and it held J_S1&ndash;J_S4 for good.
+        </p>
+        <p>
+          <strong>The fix.</strong> Only a route to buffers or to a signal is let go by a train
+          standing in it. <a href="https://github.com/Fours/signal-box/commit/9f64c10">9f64c10</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=edge-let-go">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="two-failed">
+        <h3>Two failed track circuits that looked like a train <code>two-failed</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 851 of the <code>railway</code> mix in
+          contract mode: 28 faults, shrunk to 5.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> L_T8's track circuit failed, then L_T9's, as u4 ran
+          toward them. Repaired, L_T9 went from occupied to clear with L_T8 still occupied, just as
+          it would behind a train leaving it, and the single line released it ahead of u4. u4
+          stopped just inside L_T9, outside its own authority, and stayed there.
+        </p>
+        <p>
+          <strong>The fix.</strong> No section releases while a train with authority through its
+          route is still behind it.
+          <a href="https://github.com/Fours/signal-box/commit/8411ed2">8411ed2</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=two-failed">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="gap-behind">
+        <h3>A route never asked for again <code>gap-behind</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 483 of the <code>network</code> mix in
+          contract mode: 37 faults, shrunk to 4.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u1's radio was cut as it stood at J_S2, and the junction
+          let its authority lapse and cancelled J_S2&ndash;L_S7. u1 was registered again at J_S2,
+          but the single line kept the authority it had given u1 beyond L_S7. The dispatcher looked
+          only past the furthest end, never asked for J_S2&ndash;L_S7 again, and u1 stood for good.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train standing at a signal whose route isn't set gets that
+          route asked for first.
+          <a href="https://github.com/Fours/signal-box/commit/28f684b">28f684b</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=gap-behind">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="radio-unsubscribed">
+        <h3>A lost subscription <code>radio-unsubscribed</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 927 of the <code>network</code> mix in
+          chaos mode: 42 faults, shrunk to 2.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> Five seconds into the run, a network fault lost u2's
+          computer's request to listen to its radio. Its request to its cab got through, and the cab
+          kept talking, so the computer never asked again. No answer from an area ever reached it,
+          and u2 never moved.
+        </p>
+        <p>
+          <strong>The fix.</strong> The computer subscribes to its radio again once two renewals go
+          unanswered. <a href="https://github.com/Fours/signal-box/commit/0f01448">0f01448</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=radio-unsubscribed">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="due-at-berth">
+        <h3>Due behind, standing ahead <code>due-at-berth</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 768 of the <code>heavy</code> mix in
+          chaos mode: 81 faults, shrunk to 5.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u1's radio was cut as it stood at L_S1, and the single
+          line let its authority lapse. The junction, still holding u1, asked the single line to
+          expect it at L_S7 again, so the single line knew u1 only as due at a signal behind it, and
+          couldn't register it at L_S1. It stood there for good.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train known only as due at one signal registers at another of
+          the area's signals that it stands at.
+          <a href="https://github.com/Fours/signal-box/commit/22dc8c1">22dc8c1</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=due-at-berth">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="handed-behind">
+        <h3>A route set behind a train <code>handed-behind</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 663 of the <code>heavy</code> mix in
+          contract mode: 68 faults, shrunk to 6.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> The single line let u1's authority lapse under a radio
+          cut as it stood at L_S3. A failed track circuit had kept the junction from seeing u1
+          leave, so it asked the single line to expect u1 at L_S7 again, and the single line gave u1
+          L_S7&ndash;L_S1, a route behind it. Holding a route, u1 couldn't be registered at L_S3,
+          and stood there for good.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train handed on, whose every authority starts in the
+          neighbour's track, registers at another of the area's signals that it stands at.
+          <a href="https://github.com/Fours/signal-box/commit/2934c5b">2934c5b</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=handed-behind">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="overran-in-route">
+        <h3>A train that overran, waiting for a signaller <code>overran-in-route</code></h3>
+        <p class="found">
+          Caught by <code>noRoutesLeftLocked</code> on seed 7539 of the <code>network</code> mix in
+          contract mode: 37 faults, shrunk to 4.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> Braking late by 69&nbsp;m, u2 overran J_S10 and stood
+          across the boundary, its tail in the last section of the single line's route, which
+          rightly stayed locked under it. Its authority lapsed and the dispatcher ended its working,
+          so the route was held for no working at all.
+        </p>
+        <p>
+          <strong>The fix.</strong> None to the railway. A train that overruns a signal waits for a
+          signaller, so the route left under it is now marked expected, as its standstill already
+          was. <a href="https://github.com/Fours/signal-box/commit/5d295b4">5d295b4</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=overran-in-route">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="ran-into-cancelled">
+        <h3>Into a route cancelled behind it <code>ran-into-cancelled</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 5925 of the <code>network</code> mix in
+          chaos mode: 39 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u1's radio was cut as it ran toward T_S7, and its
+          authority lapsed while it was still approaching. The terminus cancelled T_S7&ndash;T_J6,
+          held by approach locking. Braking late, u1 ran on past T_S7 on the authority its cab still
+          showed, and stood with its tail in the single line. The terminus only took up a train in a
+          route already releasing, so nothing took u1 up, and with u1 across the boundary, u4 never
+          got the single line.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train standing in a route held by approach locking behind it
+          is taken up again as in one releasing.
+          <a href="https://github.com/Fours/signal-box/commit/54b9ae7">54b9ae7</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=ran-into-cancelled">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+
+      <h2 id="planted">Bugs planted on purpose</h2>
+      <p>
+        An invariant that never fails proves nothing. So each one is shown catching what it's there
+        for: a one-line bug, planted in the interlocking, the train's computer or the dispatcher, is
+        hunted from random seeds until an invariant that names it catches it. The site can't plant a
+        bug; these runs were recorded with the bug in.
+      </p>
+      <article class="bug" id="no-conflict-check">
+        <h3>
+          The interlocking sets a route without checking for conflicts
+          <code>no-conflict-check</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noConflictingRoutes</code> on seed 1 of the <code>railway</code> mix in
+          contract mode: 21 faults, shrunk to none.
+        </p>
+        <p>
+          The single line held L_S1&ndash;L_S3 and L_S8&ndash;L_S2 at once, two routes that
+          conflict. No fault was needed: the bug breaks the railway on its own.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=no-conflict-check">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="clears-on-occupied">
+        <h3>
+          A signal clears with a section of its route occupied <code>clears-on-occupied</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noUnsafeAuthority</code> on seed 13 of the <code>railway</code> mix in
+          contract mode: 22 faults, shrunk to 1.
+        </p>
+        <p>
+          With one radio cut, b1's cab showed authority to L_S3 over L_T5, where u1 was standing.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=clears-on-occupied">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="no-single-line-claim">
+        <h3>
+          The dispatcher sets routes onto the single line without claiming it first
+          <code>no-single-line-claim</code>
+        </h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 2 of the <code>railway</code> mix in
+          contract mode: 21 faults, shrunk to none.
+        </p>
+        <p>
+          Two trains drove onto the single line from each end and stood face to face, each waiting
+          for the other, for good.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=no-single-line-claim">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="keeps-leftover-routes">
+        <h3>
+          The dispatcher never cancels a route left set by a train that ran through while its area
+          was down <code>keeps-leftover-routes</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noRoutesLeftLocked</code> on seed 5 of the <code>nodes</code> mix in
+          contract mode: 40 faults, shrunk to 1.
+        </p>
+        <p>
+          One track circuit failing at the terminus left the overlap of T_S4&ndash;L_S8 locked in
+          the single line, for no train at all.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=keeps-leftover-routes">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <p>
+        Four more were planted, and never found. Each is harmless because something else holds, and
+        a test shows what:
+      </p>
+      <ul>
+        <li>
+          <p>
+            <strong>A set route doesn't lock its points, nor do the trains on them.</strong>
+            <code>points-unlocked</code> Never found in 1,000 seeds. A train the area knows is held
+            by its route's lock, or by its own lock where it was registered, and both are checked
+            before the points' own. Only a train the area holds nothing for could reach the missing
+            check, and no seed made one.
+          </p>
+        </li>
+        <li>
+          <p>
+            <strong>A section is released when the train's front leaves it, not its tail.</strong>
+            <code>releases-at-head</code> Never found in 1,000 seeds. The route stays set until the
+            tail leaves its last section, so on every layout releasing early changes no answer the
+            interlocking gives, and no signal.
+          </p>
+        </li>
+        <li>
+          <p>
+            <strong>A restarted area takes its journal's last occupancy as true.</strong>
+            <code>trusts-old-occupancy</code> Never found in 1,000 seeds. A restarted area has every
+            set of points unknown, and refuses routes until the field's first full report replaces
+            every section. Milestone 5 looks again at the junction's three routes with no points.
+          </p>
+        </li>
+        <li>
+          <p>
+            <strong>A train measures its deadline from the answer, not from its report.</strong>
+            <code>deadline-from-answer</code> Never found in 1,000 seeds. An authority that outlives
+            the area's lease covers only track the area still holds for the train, so even radio
+            delays of 10&nbsp;s on every train break nothing.
+          </p>
+        </li>
+      </ul>
+
+      <h2 id="line">Replay a line yourself</h2>
+      <p>
+        When a run fails, the hunt shrinks it to the fewest faults that still break it, and prints
+        one <strong>replay line</strong>: the seed, the faults and the invariant, in one string.
+        Paste it into <em>Replay a line</em> on the panel, and the run plays there, from the start
+        to the moment it went wrong.
+      </p>
+      <p>
+        The code this site runs fails no seed the hunt draws, so here is a line it can't pass: train
+        u2 braking late by 400&nbsp;m, twice the shortest overlap, which is more than any
+        interlocking can protect. <code>npm run hunt -- --replay</code> fails it, and so does the
+        panel, where u2 runs past L_S8.
+      </p>
+      <p class="line">
+        <code
+          >eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MzczMTAsIndvcmxkIjoibGF0ZUJyYWtpbmciLCJtcyI6ODU0NzIsImRhdGEiOnsidHJhaW4iOjcsImV4dHJhTSI6NDAwfX1dLCJ1bnRpbE1zIjoyMDAwMDAsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub092ZXJydW4iLCJtZXNzYWdlIjoiVHJhaW4gdTIgcGFzc2VkIHRoZSBlbmQgb2YgaXRzIGF1dGhvcml0eSwgc2lnbmFsIExfUzgifSwidmVyc2lvbiI6IjEuOC4wIn0</code
+        >
+      </p>
+      <p class="watch">
+        <a
+          href="/?speed=16#replay=eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MzczMTAsIndvcmxkIjoibGF0ZUJyYWtpbmciLCJtcyI6ODU0NzIsImRhdGEiOnsidHJhaW4iOjcsImV4dHJhTSI6NDAwfX1dLCJ1bnRpbE1zIjoyMDAwMDAsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub092ZXJydW4iLCJtZXNzYWdlIjoiVHJhaW4gdTIgcGFzc2VkIHRoZSBlbmQgb2YgaXRzIGF1dGhvcml0eSwgc2lnbmFsIExfUzgifSwidmVyc2lvbiI6IjEuOC4wIn0"
+          >Watch it</a
+        ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+      </p>
+
+      <h2 id="more">More</h2>
+      <p>
+        The hunt is <code>npm run hunt</code> in the
+        <a href="https://github.com/Fours/signal-box">repository</a>, and each bug's line is
+        replayed on every commit by its tests. Rehearsal, which draws the faults and checks the
+        invariants, is part of <a href="https://github.com/Fours/troupe">Troupe</a>.
+      </p>
+      <p><a href="/">Open the signalling panel</a></p>
+    </main>
+    <script type="module" src="../src/hunt/main.ts"></script>
+  </body>
+</html>

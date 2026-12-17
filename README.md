@@ -1,14 +1,14 @@
 # Signal Box
 
-A railway signalling system on a [Troupe](https://github.com/Fours/troupe) cluster. Trains run on a simulated railway, the plant, and the control system keeps them apart: it sets routes, locks points, clears signals, grants each train permission to move, and releases the track behind it. From milestone 4, Rehearsal attacks it with faults and checks against the plant that no two trains ever meet.
+A railway signalling system on a [Troupe](https://github.com/Fours/troupe) cluster. Trains run on a simulated railway, the plant, and the control system keeps them apart: it sets routes, locks points, clears signals, grants each train permission to move, and releases the track behind it. Rehearsal then attacks it with faults, seed by seed, and checks against the plant that no two trains ever meet.
 
 Troupe's own demos show a counter, a cart and a bank account. Signal Box puts the same guarantees under something people understand at a glance, where a broken invariant is a collision, not a wrong number. It's Troupe's second real user, after [Steadfast](https://github.com/Fours/steadfast).
 
-**Try it in your browser: [signalbox.kylewillett.com](https://signalbox.kylewillett.com/)**, and read [how it works](https://signalbox.kylewillett.com/how-it-works/).
+**Try it in your browser: [signalbox.kylewillett.com](https://signalbox.kylewillett.com/)**, read [how it works](https://signalbox.kylewillett.com/how-it-works/), and see [what the hunt found](https://signalbox.kylewillett.com/hunt/).
 
 [![The signalling panel: the demo network's three areas, lit by what each interlocking knows, with trains labelled by headcode and the log beside it](docs/images/panel.png)](https://signalbox.kylewillett.com/)
 
-> **Status:** milestones 1 to 3 of 7 are done. Milestone 1 built the interlocking in one process: layouts, the plant, the field, and an interlocking per area that sets and releases routes and recovers from its journal. Milestone 2 added trains driven by on-board computers on movement authority, a dispatcher that runs a timetable, and three areas on three nodes of a Troupe cluster that hand trains between them and survive a node being killed. Milestone 3 put it all in a Web Worker behind the signalling panel, on the demo site, where a visitor runs the timetable, works the railway by hand, kills nodes, cuts radios and fails track circuits, scrubs back through the last hour, and watches the cluster from inside with Backstage. Rehearsal comes in milestone 4. See the [roadmap](docs/roadmap.md), the specs for milestones [1](docs/milestone-1.md), [2](docs/milestone-2.md) and [3](docs/milestone-3.md), and the [decision records](docs/decisions/).
+> **Status:** milestones 1 to 4 of 7 are done. Milestone 1 built the interlocking in one process: layouts, the plant, the field, and an interlocking per area that sets and releases routes and recovers from its journal. Milestone 2 added trains driven by on-board computers on movement authority, a dispatcher that runs a timetable, and three areas on three nodes of a Troupe cluster that hand trains between them and survive a node being killed. Milestone 3 put it all in a Web Worker behind the signalling panel, on the demo site, where a visitor runs the timetable, works the railway by hand, kills nodes, cuts radios and fails track circuits, scrubs back through the last hour, and watches the cluster from inside with Backstage. Milestone 4 ran it under Troupe's Rehearsal: 281,000 seeded runs under node, network, clock, disk and railway faults, judged on the plant's record, which found 28 bugs, none of them a collision, each fixed and each playable on the panel from a run recorded before its fix. See the [roadmap](docs/roadmap.md), the specs for milestones [1](docs/milestone-1.md), [2](docs/milestone-2.md), [3](docs/milestone-3.md) and [4](docs/milestone-4.md), and the [decision records](docs/decisions/).
 
 ## Try it
 
@@ -86,6 +86,26 @@ A train driven from its cab doesn't read the signals. Its on-board computer runs
 
 **Why a lease:** it's the same idea that keeps one live instance of each Troupe entity. The area may only count an authority over once its lease has run out on its own clock, and the train stops by the lease's end on its clock, with a margin for the clocks drifting apart. So a train never holds authority the area has given to someone else, whatever dies, and no clocks are ever compared. The computer keeps nothing of its own ([0012](docs/decisions/0012-a-trains-computer-keeps-nothing.md)): it starts again on any node and learns what it may do from the area, and where it is from the cab.
 
+## Rehearsal
+
+Killing a node by hand shows the railway survives one failure. The hunt looks for the ones nobody thought of. It runs the railway and its cluster under [Troupe](https://github.com/Fours/troupe)'s Rehearsal: twenty minutes of the morning rush, [`timetables/network-rush.json`](timetables/network-rush.json), on three nodes, on simulated time, under faults drawn from a seed. Nodes are killed, paused and cut off, the network drops, delays and reorders messages, clocks drift and disks hang, and the railway has faults of its own: radios that drop and delay, points that stick or lose detection, track circuits that fail, and trains that brake late. The plant runs in Rehearsal's world, beside the cluster, where no fault can stop it ([0018](docs/decisions/0018-the-plant-runs-in-rehearsals-world.md)).
+
+After every run, invariants judge what happened on the plant's own record, never on what the control system believed ([0019](docs/decisions/0019-safety-is-judged-on-the-plants-record.md)): no two trains on the same track, no points moved under a train, no train past its authority, no cab showing authority over another train's track, the railway moving again once the faults end, and nothing left locked for a train that has gone.
+
+```bash
+npm run hunt -- --seeds 1..1000
+```
+
+That runs seeds 1 to 1,000 of the `all` mix across worker processes, every core but one that fits in half the machine's memory, and prints a summary. A failing seed is shrunk to the fewest faults that still break it, and printed as one line that replays it:
+
+```bash
+npm run hunt -- --replay 'eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MzczMTAsIndvcmxkIjoibGF0ZUJyYWtpbmciLCJtcyI6ODU0NzIsImRhdGEiOnsidHJhaW4iOjcsImV4dHJhTSI6NDAwfX1dLCJ1bnRpbE1zIjoyMDAwMDAsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub092ZXJydW4iLCJtZXNzYWdlIjoiVHJhaW4gdTIgcGFzc2VkIHRoZSBlbmQgb2YgaXRzIGF1dGhvcml0eSwgc2lnbmFsIExfUzgifSwidmVyc2lvbiI6IjEuOC4wIn0'
+```
+
+That one is a run the code can't pass, made by hand, since the fixed code fails no seed the hunt draws: train u2 braking late by 400 m, twice the shortest overlap, overruns L_S8. Paste a line into **Replay a line** on the panel, or open it as `https://signalbox.kylewillett.com/#replay=<line>`, and the run plays there, drawn by the same code as the live railway, and stops where it went wrong ([0020](docs/decisions/0020-a-run-is-drawn-from-its-history.md)). `--mix` picks the faults (`all`, `nodes`, `network`, `railway` or `heavy`), `--mode chaos` lets the network reorder messages, and `--planted <bug>` hunts for a bug planted on purpose. The options are at the top of [`scripts/hunt.ts`](scripts/hunt.ts).
+
+The hunt ran in rounds, each failure shrunk, recorded, fixed and kept as a regression in [`test/rehearsal/found.ts`](test/rehearsal/found.ts), until the last round, 10,000 seeds of every mix in both modes, 100,000 runs, broke no invariant. [The hunt page](https://signalbox.kylewillett.com/hunt/) lists each bug, in plain words, with a link that plays its run on the panel, and [0021](docs/decisions/0021-the-hunt.md) has the numbers.
+
 ## The dev view
 
 ```bash
@@ -117,6 +137,7 @@ npm run schema      # build, then write layouts/layout.schema.json from the Zod 
 npm run site        # the demo site, served by Vite from site/
 npm run site:build  # the demo site, built to site/dist/
 npm run test:e2e    # build the site, then drive it in Chromium with Playwright, on a desktop and a phone
+npm run hunt        # build, then hunt seeds across worker processes: -- --seeds 1..100 --mix railway
 npm run deploy      # build the site and publish it to signalbox.kylewillett.com (DEPLOY.md)
 ```
 
@@ -132,14 +153,15 @@ npm run deploy      # build the site and publish it to signalbox.kylewillett.com
 | `src/timetable/` | The timetable format: types, Zod schema and checks |
 | `src/dispatcher/` | The dispatcher, which runs a timetable |
 | `src/worker/` | The live run behind the site: pacing on virtual time, commands and the script, views built from the record, the timeline's history, and Backstage's bridge. It names no worker globals |
-| `src/sim/` | Wires the plant and the control system together: on one system (`createSim`), or as a cluster in one process (`createNetwork`), and `scaledScheduler` for faster than real time |
+| `src/sim/` | Wires the plant and the control system together: on one system (`createSim`), or as a cluster in one process (`createNetwork`), each member set up by the same code Rehearsal uses, and `scaledScheduler` for faster than real time |
+| `src/rehearsal/` | The railway as a Rehearsal scenario: its world, the railway's own faults, the fault mixes, the safety and liveness invariants, the planted bugs, and reading a replay line |
 | `layouts/` | The built-in layouts, as JSON: a double junction, a passing loop, a terminus, and the demo network that joins them |
 | `timetables/` | The built-in timetables, as JSON |
-| `site/` | The demo site, on Vite and React: the panel at `/`, `how-it-works/`, and the worker's shell, the only file that touches the worker's globals |
+| `site/` | The demo site, on Vite and React: the panel at `/`, `how-it-works/`, `hunt/`, and the worker's shell, the only file that touches the worker's globals |
 | `e2e/` | Playwright tests of the built site |
 | `dev/` | The dev view, on Vite and React |
 | `examples/` | `npm run example` and `npm run example:network` |
-| `scripts/` | The schema's writer, the memory measure, and the deploy |
+| `scripts/` | The hunt, the schema's writer, the memory and run-cost measures, and the deploy |
 
 Three rules hold everywhere, and lint enforces them:
 
@@ -185,7 +207,7 @@ These are the terms the code, the logs and the views use.
 - **Interlocking:** the control system for one area: a persistent Troupe actor that journals what it learns and what it decides. On restart it keeps its routes but forgets what it knew about the railway, and every signal stays at danger until fresh indications prove it may clear.
 - **Lineside driver:** the plant's stand-in for a person in the cab. It drives at line speed, sees signals 400 m off, and stops short of any at danger. Timetabled trains are driven by their on-board computers instead.
 - **Cab:** the plant's controls on a train: a speed demand, a brake, and a display of the end of authority. A cab nobody drives for 2 s brakes on its own.
-- **Radio:** the plant's channel between a train and the areas. The plant owns it, so milestone 4 can cut, delay and drop its messages.
+- **Radio:** the plant's channel between a train and the areas. The plant owns it, so the hunt can cut, delay and drop its messages.
 - **On-board computer:** a train's driver in the control system, one per train, as a sharded entity. It learns where its train is from the cab's odometry, and what it may do from the area.
 - **Headcode:** a working's name, such as `1T01`, shown on the train.
 - **Working:** one journey in a timetable: where a train starts, the routes it takes, where it calls and for how long, and the working it forms next.
@@ -202,7 +224,17 @@ These are the terms the code, the logs and the views use.
 - **Handoff:** a train passing from one area to the next. The next area accepts it, and grants it authority, before it reaches the boundary.
 - **Wrong-side failure** (milestone 5): a failure that makes things less safe, such as a track circuit that shows clear while a train is on it.
 
-**Timings.** Points take 3 to 5 s to throw, approach locking holds for 120 s, overlaps for 30 s, and indications go stale after 2 s. Authority lasts 60 s from each renewal, which comes every 5 s, and the dispatcher polls every second. They're plausible, not any real railway's, and they're options so milestone 4 can vary them.
+**Rehearsal**
+
+- **Seed:** the number every chance in a run is drawn from: its faults, and when they land. The same seed gives the same run, byte for byte.
+- **Fault mix:** which kinds of fault a seed draws, and how often: `all`, `nodes`, `network`, `railway` or `heavy`.
+- **Invariant:** something that must hold in every run, judged after it on the plant's record. A violation the railway can't defend against, such as late braking inside the shortest overlap, is marked **expected**, with why.
+- **Shrinking:** taking faults out of a failing run's plan, one at a time, while it still fails, to find the fewest that break it.
+- **Replay line:** one string with a run's seed, network mode, faults and violation, as the hunt prints it. It replays the run exactly.
+- **Planted bug:** a one-line bug that only the hunt can switch on, to show an invariant catches what it's there for.
+- **Recorded run:** a run's history, trimmed to what the panel draws, saved before its bug was fixed, so the site can still play it failing.
+
+**Timings.** Points take 3 to 5 s to throw, approach locking holds for 120 s, overlaps for 30 s, and indications go stale after 2 s. Authority lasts 60 s from each renewal, which comes every 5 s, and the dispatcher polls every second. They're plausible, not any real railway's, and they're options so the hunt can vary them (`--timings tight`).
 
 ## License
 

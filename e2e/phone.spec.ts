@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 // T9, on a phone (the `phone` project: 375 × 812, touch only). The panel needs a wide screen and a
 // pointer, so its page shows a notice instead, and the railway's worker never starts. The notice
 // links to the how-it-works page, which reads on a phone: one column, nothing wider than the
-// screen, and text at a readable size (milestone 3, open question 7).
+// screen, and text at a readable size (milestone 3, open question 7). So does the hunt page, whose
+// "Watch it" links say the panel needs a wider screen (milestone 4, T9).
 
 /** Every worker the page starts, and every error it throws. */
 function watch(page: Page) {
@@ -72,6 +73,32 @@ test('the how-it-works page reads on a phone', async ({ page }) => {
     'href',
     '/',
   );
+  expect(seen.workers).toEqual([]);
+  expect(seen.errors).toEqual([]);
+});
+
+test('the hunt page reads on a phone, and each "Watch it" says the panel needs a wider screen', async ({
+  page,
+}) => {
+  const seen = watch(page);
+  await page.goto('/hunt/');
+  await expect(page.getByRole('heading', { name: 'What the hunt found', level: 1 })).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  const { sizes, outside } = await page.evaluate<{ sizes: number[]; outside: number }>(TEXT);
+  expect(sizes.length).toBeGreaterThan(100);
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
+  expect(outside).toBe(0);
+
+  const watches = page.locator('.watch');
+  await expect(watches).toHaveCount(33);
+  for (const watching of await watches.all()) {
+    await expect(watching.getByRole('link', { name: 'Watch it' })).toBeVisible();
+    await expect(watching).toContainText('the panel needs a wider screen');
+  }
+  // Followed on a phone, it lands on the notice, and starts no railway.
+  await page.locator('.watch a').first().click();
+  await expect(page.getByText(/needs a wider screen and a mouse/)).toBeVisible();
+  await page.waitForTimeout(1_000);
   expect(seen.workers).toEqual([]);
   expect(seen.errors).toEqual([]);
 });

@@ -131,6 +131,36 @@ describe('playing a recorded run', () => {
     expect(first?.about.areas).toEqual(['single']);
     expect(replayed.marks.some((m) => m.kind === 'violation' && m.at === first?.at)).toBe(true);
   });
+
+  it('runs on to a violation that falls after its last sample, and draws it there', async () => {
+    // blank-cab's shrunk run ends 200 ms after its violation, before the next sample.
+    const s = setup();
+    s.run.receive({ type: 'recorded', url: 'blank-cab.json' });
+    const replayed = (await s.until('replayed')) as Replayed;
+    const at = replayed.violations[0]?.at ?? 0;
+    expect(replayed.to).toBe(at);
+    s.run.receive({ type: 'viewAt', at, ask: 1 });
+    const past = s.posted.find((m) => m.type === 'past');
+    expect(past?.type === 'past' && past.view.at).toBeLessThan(at);
+    expect(past?.type === 'past' && past.view.at).toBeGreaterThan(at - 1_000);
+  });
+
+  it('keeps its own violation one, though the invariants have since come to expect it', async () => {
+    // overran-in-route was recorded before noRoutesLeftLocked expected a route left under a train
+    // that overran (decision 0021), and the site's invariants mark it expected now.
+    const s = setup();
+    s.run.receive({ type: 'recorded', url: 'overran-in-route.json' });
+    const replayed = (await s.until('replayed')) as Replayed;
+    const message =
+      'When the run ended, area single held L_S6-J_S10 releasing, for no working still running';
+    expect(replayed.violations.map((v) => [v.invariant, v.message])).toEqual([
+      ['noRoutesLeftLocked', message],
+    ]);
+    expect(replayed.violations[0]?.expected).toMatch(/until a signaller sends it on/);
+    expect(replayed.marks.filter((m) => m.kind === 'violation')).toHaveLength(1);
+    // Its other stated limits stay expected: u2 braking late as it overran J_S10.
+    expect(replayed.expected.map((v) => v.invariant)).toEqual(['noOverrun']);
+  });
 });
 
 describe('what can’t be played', () => {

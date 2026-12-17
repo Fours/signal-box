@@ -1,0 +1,86 @@
+/*
+ * The hunt page, on the how-it-works page's styles: the last round's numbers, and an entry for each
+ * bug. On a screen too small for the panel, each "Watch it" says so (SmallScreen.tsx's query).
+ */
+
+h3 {
+  font-size: 1.05rem;
+  line-height: 1.35;
+  margin: 0 0 4px;
+  color: #fff;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+.numbers {
+  overflow-x: auto;
+  margin: 0 0 16px;
+}
+
+.numbers table {
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+
+.numbers th,
+.numbers td {
+  padding: 4px 10px 4px 0;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--rule);
+}
+
+.numbers th:first-child,
+.numbers td:first-child,
+.numbers th:nth-child(2),
+.numbers td:nth-child(2) {
+  text-align: left;
+}
+
+.numbers tfoot td {
+  color: #fff;
+  font-weight: 600;
+  border-bottom: none;
+}
+
+.bug {
+  margin: 24px 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--rule);
+}
+
+.bug p {
+  margin: 6px 0;
+}
+
+.watch a {
+  font-weight: 600;
+}
+
+.wide {
+  display: none;
+}
+
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  .wide {
+    display: inline;
+  }
+}
+
+.line code {
+  display: block;
+  padding: 10px 12px;
+  background: var(--desk);
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: normal;
+  word-break: break-all;
+  user-select: all;
+}

@@ -1,6 +1,6 @@
 # 0019. Safety is judged on the plant's record, noted into the run's history; the journals are checked only for what the interlocking decided
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 - **Milestone:** 4
 
@@ -53,7 +53,7 @@ It does not check that no section is locked by two routes. The conflict table le
 
 ## Evidence
 
-Proposed. T3 builds and tests the invariants. T6's planted bugs prove each one catches what it's for, from random seeds.
+Accepted for milestone 4. T3 built and tested the invariants, T6's planted bugs showed four of them catching what they're for from random seeds, and T8's hunt found 28 real bugs with them. Two have no planted bug found yet, `noPointsUnderTrain` and `noRunThrough`, though `noRunThrough` caught a real one (`no-overlap-end`); the milestone's open question 11 leaves a bug past every lock to milestone 5.
 
 - **T3 (2026-12-14):** `src/rehearsal/notes.ts`, `safety.ts`, `journal.ts`, `invariants.ts` and `violations.ts`.
   - **Hand-written histories of the double junction,** in `test/rehearsal/safety.test.ts` and `journal.test.ts`. Each invariant finds what it's for at the tick it happens, with `until` when it stops, and passes the near misses: a train entering a section the tick after another leaves it, or on the same tick; points thrown the tick after a train clears them; a shortening refused under approach locking, with S1 at danger and the cab still showing S2; and authority to S2 with a train just past it on T5. Each gives the same violations with entries of every other kind mixed in, and plant records it doesn't use. `noCollision` and `noPointsUnderTrain` give the same violations with the plant's incident left out of the history as with it in.
@@ -80,6 +80,7 @@ Proposed. T3 builds and tests the invariants. T6's planted bugs prove each one c
   - **The hunt's baseline,** checked with public calls, never had to reject a shrunk line: each was clean without its bug.
 
 - **T8 (2026-12-15):** the hunt's standstills after a train braking late overran its signal, as `noOverrun` expects of a fault of the train's own, and stood past it with the trains behind it waiting. They were 106 of the 122 failures of seeds 1 to 100 at 176220d. `timetableRecovers` marks such a spell `expected`, in `test/rehearsal/liveness.test.ts`. At first it took a train that entered any section after its overrun as sent on. Eight standstills left at b2dda11 were behind u2, which overran L_S2 braking late, rolled on two sections, and stood there, never shown a new end of authority. A train then waited for a signaller until its cab showed a new end. In round 1, 18 of the 33 failures were standstills that this rule now expects. On the one traced, seed 1000 of `all` in contract mode, u2 overran L_S2 and registered again at L_S4, off its working's path, where the dispatcher had no route for it. A train now waits for a signaller until it reaches its next progress point. In round 2, u2 overran J_S10 with its tail in L_T13, inside L_S6-J_S10, and its working ended under a radio cut. `noRoutesLeftLocked` now marks a route held under such a train `expected` too (`overran-in-route`, in the same file).
+- **T9 (2026-12-17):** the last round passed with every invariant, 100,000 runs at f83a47f, with 20,631 violations marked expected, each with its why: late braking inside the shortest overlap, a train that overran waiting for a signaller, and a train stranded where no approach reaches. The hunt page shows each found bug failing by the invariant that names it ([`/hunt/`](https://signalbox.kylewillett.com/hunt/)). Three recorded runs, `left-by-lapse`, `set-for-lapsed` and `overran-in-route`, failed when they were recorded and are marked expected by today's invariants, since each has a train that overran; the panel still plays them as the violations they were recorded for ([0020](0020-a-run-is-drawn-from-its-history.md)).
 
 ## Consequences
 

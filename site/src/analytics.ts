@@ -1,7 +1,8 @@
 // PostHog, the portfolio's way: posthog-js loads as its own async chunk on the next idle frame, so
-// it stays off the critical path of both pages. The automatic pageview fires at init, so the first
+// it stays off the critical path of every page. The automatic pageview fires at init, so the first
 // view is still captured, a moment after the first render. Beside pageviews, a few events with no
-// personal data: a route set by hand, a fault started, Backstage opened, the timeline scrubbed.
+// personal data: a route set by hand, a fault started, Backstage opened, the timeline scrubbed, a
+// replay opened.
 //
 // No DOM or Vite types here, so the tests can run it under Node. browser-analytics.ts fills in the
 // environment from the page and the build.
@@ -28,7 +29,12 @@ export type SiteEvent =
   | { readonly event: 'route_set'; readonly properties: { readonly route: string } }
   | { readonly event: 'fault_started'; readonly properties: FaultProperties }
   | { readonly event: 'backstage_opened'; readonly properties?: undefined }
-  | { readonly event: 'timeline_scrubbed'; readonly properties?: undefined };
+  | { readonly event: 'timeline_scrubbed'; readonly properties?: undefined }
+  | { readonly event: 'replay_opened'; readonly properties: ReplayProperties };
+
+/** A line, pasted or linked, or a recorded run, named for its bug (milestone 4, T9). */
+type ReplayProperties =
+  { readonly kind: 'line' } | { readonly kind: 'recorded'; readonly bug: string };
 
 type FaultProperties =
   | { readonly fault: 'killNode'; readonly node: string }
@@ -101,4 +107,16 @@ export function eventOf(command: Command): SiteEvent | null {
     default:
       return null;
   }
+}
+
+/** The event a replay makes as it's opened: a line, or a recorded run with its bug's name. */
+export function replayEventOf(
+  ask:
+    | { readonly kind: 'line'; readonly line: string }
+    | { readonly kind: 'recorded'; readonly name: string },
+): SiteEvent {
+  return {
+    event: 'replay_opened',
+    properties: ask.kind === 'line' ? { kind: 'line' } : { kind: 'recorded', bug: ask.name },
+  };
 }

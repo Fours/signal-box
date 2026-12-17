@@ -49,9 +49,8 @@ jobs:
       - run: npm run test:e2e
 
   # Milestone 4's short hunt (T5): seeds 1 to 100 of every fault mix in both network modes, each
-  # tenth seed run twice to check its history repeats. Until T8's last round passes, a seed fails
-  # only on what the hunt hasn't already found: each job knows its own summary of seeds 1 to 100 on
-  # T8's latest fix (decision 0021).
+  # tenth seed run twice to check its history repeats. Since T8's last round passed, it knows no
+  # failures: any seed that fails fails the build (decision 0021).
   hunt:
     runs-on: ubuntu-latest
     timeout-minutes: 25

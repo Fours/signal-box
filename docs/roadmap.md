@@ -119,6 +119,8 @@ Scope:
 - The hunt: a million seeds or more, and a write-up of each bug found, with its replay line and what fixed it, as Troupe's milestone 5 did. Each bug's failing run is recorded before its fix, so the site can still play it.
 - Replay in the browser: a replay line, pasted or in a link, opens the run on the panel.
 
+Changed by the hunt: it stopped at 281,000 seeds, its last round 100,000 runs, since a million would have taken about four days a round on one machine ([0021](decisions/0021-the-hunt.md)).
+
 Changed by the spec, since milestones 2 and 3 made every timetabled train a cab train: `noAuthorityPastDanger` became `noUnsafeAuthority`, because a cab can rightly show authority past a signal at danger when its train can't stop short; `noSpad` became `noOverrun`; and signal lamps that fail were dropped, because a cab train never reads a lamp. They come back if milestone 5 adds trains driven by sight to the hunt.
 
 ### 5. Wrong-side failures and defence in depth

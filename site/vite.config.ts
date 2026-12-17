@@ -79,8 +79,12 @@ export default defineConfig({
     outDir,
     emptyOutDir: true,
     rolldownOptions: {
-      // Two pages: the panel, and the how-it-works page, which loads none of it.
-      input: { index: join(root, 'index.html'), howItWorks: join(root, 'how-it-works/index.html') },
+      // Three pages: the panel, and the how-it-works and hunt pages, which load none of it.
+      input: {
+        index: join(root, 'index.html'),
+        howItWorks: join(root, 'how-it-works/index.html'),
+        hunt: join(root, 'hunt/index.html'),
+      },
       // posthog-js in a chunk of its own, loaded only once the page is idle (src/analytics.ts).
       output: {
         codeSplitting: { groups: [{ name: 'posthog', test: /node_modules[\\/]posthog-js[\\/]/ }] },

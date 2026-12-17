@@ -6,7 +6,7 @@ import { LOCAL } from './site.ts';
 // simulation: they load in the worker only (milestone 3, "Repo shape"). The site's build lists
 // which modules went into which chunk in site/dist/.vite/chunks.json. Backstage's UI, with React
 // inside it, is a chunk of its own, which the page loads only when Backstage is opened (T8). The
-// how-it-works page loads none of the panel, and posthog-js is a chunk of its own (T9). The chunk
+// how-it-works and hunt pages load none of the panel, and posthog-js is a chunk of its own (T9). The chunk
 // list is the local build's, so against the live site there's nothing here to check.
 
 test.skip(!LOCAL, "the chunk list is the local build's");
@@ -41,15 +41,18 @@ test("the page's main chunk holds no Troupe core, no Zod and no simulation", () 
   expect(modules).toContain('site/src/panel/Panel.tsx');
 });
 
-test('the how-it-works page loads none of the panel, nor React', () => {
+test('the how-it-works and hunt pages load none of the panel, nor React', () => {
   const entries = chunks.filter((c) => c.build === 'page' && c.entry);
   expect(entries.map((c) => c.file).sort()).toEqual([
     expect.stringMatching(/^assets\/howItWorks-.*\.js$/) as unknown,
+    expect.stringMatching(/^assets\/hunt-.*\.js$/) as unknown,
     expect.stringMatching(/^assets\/index-.*\.js$/) as unknown,
   ]);
-  const page = entries.find((c) => c.file.startsWith('assets/howItWorks-'));
-  expect(page?.modules.filter((m) => m.startsWith('node_modules/'))).toEqual([]);
-  expect(page?.modules.filter((m) => m.includes('/panel/'))).toEqual([]);
+  for (const name of ['howItWorks', 'hunt']) {
+    const page = entries.find((c) => c.file.startsWith(`assets/${name}-`));
+    expect(page?.modules.filter((m) => m.startsWith('node_modules/'))).toEqual([]);
+    expect(page?.modules.filter((m) => m.includes('/panel/'))).toEqual([]);
+  }
 });
 
 test('posthog-js is a chunk of its own, in neither page', () => {

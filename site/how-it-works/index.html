@@ -6,7 +6,7 @@
     <title>How it works · Signal Box</title>
     <meta
       name="description"
-      content="How Signal Box keeps trains apart: a simulated railway, an interlocking on a Troupe cluster, routes, locking, and movement authority as a lease."
+      content="How Signal Box keeps trains apart: a simulated railway, an interlocking on a Troupe cluster, routes, locking, movement authority as a lease, and Rehearsal's hunt for the bugs."
     />
     <link rel="canonical" href="https://signalbox.kylewillett.com/how-it-works/" />
     <meta property="og:title" content="How Signal Box works" />
@@ -157,6 +157,57 @@
         >
         Open Backstage beside the panel to see the cluster from inside: its actors, their state and
         their journals.
+      </p>
+
+      <h2 id="rehearsal">Rehearsal: breaking it on purpose, thousands of times</h2>
+      <p>
+        Killing a node by hand shows the railway survives one failure. To find the failures nobody
+        thought of, Signal Box runs under Troupe's <strong>Rehearsal</strong>: the whole railway and
+        its cluster, twenty minutes of the morning rush, under faults drawn from a seed. Nodes are
+        killed and paused, the network is cut, slowed and made to drop and reorder messages, clocks
+        drift and jump, and disks hang. The railway has faults of its own too: radios that drop and
+        delay messages, points that stick or lose detection, track circuits that fail, and trains
+        that brake late. Everything runs on simulated time, so a run takes seconds, and the same
+        seed gives exactly the same run.
+      </p>
+      <p>
+        The plant runs beside the cluster, where no fault can stop it, because it's the railway
+        itself: a dead node loses its interlocking, not its track. Faults can still cut the plant
+        off from the nodes, which is a lost link to the lineside, and the control system has to
+        survive that.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0018-the-plant-runs-in-rehearsals-world.md"
+          >Decision 0018</a
+        >
+      </p>
+      <p>
+        After every run, a set of <strong>invariants</strong> judge what happened, on the plant's
+        own record, never on what the control system believed. The safety ones say no two trains
+        were ever on the same track, no points moved under a train, no train ran past the end of its
+        authority, and no cab ever showed authority over track another train was on. The others say
+        that once the faults end, the railway gets moving again, and nothing is left locked for a
+        train that has gone. A violation the railway can't defend against, such as a train braking
+        later than any overlap allows for, is marked <em>expected</em>, with why.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0019-safety-is-judged-on-the-plants-record.md"
+          >Decision 0019</a
+        >
+      </p>
+      <p>
+        When a run breaks an invariant, the hunt shrinks it to the fewest faults that still break
+        it, and prints a <strong>replay line</strong>: the seed and the faults in one string. Paste
+        it into <em>Replay a line</em> on the panel and the run plays there, drawn by the same code
+        as the live railway, stopping where it went wrong.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0020-a-run-is-drawn-from-its-history.md"
+          >Decision 0020</a
+        >
+      </p>
+      <p>
+        The hunt ran the railway 281,000 times and found 28 bugs, none of them a collision. Each is
+        fixed, and each can be watched failing, from a run recorded before its fix. The last round,
+        100,000 runs on the fixed code, broke no invariant.
+        <a href="/hunt/">See what the hunt found</a>
       </p>
 
       <h2 id="key">Reading the panel</h2>
@@ -316,6 +367,21 @@
           The number every chance in a run is drawn from. The same seed, and the same things done at
           the same times, give the same run.
         </dd>
+        <dt>Invariant</dt>
+        <dd>
+          Something that must hold in every run, such as no two trains on the same track, judged
+          after the run on the plant's own record.
+        </dd>
+        <dt>Replay line</dt>
+        <dd>
+          One string that holds a run's seed and faults. Pasted into the panel, it plays the run
+          again, exactly.
+        </dd>
+        <dt>Planted bug</dt>
+        <dd>
+          A one-line bug switched on only in the hunt, to show an invariant catches what it's there
+          for.
+        </dd>
         <dt>Incident</dt>
         <dd>
           Something that should never happen: a collision, a signal passed at danger, points moved
@@ -329,7 +395,8 @@
         <a href="https://github.com/Fours/signal-box">GitHub</a>, and every design choice above has
         a
         <a href="https://github.com/Fours/signal-box/tree/main/docs/decisions">decision record</a>
-        with the alternatives and the evidence. Signal Box is the second real user of
+        with the alternatives and the evidence. <a href="/hunt/">The hunt page</a> lists every bug
+        Rehearsal found. Signal Box is the second real user of
         <a href="https://github.com/Fours/troupe">Troupe</a>, an actor framework for TypeScript.
       </p>
       <p><a href="/">Open the signalling panel</a></p>

@@ -1,6 +1,6 @@
 # 0020. A run is drawn from its history by the panel's own view function, so a replay line and a recorded run play on the panel
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Milestone:** 4
 
@@ -19,6 +19,7 @@ Rehearsal names a failing run by its replay line, and keeps everything that happ
 - **Where a violation is drawn** comes from running Signal Box's invariants on the history again. They're pure, so this is cheap, and each violation returns the sections, points, signals, trains and areas it is about, beside the message it gives Rehearsal. The panel marks those objects and nothing else.
 - **The worker replays, and the page plays.** A line, pasted into "Replay a line" or in the link's fragment (`#replay=<line>`, so it never reaches CloudFront's logs), goes to the worker. The worker loads `signal-box/replay`, and Rehearsal with it, as a chunk of its own the first time a run is replayed. It stands the live run still, replays the line with Rehearsal's `replay` on the railway scenario with samples on, and posts progress every 10 s of the run's time. Once the run has ended, it posts what the page needs to play it: the span, the plan's fault marks and the violations. The page then plays the run, asking the worker for `viewAt` once a frame. It stops at the first violation, drawn where it happened, with the invariant's message in the log. A scrub goes on past it, to the end. Anything else the page asks of the railway, such as a speed, a command or back to live, leaves the replay, and the live run goes on from where it stood.
 - **Recorded runs are trimmed histories.** `npm run hunt -- --replay '<line>' --record <file>` replays a line with samples on and writes its history less the `delivered` and `processed` events, which nothing drawn reads. Each run goes to `docs/decisions/data/0021-runs-<date>/` with its line, the commit it ran on, the bug it was found with and whether it reproduced, plus an index. The site's build serves the newest folder at `runs/` and fails on a run that is missing or malformed. A link plays one as `#recorded=<name>`. The planted bugs stay in `src/`, where the site never sets them: the site plays what they did, never the code that did it, as Troupe's Rehearsal page does (Troupe's 0044).
+- **A recorded run shows what failed then.** Its own violation, the one it was recorded for, is a violation on the panel even where the site's invariants have since come to expect it, and the log says so. Its span runs on to its last violation, past its last sample if need be (T9).
 - **A line from another commit** plays, with a notice that it may not reproduce. If the line's violation doesn't happen, the log says so at the end of the run. A shrunk line ends soon after its violation.
 
 ## Alternatives considered
@@ -65,7 +66,9 @@ Rehearsal names a failing run by its replay line, and keeps everything that happ
 
     A whole twenty-minute history is about 93 MB, 92 MB of it `delivered` events.
 
-**What will prove it:** T8 records the run of every bug the hunt finds and plays each on the panel, and T9's write-up links each one. This record moves to Accepted then.
+- **Every recorded run (T9, 2026-12-17).** `e2e/hunt.spec.ts` follows each of the 32 "Watch it" links on `/hunt/`, 28 found bugs and 4 planted ones, plays each run at 256× and checks that it stops at its violation with what it's about drawn as broken, locally and against the deployed site. Doing so found two gaps, now closed:
+  - **A violation after the last sample.** A shrunk run ends soon after its violation, and in six of the 32, the violation fell after the run's last sample, a second apart. The span ended at that sample, so the panel stopped short and drew nothing broken. The span now runs on to the last violation, drawn as the last sample has it (`test/worker/replay-run.test.ts`).
+  - **A recorded violation the invariants now expect.** Three runs were recorded before T8 taught `timetableRecovers` and `noRoutesLeftLocked` that a train that overran waits for a signaller, and each has such a train, so today's invariants mark their violations expected, and the panel had nothing to stop at. A recorded run's own violation now stays a violation, keeping the invariants' why, and the log says the site's invariants now expect it. A line run on today's code is judged by today's invariants alone.
 
 ## Consequences
 

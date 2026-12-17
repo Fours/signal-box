@@ -37,7 +37,7 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0015](0015-the-plant-is-a-cluster-member-of-its-own.md) | The plant is a cluster member of its own, hosting the field, the cabs and the radio, and nothing of the control system | Accepted | 2 |
 | [0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md) | The demo's railway runs on virtual time in the worker, paced from real time, so pausing pauses the railway, and a run is its seed and its script | Accepted | 3 |
 | [0017](0017-the-panel-is-drawn-from-what-the-railway-recorded.md) | The panel is drawn from what the railway recorded, never by asking the control system, and live and past views are built by one function | Accepted | 3 |
-| [0018](0018-the-plant-runs-in-rehearsals-world.md) | The plant runs in Rehearsal's world, on simulation time, and its member is a client that faults can cut off but never stop | Proposed | 4 |
-| [0019](0019-safety-is-judged-on-the-plants-record.md) | Safety is judged on the plant's record, noted into the run's history; the journals are checked only for what the interlocking decided | Proposed | 4 |
-| [0020](0020-a-run-is-drawn-from-its-history.md) | A run is drawn from its history by the panel's own view function, so a replay line and a recorded run play on the panel | Proposed | 4 |
-| [0021](0021-the-hunt.md) | The hunt: a million seeds pass on the fixed code, and what it found | Proposed | 4 |
+| [0018](0018-the-plant-runs-in-rehearsals-world.md) | The plant runs in Rehearsal's world, on simulation time, and its member is a client that faults can cut off but never stop | Accepted | 4 |
+| [0019](0019-safety-is-judged-on-the-plants-record.md) | Safety is judged on the plant's record, noted into the run's history; the journals are checked only for what the interlocking decided | Accepted | 4 |
+| [0020](0020-a-run-is-drawn-from-its-history.md) | A run is drawn from its history by the panel's own view function, so a replay line and a recorded run play on the panel | Accepted | 4 |
+| [0021](0021-the-hunt.md) | The hunt: 100,000 runs pass on the fixed code, and what it found | Accepted | 4 |

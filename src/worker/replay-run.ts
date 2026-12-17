@@ -41,7 +41,11 @@ export interface ReplayRun {
 /** The message for anything thrown, in words. */
 const words = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** What the panel plays a run with, from its history. */
+/**
+ * What the panel plays a run with, from its history. A recorded run's own violation, the one it
+ * was recorded for, stays a violation even where the site's invariants now mark it a stated limit,
+ * keeping their why: a recording shows what failed then (milestone 4, T9).
+ */
 function replayedOf(
   plan: TimetablePlan,
   history: History,
@@ -50,8 +54,14 @@ function replayedOf(
 ): { replay: Replay; replayed: Replayed } {
   const r = replayOf(history, plan);
   const found = violationsOf(history, plan);
-  const violations = found.filter((v) => v.expected === undefined);
-  const expected = found.filter((v) => v.expected !== undefined);
+  const own = line.violation;
+  const recordedFor = (v: (typeof found)[number]): boolean =>
+    rest.recorded !== null &&
+    own !== undefined &&
+    v.invariant === own.invariant &&
+    v.message === own.message;
+  const violations = found.filter((v) => v.expected === undefined || recordedFor(v));
+  const expected = found.filter((v) => v.expected !== undefined && !recordedFor(v));
   const marks: ReplayMark[] = [
     ...r.marks,
     ...violations.map((v) => ({
@@ -61,6 +71,9 @@ function replayedOf(
     })),
   ].sort((a, b) => a.at - b.at);
   const span = r.span ?? { from: 0, to: 0 };
+  // A shrunk run ends soon after its violation, which can fall after its last sample, a second
+  // apart: the span runs on to it, drawn as the last sample has it, so the panel stops there.
+  const to = Math.max(r.railwayAt(span.to), ...violations.map((v) => v.at));
   return {
     replay: r,
     replayed: {
@@ -69,7 +82,7 @@ function replayedOf(
       mode: line.mode,
       plan: line.plan as unknown as Replayed['plan'],
       from: r.railwayAt(span.from),
-      to: r.railwayAt(span.to),
+      to,
       violations,
       expected,
       marks,

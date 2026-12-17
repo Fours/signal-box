@@ -20,7 +20,7 @@ it('names only scripts that exist', () => {
   expect(named).toContain('example');
   expect(named).toContain('example:network');
   expect(named).toContain('dev');
-  for (const script of ['site', 'site:build', 'test:e2e', 'deploy']) {
+  for (const script of ['site', 'site:build', 'test:e2e', 'deploy', 'hunt']) {
     expect(named).toContain(script);
   }
   for (const name of named) {
@@ -69,4 +69,14 @@ it('links only to files that exist', () => {
   for (const target of local) {
     expect(existsSync(new URL(`../${target}`, import.meta.url)), target).toBe(true);
   }
+});
+
+it("gives the hunt page's line to replay, and the hunt's commands as CI runs them", () => {
+  const readme = read('README.md');
+  const page = read('site/hunt/index.html');
+  const line = /npm run hunt -- --replay '([^']+)'\n/.exec(readme)?.[1];
+  expect(line).toBeDefined();
+  expect(page).toMatch(new RegExp(`<p class="line">\\s*<code\\s*>${line ?? '-'}</code`));
+  expect(readme).toContain('\nnpm run hunt -- --seeds 1..1000\n');
+  expect(read('.github/workflows/ci.yml')).toContain('npm run hunt -- --seeds 1..100');
 });

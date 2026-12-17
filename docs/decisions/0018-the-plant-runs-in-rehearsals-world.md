@@ -1,6 +1,6 @@
 # 0018. The plant runs in Rehearsal's world, on simulation time, and its member is a client that faults can cut off but never stop
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-13
 - **Milestone:** 4
 
@@ -35,7 +35,7 @@ The railway is split into its **world** and its **members**, in `src/sim/`, and 
 
 ## Evidence
 
-Proposed. T1 split the wiring; T2 proves the plant in Rehearsal's world once Troupe releases it.
+Accepted for milestone 4. T1 split the wiring, T2 proved the plant in Rehearsal's world on Troupe 1.7.0, and the hunt has run it there 281,000 times since.
 
 - **T1 (2026-12-13):** `createNetwork` builds the cluster only through `createWorld`, `plantMemberSetup` and `nodeSetup`, and every existing test passes unchanged, the site's e2e suite among them. `test/sim/members.test.ts` joins the plant's member and one node by hand, as a scenario would, with no `createNetwork`, sets each up from its setup, and runs network-hour's first five minutes: trains are placed and run with no incident, messages for `field`, `cab` and `radio` are delivered on the plant's member only, and for `area`, `train` and `dispatcher` on the node only.
 - **T2 (2026-12-13):** on Troupe 1.7.0's world (its 0057), `src/rehearsal/`: `railwayWorld` builds the world from Rehearsal's `WorldContext`, on its frozen simulation-time scheduler and the `world` chance stream, and notes every entry of the plant's record as a `worldNote` named `plant` after each tick. `railwaySetup` runs `nodeSetup` on each node, on the run's database, and `plantMemberSetup` on the plant's member, a client, through `incarnationView`: a view of the world whose listeners run on the incarnation's own clock and are all removed in `onEnd`. That view is needed, not just tidy. A downed client's process is paused for good, so its field and cab actors never reach `postStop` to unhook their tick listeners, and the world would go on calling them. The timetable's time 0 is the first moment the plant's member is up. In `test/rehearsal/scenario.test.ts`, on the rush:
@@ -45,6 +45,7 @@ Proposed. T1 split the wiring; T2 proves the plant in Rehearsal's world once Tro
   - A 20 s partition that cuts the plant's member off downs it, and it starts again as a new incarnation. Lamps drop to danger on their hold and every cab train on the railway is held, while the plant ticks on. Once it heals, every train moves again and the dispatcher ends most workings within the run, with no incident.
   - **What it found.** The restarted plant's member knew no subscriber: its fields, cabs and radios start empty, and areas and computers subscribed only on start. The railway stood for good. Now an area subscribes to its field again once it's quiet for `staleAfterMs`, and a computer to its cab and radio once the cab is unheard for `holdMs` ([0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md), [0012](0012-a-trains-computer-keeps-nothing.md)). Separately, `placeTimetabledTrains` placed two trains due at one edge on the same tick, where they collided, since a train placed on a tick isn't in the plant until the next (`test/sim/entering.test.ts`). Network-hour never queued two trains at an edge, so the demo never showed it.
 - **What a run costs (T2, 2026-12-13),** `npm run measure:run`, raw data in [data/0018-run-cost-2026-12-14.json](data/0018-run-cost-2026-12-14.json), one run at a time on an Apple M5 Pro with Node 26.12.1. A twenty-minute run of the rush with no faults takes 2.27 s and writes a 93 MB history, so a million seeds on 17 workers would take 37 hours. With Rehearsal's node, clock, network and disk faults, the median run is 2.31 s, but 11 of 50 seeds hit a radio storm (the milestone spec's open question 9) and take up to 18 s and 810 MB, which brings the mean to 4.34 s. Without them it's 2.35 s, or 38 hours for a million. 97% of every history is Rehearsal's `delivered` events, one per message an entity gets. On the eight-train rush, skipping them cut a run from 3.24 s to 2.45 s and its history from 104 MB to 0.45 MB. That's raised with Troupe rather than trimmed here (the spec's open question 2).
+- **The hunt (T5 to T8, 2026-12-14 to 2026-12-16):** 281,000 runs of the rush, in five rounds, on every fault mix in both network modes ([0021](0021-the-hunt.md)). In every mix that draws node or network faults, the plant's member is a client that Rehearsal kills, pauses, partitions and restarts, and the plant stepped through all of it: the last round, 100,000 runs at f83a47f, broke no invariant, `recovers` among them, and every seed run twice gave the same history. The world itself was never faulted, and the railway's own faults landed on it, as the ask said they should.
 
 ## Consequences
 

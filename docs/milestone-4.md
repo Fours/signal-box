@@ -8,7 +8,7 @@ Source: [roadmap](roadmap.md), Milestones → 4.
 
 - a failing seed shrinks to the fewest faults that still break it, and prints one line that replays it exactly
 - pasting that line into the demo site, or opening a link that carries it, plays the run on the signalling panel with a scrubber, from the start to the moment it went wrong, drawn where it went wrong. A bug that has since been fixed no longer fails on the site's code, so its run plays from a recording made before the fix
-- the hunt has run a million seeds or more, and each bug it found is written up with its replay line, what went wrong, and what fixed it, and can be watched failing on the site
+- the hunt has run a million seeds or more, and each bug it found is written up with its replay line, what went wrong, and what fixed it, and can be watched failing on the site. **As it turned out (T8, T9):** 281,000 seeds, the last round 100,000 runs, since a million would have taken about four days a round on this machine ("Changes from the roadmap")
 - each invariant is shown to catch what it's there for: a bug planted in the interlocking, the train's computer or the dispatcher is found from random seeds by the invariant that names it
 
 **Demo at the end:** on `signalbox.kylewillett.com`, a `/hunt/` page lists what the hunt found, and each entry plays its failing run on the panel. Locally, `npm run hunt -- --seeds 1..1000` runs a thousand seeds, and `npm run hunt -- --replay '<line>'` runs one.
@@ -59,6 +59,7 @@ The roadmap's scope for this milestone was written before milestones 2 and 3 set
 
 - **`noAuthorityPastDanger` becomes `noUnsafeAuthority`, judged on what the cabs show.** A cancelled route drops its signal to danger in the same append as the shortening of the authority through it, and the train hears of the shortening a radio round trip later. A train that can't stop short refuses the shortening and keeps running, which is approach locking working as it should ([0011](decisions/0011-movement-authority-is-a-lease.md)). So a cab can rightly show authority past a signal at danger, and an invariant against the lamps, which milestone 2's open question 5 suggested, would fail on correct runs. What must never happen is a cab showing authority over track another train is on, or over points that are moving or lie against it. That's judged on the plant alone.
 - **`noSpad` becomes `noOverrun`.** Every timetabled train is a cab train, which doesn't read lamps. The plant records `authorityOverrun` for a cab train that passes the end its cab shows, and `spad` for a train driven by sight that passes a signal at danger. `noOverrun` reports both, and marks one `expected` only when the train's own late braking explains it.
+- **The hunt stops at 281,000 seeds (T8).** The last round is 10,000 seeds of every mix in both modes, 100,000 runs, passed on the fixed code. A round of 100,000 seeds a mix and mode, a million runs, would take about four days at 2.8 runs a second, and the rounds before it had already found what the hunt draws. 0021's title says what passed, and the roadmap says so too.
 - **Lamp failures are dropped.** A cab train never reads a lamp, so a failed lamp changes nothing any invariant checks. They come back if milestone 5 adds trains driven by sight to the hunt.
 
 ## Design
@@ -320,7 +321,7 @@ Do these in order. Each one ends with passing tests.
 | T6. Planted bugs | Done | 7bfa7e5 |
 | T7. Runs drawn from their history, and replay on the panel | Done | fe1059d |
 | T8. The hunt | Done | bfc16f9 |
-| T9. The hunt page and the write-up | | |
+| T9. The hunt page and the write-up | Done | |
 
 ### T1. One wiring, and the ask of Troupe
 
@@ -436,12 +437,15 @@ Waits for Troupe's release with the world.
 - `/hunt/`, the how-it-works section, the README, and `replay_opened`
 - Deploy
 - Records 0018 to 0021 move to Accepted with their evidence, and 0015 is updated
+- **As T9 built it.** `site/hunt/index.html`, written by hand, with the last round's numbers by mix and mode, the 28 bugs the hunt found in plain words, split into those that let a train go further than it should and those that left the railway stuck, the four planted bugs found and the four tolerated, and a line to paste. Each "Watch it" opens `/?speed=16#recorded=<name>`. `test/site/hunt-page.test.ts` checks the page against the data: one entry and one link for every recorded run, each entry's invariant, seed, mode and shrunk plan its run's own, each fix's commit, and the numbers the last round's summaries. The how-it-works page has a Rehearsal section, and the README a Rehearsal section and the hunt's commands. PostHog gets `replay_opened`, `{ kind: 'line' }` or `{ kind: 'recorded', bug }`, never the line itself.
+- **No line the deployed commit's hunt prints fails** (T8 left it failing no seed), and the site can't plant a bug, so the line to paste is made by hand: T4's case, u2 braking late by 400 m, twice the shortest overlap, which `noOverrun` must fail. `npm run hunt -- --replay` fails it on the deployed commit, and the site's replayer stops at the overrun. It names no commit, so it plays without a notice on whatever the site runs.
+- **Two gaps T7 left, found playing every recorded run** ([0020](decisions/0020-a-run-is-drawn-from-its-history.md)). In six runs the violation fell after the last sample, so the panel stopped short of it and drew nothing broken: a replay's span now runs on to its last violation. And three runs, `left-by-lapse`, `set-for-lapsed` and `overran-in-route`, were recorded before the invariants came to expect a train that overran waiting for a signaller, so the site's invariants found nothing to stop at: a recorded run's own violation now stays a violation, and the log says the invariants now expect it.
 
 **Done when:**
 
 - [ ] On `signalbox.kylewillett.com`, every entry on `/hunt/` plays its recorded run on the panel.
-- [ ] A line printed by the deployed commit's hunt replays on the site and stops where it went wrong.
-- [ ] The hunt page reads on a phone, and its "Watch it" links say the panel needs a wider screen.
+- [ ] A line the deployed commit's hunt fails, u2 braking late by twice the shortest overlap, replays on the site and stops where it went wrong. (Reworded: the fixed code's hunt prints no failing line, above.)
+- [x] The hunt page reads on a phone, and its "Watch it" links say the panel needs a wider screen (`e2e/phone.spec.ts`).
 - [ ] The README's commands work as written.
 
 ## Definition of done
@@ -461,7 +465,7 @@ Waits for Troupe's release with the world.
 | 0018. The plant runs in Rehearsal's world, on simulation time, and its member is a client that faults can cut off but never stop | T1's ask, and T2 |
 | 0019. Safety is judged on the plant's record, noted into the run's history; the journals are checked only for what the interlocking decided | T3 and T6 |
 | 0020. A run is drawn from its history by the panel's own view function, so a replay line and a recorded run play on the panel | T7 |
-| 0021. The hunt: a million seeds pass on the fixed code, and what it found | T8 |
+| 0021. The hunt: 100,000 runs pass on the fixed code, and what it found | T8 |
 
 Updates: 0001 (the invariants judge the plant's notes, and read both sides without being imported by either), 0003 (Accepted with Rehearsal's evidence: the same seed, the same history), 0011 (authority judged on the cabs, expected overruns, and stranded trains), 0015 (in the hunt, the plant's member is a client and is faulted), 0016 (a rehearsed run is its replay line), 0017 (views from a Rehearsal history, by the same function).
 

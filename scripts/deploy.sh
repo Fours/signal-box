@@ -55,7 +55,8 @@ npm run site:build
 # ---- Upload ----------------------------------------------------------------
 # 1) Everything except the HTML pages and the favicon: content-hashed filenames, cache forever.
 #    --delete removes stale objects (old bundles) under the prefix. The build's chunk list in
-#    .vite/, which e2e/bundle.spec.ts reads, isn't part of the site.
+#    .vite/, which e2e/bundle.spec.ts reads, isn't part of the site. The recorded runs keep their
+#    names when they're recorded again, so they go up in step 4.
 echo "==> Syncing assets to ${DEST}/ (immutable, 1y cache)..."
 aws s3 sync "${DIST}/" "${DEST}/" \
   --region "$REGION" \
@@ -63,6 +64,7 @@ aws s3 sync "${DIST}/" "${DEST}/" \
   --exclude "*.html" \
   --exclude "favicon.svg" \
   --exclude ".vite/*" \
+  --exclude "runs/*" \
   --cache-control "public, max-age=31536000, immutable"
 
 # 2) The favicon, from site/public/: its name never changes, so a day's cache, not forever.
@@ -82,6 +84,15 @@ aws s3 sync "${DIST}/" "${DEST}/" \
   --include "*.html" \
   --cache-control "no-cache" \
   --content-type "text/html"
+
+# 4) The hunt's recorded runs and their list (milestone 4): named for their bug, not their content,
+#    so no-cache too, and --delete drops a run no longer listed.
+echo "==> Uploading the recorded runs (no-cache)..."
+aws s3 sync "${DIST}/runs/" "${DEST}/runs/" \
+  --region "$REGION" \
+  --delete \
+  --cache-control "no-cache" \
+  --content-type "application/json"
 
 # ---- Invalidate CloudFront -------------------------------------------------
 # Viewers hit the subdomain root, so the viewer-facing paths are "/*".

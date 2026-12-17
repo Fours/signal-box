@@ -1,6 +1,6 @@
-# 0021. The hunt: a million seeds pass on the fixed code, and what it found
+# 0021. The hunt: 100,000 runs pass on the fixed code, and what it found
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Milestone:** 4
 
@@ -30,7 +30,7 @@ Rehearsal runs the railway and its cluster under faults, seed by seed, and check
 
 ## Evidence
 
-Proposed. T8 proved it: the last round, round 2 again, passed on every mix and mode, and the table below is complete. T9 moves it to Accepted.
+Accepted for milestone 4. T8 proved it: the last round, round 2 again, passed on every mix and mode, and the table below is complete. In all, the hunt ran 281,000 seeds: T5's sweep of 51,000, then 10,000, 10,000, 10,000 on tight timings, 100,000 and 100,000. A million, as the roadmap asked, would have taken about four days on this machine for the last round alone, so the title says what passed. T9 put every bug's recorded run on [`/hunt/`](https://signalbox.kylewillett.com/hunt/), where each plays on the panel to its violation (`e2e/hunt.spec.ts`).
 
 **What the hunt found:**
 

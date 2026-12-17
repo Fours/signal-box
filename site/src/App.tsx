@@ -25,7 +25,7 @@ import type {
   TrainId,
   ViolationAbout,
 } from 'signal-box';
-import { eventOf } from './analytics.ts';
+import { eventOf, replayEventOf } from './analytics.ts';
 import { analytics } from './browser-analytics.ts';
 import { BackstagePane } from './panel/Backstage.tsx';
 import { entityOf, workerBackstage, type EntityKind } from './panel/backstage-client.ts';
@@ -160,6 +160,7 @@ export function App() {
     setAsking(false);
     setReplayError(null);
     setReplay({ status: 'running', doneMs: 0, untilMs: 0 });
+    analytics.track(replayEventOf(ask));
     window.history.replaceState(null, '', hashOf(ask));
     send(
       ask.kind === 'line'

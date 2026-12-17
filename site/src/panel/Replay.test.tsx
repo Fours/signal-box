@@ -107,6 +107,32 @@ describe("a replay's log", () => {
     expect(text(other[1])).toContain('commit abc1234');
   });
 
+  it("says when a recorded run's own violation is one the invariants now expect", () => {
+    const why =
+      'u2 stands in it past the end of authority it overran, until a signaller sends it on';
+    const r = replayed({
+      recorded: 'overran-in-route',
+      violations: [
+        {
+          invariant: 'noRoutesLeftLocked',
+          message: 'Area single held L_S6-J_S10',
+          at: 200_000,
+          about: { areas: ['single'] },
+          expected: why,
+        },
+      ],
+      marks: [{ at: 200_000, kind: 'violation', text: 'noRoutesLeftLocked: Area single held' }],
+    });
+    const text = replayLog(r, 240_000).map((e) => (e.kind === 'note' ? e.text : ''));
+    expect(text.slice(-2)).toEqual([
+      'Violation: noRoutesLeftLocked: Area single held',
+      `It was recorded as a violation. The site's invariants now expect it: ${why}`,
+    ]);
+    expect(replayLog(r, 199_000).map((e) => (e.kind === 'note' ? e.text : ''))).not.toContain(
+      text.at(-1),
+    );
+  });
+
   it("says at the end when the line's violation didn't happen", () => {
     const r = replayed({ reproduced: false, violations: [], marks: [] });
     expect(replayLog(r, 239_000).some((e) => e.at === 240_000)).toBe(false);

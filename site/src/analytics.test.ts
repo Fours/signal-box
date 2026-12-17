@@ -4,7 +4,7 @@
 // requested under Playwright.
 import type { Command } from 'signal-box';
 import { describe, expect, it, vi } from 'vitest';
-import { createAnalytics, eventOf, type AnalyticsEnv } from './analytics.ts';
+import { createAnalytics, eventOf, replayEventOf, type AnalyticsEnv } from './analytics.ts';
 
 function env(overrides: Partial<AnalyticsEnv> = {}) {
   const init = vi.fn();
@@ -120,5 +120,18 @@ describe('eventOf', () => {
       null,
       null,
     ]);
+  });
+});
+
+describe('replayEventOf', () => {
+  it("says a line was opened, without the line, and names a recorded run's bug", () => {
+    expect(replayEventOf({ kind: 'line', line: 'eyJzZWVkIjoxfQ' })).toEqual({
+      event: 'replay_opened',
+      properties: { kind: 'line' },
+    });
+    expect(replayEventOf({ kind: 'recorded', name: 'radio-storm' })).toEqual({
+      event: 'replay_opened',
+      properties: { kind: 'recorded', bug: 'radio-storm' },
+    });
   });
 });

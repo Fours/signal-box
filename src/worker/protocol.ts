@@ -159,10 +159,17 @@ export interface Replayed {
   readonly mode: 'contract' | 'chaos';
   /** Its plan, as the line has it: Rehearsal's faults and the railway's own. */
   readonly plan: readonly JsonValue[];
-  /** The span of railway time the panel can draw: the first and last samples. */
+  /**
+   * The span of railway time the panel can draw: the first sample, and the last or the last
+   * violation, whichever is later. Past the last sample, the panel draws it.
+   */
   readonly from: number;
   readonly to: number;
-  /** Every violation found that isn't a stated limit, oldest first. */
+  /**
+   * Every violation found that isn't a stated limit, oldest first, and for a recorded run, the one
+   * it was recorded for, even if the site's invariants now mark it a stated limit (its `expected`
+   * says why).
+   */
   readonly violations: readonly ReplayViolation[];
   /** The violations its invariants marked as stated limits. */
   readonly expected: readonly ReplayViolation[];
