@@ -1,0 +1,453 @@
+# Milestone 5: Wrong-side failures and defence in depth
+
+Source: [roadmap](roadmap.md), Milestones → 5.
+
+## Outcome
+
+Milestone 4's faults all fail to the safe side: a track circuit that fails reads occupied, points that stick stay detected where they lie, and the interlocking holds signals at danger. This milestone adds faults that lie: a track circuit that reads clear with a train on it, an axle counter that loses its count, a points detector that reports a position the points aren't in. It also adds something real on the line ahead of a train. Signal Box adds the cross-checks real railways use to catch lies, and the hunt shows which lies they catch and which no interlocking can. And:
+
+- each lie is first shown breaking milestone 4's interlocking, on the plant's record, with its failing run recorded before any defence is built
+- the interlocking believes a section clear only when its clearing is explained: a train seen to leave it, a train's own report putting it elsewhere, and on chosen sections, a second detector that agrees. Anything it can't explain makes the section suspect, and a suspect section counts as occupied
+- points are believed only when their detection follows what they were told: seen to move when thrown, and never detected anywhere they weren't sent
+- an occupation the area didn't expect, inside a train's authority, stops the train with an emergency stop it can't refuse, unlike a shortening (milestone 3's open question 6)
+- every lie the hunt draws is either noticed by its area within a bound, or marked `expected` by a narrow rule that names the limit it hit, with why. The rules for `expected` are proved narrow: a planted bug that switches off a cross-check is found as a violation, never excused
+- the hunt has run its full size on the fixed code, the new mix of lies among the rest, with no violation that isn't `expected`
+
+**Demo at the end:** on `signalbox.kylewillett.com`, a visitor makes a track circuit lie under a train standing on the single line, and watches the area mark it suspect and keep every route over it at danger. They make the same lie on the junction, which has track circuits alone, with the train's radio cut and the junction's node killed, and watch the junction set a route over a train it can't see: what no interlocking catches with the evidence it has. The `/hunt/` page gains a section on wrong-side failures, where each lie plays its run before and after the defence, and each limit plays the run that hit it. Locally, `npm run hunt -- --seeds 1..1000 --mix lies` runs a thousand seeds of lies.
+
+## Scope
+
+In scope:
+
+- Axle counters: in the layout, as data, on chosen sections beside their track circuits; in the plant, counting trains in and out at their joints; and in the field, as an indication of their own and a reset control
+- Wrong-side faults in the plant and in `faults.own`: track circuits and axle counters that read clear, detection stuck in one position, and detection bypassed. Two right-side faults with them: an axle counter disturbed, and an obstruction on the line
+- The plant's record of each, and `obstructionStruck`, judged in `noCollision`
+- A baseline: the lies hunted on milestone 4's interlocking, and its failing runs recorded, before any cross-check
+- Cross-checks on occupancy: two detectors, the sequence a train is seen in, and the trains' reports. Suspicion journaled, and kept across a restart
+- Cross-checks on points: correspondence with the last throw, and detection seen to drop out on a throw
+- The emergency stop, and an emergency rate in the cab
+- Milestone 4's rules that take a reading of clear as proof, each judged again against a lie
+- `liesNoticed`, and the rules for what no interlocking can defend against, marked `expected`
+- Planted bugs, one or more per cross-check
+- The `lies` mix, and the hunt, in rounds
+- The panel: suspicion, axle counters and each lie drawn, and the lies as faults a visitor can make
+- The write-up on what these failures mean on real railways, on the how-it-works page and the `/hunt/` page
+- Decision records 0022 to 0026, and updates to 0009, 0010, 0011 and 0019
+
+No ask of Troupe is foreseen. Every new fault is a `faults.own` kind on the world, as milestone 4's are, and every new invariant reads the history Troupe already records.
+
+Out of scope (later milestones):
+
+| Item | Milestone |
+| --- | --- |
+| The 3D close-up, drawing suspect sections and obstructions | 6 |
+| Separate processes, TCP and Postgres; Stryker on the rules, the cross-checks and the invariants | 7 |
+| Trains driven by sight in the hunt, and lamps that fail | Not planned: every timetabled train is a cab train, and a cab train reads no lamp (milestone 4, "Changes from the roadmap") |
+| A train's odometry that lies, through wheel slip or slide | Not planned (open question 9) |
+| Radio messages that are corrupted or forged | Not planned: a safety layer on the radio, as real in-cab signalling has, is a transport's job, not the interlocking's (open question 9) |
+| A node that computes wrong | Not planned: it's one of the limits marked beyond the interlocking, below |
+| A signaller's procedures: examining the line, resetting an axle counter by hand, a move on sight | Not planned, unless the hunt finds suspicion the railway can't clear by itself often enough to matter (open question 3) |
+
+Design for these without building them. In particular:
+
+- **A cross-check is a rule over the area's state**, folded from its journal, so Stryker in milestone 7 can mutate it and the invariants find what it broke. Keep each one in a function of its own, named for what it checks.
+- **Suspicion is part of the view.** Milestone 6's scene reads the same `PanelView` for the area in view, so a suspect section and an obstruction are plain values in it, not something only the panel's SVG knows.
+
+### Changes from the roadmap
+
+The roadmap's scope names lying track circuits and detectors, axle counters beside track circuits, and a section that can't go from occupied to clear without a train being seen to leave it. Four things are added, and the roadmap now says so:
+
+- **Obstructions and the emergency stop.** Milestones 3 and 4 put milestone 3's open question 6 here: a train's authority isn't shortened when a section ahead of it suddenly reads occupied. With lies and real obstructions that matters, and this spec answers it with an emergency stop.
+- **Axle counters fail too.** A second detector that never fails proves nothing about defence in depth. So an axle counter can lie, and can lose its count, which needs a reset, the axle counter's own classic risk.
+- **`liesNoticed`.** Most lies in a run hide nothing that matters by the time they end, so the safety invariants alone would under-report what the cross-checks do. `liesNoticed` judges each lie that hid something, whether or not a collision followed.
+- **Milestone 4's rules are judged again.** Several of the hunt's fixes in milestone 4 take a reading of clear as proof that a train has moved on. Each is exactly where a lie bites, so each is checked against one.
+
+## Design
+
+### Repo shape
+
+No new folders. What grows:
+
+```
+layouts/
+  layout.schema.json   + axle counters on sections
+  network.json         + axle counters on the single lines
+src/
+  layout/        + axleCounter on a section, and the checks that go with it
+  plant/         + axle counters, the lies, obstructions, the emergency rate
+  field/         + the axle counter's indication and reset, the emergency stop downlink
+  interlocking/  + suspicion.ts (occupancy), correspondence.ts (points), and the emergency stop
+  train/         + the computer's answer to an emergency stop
+  rehearsal/     + the lies as faults, the lies mix, liesNoticed, beyond.ts, the planted bugs
+  worker/        + suspicion, axle counters and obstructions in the view, the lies as commands
+site/
+  src/panel/     + drawing them, and the faults to make them
+test/
+  rehearsal/     + lies.test.ts, beyond.test.ts, baseline.ts
+```
+
+The fences don't change: the plant and the control system still meet only through `src/field/`, and `src/rehearsal/` is still imported by neither ([0001](decisions/0001-the-plant-and-the-control-system-are-kept-apart.md)).
+
+### The principle: any one lie, and what's beyond
+
+Railway signalling is designed so that no single failure is wrong-side. Two independent failures at once are made rare, by keeping the things that fail independent, rather than defended against. Signal Box takes the same line, and makes it something the hunt can judge:
+
+- **Any one lie is caught,** with any number of milestone 4's faults beside it, whenever the area had evidence against it: a sensor, a report, or the sequence it saw.
+- **A lie the area had no evidence against is beyond the interlocking.** Each such case is a named limit, marked `expected` with why, and each comes with what real railways do about it.
+
+| Limit | Why no interlocking catches it | What would |
+| --- | --- | --- |
+| `unseenUnheard`: a track circuit lies under a train, on a section with no axle counter, and the area can't hear the train and never saw it arrive | Every reading and report the area has says clear. It restarted, or lost its indications, while the train came, and the train's radio is cut or its computer down | A second detector of another kind, which is why the single lines get axle counters |
+| `bothDetectors`: a section's track circuit and axle counter lie at once | Two independent failures at once | Nothing in the interlocking. Railways keep the two independent, so it's rare |
+| `resetOverTrain`: an axle counter reset while the track circuit beside it lies clear over a train | The reset needs the track circuit to agree, and it lies: two failures at once | A sweep: a train sent through at caution before the section is trusted again |
+| `bypassedAndStuck`: detection bypassed on points whose motor has stuck | The detector reports what working points would. Bypassed detection alone is harmless, and a stuck motor alone is caught | Detection on the blades, independent of the motor, and maintenance that never leaves it bypassed |
+| `insideBraking`: an obstruction, or a lie the area has just noticed, inside the distance a train needs to stop at its emergency rate, with the time the area takes to hear of it | No signal stops a train shorter than its brakes | Lower speeds, longer overlaps |
+| `lateBraking`: milestone 4's, a train braking late past what its overlap allows | Already `expected` in milestone 4 | Already in 0011 |
+
+A node that computes wrong is also beyond Signal Box, and isn't modelled: it trusts its own code, where real interlockings run two or three computers that must agree. The write-up says so, and milestone 7's mutation testing is the nearest Signal Box comes to testing it.
+
+**The limits are narrow by construction.** `beyond.ts` marks a violation `expected` only when the history shows the limit's conditions, at the moment the violation is about: the lie, where it was, which detectors the section has, whether the area heard the train and when it last restarted or lost its indications. It never marks one because a lie was merely under way. A planted bug that switches off a cross-check must be found as a violation, not marked `expected`, and T7 proves that for every bug. Decision record 0022 records the principle and the table, and is updated as each limit is built.
+
+### Axle counters
+
+An axle counter counts axles into a section at the counting heads on its joints, and out again, and reads clear when the count is back to zero. It fails differently from a track circuit, which is the point of having both:
+
+- **It keeps its count when the area is away.** The count is the field's, not the interlocking's, so an area that restarts finds the section occupied if a train went in while it was down. A track circuit read after a restart says only what's on the section now, and a lying one says nothing.
+- **It doesn't see what didn't pass a counting head.** An obstruction that falls onto the line, or a vehicle put there, isn't counted. A track circuit sees anything metal across its rails.
+- **When it loses its count, it reads occupied until it's reset.** A reset with a train inside is its own wrong-side failure.
+
+The design:
+
+- **In the layout,** a section may have `"axleCounter": true`, beside its track circuit, which every section has. Not on a crossing's sections, which share one track circuit and would need counting heads at the diamond (open question 5). After changing the schema, `npm run schema`.
+- **On the demo network,** the two single lines, SL1 and SL2, get axle counters: a head-on meeting there is the gravest thing a lie can cause, and the dispatcher's claims are all that keep trains apart on them. The junction and the terminus keep track circuits alone, so the hunt shows the same lie caught on one and beyond on the other.
+- **In the plant,** an axle counter counts trains, not axles: a train is counted in when its head passes a counting head into the section, and out when its tail passes one out. The plant knows where every train's ends are, so this needs no axle model, and fails only by the faults below.
+- **In the field,** each section with one gets an indication of its own, `{ kind: 'axleCounter'; id; occupied; disturbed }`, reported each cycle like the rest, and a control, `{ type: 'resetAxleCounter'; section }`.
+- **In the interlocking,** a section reads occupied if either detector reads occupied or unknown, as 0010's fail-safe rule already says for one. Detectors that disagree for longer than a train takes to pass a section's joint, about two field cycles, make the section suspect (below).
+- **A reset only with agreement.** The area asks for a reset of a disturbed axle counter only when the track circuit beside it has read clear for a full field cycle, and the section isn't suspect. A disturbed counter on a section with no track circuit, which the demo network doesn't have, would need a signaller.
+
+Decision record 0024 records it.
+
+### Lies and obstructions in the plant
+
+Each is a `faults.own` kind on the world, drawn from the seed, carried out by the plant as an input, recorded and so noted, as milestone 4's are. Each picks what it lands on in its `draw`.
+
+| Kind | Side | What the plant does while it lasts | Lasts |
+| --- | --- | --- | --- |
+| `trackCircuitClear` | wrong | The section's track circuit reads clear, whatever is on it: rust, leaf fall, a light train that doesn't shunt it | 5 s to 120 s |
+| `axleCounterClear` | wrong | The section's axle counter reads clear, whatever its count. Only on sections with one | 5 s to 120 s |
+| `axleCounterDisturbed` | right | The section's axle counter loses its count, and reads occupied and disturbed until it's reset, from the fault's end. Only on sections with one | 10 s to 120 s, then until reset |
+| `detectionStuck` | wrong | The field reports the points detected in one position, drawn, wherever they lie, moving or not | 10 s to 120 s |
+| `detectionBypassed` | wrong | The field reports the points as working points would be: detection drops out for the motor's throw time on each throw, then reads the position thrown to, wherever the points lie | 10 s to 120 s |
+| `obstruction` | real | Something fouls the section: it's really occupied, its track circuit sees it, an axle counter doesn't, and a train that runs into it is stopped, recorded as `obstructionStruck` | 10 s to 120 s |
+
+- **A lie touches only the sensor.** The truth isn't changed, so every incident is still judged on it ([0019](decisions/0019-safety-is-judged-on-the-plants-record.md)).
+- **`detectionBypassed` is harmless alone,** since working points go where they're thrown. Drawn beside `pointsStuck` on the same points, it's the `bypassedAndStuck` limit. The draw doesn't force the two together: the mixes make them likely enough to meet, and T2 counts how often they do.
+- **An obstruction is real,** not a lie, but it's here because the emergency stop is for it. `noCollision` reports `obstructionStruck` beside collisions between trains, and derives the same fact from the plant's notes, as it does for trains. An obstruction that appears inside a train's braking distance is `insideBraking`.
+- **Weights.** Milestone 4's kinds stay at 1. The lies start at 1 each, and T2 measures how often each lands on something it can hide, a train or points a route will need, and sets the weights so each does a few hundred times per 10,000 seeds of the `lies` mix.
+
+### The baseline: lies on milestone 4's interlocking
+
+Before any cross-check, the `lies` mix is hunted on the interlocking as milestone 4 left it, 1,000 seeds in each mode. What it finds is the case for this milestone, so it's recorded as milestone 4's hunt was: each class of failure shrunk, its line kept in `test/rehearsal/baseline.ts`, and its failing run recorded for the site, with the commit it ran on. These are the "before" runs on the `/hunt/` page. After the cross-checks, `baseline.test.ts` replays each line and checks it now runs with no violation, or with only an `expected` one, and says which limit.
+
+### Cross-checks on occupancy
+
+The rule: **a section is believed clear only when its clearing is explained.** A section that can't be explained is suspect, and a suspect section counts as occupied for every rule that reads occupancy: setting and clearing routes, granting authority, releasing.
+
+What explains a section going from occupied to clear:
+
+- **The sequence.** While it was occupied, the next section along the way a train was going went occupied: the train moved on. A section that goes clear with nothing ahead of it seen occupied is a train that vanished.
+- **A report.** A train the area knows reports a head and a length that put its whole extent beyond the section, along its authority's steps.
+- **The other detector.** On a section with an axle counter, both detectors read clear, and agreed for a field cycle.
+- **Nothing came in.** A section that went occupied with no train entering it, nothing occupied behind it and no train reporting there, is a failed track circuit or an obstruction. Going clear again explains itself. This keeps milestone 4's `trackCircuitFailed` from leaving every repaired section suspect.
+
+What makes a section suspect:
+
+- **A train vanished.** A section goes clear with no explanation. It's suspect, and so is every section the train could have run on to: along its authority if the area knows it, as the points lie, and if not, up to the next signal. A train can't be further than its authority lets it ([0011](decisions/0011-movement-authority-is-a-lease.md)), so the lease that keeps trains apart also bounds where an unseen one can be.
+- **A report disagrees.** A train the area knows reports itself over a section that reads clear.
+- **The detectors disagree** for longer than a train takes to pass a joint.
+
+What clears suspicion: the same explanations, later. The section reads occupied again and a train is seen to leave it, a report puts the train elsewhere, or both detectors agree it's clear. A suspicion that nothing can clear without a signaller is counted by the hunt and marked `expected` by `timetableRecovers` with why (open question 3).
+
+Built so:
+
+- **Suspicion is journaled.** The reports an area hears are per run, not journaled ([0009](decisions/0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md)), but what the area decides from them is: `sectionSuspect { section, why, train? }` and `suspicionCleared { section, why }`. The fold stays pure, and what an area should do next is still derived from its state.
+- **Suspicion survives a restart; trust doesn't.** `started` makes every section unknown, as it does now, but keeps every suspicion. Forgetting what you know on a restart is safe because unknown counts as occupied. Forgetting a suspicion would trust a section the area had reason to doubt. 0009 is updated with this.
+- **The area also journals which train it last saw enter each section,** so a section occupied when the area went down, and clear from unknown when it came back, isn't trusted unless explained. This is the window milestone 4's open question 11 asked about, for the junction's routes with no points.
+
+Decision record 0023 records the rule, and why suspicion is journaled and kept.
+
+#### Milestone 4's rules that trust a reading of clear
+
+The hunt's fixes in milestone 4 kept the railway moving after restarts and failed track circuits by taking clear as proof in more places ([0021](decisions/0021-the-hunt.md)): a section coming known clear from unknown behind a train releasing its route (`release-after-restart`), a train's report releasing what's known clear behind its head (`restart-before-release`), a route's front releasing when it and every section up to an occupied one read clear (`platform-held`), a route let go by a train standing in its last section once every section before it reads clear (`front-failed`), a train taken up inside a route whose sections ahead read clear (`taken-up-in-route`, `trainResumed`), and a train that has left when its report is past the boundary with every section known clear (`ran-on-past`).
+
+Each now reads "known clear and not suspect". T4 writes, for each, a hand-made plan with a lie where the rule would read clear, and checks it releases nothing ahead of a train and gives no train authority over another. If one can't be made safe that way, its liveness bug comes back, and the fix must find other proof, such as the train's report.
+
+### Cross-checks on points
+
+The rule: **points are believed only when their detection follows what they were told.**
+
+- **Correspondence.** The area keeps the position it last threw each set of points to, journaled with the throw. Points detected in any other position are out of correspondence, and count as undetected, until they're thrown again and seen to move.
+- **Seen to move.** A throw from one position to the other must be seen to drop out of detection before it's detected in the new one. Points detected in the new position without being seen undetected first count as undetected until thrown again.
+- **Detection that changes with no throw** is out of correspondence by the first rule.
+
+The field reports a change on the tick it happens, and the motor takes 3 s to 5 s, so the drop-out is always seen unless the area is away. An area that comes back to find points detected in the position it last threw them to trusts them; in any other, it doesn't. Together these catch `detectionStuck` alone, and `pointsStuck` with it. They don't catch `detectionBypassed` with `pointsStuck`, which is the `bypassedAndStuck` limit.
+
+Milestone 4's open question 11 left `noPointsUnderTrain` and `noRunThrough` with no planted bug found. With correspondence the obvious candidate, a signal that clears before its points are detected, is now reachable through a lie, and T7 plants it.
+
+### The emergency stop
+
+Milestone 3 left a train's authority alone when a section ahead of it went occupied. That was safe while the only such fault was a track circuit failing to occupied over clear track. A lie found late, or an obstruction, is a real danger.
+
+- **When.** A section within a train's authority, ahead of its head, goes occupied, unknown or suspect, or points within it go undetected or out of correspondence, and it isn't the train itself. The area sends the train an emergency stop: `{ type: 'emergencyStop'; area; inReplyTo; version; at: Step }`, with the authority cut back to where the area last knew the train's head.
+- **It can't be refused.** A shortening the train can't stop short of is refused, and the area takes it back, which is approach locking working as it should ([0011](decisions/0011-movement-authority-is-a-lease.md)). An emergency stop isn't taken back: the computer brakes at the train's emergency rate, and stands until the area gives it a new authority.
+- **The cab has an emergency rate.** A train's spec gains `emergencyBraking`, above its service rate. The computer asks for it in `drive`, and the cab applies it. A cab that falls to safe still brakes at its service rate, as now.
+- **Signals drop at once.** Every route over the section or points goes `releasing`, as it already does when its signal can no longer show proceed.
+- **The cost.** Every `trackCircuitFailed` ahead of a train now stops it, as it would on a real railway. T6 measures what that costs the timetable, and `timetableRecovers`'s `withinMs` is measured again (open question 4).
+
+`insideBraking` is the limit: an occupation the train couldn't have stopped short of at its emergency rate, from where it was when the area could first have known, a field report and a radio round trip after it began. Decision record 0025 records it, and 0011 is updated.
+
+### Invariants
+
+The safety invariants stay as milestone 4 left them, judged on the plant's record, with two changes:
+
+- **`noCollision` covers obstructions,** from the plant's `obstruction` notes and `obstructionStruck`, as it covers two trains.
+- **Every safety invariant asks `beyond.ts`** whether a violation hit one of the limits, and marks it `expected` with the limit's name and why if it did. Milestone 4's `lateBraking` marking moves there too, so there's one place that says what Signal Box doesn't defend against.
+
+One new invariant, on the plant's notes and the journals together:
+
+| Invariant | What it checks |
+| --- | --- |
+| `liesNoticed` | Every lie that hid something is noticed by its area within `noticeMs`: a section lying clear with a train or an obstruction on it is suspect, or reads occupied by its other detector; points detected where they don't lie are undetected or out of correspondence. A lie that hid nothing, such as a track circuit reading clear over clear track, isn't judged |
+
+- **`noticeMs`** is a field cycle, a radio round trip, and the time a train takes to pass a joint, measured in T3, about 3 s on the site's timings.
+- **What it's for.** Most lies end before they cause a collision in a given run, so `noCollision` alone would say little about the cross-checks. `liesNoticed` says whether each one did its job. The hunt's summary counts, by kind: lies drawn, lies that hid something, lies noticed, and lies beyond, by limit.
+- **Order.** After the plant's safety invariants and `noConflictingRoutes`, before liveness, so a seed is still shrunk for a collision before a lie merely unnoticed.
+
+Decision record 0019 is updated: one place for `expected`, and an invariant that reads both the plant and the journals.
+
+### Mixes and the hunt
+
+One new mix, and the lies join `heavy`:
+
+| Mix | Draws |
+| --- | --- |
+| `lies` | The lies and obstructions, with the railway's own faults, and kills, pauses and partitions of the nodes, since a lie under a restart is the case the cross-checks find hardest |
+| `heavy` | As milestone 4's, with the lies among every kind |
+
+`all`, `nodes`, `network` and `railway` draw what milestone 4's did, so the hunt also shows the cross-checks haven't broken what milestone 4 fixed.
+
+**How many seeds.** Milestone 4's last round was 10,000 seeds of every mix in both modes, 100,000 runs, at about 2.8 runs a second on this machine, about ten hours. With `lies` it's 120,000 runs, about twelve hours. T2 measures a run with the new faults, and if a run costs much more, the round is cut, never below 5,000 seeds a mix and mode, and 0026 says why. Hunts run one at a time, within the memory budget milestone 4's T8 set.
+
+**Hunting in rounds,** as milestone 4 did: each failing seed classed, shrunk, traced, its run recorded before the fix, fixed, and kept in `test/rehearsal/found.ts`. Each round runs again from seed 1 until every mix and mode passes. Decision record 0026 tells this hunt, with a table of every bug and the counts of lies noticed and beyond.
+
+**In CI,** the short hunt grows the `lies` mix, `--seeds 1..100` in both modes, and `baseline.test.ts`.
+
+### Planted bugs
+
+Each cross-check is shown to matter: switched off, it's found from random seeds by the invariant that names it, and not marked `expected`. Candidates:
+
+| Bug | What it does | Caught by |
+| --- | --- | --- |
+| `no-sequence-check` | A section going clear is believed, explained or not | `liesNoticed`, `noCollision` |
+| `ignores-reports` | A train's report never makes a section suspect | `liesNoticed`, `noUnsafeAuthority` |
+| `trusts-either-detector` | On a section with an axle counter, either detector reading clear is enough | `liesNoticed`, `noCollision` |
+| `resets-without-agreement` | A disturbed axle counter is reset whatever the track circuit reads | `noCollision`, `noUnsafeAuthority` |
+| `forgets-suspicion` | `started` forgets suspicion, as it forgets indications | `liesNoticed`, `noCollision` |
+| `no-correspondence` | Points detected anywhere count as detected | `noRunThrough`, `liesNoticed` |
+| `clears-before-detection` | A signal clears before its points are detected in the route's position (milestone 4's open question 11) | `noRunThrough`, `noPointsUnderTrain` |
+| `emergency-refusable` | An emergency stop is taken back if the train can't stop short, as a shortening is | `noCollision` |
+
+As in milestone 4: reachable only through the scenario's `planted` option, declared in the folder each lives in, found by `npm run hunt -- --planted <bug>`, its line kept in `test/rehearsal/planted.ts`, and its run recorded for the site. A bug the hunt can't find is recorded as tolerated, with the test that shows why.
+
+**The narrowness check.** For each bug, the hunt also checks that none of the violations it finds is marked `expected`. A limit that excuses a planted bug is too wide, and is narrowed before the bug counts as found.
+
+### The panel
+
+- **Belief and truth.** A section's view already has where trains really are and what its area believes ([0017](decisions/0017-the-panel-is-drawn-from-what-the-railway-recorded.md)). It gains `suspect`, with why, and for sections with one, the axle counter's reading and whether it's disturbed. Points gain whether they're in correspondence. An obstruction is drawn where it is.
+- **A lie is drawn as a lie.** A train on a section its area shows clear is drawn in the panel's warning style, so a visitor sees the gap between the railway and what the interlocking believes, the gap the cross-checks close.
+- **The log** says what made each section suspect and what cleared it: "L_T8 suspect: u2 seen to enter, not seen to leave", and each emergency stop.
+- **Faults a visitor can make.** Each lie the hunt draws is a fault on the panel too, on the section or points it lands on, beside milestone 3's track circuit failure: "Make it read clear", "Lose its count", "Stick detection", "Bypass detection", and "Drop something on the line". Each is a command in the worker's protocol, kept in the run's script ([0016](decisions/0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md)).
+- **The `/hunt/` page** gains "Wrong-side failures": each lie with its baseline run (what milestone 4's interlocking did) and the same plan on the fixed code, each limit with a run that hit it, the planted bugs, and the counts.
+- **PostHog** gets `lie_made`, with its kind, never where.
+
+### The write-up
+
+A section on the how-it-works page, "When the railway lies", for a reader who has never seen a signal box: what a wrong-side failure is, why railways design against any single one, each cross-check and the real practice it stands for, and each limit with what real railways do about it. Clapham Junction in 1988, where a wiring fault let a signal show proceed with a train standing beyond it, is the story that made this practice what it is. Every fact about real railways is checked against its source when it's written, and the section cites it.
+
+## Tasks
+
+Do these in order. Each one ends with passing tests.
+
+| Task | Status | Commit |
+| --- | --- | --- |
+| T1. Axle counters in the layout, the plant and the field | | |
+| T2. Lies and obstructions in the plant, and the `lies` mix | | |
+| T3. What the invariants say about lies, and the baseline | | |
+| T4. Cross-checks on occupancy | | |
+| T5. Cross-checks on points | | |
+| T6. The emergency stop | | |
+| T7. Planted bugs | | |
+| T8. The hunt | | |
+| T9. The panel, the site and the write-up | | |
+
+### T1. Axle counters in the layout, the plant and the field
+
+- `src/layout/schema.ts`: `axleCounter` on a section, and a check that refuses one on a crossing's section. `npm run schema`
+- `layouts/network.json`: axle counters on SL1's and SL2's sections
+- `src/plant/`: counting trains in and out, the count kept through anything that happens to the control system, and the reset control
+- `src/field/`: the `axleCounter` indication and `resetAxleCounter`
+- `src/interlocking/`: a section reads occupied if either detector does, and nothing more yet
+- Decision record 0024, Proposed
+
+**Done when** tests cover:
+
+- [ ] A train running through a section with an axle counter is counted in by its head and out by its tail, and the section reads occupied by both detectors for the same ticks, give or take a joint's length.
+- [ ] An area that restarts while a train stands in a section with an axle counter finds it occupied from the field's first full report.
+- [ ] An obstruction placed by hand on a section with an axle counter reads occupied on its track circuit only.
+- [ ] A layout with an axle counter on a crossing's section is refused at load, naming the section.
+- [ ] Every existing test passes unchanged, the site's e2e suite among them, and the hunt's `--seeds 1..100` on every mix gives the same summaries as before, since nothing yet lies.
+
+### T2. Lies and obstructions in the plant, and the `lies` mix
+
+- `src/plant/`: each kind in the table as a recorded plant input, `obstructionStruck`, and the struck train stopped
+- `src/rehearsal/`: each kind's `draw`, `lastingMs` and weight, and the `lies` mix and `heavy`'s change
+- Measure what a run of `lies` costs, how often each kind lands on something it can hide, and how often `detectionBypassed` meets `pointsStuck`. Set the weights and the hunt's size from them
+
+**Done when** tests cover:
+
+- [ ] Each kind, put in a plan by hand, does what the table says while it lasts, and stops when it ends, with each beginning and end in the plant's notes, and the truth untouched.
+- [ ] A disturbed axle counter reads occupied after its fault ends, until a reset.
+- [ ] A train that runs into an obstruction is stopped, and `obstructionStruck` is recorded once.
+- [ ] A lie on a train or points that aren't there, or on a section with no axle counter for the axle counter's kinds, is refused by the plant at once, or never drawn.
+
+### T3. What the invariants say about lies, and the baseline
+
+- `noCollision` over obstructions, `liesNoticed`, and `beyond.ts`, with milestone 4's late braking moved into it
+- `noticeMs`, measured
+- The baseline: 1,000 seeds of `lies` in each mode on the interlocking as it stands, each class shrunk, its line in `test/rehearsal/baseline.ts`, its run recorded
+- Decision record 0022, Proposed. Update 0019
+
+**Done when** tests cover:
+
+- [ ] Each limit, on a hand-written history, is marked `expected` with its name, and each near miss isn't: the same lie with the train heard, with an axle counter on the section, with the area up throughout, with the obstruction further than the train's braking distance.
+- [ ] `liesNoticed` finds an unnoticed lie at the right time, passes one noticed within `noticeMs`, and skips one that hid nothing.
+- [ ] Every test history of milestones 1 to 4 that passed every invariant still does.
+- [ ] The baseline finds at least one violation that isn't `expected` for each lie that can hide something, or says why it can't on this network, and each class's run is recorded.
+
+### T4. Cross-checks on occupancy
+
+- `src/interlocking/suspicion.ts`: what explains a section clearing, what makes it suspect, what clears suspicion; `sectionSuspect` and `suspicionCleared`; the last train seen to enter each section
+- `started` keeps suspicion. Update 0009
+- Detectors that disagree, and resets only with agreement
+- Every rule that reads occupancy reads "known clear and not suspect", and each of milestone 4's rules in "Milestone 4's rules that trust a reading of clear" judged against a lie
+- Decision record 0023, Proposed. Update 0010
+
+**Done when** tests cover:
+
+- [ ] A track circuit lying under a standing train, a running one, one the area hears and one it doesn't, is made suspect, with its why, and no route is set over it. Each case is also run with the lie beginning before the train enters.
+- [ ] A train that vanishes makes the sections it could have reached suspect, no further than its authority, or the next signal for a train the area doesn't know.
+- [ ] A repaired `trackCircuitFailed` over clear track leaves nothing suspect.
+- [ ] An area restarted over a suspect section still holds it suspect, and one restarted over a section a train entered before it went down doesn't trust it clear unexplained.
+- [ ] For each of milestone 4's rules that trusted clear, a plan with a lie where it reads clear releases nothing ahead of a train and gives no train authority over another, and `found.test.ts` still passes.
+- [ ] `baseline.test.ts` passes for every occupancy lie: no violation, or only `expected` ones, each naming its limit.
+
+### T5. Cross-checks on points
+
+- `src/interlocking/correspondence.ts`: the last throw journaled, correspondence, and seen to move
+- An area that comes back trusts only detection in the position it last threw to
+
+**Done when** tests cover:
+
+- [ ] `detectionStuck`, beginning before a throw, during one and after one, leaves the points undetected to the area until thrown again and seen to move, and no signal clears over them.
+- [ ] `pointsStuck` with `detectionStuck` is caught, and `pointsStuck` with `detectionBypassed` is marked `bypassedAndStuck`.
+- [ ] Points thrown and detected as they should be clear their routes as fast as before, give or take a field cycle.
+- [ ] `baseline.test.ts` passes for every points lie.
+
+### T6. The emergency stop
+
+- `src/field/`: `emergencyStop` on the radio, and `emergencyBraking` in a train's characteristics and in `drive`
+- `src/interlocking/`: when to send one, journaled, and the routes over it `releasing`
+- `src/train/`: the computer brakes at its emergency rate, stands, and takes up a new authority
+- The timetables' trains get an emergency rate
+- Measure what the emergency stop costs the rush with milestone 4's faults, and set `withinMs` again
+- Decision record 0025, Proposed. Update 0011
+
+**Done when** tests cover:
+
+- [ ] An obstruction ahead of a train, further than it needs to stop at its emergency rate, stops it short with no incident. One inside that distance is struck, and marked `insideBraking`.
+- [ ] A train that can't stop short of an emergency stop still brakes, and the area doesn't take the stop back.
+- [ ] A train stopped by an emergency stop runs on once the cause has gone, and `timetableRecovers` passes.
+- [ ] Milestone 3's case, a track circuit failing to occupied ahead of a running train, now stops the train, and the site's e2e suite says so.
+
+### T7. Planted bugs
+
+- The planted names, in the folders they live in, reachable only through `planted`
+- Each found by `npm run hunt -- --planted <bug>`, its line in `test/rehearsal/planted.ts`, its run recorded
+- The narrowness check in the hunt script
+
+**Done when:**
+
+- [ ] Every planted bug is found from random seeds by an invariant it lists, shrunk, and its line replays in `planted.test.ts`, or is shown harmless, with the test that shows why.
+- [ ] No violation any planted bug's hunt finds is marked `expected`.
+- [ ] The site still can't plant a bug, as milestone 4's T6 checks.
+
+### T8. The hunt
+
+- Rounds across every mix and both modes to the size T2 set, each failure shrunk, recorded, fixed and kept in `test/rehearsal/found.ts`
+- Raise with Troupe whatever the hunt finds that's Troupe's
+- Decision record 0026, with the table of bugs, the counts of lies noticed and beyond by kind and limit, and the raw data in `docs/decisions/data/`
+
+**Done when:**
+
+- [ ] The last round passes on every mix and mode with no violation that isn't `expected`, and every tenth thousand seed checked for determinism.
+- [ ] Every bug found is in 0026, with its seed, what went wrong, its fix and its recorded run.
+- [ ] 0026 gives, for each lie, how many it drew, how many hid something, how many were noticed and how many were beyond, by limit.
+
+### T9. The panel, the site and the write-up
+
+- `src/worker/`: suspicion, axle counters, correspondence and obstructions in the view, and the lies as commands
+- `site/src/panel/`: drawing them, the log's lines, and the faults to make them
+- `/hunt/`'s "Wrong-side failures", the how-it-works section, the README, and `lie_made`
+- Deploy
+- Records 0022 to 0026 move to Accepted with their evidence
+
+**Done when:**
+
+- [ ] On `signalbox.kylewillett.com`, the demo at the end works as written: a lie on the single line is caught and held at danger, and the same lie on the junction, the train unheard and its node killed, isn't, and the panel draws both.
+- [ ] Every entry on `/hunt/`'s new section plays its recorded run on the panel and stops where it should.
+- [ ] The how-it-works section cites a source for every fact about a real railway.
+- [ ] The README's commands work as written, the `lies` mix among them.
+
+## Definition of done
+
+- [ ] T1 to T9 are complete.
+- [ ] `npm run lint`, `typecheck`, `test`, `coverage`, `build` and `test:e2e` all pass, locally and in CI, with the short hunt.
+- [ ] Line coverage is at least 90% for `src/`.
+- [ ] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed.
+- [ ] `plant/` and the control system's folders never import each other, or `src/rehearsal/`.
+- [ ] The hunt has run its full size on the fixed code, with no violation that isn't `expected`, and every planted bug found or tolerated.
+- [ ] Records 0022 to 0026 are written and Accepted.
+
+## Decision records
+
+| Record | Proved by |
+| --- | --- |
+| 0022. Signal Box defends against any one lie it has evidence against, and names each limit beyond the interlocking, marked `expected` by narrow rules | T3 and T7 |
+| 0023. A section is believed clear only when its clearing is explained; suspicion is journaled, and survives a restart | T4 |
+| 0024. Axle counters sit beside track circuits on chosen sections; either reading occupied counts, and a reset needs the other to agree | T1 and T4 |
+| 0025. An occupation the area didn't expect inside a train's authority stops the train, and an emergency stop can't be refused | T6 |
+| 0026. The hunt for lies: what it found, and how many lies were noticed and how many were beyond | T8 |
+
+Updates: 0009 (`started` keeps suspicion), 0010 (unknown and suspect both count as occupied; a failed track circuit is no longer the only thing the interlocking can't tell from a train), 0011 (the emergency stop beside the shortening; the authority bounds where an unseen train can be), 0019 (one place for `expected`, and `liesNoticed` reading both the plant and the journals).
+
+## Open questions
+
+1. **A train's extent from its report.** A report gives the head and the length, and the tail lies behind along the track the train ran over. The area knows that track only as its authority's steps and the points as detected, and a points lie could make it wrong. T4 decides whether a report can explain a section the train's steps don't cover, and if it can't, says what that costs.
+2. **Chaos mode and the sequence.** Chaos mode reorders frames within a connection (milestone 4's open question 4), so a field report of the section ahead going occupied could arrive after the one of the section behind going clear. That would make a train look as if it vanished: a false suspicion, safe but costly. It can't make an unexplained clearing look explained, since that needs an occupation that really happened. If the hunt finds false suspicion common in chaos mode, the fix is a sequence number on field reports, which 0010 would record.
+3. **Suspicion only a signaller can clear.** A train that vanished and is never heard again, with no detector to say it's gone, leaves its sections suspect. Signal Box has no signaller in the hunt. T4 counts how often a suspicion outlasts the faults, and if it's often, either finds other proof or brings back milestone 4's open question 3, a signaller's workload.
+4. **What the emergency stop costs.** Milestone 4's `trackCircuitFailed` is drawn often, and every one ahead of a train now stops it. That's what real railways do, but it may stretch `timetableRecovers`'s `withinMs` past what a run's quiet tail can see. If it does, T6 lengthens the tail before it loosens the bound.
+5. **Axle counters on a crossing.** J_X1's two sections share one track circuit. Counting heads at a diamond are possible but fiddly, and nothing on the demo network needs them. Refused for now.
+6. **Lies that flicker.** A real loss of shunt is often intermittent: the track circuit reads clear for moments as a train runs over rusty rail. `trackCircuitClear` lies for seconds or minutes at a stretch. If the cross-checks pass that but a flicker of a tick or two would beat the sequence check, a `flickers` option on the kind is worth adding in T2.
+7. **The emergency rate.** No timetable has one yet. Real trains' emergency braking is well above their service rate. T6 picks a figure for each kind of train, from a source the write-up cites, and checks the overlap still covers late braking at the service rate.
+8. **Weights against milestone 4's mixes.** The lies are kept out of `all`, `nodes`, `network` and `railway` so those still rehearse what milestone 4 did. If T8's hunt finds the lies rarely meet node faults in `lies` and `heavy`, a mix of lies with every kind at milestone 4's rate is worth a round.
+9. **Lies this milestone leaves out.** A train's odometry that drifts through wheel slip, and radio messages corrupted in transit, are both wrong-side failures of the control system's own inputs. Real in-cab signalling corrects odometry from fixed beacons in the track, and wraps the radio in a safety layer of its own. Both are worth a sentence in the write-up, and neither is modelled.

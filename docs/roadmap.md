@@ -134,6 +134,8 @@ Scope:
 - Invariants that mark what no interlocking can defend against as `expected`, with why, so a run reports it without failing.
 - A section of the write-up on what these failures mean on real railways.
 
+Changed by the spec ([milestone 5](milestone-5.md), "Changes from the roadmap"): obstructions on the line and an emergency stop the train can't refuse, which answers milestone 3's open question 6; axle counters that lie and lose their count, since a second detector that never fails proves nothing; `liesNoticed`, which judges each lie that hid something, whether or not a collision followed; and milestone 4's fixes that take a reading of clear as proof, each judged again against a lie.
+
 ### 6. A 3D close-up of one area
 
 **Outcome:** a 3D close-up of one area, in the style of the Little Railway scene from `tiny-trains`, sits beside the panel. Its trains move as the plant says, its points throw and its signals change as the interlocking sets routes, and a train held at a red signal is held in both views. Clicking an area on the panel moves the camera there. A replay line plays in both.
