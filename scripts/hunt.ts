@@ -712,11 +712,12 @@ async function replayLine(
   }
   if (planted !== undefined) console.log(`with ${planted} planted, as the line was found`);
   if (timings !== 'site') console.log(`on ${timings} timings, as the line was found`);
-  // With the railway's own kinds of fault, so a line that has them replays. A replay runs the
-  // line's plan, and draws nothing, so the mix changes nothing else.
+  // With every kind of fault the world has, the lies among them, so any line replays: `heavy`
+  // declares them all. A replay runs the line's plan, and draws nothing, so the mix changes
+  // nothing else.
   const recording = recordTo !== undefined;
   const result = await replay(
-    scenarioOf(mode, 'railway', version, { planted, samples: recording, timings }),
+    scenarioOf(mode, 'heavy', version, { planted, samples: recording, timings }),
     line,
   );
   const plan = result.run?.plan;

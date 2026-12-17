@@ -124,9 +124,9 @@ export function createReplayRun(options: ReplayRunOptions): ReplayRun {
     const opts = railwayScenarioOptions({
       layout: plan.layout,
       timetable: plan,
-      // With the railway's own kinds of fault, so a line that has them replays. A replay draws
-      // nothing, so the mix changes nothing else.
-      mix: 'railway',
+      // With every kind of fault the world has, the lies among them, so any line replays: `heavy`
+      // declares them all. A replay draws nothing, so the mix changes nothing else.
+      mix: 'heavy',
       mode: line.mode,
       samples: true,
       // On the timings the line was found on, as its version names them.
