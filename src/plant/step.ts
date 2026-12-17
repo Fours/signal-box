@@ -2,6 +2,7 @@
 // the random stream (decision 0003). The same seed and the same inputs give the same run.
 import type { CabAuthority } from '../field/index.js';
 import type { Layout, PointsPosition, SectionId, Step } from '../layout/index.js';
+import { faulted, type Faulted } from './sensors.js';
 import { trackOf, type Track } from './track.js';
 import { changedEnds, contacts, extentOf, moveTrain } from './trains.js';
 import type {
@@ -86,7 +87,8 @@ interface Draft {
  * reach their position, trains move over the interval past the lamps as they were, the inputs
  * apply in the order they arrived, track circuits read the new occupancy, axle counters count the
  * trains that came onto their sections and left them since the last tick, points moving with
- * their section occupied are recorded once a run, trains newly in contact collide, signals left
+ * their section occupied are recorded once a run, trains newly in contact collide, trains newly
+ * over an obstruction strike it, each lie that starts or stops hiding something says so, signals left
  * uncommanded for `holdMs` drop to danger, and cabs not driven for `cabHoldMs` fall to safe. A
  * train placed by an input moves from the next tick, and a cab drives on what it's sent from the
  * next tick too.
@@ -122,6 +124,8 @@ export function step(
   countTrains(draft, state.trains);
   recordPointsMovedUnderTrain(draft);
   recordCollisions(draft);
+  recordStrikes(draft);
+  recordHidings(draft);
   expireHolds(draft);
   expireCabHolds(draft);
   const {
@@ -171,23 +175,36 @@ function moveTrains(draft: Draft, elapsed: number): void {
   draft.trains = trains;
 }
 
-/** Runs each moving motor on by `elapsed` ms, and detects the points that reach their position. */
+/**
+ * Runs each moving motor on by `elapsed` ms, and detects the points that reach their position.
+ * The working points each `detectionBypassed` reports run on too, unrecorded, since they're only
+ * what a sensor says.
+ */
 function runMotors(draft: Draft, elapsed: number): void {
   for (const [id, current] of Object.entries(draft.points)) {
-    if (current.motor === null) continue;
-    const doneMs = current.motor.doneMs + elapsed;
-    if (doneMs >= current.motor.totalMs) {
-      draft.points[id] = { lying: current.motor.to, motor: null };
+    const next = runMotor(current, elapsed);
+    if (next === current) continue;
+    draft.points[id] = next;
+    if (next.motor === null) {
       draft.changes.push({
         at: draft.at,
         type: 'pointsDetected',
         points: id,
-        position: current.motor.to,
+        position: next.lying,
       });
-    } else {
-      draft.points[id] = { lying: 'moving', motor: { ...current.motor, doneMs } };
     }
   }
+  draft.faults = draft.faults.map((f) =>
+    f.bypass === undefined ? f : { ...f, bypass: runMotor(f.bypass, elapsed) },
+  );
+}
+
+/** A set of points `elapsed` ms on: still, moving on, or lying where its motor got to. */
+function runMotor(current: PointsState, elapsed: number): PointsState {
+  if (current.motor === null) return current;
+  const doneMs = current.motor.doneMs + elapsed;
+  if (doneMs >= current.motor.totalMs) return { lying: current.motor.to, motor: null };
+  return { lying: 'moving', motor: { ...current.motor, doneMs } };
 }
 
 function apply(draft: Draft, input: PlantInput, draw: () => number): void {
@@ -231,17 +248,22 @@ function apply(draft: Draft, input: PlantInput, draw: () => number): void {
     case 'throw':
       throwInput(draft, input, draw);
       return;
-    case 'resetAxleCounter':
-      draft.axleCounters[input.section] = { count: 0, disturbed: false };
+    case 'resetAxleCounter': {
+      // A counter still losing its count stays disturbed, whatever it's told.
+      const disturbed = draft.faults.some(
+        ({ fault }) => fault.kind === 'axleCounterDisturbed' && fault.section === input.section,
+      );
+      draft.axleCounters[input.section] = { count: 0, disturbed };
       draft.changes.push({
         at,
         type: 'axleCount',
         section: input.section,
         count: 0,
-        disturbed: false,
+        disturbed,
         cause: 'reset',
       });
       return;
+    }
     case 'aspect': {
       const current = draft.signals[input.signal] as SignalState;
       draft.signals[input.signal] = { lamp: input.aspect, commandedAt: input.at };
@@ -258,16 +280,19 @@ function apply(draft: Draft, input: PlantInput, draw: () => number): void {
   }
 }
 
-/** A section is occupied when anything is on it, or on the other section of its crossing. */
+/**
+ * A section is occupied when anything is on it, a train, an obstruction or a test's hand, or on
+ * the other section of its crossing.
+ */
 function readTrackCircuits(draft: Draft): void {
   const { ctx, byHand, at } = draft;
   const before = draft.sections;
-  const underTrains = new Set<SectionId>();
-  for (const train of Object.values(draft.trains)) {
-    for (const { section } of extentOf(ctx.track, train)) underTrains.add(section);
-  }
+  const underTrains = sectionsUnderTrains(draft);
+  const obstructed = new Set(
+    draft.faults.flatMap(({ fault }) => (fault.kind === 'obstruction' ? [fault.section] : [])),
+  );
   const anything = (id: SectionId | undefined): boolean =>
-    id !== undefined && (byHand.get(id) === true || underTrains.has(id));
+    id !== undefined && (byHand.get(id) === true || underTrains.has(id) || obstructed.has(id));
   draft.sections = {};
   for (const { id } of ctx.layout.sections) {
     const occupied = anything(id) || anything(ctx.track.partner.get(id));
@@ -315,6 +340,15 @@ function countTrains(draft: Draft, before: Readonly<Record<TrainId, TrainState>>
   }
 }
 
+/** The sections any train lies on now. */
+function sectionsUnderTrains(draft: Draft): Set<SectionId> {
+  const under = new Set<SectionId>();
+  for (const train of Object.values(draft.trains)) {
+    for (const { section } of extentOf(draft.ctx.track, train)) under.add(section);
+  }
+  return under;
+}
+
 /** Records points whose motor runs with their section occupied, once for each run. */
 function recordPointsMovedUnderTrain(draft: Draft): void {
   for (const p of draft.ctx.layout.points) {
@@ -348,6 +382,93 @@ function recordCollisions(draft: Draft): void {
     }
   }
   draft.contacts = now.map((c) => c.trains);
+}
+
+/**
+ * Records each train whose extent has come to cover an obstruction since the last tick, or lay
+ * over it as it appeared, once for each obstruction, and stops it there for good.
+ */
+function recordStrikes(draft: Draft): void {
+  const { ctx, at } = draft;
+  draft.faults = draft.faults.map((active) => {
+    const { fault, struck } = active;
+    if (fault.kind !== 'obstruction' || struck === undefined) return active;
+    const hit = Object.values(draft.trains)
+      .filter((t) => !struck.includes(t.id))
+      .filter((t) =>
+        extentOf(ctx.track, t).some(
+          (e) => e.section === fault.section && e.from <= fault.offset && fault.offset <= e.to,
+        ),
+      )
+      .map((t) => t.id)
+      .sort();
+    if (hit.length === 0) return active;
+    for (const id of hit) {
+      const train = draft.trains[id] as TrainState;
+      draft.trains[id] = { ...train, speed: 0, stopped: train.stopped ?? 'obstruction' };
+      draft.changes.push({
+        at,
+        type: 'incident',
+        kind: 'obstructionStruck',
+        train: id,
+        section: fault.section,
+        fault: active.id,
+      });
+    }
+    return { ...active, struck: [...struck, ...hit] };
+  });
+}
+
+/**
+ * Records each lie that has started or stopped hiding something since the last tick, judged on
+ * the truth as this tick leaves it. Only the lie whose reading the field reports hides anything.
+ */
+function recordHidings(draft: Draft): void {
+  if (!draft.faults.some((f) => f.hiding !== undefined)) return;
+  const { ctx, at } = draft;
+  const f = faulted(draft, ctx.track.partner);
+  const underTrains = sectionsUnderTrains(draft);
+  draft.faults = draft.faults.map((active) => {
+    if (active.hiding === undefined) return active;
+    const hiding = hides(draft, f, underTrains, active);
+    if (hiding === active.hiding) return active;
+    draft.changes.push({ at, type: 'hiding', fault: active.id, hiding });
+    return { ...active, hiding };
+  });
+}
+
+/**
+ * Whether a lie hides something now: a track circuit reading clear with anything on its section,
+ * an axle counter reading clear with a train on its section, or points detected where they don't
+ * lie. A lie the field doesn't report, under an older one on the same sensor, hides nothing.
+ */
+function hides(
+  draft: Draft,
+  f: Faulted,
+  underTrains: ReadonlySet<SectionId>,
+  active: ActiveFault,
+): boolean {
+  const { fault, id } = active;
+  switch (fault.kind) {
+    case 'trackCircuitClear': {
+      const other = draft.ctx.track.partner.get(fault.section);
+      const reported = [fault.section, other].some(
+        (s) => f.trackCircuitClear.get(s ?? '')?.id === id,
+      );
+      return reported && (draft.sections[fault.section] as SectionState).occupied;
+    }
+    case 'axleCounterClear':
+      return f.axleCounterClear.get(fault.section)?.id === id && underTrains.has(fault.section);
+    case 'detectionStuck':
+    case 'detectionBypassed': {
+      if (f.detection.get(fault.points)?.id !== id) return false;
+      const reads = fault.kind === 'detectionStuck' ? fault.position : active.bypass?.lying;
+      const lying = (draft.points[fault.points] as PointsState).lying;
+      return reads !== undefined && reads !== 'moving' && reads !== lying;
+    }
+    default:
+      return false;
+  }
 }
 
 /** Turns a standing train, and clears its cab's display. On a moving one, records a warning. */
@@ -400,13 +521,33 @@ function driveByHand(draft: Draft, id: TrainId, targetSpeed: number | null): voi
   };
 }
 
-/** A throw command, which a stuck points motor ignores. */
+/**
+ * A throw command, which a stuck points motor ignores. The working points each
+ * `detectionBypassed` on them reports are thrown too, on the same run's length when the real
+ * points start one, so they move as working points would: drawn once, and drawn only if needed.
+ */
 function throwInput(
   draft: Draft,
   input: Extract<PlantInput, { type: 'throw' }>,
   draw: () => number,
 ): void {
-  if (stuck(draft.faults, input.points)) return;
+  let drawn: number | undefined;
+  const once = (): number => (drawn ??= draw());
+  if (!stuck(draft.faults, input.points)) throwReal(draft, input, once);
+  draft.faults = draft.faults.map((f) =>
+    f.bypass === undefined ||
+    f.fault.kind !== 'detectionBypassed' ||
+    f.fault.points !== input.points
+      ? f
+      : { ...f, bypass: throwPoints(f.bypass, input.to, once) },
+  );
+}
+
+function throwReal(
+  draft: Draft,
+  input: Extract<PlantInput, { type: 'throw' }>,
+  draw: () => number,
+): void {
   const { at } = draft;
   const current = draft.points[input.points] as PointsState;
   const next = throwPoints(current, input.to, draw);
@@ -456,8 +597,9 @@ const ON_A_TRAIN: ReadonlySet<RailwayFault['kind']> = new Set([
 function beginFault(draft: Draft, id: number, fault: RailwayFault): void {
   const { at } = draft;
   if (!ON_A_TRAIN.has(fault.kind) || !('train' in fault)) {
-    draft.faults = [...draft.faults, { id, fault }];
+    draft.faults = [...draft.faults, { id, fault, ...onTheRailway(draft, fault) }];
     draft.changes.push({ at, type: 'fault', id, phase: 'begin', fault });
+    if (fault.kind === 'axleCounterDisturbed') disturb(draft, fault.section);
     return;
   }
   const ids = Object.keys(draft.trains).sort();
@@ -481,6 +623,36 @@ function beginFault(draft: Draft, id: number, fault: RailwayFault): void {
   draft.changes.push({ at, type: 'fault', id, phase: 'begin', fault, train, rate });
 }
 
+/** What a fault that isn't on a train starts with: a lie hides nothing yet. */
+function onTheRailway(draft: Draft, fault: RailwayFault): Partial<ActiveFault> {
+  switch (fault.kind) {
+    case 'detectionBypassed':
+      return { bypass: draft.points[fault.points] as PointsState, hiding: false };
+    case 'obstruction':
+      return { struck: [] };
+    case 'trackCircuitClear':
+    case 'axleCounterClear':
+    case 'detectionStuck':
+      return { hiding: false };
+    default:
+      return {};
+  }
+}
+
+/** An axle counter losing its count: it keeps its count, and reads occupied until it's reset. */
+function disturb(draft: Draft, section: SectionId): void {
+  const counter = draft.axleCounters[section] as AxleCounterState;
+  draft.axleCounters[section] = { count: counter.count, disturbed: true };
+  draft.changes.push({
+    at: draft.at,
+    type: 'axleCount',
+    section,
+    count: counter.count,
+    disturbed: true,
+    cause: 'disturbed',
+  });
+}
+
 /**
  * The braking rate that needs `extraM` metres more than `braking` does to stop from `speed`.
  * Rounded up to a thousandth of a m/s², so the extra distance is never more than asked.
@@ -501,6 +673,9 @@ function endFault(draft: Draft, id: number, fault: RailwayFault): void {
   if (active === undefined) {
     draft.changes.push({ at, type: 'fault', id, phase: 'end', fault, ignored: 'noTrain' });
     return;
+  }
+  if (active.hiding === true) {
+    draft.changes.push({ at, type: 'hiding', fault: id, hiding: false });
   }
   const { train, rate } = active;
   const on = {

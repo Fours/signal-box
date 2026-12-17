@@ -78,7 +78,7 @@ export type Driver =
   | CabState;
 
 /** What stopped a train for good. */
-export type StopCause = 'collision' | 'runThrough' | 'derailment';
+export type StopCause = 'collision' | 'runThrough' | 'derailment' | 'obstruction';
 
 /** A train on the railway, as of the plant's last tick. A plain value. */
 export interface TrainState {
@@ -168,9 +168,44 @@ export type RailwayFault =
    * The train brakes at a lower rate: one that needs `extraM` metres more to stop from line speed,
    * or from its own top speed if that's lower. Its cab still reports its usual rate.
    */
-  | { readonly kind: 'lateBraking'; readonly train: number; readonly extraM: number };
+  | { readonly kind: 'lateBraking'; readonly train: number; readonly extraM: number }
+  /**
+   * A lie (milestone 5, T2): the section's track circuit reads clear, whatever is on it. On a
+   * crossing's section it's the track circuit both sections share, so both read clear.
+   */
+  | { readonly kind: 'trackCircuitClear'; readonly section: SectionId }
+  /** A lie: the section's axle counter reads clear and undisturbed, whatever its count. */
+  | { readonly kind: 'axleCounterClear'; readonly section: SectionId }
+  /**
+   * The section's axle counter loses its count: it reads occupied and disturbed, and a reset
+   * doesn't take while the fault lasts. After it ends, it stays disturbed until it's reset.
+   */
+  | { readonly kind: 'axleCounterDisturbed'; readonly section: SectionId }
+  /** A lie: the field reports the points detected in `position`, wherever they lie. */
+  | {
+      readonly kind: 'detectionStuck';
+      readonly points: PointsId;
+      readonly position: PointsPosition;
+    }
+  /**
+   * A lie: the field reports the points as working points would be, thrown as these are thrown,
+   * wherever they really lie. Harmless while the points work.
+   */
+  | { readonly kind: 'detectionBypassed'; readonly points: PointsId }
+  /**
+   * Something fouls the section at `offset` metres from its first end: really there, so its track
+   * circuit sees it, but no axle counter counted it in. A train whose extent comes to cover it is
+   * struck and stopped.
+   */
+  | { readonly kind: 'obstruction'; readonly section: SectionId; readonly offset: number };
 
 export type RailwayFaultKind = RailwayFault['kind'];
+
+/** The kinds of fault that lie: a sensor reporting what isn't so, on the wrong side. */
+export type LieKind = Extract<
+  RailwayFaultKind,
+  'trackCircuitClear' | 'axleCounterClear' | 'detectionStuck' | 'detectionBypassed'
+>;
 
 /** A railway fault under way. */
 export interface ActiveFault {
@@ -181,6 +216,12 @@ export interface ActiveFault {
   readonly train?: TrainId;
   /** For `lateBraking`, the rate the train brakes at while it lasts, in m/s². */
   readonly rate?: number;
+  /** For `detectionBypassed`, the working points its detector reports, thrown as these are. */
+  readonly bypass?: PointsState;
+  /** For `obstruction`, the trains it has struck, in the order it struck them. */
+  readonly struck?: readonly TrainId[];
+  /** For a lie, whether it hides something now, as last recorded with `hiding`. */
+  readonly hiding?: boolean;
 }
 
 /** Why a railway fault did nothing: no train on the railway to land on, or its train has gone. */
@@ -234,6 +275,14 @@ export type Incident = { readonly type: 'incident' } & (
       readonly kind: 'derailment';
       readonly train: TrainId;
       readonly points: PointsId;
+    }
+  | {
+      /** A train's extent came to cover an obstruction, which stopped it for good. */
+      readonly kind: 'obstructionStruck';
+      readonly train: TrainId;
+      readonly section: SectionId;
+      /** The id of the `obstruction` fault it struck. */
+      readonly fault: number;
     }
   | {
       /** A train driven by sight passed a signal showing danger. */
@@ -310,16 +359,24 @@ export type PlantRecord = { readonly at: number } & (
   /** A section's track circuit failed, so the field reports it occupied, or it was repaired. */
   | { readonly type: 'trackCircuit'; readonly section: SectionId; readonly failed: boolean }
   /**
-   * A section's axle counter counted a train in or out, or was reset: its count and whether it's
-   * disturbed after. Every reset is recorded, even one that changed nothing.
+   * A section's axle counter counted a train in or out, was reset, or was disturbed by an
+   * `axleCounterDisturbed` beginning: its count and whether it's disturbed after. Every reset is
+   * recorded, even one that changed nothing or didn't take.
    */
   | {
       readonly type: 'axleCount';
       readonly section: SectionId;
       readonly count: number;
       readonly disturbed: boolean;
-      readonly cause: 'counted' | 'reset';
+      readonly cause: 'counted' | 'reset' | 'disturbed';
     }
+  /**
+   * A lie began or stopped hiding something: a track circuit reading clear with something on its
+   * section, an axle counter reading clear with a train on its section, or points detected where
+   * they don't lie. Judged on the truth each tick, for the lie whose reading the field reports.
+   * A lie that ends while hiding records it stopped.
+   */
+  | { readonly type: 'hiding'; readonly fault: number; readonly hiding: boolean }
   /**
    * A railway fault began or ended, with the train it landed on and, for `lateBraking`, the rate
    * the train brakes at. `ignored` says why it did nothing.

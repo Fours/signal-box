@@ -48,6 +48,7 @@
     "example:network": "npm run build --silent && node examples/network/main.ts",
     "deploy": "bash scripts/deploy.sh",
     "measure:run": "npm run build --silent && node scripts/measure-run.ts",
+    "measure:lies": "npm run build --silent && node --max-old-space-size=1024 scripts/measure-lies.ts",
     "hunt": "npm run build --silent && node scripts/hunt.ts"
   },
   "dependencies": {

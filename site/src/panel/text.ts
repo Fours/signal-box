@@ -67,9 +67,12 @@ export function recordText(r: PlantRecord): string {
     case 'trackCircuit':
       return `${r.section}'s track circuit ${r.failed ? 'failed' : 'repaired'}`;
     case 'axleCount':
+      if (r.cause === 'disturbed') return `${r.section}'s axle counter loses its count`;
       return r.cause === 'reset'
-        ? `${r.section}'s axle counter reset`
+        ? `${r.section}'s axle counter reset${r.disturbed ? ', still disturbed' : ''}`
         : `${r.section}'s axle counter counts ${String(r.count)}${r.disturbed ? ', disturbed' : ''}`;
+    case 'hiding':
+      return `fault ${String(r.fault)} ${r.hiding ? 'hides something' : 'hides nothing now'}`;
     case 'fault': {
       const on = r.train === undefined ? '' : ` on ${r.train}`;
       const ignored = r.ignored === undefined ? '' : `, nothing to do (${r.ignored})`;
@@ -91,6 +94,8 @@ export function incidentText(r: Incident): string {
       return `train ${r.train} ran through ${r.points}`;
     case 'derailment':
       return `train ${r.train} derailed at ${r.points}`;
+    case 'obstructionStruck':
+      return `train ${r.train} struck an obstruction on ${r.section}`;
     case 'spad':
       return `train ${r.train} passed ${r.signal} at danger`;
     case 'authorityOverrun':

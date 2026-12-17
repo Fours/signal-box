@@ -126,7 +126,10 @@ describe('parseHunt', () => {
     ],
     [['--mode', 'loud'], '--mode must be contract or chaos, got loud'],
     [['--timings', 'slack'], '--timings must be site or tight, got slack'],
-    [['--mix', 'clocks'], '--mix must be one of all, nodes, network, railway, heavy, got clocks'],
+    [
+      ['--mix', 'clocks'],
+      '--mix must be one of all, nodes, network, railway, heavy, lies, got clocks',
+    ],
     [['--workers', '0'], '--workers must be a whole number from 1'],
     [['--determinism-every', '1.5'], '--determinism-every must be a whole number from 0'],
     [['--planted'], '--planted needs a value'],

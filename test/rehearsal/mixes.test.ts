@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   faultsOf,
   isMix,
+  LIE_FAULT_KINDS,
   MIXES,
   railwayScenario,
   railwayScenarioOptions,
@@ -33,11 +34,14 @@ function kinds(mix: (typeof MIXES)[number], mode: 'contract' | 'chaos' = 'contra
 }
 
 const railway = new Set<string>(RAILWAY_FAULT_KINDS);
-const builtIn = (found: Set<string>): string[] => [...found].filter((k) => !railway.has(k)).sort();
+const lies = new Set<string>(LIE_FAULT_KINDS);
+const builtIn = (found: Set<string>): string[] =>
+  [...found].filter((k) => !railway.has(k) && !lies.has(k)).sort();
 
 describe('the mixes', () => {
-  it('are the five the hunt runs, by name', () => {
-    expect(MIXES).toEqual(['all', 'nodes', 'network', 'railway', 'heavy']);
+  it('are the six the hunt runs, by name', () => {
+    expect(MIXES).toEqual(['all', 'nodes', 'network', 'railway', 'heavy', 'lies']);
+    expect(isMix('lies')).toBe(true);
     expect(isMix('railway')).toBe(true);
     expect(isMix('clocks')).toBe(false);
   });
@@ -89,7 +93,26 @@ describe('the mixes', () => {
       const s = railwayScenario({ layout, timetable: rush, mix, invariants: [] });
       return SEEDS.reduce((n, seed) => n + s.plan(seed).length, 0);
     };
-    expect(count('heavy')).toBeGreaterThan(1.5 * count('all'));
+    // Twice the rate, but three at once: the lies last a minute on average, so they hold the
+    // three places longer than milestone 4's kinds did, and heavy draws about 1.4 times what all
+    // does, down from 1.7 (milestone 5, T2).
+    expect(count('heavy')).toBeGreaterThan(1.3 * count('all'));
+  });
+
+  it('draw the lies in lies and heavy only, so the rest rehearse what milestone 4 did', () => {
+    const drawn = (mix: (typeof MIXES)[number]) =>
+      [...kinds(mix)].filter((k) => lies.has(k)).sort();
+    for (const mix of ['all', 'nodes', 'network', 'railway'] as const) {
+      expect(drawn(mix), mix).toEqual([]);
+    }
+    expect(drawn('lies')).toEqual([...lies].sort());
+    expect(drawn('heavy')).toEqual([...lies].sort());
+  });
+
+  it("draw kills, pauses and partitions of the nodes in lies, with the railway's own, at twice the rate", () => {
+    expect(builtIn(kinds('lies'))).toEqual(['kill', 'partition', 'pause']);
+    expect([...kinds('lies')].filter((k) => railway.has(k)).sort()).toEqual([...railway].sort());
+    expect(faultsOf(layout, 'chaos', 'lies')).toMatchObject({ network: 'chaos', perMinute: 12 });
   });
 
   it('refuse a mix or mode that is not one', () => {

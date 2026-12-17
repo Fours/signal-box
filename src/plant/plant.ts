@@ -3,6 +3,8 @@
 import type { Scheduler } from '@kylewillett/troupe';
 import type { FieldControl, Indication } from '../field/index.js';
 import type { AreaId, Layout, SectionId, Step } from '../layout/index.js';
+import type { Track } from './track.js';
+import { axleCounterReads, detectionReads, faulted, trackCircuitReads } from './sensors.js';
 import { initialState, step, stepContext } from './step.js';
 import { placed } from './trains.js';
 import type {
@@ -83,8 +85,6 @@ export function createPlant(options: PlantOptions): Plant {
   /** The faults begun and not yet ended, by id, so `endFault` can be checked when it's called. */
   const begun = new Map<number, RailwayFault>();
   let faults = 0;
-  const sections = new Set(layout.sections.map((s) => s.id));
-  const points = new Set(layout.points.map((p) => p.id));
   const onTrain = (train: TrainId, kind: RailwayFault['kind']) =>
     state.faults.filter((f) => f.train === train && f.fault.kind === kind);
   const isCut = (train: TrainId): boolean =>
@@ -149,7 +149,7 @@ export function createPlant(options: PlantOptions): Plant {
       accept({ at: scheduler.now(), type: 'cutRadio', train, cut });
     },
     beginFault(fault) {
-      checkFault(fault, sections, points);
+      checkFault(fault, ctx.track, new Set(Object.keys(state.axleCounters)));
       faults += 1;
       const id = faults;
       begun.set(id, fault);
@@ -226,7 +226,7 @@ export function createPlant(options: PlantOptions): Plant {
       read(area) {
         const members = areas.get(area);
         if (members === undefined) throw new RangeError(`No area ${area} in ${layout.id}`);
-        return indications(state, members);
+        return indications(state, members, ctx.track.partner);
       },
       command(control: FieldControl) {
         if (control.type === 'throw') known('points', control.points, state.points);
@@ -283,21 +283,25 @@ function areaMembers(layout: Layout): ReadonlyMap<AreaId, AreaMembers> {
 }
 
 /**
- * What the field reports: a failed track circuit reads occupied, whatever is on the section, by
- * hand or by a fault, and points under `pointsUndetected` read detected in neither position. An
- * axle counter reads its own count, whatever its track circuit reads.
+ * What the field reports, as `sensors.ts` reads it: each section's track circuit, then the axle
+ * counters of those that have one, then points, then signals.
  */
-function indications(state: PlantState, members: AreaMembers): Indication[] {
+function indications(
+  state: PlantState,
+  members: AreaMembers,
+  partner: ReadonlyMap<SectionId, SectionId>,
+): Indication[] {
   const values: Indication[] = [];
-  const { failed, undetected } = faulted(state);
+  const f = faulted(state, partner);
   for (const id of members.sections) {
-    const occupied = failed.has(id) || (state.sections[id]?.occupied ?? true);
-    values.push({ kind: 'section', id, occupied });
+    values.push({ kind: 'section', id, occupied: trackCircuitReads(state, f, id) });
   }
-  values.push(...counterIndications(state, members.sections));
+  for (const id of members.sections) {
+    const counter = axleCounterReads(state, f, id);
+    if (counter !== null) values.push({ kind: 'axleCounter', id, ...counter });
+  }
   for (const id of members.points) {
-    const lying = undetected.has(id) ? 'moving' : (state.points[id]?.lying ?? 'moving');
-    values.push({ kind: 'points', id, detected: lying === 'moving' ? 'none' : lying });
+    values.push({ kind: 'points', id, detected: detectionReads(state, f, id) });
   }
   for (const id of members.signals) {
     values.push({ kind: 'signal', id, lamp: state.signals[id]?.lamp ?? 'danger' });
@@ -305,33 +309,10 @@ function indications(state: PlantState, members: AreaMembers): Indication[] {
   return values;
 }
 
-/** What each of these sections' axle counters reads, for those that have one, in order. */
-function counterIndications(state: PlantState, sections: readonly SectionId[]): Indication[] {
-  return sections.flatMap((id): Indication[] => {
-    const counter = state.axleCounters[id];
-    if (counter === undefined) return [];
-    const { count, disturbed } = counter;
-    return [{ kind: 'axleCounter', id, occupied: count > 0 || disturbed, disturbed }];
-  });
-}
-
-/** The sections whose track circuits read occupied, and the points that read undetected. */
-function faulted(state: PlantState): { failed: Set<string>; undetected: Set<string> } {
-  const failed = new Set(state.failedTrackCircuits);
-  const undetected = new Set<string>();
-  for (const { fault } of state.faults) {
-    if (fault.kind === 'trackCircuitFailed') failed.add(fault.section);
-    if (fault.kind === 'pointsUndetected') undetected.add(fault.points);
-  }
-  return { failed, undetected };
-}
-
 /** Checks a railway fault the plant is asked to carry out. */
-function checkFault(
-  fault: RailwayFault,
-  sections: ReadonlySet<string>,
-  points: ReadonlySet<string>,
-): void {
+function checkFault(fault: RailwayFault, track: Track, counted: ReadonlySet<string>): void {
+  const sections = new Set(track.sections.keys());
+  const points = new Set([...track.pointsAt.values()].map((p) => p.id));
   const f = fault as unknown as Record<string, unknown>;
   const where = `A ${String(f['kind'])} fault`;
   const trainNumber = (): void => {
@@ -365,6 +346,34 @@ function checkFault(
     pointsStuck: named('points', 'points', points),
     pointsUndetected: named('points', 'points', points),
     trackCircuitFailed: named('section', 'section', sections),
+    trackCircuitClear: named('section', 'section', sections),
+    axleCounterClear: named('section', 'axle counter on section', counted),
+    axleCounterDisturbed: named('section', 'axle counter on section', counted),
+    detectionStuck: () => {
+      named('points', 'points', points)();
+      const position = f['position'];
+      if (position !== 'normal' && position !== 'reverse') {
+        throw new RangeError(
+          `${where}'s position must be normal or reverse, got ${String(position)}`,
+        );
+      }
+    },
+    detectionBypassed: named('points', 'points', points),
+    obstruction: () => {
+      named('section', 'section', sections)();
+      const length = track.sections.get(f['section'] as string)?.length ?? 0;
+      const offset = f['offset'];
+      if (!(
+        typeof offset === 'number' &&
+        Number.isFinite(offset) &&
+        offset >= 0 &&
+        offset <= length
+      )) {
+        throw new RangeError(
+          `${where}'s offset must be from 0 to ${String(length)} m along ${String(f['section'])}, got ${String(offset)}`,
+        );
+      }
+    },
   };
   const check = Object.hasOwn(checks, fault.kind) ? checks[fault.kind] : undefined;
   if (check === undefined) throw new RangeError(`${where} isn't one the plant carries out`);

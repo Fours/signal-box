@@ -1,0 +1,23 @@
+{
+  "version": "e9cea67+changes",
+  "mode": "chaos",
+  "mix": "all",
+  "seeds": {
+    "from": 1,
+    "to": 100
+  },
+  "ran": 100,
+  "runs": 100,
+  "ms": 48225,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 4764,
+  "violated": {},
+  "failed": 0,
+  "expected": 12,
+  "checkedTwice": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

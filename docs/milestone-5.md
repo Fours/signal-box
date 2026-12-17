@@ -280,8 +280,8 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T1. Axle counters in the layout, the plant and the field | Done | |
-| T2. Lies and obstructions in the plant, and the `lies` mix | | |
+| T1. Axle counters in the layout, the plant and the field | Done | e9cea67 |
+| T2. Lies and obstructions in the plant, and the `lies` mix | Done | |
 | T3. What the invariants say about lies, and the baseline | | |
 | T4. Cross-checks on occupancy | | |
 | T5. Cross-checks on points | | |
@@ -324,10 +324,24 @@ Do these in order. Each one ends with passing tests.
 
 **Done when** tests cover:
 
-- [ ] Each kind, put in a plan by hand, does what the table says while it lasts, and stops when it ends, with each beginning and end in the plant's notes, and the truth untouched.
-- [ ] A disturbed axle counter reads occupied after its fault ends, until a reset.
-- [ ] A train that runs into an obstruction is stopped, and `obstructionStruck` is recorded once.
-- [ ] A lie on a train or points that aren't there, or on a section with no axle counter for the axle counter's kinds, is refused by the plant at once, or never drawn.
+- [x] Each kind, put in a plan by hand, does what the table says while it lasts, and stops when it ends, with each beginning and end in the plant's notes, and the truth untouched.
+- [x] A disturbed axle counter reads occupied after its fault ends, until a reset.
+- [x] A train that runs into an obstruction is stopped, and `obstructionStruck` is recorded once.
+- [x] A lie on a train or points that aren't there, or on a section with no axle counter for the axle counter's kinds, is refused by the plant at once, or never drawn.
+
+**As built:**
+
+- **What a lie hides is the plant's to say.** The plant records `hiding { fault, hiding }` when a lie starts or stops hiding something, judged on the truth each tick: a track circuit reading clear with anything on its section, an axle counter reading clear with a train on its section, points detected where they don't lie. `liesOf` in `src/rehearsal/lies.ts` reads each lie's stretches back from the notes, for T3's `liesNoticed`. `src/plant/sensors.ts` is the one place that says how each fault changes a reading, for the field's reports and for that judgement.
+- **A lie reports what it says,** whatever else is wrong with the sensor: `trackCircuitClear` reads clear over a failed track circuit, and the detection lies win over `pointsUndetected`. Of two lies on one set of points, the first begun is reported. A `trackCircuitClear` on a crossing's section makes both read clear, since they share one track circuit. `trackCircuitFailed` stays as milestone 4 had it, on the one section.
+- **An obstruction lies at a point,** `offset` metres from the section's first end, drawn in whole metres from 1 m to 1 m short of the far end. A train is struck when its extent comes to cover it, or covers it as it appears, once for each obstruction. It stops for good, as a collision does, with `stopped: 'obstruction'`. `noCollision` doesn't judge `obstructionStruck` until T3.
+- **A lost count.** `axleCounterDisturbed` disturbs the counter as it begins, recorded as an `axleCount` with cause `disturbed`. A reset while the fault lasts is recorded and doesn't take. After the fault ends, the counter stays disturbed until a reset.
+- **Bypassed detection** reports a copy of the points taken as it begins, thrown as the points are thrown, on the run length the real points drew, so on working points it reads exactly what they do and the points' draws don't move. On stuck points it draws a run length of its own.
+- **Weights, as `npm run measure:lies` measured them** (300 seeds of `lies` a mode, [`data/0026-t2/`](decisions/data/0026-t2/)). At weight 1, each kind is drawn about 1.8 times a seed. Hiding something, per 10,000 seeds: `trackCircuitClear` 2,783, `axleCounterClear` 3,767, `detectionStuck` 8,783, `detectionBypassed` 0. Counted the same way: `axleCounterDisturbed`, a train entering its section before the reset, 2,667; `obstruction`, a train running onto it, 1,800, nearly all struck. Every one is far above a few hundred, and Troupe's weights go no lower than 1, so all stay at 1, as milestone 4's did.
+- **`detectionBypassed` met `pointsStuck`** on the same points 24 times in 600 seeds, 400 per 10,000, and hid nothing in any of them: it needs a throw while both are under way. So `bypassedAndStuck` will be rare in the hunt. T5 shows it on a plan made by hand, and if T8 wants it drawn, raising `detectionBypassed`'s weight is open question 8's.
+- **The hunt's size.** A run of `lies` takes 2.42 s on average, and one of `all` 2.36 s, run one at a time on the same machine. So a round stays 10,000 seeds of every mix in both modes, 120,000 runs.
+- **`heavy`** now draws about 1.4 times as many faults as `all`, down from 1.7. It still draws twice the rate three at once, but the lies last about a minute and hold those three places longer. `mixes.test.ts` says so.
+- **The short hunt.** On `all`, `nodes`, `network` and `railway`, seeds 1 to 100 give T1's summaries exactly, in both modes. On milestone 4's interlocking, `heavy` fails 60 and 73 seeds of 100 in contract and chaos mode, and `lies` 63 in each. Most fail `timetableRecovers`; some fail `noRoutesLeftLocked` (8 to 17 a mix and mode), `noUnsafeAuthority` (3 to 7) and, in contract `heavy`, `noPointsUnderTrain` (1). CI runs both mixes with `--known` set to these summaries, in `data/0026-t2/short-hunt/`, until T8's last round passes, as milestone 4 did.
+- No `flickers` option yet (open question 6): T4 adds one if the sequence check needs it.
 
 ### T3. What the invariants say about lies, and the baseline
 

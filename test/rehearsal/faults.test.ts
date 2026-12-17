@@ -8,6 +8,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Layout } from '../../src/layout/index.js';
 import type { PlantRecord } from '../../src/plant/index.js';
 import {
+  LIE_FAULT_KINDS,
+  lieFaults,
   NO_OVERRUN,
   plantRecords,
   RAILWAY_FAULT_KINDS,
@@ -101,6 +103,68 @@ describe('railwayFaults', () => {
   });
 });
 
+describe('lieFaults (milestone 5, T2)', () => {
+  const lies = lieFaults(layout);
+
+  it('declares every lie and obstruction on the world, each with the spec’s lengths and its weight', () => {
+    expect(Object.keys(lies)).toEqual(LIE_FAULT_KINDS);
+    expect(Object.fromEntries(Object.entries(lies).map(([k, o]) => [k, o.lastingMs]))).toEqual({
+      trackCircuitClear: [5_000, 120_000],
+      axleCounterClear: [5_000, 120_000],
+      axleCounterDisturbed: [10_000, 120_000],
+      detectionStuck: [10_000, 120_000],
+      detectionBypassed: [10_000, 120_000],
+      obstruction: [10_000, 120_000],
+    });
+    for (const options of Object.values(lies)) {
+      expect(options.world).toBe(true);
+      expect(options.weight).toBeGreaterThan(0);
+    }
+  });
+
+  it('draws only what is there: counted sections, points, and offsets on the section', () => {
+    const draws = (kind: string) =>
+      Array.from({ length: 500 }, (_, i) => lies[kind]?.draw?.(chance(i + 1)) as never);
+    const sections = new Set(layout.sections.map((s) => s.id));
+    const counted = new Set(layout.sections.filter((s) => s.axleCounter === true).map((s) => s.id));
+    const points = new Set(layout.points.map((p) => p.id));
+    const lengths = new Map(layout.sections.map((s) => [s.id, s.length]));
+    const field = (kind: string, key: string) =>
+      new Set(draws(kind).map((d: Record<string, unknown>) => d[key]));
+    expect(field('trackCircuitClear', 'section')).toEqual(sections);
+    expect(field('axleCounterClear', 'section')).toEqual(counted);
+    expect(field('axleCounterDisturbed', 'section')).toEqual(counted);
+    expect(field('detectionStuck', 'points')).toEqual(points);
+    expect(field('detectionStuck', 'position')).toEqual(new Set(['normal', 'reverse']));
+    expect(field('detectionBypassed', 'points')).toEqual(points);
+    for (const { section, offset } of draws('obstruction') as {
+      section: string;
+      offset: number;
+    }[]) {
+      expect(sections.has(section)).toBe(true);
+      expect(Number.isInteger(offset)).toBe(true);
+      expect(offset).toBeGreaterThanOrEqual(1);
+      expect(offset).toBeLessThanOrEqual((lengths.get(section) ?? 0) - 1);
+    }
+  });
+
+  it('leaves out the axle counter’s kinds with no counters, and the detection lies with no points', () => {
+    const bare = { ...builtIn('double-junction'), points: [], routeTable: [] } as Layout;
+    expect(Object.keys(lieFaults(bare))).toEqual(['trackCircuitClear', 'obstruction']);
+  });
+
+  it("makes each one the plant's fault", () => {
+    expect(
+      railwayFaultOf({
+        at: 1,
+        world: 'obstruction',
+        ms: 10_000,
+        data: { section: 'SL1_T1', offset: 5 },
+      }),
+    ).toEqual({ kind: 'obstruction', section: 'SL1_T1', offset: 5 });
+  });
+});
+
 describe('railwayFaultOf', () => {
   it("makes the plant's fault from Rehearsal's, its kind from the fault's name", () => {
     expect(railwayFaultOf({ at: 1, world: 'radioCut', ms: 5_000, data: { train: 2 } })).toEqual({
@@ -179,6 +243,44 @@ describe('a plan of every kind, by hand', () => {
 
   it('breaks no safety invariant', () => {
     expect(run.violations).toEqual([]);
+  });
+});
+
+describe('a plan of every lie and obstruction, by hand', () => {
+  const counted = layout.sections.filter((s) => s.axleCounter === true).map((s) => s.id);
+  const [onSingle = ''] = counted;
+  const plan: WorldFault[] = [
+    { at: 30_000, world: 'trackCircuitClear', ms: 20_000, data: { section: 'T_T1' } },
+    { at: 40_000, world: 'axleCounterClear', ms: 20_000, data: { section: onSingle } },
+    { at: 50_000, world: 'axleCounterDisturbed', ms: 20_000, data: { section: onSingle } },
+    {
+      at: 60_000,
+      world: 'detectionStuck',
+      ms: 20_000,
+      data: { points: 'J_P1', position: 'reverse' },
+    },
+    { at: 70_000, world: 'detectionBypassed', ms: 20_000, data: { points: 'L_P1' } },
+    { at: 80_000, world: 'obstruction', ms: 20_000, data: { section: 'T_T1', offset: 10 } },
+  ];
+  let run: Run;
+  beforeAll(async () => {
+    const s = scenario({
+      ...railwayScenarioOptions({ layout, timetable: rush, faults: { own: lieFaults(layout) } }),
+      invariants: [],
+    });
+    run = await s.run({ seed: 1, plan, untilMs: 120_000 });
+  }, 60_000);
+
+  it("lands each on the world, the plant carrying it out, with its beginning and end in the plant's notes", () => {
+    const notes = faultNotes(run);
+    plan.forEach((fault, i) => {
+      const begin = notes.find((n) => n.id === i + 1 && n.phase === 'begin');
+      const end = notes.find((n) => n.id === i + 1 && n.phase === 'end');
+      expect(begin?.fault, fault.world).toEqual({ kind: fault.world, ...(fault.data as object) });
+      expect(begin?.ignored).toBeUndefined();
+      expect(end?.at ?? 0, fault.world).toBeGreaterThan(begin?.at ?? Infinity);
+    });
+    expect(counted.length).toBeGreaterThan(0);
   });
 });
 

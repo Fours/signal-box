@@ -634,6 +634,8 @@ function incidentAt(layout: Layout, view: PanelView, incident: Incident): Point 
   switch (incident.kind) {
     case 'collision':
       return sectionAt(incident.sections[0]);
+    case 'obstructionStruck':
+      return sectionAt(incident.section);
     case 'pointsMovedUnderTrain':
     case 'runThrough':
     case 'derailment':

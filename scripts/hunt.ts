@@ -21,7 +21,8 @@
 //   --worker-heap <MB>       each worker's heap, V8's --max-old-space-size (default 768). A worker
 //                            that runs out stops the hunt, naming the seed it was running
 //   --mode contract|chaos    the network's mode (default contract)
-//   --mix <mix>              the fault mix: all, nodes, network, railway or heavy (default all)
+//   --mix <mix>              the fault mix: all, nodes, network, railway, heavy or lies (default
+//                            all)
 //   --timings site|tight     the railway's timings (default the site's): tight ones have a
 //                            shorter authority and a slower field (T8), and every line says so
 //   --ignore a,b             invariants whose violations are counted but don't fail a seed

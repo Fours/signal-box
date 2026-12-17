@@ -48,16 +48,19 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
-  # Milestone 4's short hunt (T5): seeds 1 to 100 of every fault mix in both network modes, each
-  # tenth seed run twice to check its history repeats. Since T8's last round passed, it knows no
-  # failures: any seed that fails fails the build (decision 0021).
+  # Milestone 4's short hunt (T5), with milestone 5's lies mix: seeds 1 to 100 of every fault mix
+  # in both network modes, each tenth seed run twice to check its history repeats. Since
+  # milestone 4's last round passed, it knows no failures: any seed that fails fails the build
+  # (decision 0021). The lies break milestone 4's interlocking until milestone 5's cross-checks
+  # catch them, so heavy and lies run with --known set to milestone 5's T2 summary of their mix
+  # and mode, and fail only on what's new. Milestone 5's T8 drops it.
   hunt:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        mix: [all, nodes, network, railway, heavy]
+        mix: [all, nodes, network, railway, heavy, lies]
         mode: [contract, chaos]
     steps:
       - uses: actions/checkout@v5
@@ -69,3 +72,4 @@ jobs:
       - run: >-
           npm run hunt -- --seeds 1..100 --mix ${{ matrix.mix }} --mode ${{ matrix.mode }}
           --determinism-every 10 --max-shrink-runs 0
+          ${{ (matrix.mix == 'heavy' || matrix.mix == 'lies') && format('--known docs/decisions/data/0026-t2/short-hunt/{0}-{1}-1-100.json', matrix.mode, matrix.mix) || '' }}

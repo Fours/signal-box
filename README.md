@@ -102,7 +102,7 @@ That runs seeds 1 to 1,000 of the `all` mix across worker processes, every core 
 npm run hunt -- --replay 'eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MzczMTAsIndvcmxkIjoibGF0ZUJyYWtpbmciLCJtcyI6ODU0NzIsImRhdGEiOnsidHJhaW4iOjcsImV4dHJhTSI6NDAwfX1dLCJ1bnRpbE1zIjoyMDAwMDAsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub092ZXJydW4iLCJtZXNzYWdlIjoiVHJhaW4gdTIgcGFzc2VkIHRoZSBlbmQgb2YgaXRzIGF1dGhvcml0eSwgc2lnbmFsIExfUzgifSwidmVyc2lvbiI6IjEuOC4wIn0'
 ```
 
-That one is a run the code can't pass, made by hand, since the fixed code fails no seed the hunt draws: train u2 braking late by 400 m, twice the shortest overlap, overruns L_S8. Paste a line into **Replay a line** on the panel, or open it as `https://signalbox.kylewillett.com/#replay=<line>`, and the run plays there, drawn by the same code as the live railway, and stops where it went wrong ([0020](docs/decisions/0020-a-run-is-drawn-from-its-history.md)). `--mix` picks the faults (`all`, `nodes`, `network`, `railway` or `heavy`), `--mode chaos` lets the network reorder messages, and `--planted <bug>` hunts for a bug planted on purpose. The options are at the top of [`scripts/hunt.ts`](scripts/hunt.ts).
+That one is a run the code can't pass, made by hand, since the fixed code fails no seed the hunt draws: train u2 braking late by 400 m, twice the shortest overlap, overruns L_S8. Paste a line into **Replay a line** on the panel, or open it as `https://signalbox.kylewillett.com/#replay=<line>`, and the run plays there, drawn by the same code as the live railway, and stops where it went wrong ([0020](docs/decisions/0020-a-run-is-drawn-from-its-history.md)). `--mix` picks the faults (`all`, `nodes`, `network`, `railway`, `heavy`, or `lies`, the wrong-side failures of milestone 5), `--mode chaos` lets the network reorder messages, and `--planted <bug>` hunts for a bug planted on purpose. The options are at the top of [`scripts/hunt.ts`](scripts/hunt.ts).
 
 The hunt ran in rounds, each failure shrunk, recorded, fixed and kept as a regression in [`test/rehearsal/found.ts`](test/rehearsal/found.ts), until the last round, 10,000 seeds of every mix in both modes, 100,000 runs, broke no invariant. [The hunt page](https://signalbox.kylewillett.com/hunt/) lists each bug, in plain words, with a link that plays its run on the panel, and [0021](docs/decisions/0021-the-hunt.md) has the numbers.
 
@@ -227,7 +227,7 @@ These are the terms the code, the logs and the views use.
 **Rehearsal**
 
 - **Seed:** the number every chance in a run is drawn from: its faults, and when they land. The same seed gives the same run, byte for byte.
-- **Fault mix:** which kinds of fault a seed draws, and how often: `all`, `nodes`, `network`, `railway` or `heavy`.
+- **Fault mix:** which kinds of fault a seed draws, and how often: `all`, `nodes`, `network`, `railway`, `heavy` or `lies`.
 - **Invariant:** something that must hold in every run, judged after it on the plant's record. A violation the railway can't defend against, such as late braking inside the shortest overlap, is marked **expected**, with why.
 - **Shrinking:** taking faults out of a failing run's plan, one at a time, while it still fails, to find the fewest that break it.
 - **Replay line:** one string with a run's seed, network mode, faults and violation, as the hunt prints it. It replays the run exactly.

@@ -12,7 +12,14 @@ export {
 export { isPlantedBug, PLANTED_BUGS, type PlantedBug } from '../sim/planted.js';
 export { PLANTED, plantedRow, type PlantedRow } from './planted.js';
 export { shortestOverlap } from '../layout/index.js';
-export { RAILWAY_FAULT_KINDS, railwayFaultOf, railwayFaults } from './faults.js';
+export {
+  LIE_FAULT_KINDS,
+  LIE_WEIGHTS,
+  lieFaults,
+  RAILWAY_FAULT_KINDS,
+  railwayFaultOf,
+  railwayFaults,
+} from './faults.js';
 export {
   CLUSTER_RECOVERY_MS,
   livenessInvariants,
@@ -85,3 +92,4 @@ export {
   timingsVersion,
   type Timings,
 } from './timings.js';
+export { isLie, LIE_KINDS, liesOf, type LieOnRecord, type Stretch } from './lies.js';

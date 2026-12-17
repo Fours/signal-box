@@ -3,7 +3,7 @@
 // in, the failures a summary already knows, and what counts as a seed failing.
 
 /** The mixes, as `src/rehearsal/mixes.ts` names them: repeated here so this file needs no build. */
-export const HUNT_MIXES = ['all', 'nodes', 'network', 'railway', 'heavy'] as const;
+export const HUNT_MIXES = ['all', 'nodes', 'network', 'railway', 'heavy', 'lies'] as const;
 export type HuntMix = (typeof HUNT_MIXES)[number];
 export type HuntMode = 'contract' | 'chaos';
 /** The timings, as `src/rehearsal/timings.ts` names them: repeated here so this file needs no build. */

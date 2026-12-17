@@ -227,7 +227,10 @@ function plantLine(r: PlantRecord): string | null {
       return `${r.section}'s track circuit ${r.failed ? 'fails: it reads occupied' : 'is repaired'}`;
     case 'axleCount':
       // Trains entering and leaving say what it counted.
+      if (r.cause === 'disturbed') return `${r.section}'s axle counter loses its count`;
       return r.cause === 'reset' ? `${r.section}'s axle counter is reset to zero` : null;
+    case 'hiding':
+      return `fault ${String(r.fault)} ${r.hiding ? 'hides something' : 'hides nothing now'}`;
     case 'fault':
       return `fault ${r.fault.kind} ${r.phase === 'begin' ? 'begins' : 'ends'}${r.train === undefined ? '' : ` on train ${r.train}`}${r.ignored === undefined ? '' : `, and does nothing: ${r.ignored}`}`;
     case 'incident':
