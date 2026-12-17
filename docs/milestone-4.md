@@ -321,7 +321,7 @@ Do these in order. Each one ends with passing tests.
 | T6. Planted bugs | Done | 7bfa7e5 |
 | T7. Runs drawn from their history, and replay on the panel | Done | fe1059d |
 | T8. The hunt | Done | bfc16f9 |
-| T9. The hunt page and the write-up | Done | |
+| T9. The hunt page and the write-up | Done | 758c820 |
 
 ### T1. One wiring, and the ask of Troupe
 
@@ -443,20 +443,20 @@ Waits for Troupe's release with the world.
 
 **Done when:**
 
-- [ ] On `signalbox.kylewillett.com`, every entry on `/hunt/` plays its recorded run on the panel.
-- [ ] A line the deployed commit's hunt fails, u2 braking late by twice the shortest overlap, replays on the site and stops where it went wrong. (Reworded: the fixed code's hunt prints no failing line, above.)
+- [x] On `signalbox.kylewillett.com`, every entry on `/hunt/` plays its recorded run on the panel. Deployed at 758c820, `npm run test:e2e:live` follows each of the 32 "Watch it" links and each run stops at its violation, drawn (`e2e/hunt.spec.ts`).
+- [x] A line the deployed commit's hunt fails, u2 braking late by twice the shortest overlap, replays on the site and stops where it went wrong. (Reworded: the fixed code's hunt prints no failing line, above.) At 758c820, `npm run hunt -- --replay` reproduces its `noOverrun` violation at L_S8, and on the deployed site the pasted line stops there, with u2 drawn as broken.
 - [x] The hunt page reads on a phone, and its "Watch it" links say the panel needs a wider screen (`e2e/phone.spec.ts`).
-- [ ] The README's commands work as written.
+- [x] The README's commands work as written. Run at 758c820's tree: both examples with their options, `npm run schema` (no change), `npm run hunt -- --seeds 1..1000` (1,000 runs, none failing, 348 s on 12 workers), the README's `--replay` line (reproduced), the site, lint, typecheck, test, coverage, build and `test:e2e`, and the deploy. `test/readme.test.ts` checks every script it names exists, and that its line is the hunt page's.
 
 ## Definition of done
 
-- [ ] T1 to T9 are complete.
-- [ ] `npm run lint`, `typecheck`, `test`, `coverage`, `build` and `test:e2e` all pass, locally and in CI, with the short hunt.
-- [ ] Line coverage is at least 90% for `src/`.
-- [ ] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed, the world included.
-- [ ] `plant/` and the control system's folders never import each other, or `src/rehearsal/`.
-- [ ] The hunt has run its full size on the fixed code with no violation.
-- [ ] Records 0018 to 0021 are written and Accepted.
+- [x] T1 to T9 are complete.
+- [x] `npm run lint`, `typecheck`, `test`, `coverage`, `build` and `test:e2e` all pass, locally and in CI, with the short hunt.
+- [x] Line coverage is at least 90% for `src/`: 98.3% at 758c820.
+- [x] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed, the world included.
+- [x] `plant/` and the control system's folders never import each other, or `src/rehearsal/`.
+- [x] The hunt has run its full size on the fixed code with no violation: 100,000 runs, as T8 set it ([0021](decisions/0021-the-hunt.md)).
+- [x] Records 0018 to 0021 are written and Accepted.
 
 ## Decision records
 
