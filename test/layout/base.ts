@@ -14,7 +14,14 @@ import { loadLayout, LayoutError, type LayoutProblem } from '../../src/layout/in
 export type LayoutJson = Record<string, unknown> & {
   areas: { id: string; name: string }[];
   joints: { id: string; at: number[]; buffers?: true }[];
-  sections: { id?: string; area: string; ends: string[]; length: number; path: number[][] }[];
+  sections: {
+    id?: string;
+    area: string;
+    ends: string[];
+    length: number;
+    path: number[][];
+    axleCounter?: true;
+  }[];
   points: {
     id: string;
     joint: string;

@@ -236,6 +236,14 @@ const cases: Case[] = [
     'crossing X2',
     'crosses section L4, which crossing X1 already crosses',
   ],
+  [
+    "a crossing's section has an axle counter (milestone 5, T1)",
+    (l) => {
+      nth(l.sections, 3).axleCounter = true;
+    },
+    'section L4',
+    "has an axle counter, but crossing X1 crosses it, and a crossing's sections share one track circuit",
+  ],
 
   // Every signal's section and end are real, and no two stand at one end facing the same way.
   [

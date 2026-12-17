@@ -3,7 +3,7 @@
 // subscriber its indications: in full when it subscribes, then what changed on each tick that
 // changed something, and in full again every cycleMs.
 import { actor, type ActorContext, type ActorDef, type ActorRef } from '@kylewillett/troupe';
-import type { FieldMsg, FieldReport, Indication } from '../field/index.js';
+import type { FieldControl, FieldMsg, FieldReport, Indication } from '../field/index.js';
 import type { AreaId } from '../layout/index.js';
 import { forwarding } from './forwarding.js';
 import type { Plant } from './types.js';
@@ -37,10 +37,10 @@ export interface FieldActorState {
 }
 
 /**
- * The field actor for a plant. Spawn it once per plant. A command naming points, a signal or an
- * area the plant doesn't have is logged and dropped, since a throw would stop the field and leave
- * every area to go stale. A restart forgets its subscribers, which then go stale too, as they
- * would if the field went quiet.
+ * The field actor for a plant. Spawn it once per plant. A command naming points, a signal, an axle
+ * counter or an area the plant doesn't have is logged and dropped, since a throw would stop the
+ * field and leave every area to go stale. A restart forgets its subscribers, which then go stale
+ * too, as they would if the field went quiet.
  * @throws RangeError at once if `cycleMs` isn't a positive number, or `area` isn't one of the
  * plant's.
  */
@@ -59,9 +59,30 @@ export function fieldActor(
   }
   const points = new Set(plant.layout.points.map((p) => p.id));
   const signals = new Set(plant.layout.signals.map((s) => s.id));
+  const counters = new Set(
+    plant.layout.sections.filter((s) => s.axleCounter === true).map((s) => s.id),
+  );
   // Each spawned field actor's way to stop hearing the plant's ticks, keyed by its ref, which a
   // restart keeps. A function can't go in state.
   const listening = new Map<ActorRef<FieldMsg>, () => void>();
+
+  /** Works a control on the plant, or logs and drops one naming what the plant doesn't have. */
+  const work = (control: FieldControl, ctx: ActorContext<FieldMsg>): void => {
+    const dropped: [string, Record<string, string>] | null =
+      control.type === 'throw'
+        ? points.has(control.points)
+          ? null
+          : ['Dropped a throw of unknown points', { points: control.points }]
+        : control.type === 'aspect'
+          ? signals.has(control.signal)
+            ? null
+            : ['Dropped an aspect for an unknown signal', { signal: control.signal }]
+          : counters.has(control.section)
+            ? null
+            : ['Dropped a reset for a section with no axle counter', { section: control.section }];
+    if (dropped === null) plant.field.command(control);
+    else ctx.log.warn(...dropped);
+  };
 
   const report = (ctx: ActorContext<FieldMsg>, forwarder: string, message: FieldReport): void => {
     (ctx.child(forwarder) as ActorRef<FieldReport> | undefined)?.tell(message);
@@ -107,18 +128,9 @@ export function fieldActor(
           };
         }
         case 'throw':
-          if (!points.has(msg.points)) {
-            ctx.log.warn('Dropped a throw of unknown points', { points: msg.points });
-            return state;
-          }
-          plant.field.command(msg);
-          return state;
         case 'aspect':
-          if (!signals.has(msg.signal)) {
-            ctx.log.warn('Dropped an aspect for an unknown signal', { signal: msg.signal });
-            return state;
-          }
-          plant.field.command(msg);
+        case 'resetAxleCounter':
+          work(msg, ctx);
           return state;
         case 'tick': {
           const subscriptions: Record<AreaId, Subscription> = {};
@@ -161,6 +173,8 @@ function same(a: Indication, b: Indication | undefined): boolean {
   switch (a.kind) {
     case 'section':
       return b.kind === 'section' && a.occupied === b.occupied;
+    case 'axleCounter':
+      return b.kind === 'axleCounter' && a.occupied === b.occupied && a.disturbed === b.disturbed;
     case 'points':
       return b.kind === 'points' && a.detected === b.detected;
     case 'signal':

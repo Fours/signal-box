@@ -48,6 +48,11 @@ export interface Section {
   readonly length: number;
   /** How to draw it, from `ends[0]`'s coordinates to `ends[1]`'s. */
   readonly path: readonly Coordinate[];
+  /**
+   * An axle counter beside its track circuit, counting trains in and out at its joints (decision
+   * 0024). Not on a crossing's sections, which share one track circuit.
+   */
+  readonly axleCounter?: true;
 }
 
 /**

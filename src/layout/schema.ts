@@ -58,6 +58,12 @@ const section = z
       .array(coordinate)
       .min(2, { error: 'must have at least two points' })
       .describe("How to draw it, from its first joint's coordinates to its second's."),
+    axleCounter: z
+      .literal(true)
+      .exactOptional()
+      .describe(
+        "An axle counter beside its track circuit, counting trains in and out at its joints. Not on a crossing's sections.",
+      ),
   })
   .describe('A length of track between two joints, with its own track circuit.');
 

@@ -230,7 +230,8 @@ export function createPlant(options: PlantOptions): Plant {
       },
       command(control: FieldControl) {
         if (control.type === 'throw') known('points', control.points, state.points);
-        else known('signal', control.signal, state.signals);
+        else if (control.type === 'aspect') known('signal', control.signal, state.signals);
+        else known('axle counter on section', control.section, state.axleCounters);
         accept({ ...control, at: scheduler.now() });
       },
       onTick(listener) {
@@ -283,7 +284,8 @@ function areaMembers(layout: Layout): ReadonlyMap<AreaId, AreaMembers> {
 
 /**
  * What the field reports: a failed track circuit reads occupied, whatever is on the section, by
- * hand or by a fault, and points under `pointsUndetected` read detected in neither position.
+ * hand or by a fault, and points under `pointsUndetected` read detected in neither position. An
+ * axle counter reads its own count, whatever its track circuit reads.
  */
 function indications(state: PlantState, members: AreaMembers): Indication[] {
   const values: Indication[] = [];
@@ -292,6 +294,7 @@ function indications(state: PlantState, members: AreaMembers): Indication[] {
     const occupied = failed.has(id) || (state.sections[id]?.occupied ?? true);
     values.push({ kind: 'section', id, occupied });
   }
+  values.push(...counterIndications(state, members.sections));
   for (const id of members.points) {
     const lying = undetected.has(id) ? 'moving' : (state.points[id]?.lying ?? 'moving');
     values.push({ kind: 'points', id, detected: lying === 'moving' ? 'none' : lying });
@@ -300,6 +303,16 @@ function indications(state: PlantState, members: AreaMembers): Indication[] {
     values.push({ kind: 'signal', id, lamp: state.signals[id]?.lamp ?? 'danger' });
   }
   return values;
+}
+
+/** What each of these sections' axle counters reads, for those that have one, in order. */
+function counterIndications(state: PlantState, sections: readonly SectionId[]): Indication[] {
+  return sections.flatMap((id): Indication[] => {
+    const counter = state.axleCounters[id];
+    if (counter === undefined) return [];
+    const { count, disturbed } = counter;
+    return [{ kind: 'axleCounter', id, occupied: count > 0 || disturbed, disturbed }];
+  });
 }
 
 /** The sections whose track circuits read occupied, and the points that read undetected. */

@@ -218,7 +218,8 @@
       "path": [
         [6, 0],
         [8, 0]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "J_T3",
@@ -228,7 +229,8 @@
       "path": [
         [8, 0],
         [10, 0]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "J_T4",
@@ -238,7 +240,8 @@
       "path": [
         [10, 0],
         [14, 0]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "J_T5",
@@ -248,7 +251,8 @@
       "path": [
         [14, 0],
         [20, 0]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "J_T6",
@@ -368,7 +372,8 @@
       "path": [
         [20, 0],
         [23, 1]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "L_T14",
@@ -388,7 +393,8 @@
       "path": [
         [23, 1],
         [25, 0]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "L_T1",
@@ -398,7 +404,8 @@
       "path": [
         [25, 0],
         [29, 0]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "L_T2",
@@ -408,7 +415,8 @@
       "path": [
         [29, 0],
         [33, 0]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "L_T3",
@@ -418,7 +426,8 @@
       "path": [
         [33, 0],
         [35, 0]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "L_T4",
@@ -458,7 +467,8 @@
       "path": [
         [45, 0],
         [47, 0]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "L_T8",
@@ -468,7 +478,8 @@
       "path": [
         [47, 0],
         [51, 0]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "L_T9",
@@ -478,7 +489,8 @@
       "path": [
         [51, 0],
         [55, 0]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "L_T10",
@@ -659,7 +671,8 @@
       "path": [
         [55, 0],
         [59, 0]
-      ]
+      ],
+      "axleCounter": true
     },
     {
       "id": "T_T16",
@@ -669,7 +682,8 @@
       "path": [
         [59, 0],
         [61, 0]
-      ]
+      ],
+      "axleCounter": true
     }
   ],
   "points": [

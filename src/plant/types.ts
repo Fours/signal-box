@@ -132,6 +132,20 @@ export interface SectionState {
 }
 
 /**
+ * A section's axle counter (decision 0024). It counts trains, not axles: in as a head passes a
+ * counting head into the section, out as a tail passes one out of it.
+ */
+export interface AxleCounterState {
+  /** How many trains it has counted in and not yet out. Never below 0. */
+  readonly count: number;
+  /**
+   * Whether it has lost its count, by counting out more than it counted in, as after a reset with
+   * a train inside. It reads occupied until it's reset.
+   */
+  readonly disturbed: boolean;
+}
+
+/**
  * A fault of the railway's own, which the plant carries out while it lasts (milestone 4, T4). A
  * train is named by a number, since which trains are on the railway isn't known when a fault is
  * drawn: as the fault begins, the plant maps it to one of the trains on the railway, in id order,
@@ -186,6 +200,8 @@ export interface PlantState {
   readonly cutRadios: readonly TrainId[];
   /** The sections whose track circuit has failed, reporting occupied whatever is on them, in id order. */
   readonly failedTrackCircuits: readonly SectionId[];
+  /** The axle counter on each section that has one, by section. */
+  readonly axleCounters: Readonly<Record<SectionId, AxleCounterState>>;
   /** The railway's faults under way, in the order they began. */
   readonly faults: readonly ActiveFault[];
 }
@@ -293,6 +309,17 @@ export type PlantRecord = { readonly at: number } & (
   | { readonly type: 'radioCut'; readonly train: TrainId; readonly cut: boolean }
   /** A section's track circuit failed, so the field reports it occupied, or it was repaired. */
   | { readonly type: 'trackCircuit'; readonly section: SectionId; readonly failed: boolean }
+  /**
+   * A section's axle counter counted a train in or out, or was reset: its count and whether it's
+   * disturbed after. Every reset is recorded, even one that changed nothing.
+   */
+  | {
+      readonly type: 'axleCount';
+      readonly section: SectionId;
+      readonly count: number;
+      readonly disturbed: boolean;
+      readonly cause: 'counted' | 'reset';
+    }
   /**
    * A railway fault began or ended, with the train it landed on and, for `lateBraking`, the rate
    * the train brakes at. `ignored` says why it did nothing.
@@ -402,7 +429,10 @@ export interface Plant {
   };
   /** The field's view: sensors to read and controls to work. The field actor is its only user. */
   readonly field: {
-    /** The area's indications as of the last tick: its sections, then points, then signals. */
+    /**
+     * The area's indications as of the last tick: its sections' track circuits, then their axle
+     * counters, then points, then signals.
+     */
     read(area: AreaId): Indication[];
     /** Works a control from the next tick. */
     command(control: FieldControl): void;

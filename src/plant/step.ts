@@ -6,6 +6,7 @@ import { trackOf, type Track } from './track.js';
 import { changedEnds, contacts, extentOf, moveTrain } from './trains.js';
 import type {
   ActiveFault,
+  AxleCounterState,
   CabState,
   PlantInput,
   PlantRecord,
@@ -54,6 +55,11 @@ export function initialState(layout: Layout, at: number): PlantState {
     contacts: [],
     cutRadios: [],
     failedTrackCircuits: [],
+    axleCounters: Object.fromEntries(
+      layout.sections
+        .filter((s) => s.axleCounter === true)
+        .map((s) => [s.id, { count: 0, disturbed: false }]),
+    ),
     faults: [],
   };
 }
@@ -70,6 +76,7 @@ interface Draft {
   contacts: PlantState['contacts'];
   cutRadios: PlantState['cutRadios'];
   failedTrackCircuits: PlantState['failedTrackCircuits'];
+  readonly axleCounters: Record<SectionId, AxleCounterState>;
   faults: PlantState['faults'];
   readonly changes: PlantRecord[];
 }
@@ -77,7 +84,8 @@ interface Draft {
 /**
  * Moves the plant from `state` to time `at`. In order: motors run on and detect points that
  * reach their position, trains move over the interval past the lamps as they were, the inputs
- * apply in the order they arrived, track circuits read the new occupancy, points moving with
+ * apply in the order they arrived, track circuits read the new occupancy, axle counters count the
+ * trains that came onto their sections and left them since the last tick, points moving with
  * their section occupied are recorded once a run, trains newly in contact collide, signals left
  * uncommanded for `holdMs` drop to danger, and cabs not driven for `cabHoldMs` fall to safe. A
  * train placed by an input moves from the next tick, and a cab drives on what it's sent from the
@@ -101,6 +109,7 @@ export function step(
     contacts: state.contacts,
     cutRadios: state.cutRadios,
     failedTrackCircuits: state.failedTrackCircuits,
+    axleCounters: { ...state.axleCounters },
     faults: state.faults,
     changes: [],
   };
@@ -110,12 +119,22 @@ export function step(
   const draw = (): number => Math.round(min + random() * (max - min));
   for (const input of inputs) apply(draft, input, draw);
   readTrackCircuits(draft);
+  countTrains(draft, state.trains);
   recordPointsMovedUnderTrain(draft);
   recordCollisions(draft);
   expireHolds(draft);
   expireCabHolds(draft);
-  const { points, signals, sections, trains, contacts, cutRadios, failedTrackCircuits, faults } =
-    draft;
+  const {
+    points,
+    signals,
+    sections,
+    trains,
+    contacts,
+    cutRadios,
+    failedTrackCircuits,
+    axleCounters,
+    faults,
+  } = draft;
   return {
     state: {
       at,
@@ -126,6 +145,7 @@ export function step(
       contacts,
       cutRadios,
       failedTrackCircuits,
+      axleCounters,
       faults,
     },
     changes: draft.changes,
@@ -211,6 +231,17 @@ function apply(draft: Draft, input: PlantInput, draw: () => number): void {
     case 'throw':
       throwInput(draft, input, draw);
       return;
+    case 'resetAxleCounter':
+      draft.axleCounters[input.section] = { count: 0, disturbed: false };
+      draft.changes.push({
+        at,
+        type: 'axleCount',
+        section: input.section,
+        count: 0,
+        disturbed: false,
+        cause: 'reset',
+      });
+      return;
     case 'aspect': {
       const current = draft.signals[input.signal] as SignalState;
       draft.signals[input.signal] = { lamp: input.aspect, commandedAt: input.at };
@@ -244,6 +275,43 @@ function readTrackCircuits(draft: Draft): void {
     if (occupied !== before[id]?.occupied) {
       draft.changes.push({ at, type: 'occupancy', section: id, occupied });
     }
+  }
+}
+
+/**
+ * Counts each train in on every section with an axle counter newly under it since the last tick,
+ * and out on every one it has left: its head passing the counting head in, its tail passing one
+ * out. A train placed is counted in on the sections under it, as if it had come in past the
+ * counting heads, and one run off the edge is counted out. A count out at zero disturbs the
+ * counter, which keeps its count at zero and reads occupied until it's reset (decision 0024).
+ */
+function countTrains(draft: Draft, before: Readonly<Record<TrainId, TrainState>>): void {
+  const { ctx, at, axleCounters } = draft;
+  if (Object.keys(axleCounters).length === 0) return;
+  const under = (train: TrainState | undefined): Set<SectionId> =>
+    new Set(
+      train === undefined
+        ? []
+        : extentOf(ctx.track, train)
+            .map((e) => e.section)
+            .filter((s) => Object.hasOwn(axleCounters, s)),
+    );
+  const changes = new Map<SectionId, number>();
+  const ids = new Set([...Object.keys(before), ...Object.keys(draft.trains)]);
+  for (const id of ids) {
+    const was = under(before[id]);
+    const is = under(draft.trains[id]);
+    for (const s of is) if (!was.has(s)) changes.set(s, (changes.get(s) ?? 0) + 1);
+    for (const s of was) if (!is.has(s)) changes.set(s, (changes.get(s) ?? 0) - 1);
+  }
+  for (const { id } of ctx.layout.sections) {
+    const change = changes.get(id) ?? 0;
+    if (change === 0) continue;
+    const counter = axleCounters[id] as AxleCounterState;
+    const count = Math.max(0, counter.count + change);
+    const disturbed = counter.disturbed || counter.count + change < 0;
+    axleCounters[id] = { count, disturbed };
+    draft.changes.push({ at, type: 'axleCount', section: id, count, disturbed, cause: 'counted' });
   }
 }
 

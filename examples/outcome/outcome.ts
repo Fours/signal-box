@@ -225,6 +225,9 @@ function plantLine(r: PlantRecord): string | null {
       return `train ${r.train}'s radio is ${r.cut ? 'cut' : 'restored'}`;
     case 'trackCircuit':
       return `${r.section}'s track circuit ${r.failed ? 'fails: it reads occupied' : 'is repaired'}`;
+    case 'axleCount':
+      // Trains entering and leaving say what it counted.
+      return r.cause === 'reset' ? `${r.section}'s axle counter is reset to zero` : null;
     case 'fault':
       return `fault ${r.fault.kind} ${r.phase === 'begin' ? 'begins' : 'ends'}${r.train === undefined ? '' : ` on train ${r.train}`}${r.ignored === undefined ? '' : `, and does nothing: ${r.ignored}`}`;
     case 'incident':

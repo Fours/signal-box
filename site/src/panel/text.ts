@@ -66,6 +66,10 @@ export function recordText(r: PlantRecord): string {
       return `${r.train}'s radio ${r.cut ? 'cut' : 'restored'}`;
     case 'trackCircuit':
       return `${r.section}'s track circuit ${r.failed ? 'failed' : 'repaired'}`;
+    case 'axleCount':
+      return r.cause === 'reset'
+        ? `${r.section}'s axle counter reset`
+        : `${r.section}'s axle counter counts ${String(r.count)}${r.disturbed ? ', disturbed' : ''}`;
     case 'fault': {
       const on = r.train === undefined ? '' : ` on ${r.train}`;
       const ignored = r.ignored === undefined ? '' : `, nothing to do (${r.ignored})`;

@@ -316,6 +316,28 @@ export type ObjectId = string;
 /** Whether something is on a section, as far as the area knows. */
 export type Occupancy = boolean | 'unknown';
 
+/**
+ * What a section's two detectors last read, on a section with an axle counter (decision 0024).
+ * Unknown until an indication says, as `occupied` is.
+ */
+export interface DetectorReadings {
+  readonly trackCircuit: Occupancy;
+  readonly axleCounter: Occupancy;
+  /** Whether the axle counter says it has lost its count. False while it's unknown. */
+  readonly disturbed: boolean;
+}
+
+/** What an area believes about one section. */
+export interface SectionBelief {
+  /**
+   * Whether something is on it. On a section with an axle counter, occupied if either detector
+   * reads occupied, else unknown if either is unknown, and clear only if both read clear.
+   */
+  readonly occupied: Occupancy;
+  /** On a section with an axle counter only, what each of its detectors last read. */
+  readonly readings?: DetectorReadings;
+}
+
 /** A route that's set, and how far through its life it is. */
 export interface RouteLock {
   /** Which setting of the route this is: 1 the first time it's set, 2 the next, and so on. */
@@ -337,7 +359,7 @@ export interface RouteLock {
 /** An area's state: the fold of its journal. A JSON value. */
 export interface AreaState {
   /** What the area believes about each of its sections. Unknown until an indication says. */
-  readonly sections: Readonly<Record<SectionId, { readonly occupied: Occupancy }>>;
+  readonly sections: Readonly<Record<SectionId, SectionBelief>>;
   /** What the area believes about each of its points. Unknown until an indication says. */
   readonly points: Readonly<Record<PointsId, { readonly detected: Detection | 'unknown' }>>;
   /** Every route that's set. */

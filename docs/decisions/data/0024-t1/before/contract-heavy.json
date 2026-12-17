@@ -1,0 +1,23 @@
+{
+  "version": "22967b3",
+  "mode": "contract",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 100
+  },
+  "ran": 100,
+  "runs": 100,
+  "ms": 51133,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 7908,
+  "violated": {},
+  "failed": 0,
+  "expected": 28,
+  "checkedTwice": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

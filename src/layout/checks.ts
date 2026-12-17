@@ -210,6 +210,12 @@ function checkCrossings(index: Index, report: Report): void {
       const other = crossingOf.get(id);
       if (other === undefined) crossingOf.set(id, crossing);
       else report(name, `crosses section ${id}, which crossing ${other.id} already crosses`);
+      if (index.sections.get(id)?.axleCounter === true) {
+        report(
+          `section ${id}`,
+          `has an axle counter, but crossing ${crossing.id} crosses it, and a crossing's sections share one track circuit`,
+        );
+      }
     }
   }
 }

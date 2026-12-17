@@ -8,6 +8,7 @@ import {
   releasesOf,
   type InterlockingEvent,
 } from '../../src/interlocking/index.js';
+import type { Indication } from '../../src/field/index.js';
 import { builtIn, train } from '../plant/helpers.js';
 import { plants, simSetup } from './helpers.js';
 
@@ -271,13 +272,17 @@ describe('sectional release', () => {
     // T8's hunt, as above, on the single line: u4, accepted at L_S8 from the terminus, was still in
     // T_T16, behind the fringe section T_T15 that its authority here starts at, which read clear.
     const model = areaModel(builtIn('network'), 'single');
+    // The single line's sections have axle counters (milestone 5, T1), which the field reports
+    // beside their track circuits, reading the same here.
+    const counted = new Set(model.layout.sections.filter((s) => s.axleCounter).map((s) => s.id));
     const indicate = (values: Record<string, boolean>): InterlockingEvent => ({
       type: 'indicated',
-      values: Object.entries(values).map(([id, occupied]) => ({
-        kind: 'section' as const,
-        id,
-        occupied,
-      })),
+      values: Object.entries(values).flatMap(([id, occupied]): Indication[] => [
+        { kind: 'section', id, occupied },
+        ...(counted.has(id)
+          ? [{ kind: 'axleCounter' as const, id, occupied, disturbed: false }]
+          : []),
+      ]),
     });
     const at = { route: 'L_S8-L_S2', setting: 1 };
     const events: InterlockingEvent[] = [

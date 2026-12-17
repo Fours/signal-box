@@ -21,6 +21,7 @@ export {
 } from './authority.js';
 export {
   areaModel,
+  believed,
   changedIndications,
   outputsOf,
   overlapHeld,

@@ -114,6 +114,11 @@
               "description": "A point [x, y] on the schematic grid, for drawing only."
             },
             "description": "How to draw it, from its first joint's coordinates to its second's."
+          },
+          "axleCounter": {
+            "description": "An axle counter beside its track circuit, counting trains in and out at its joints. Not on a crossing's sections.",
+            "type": "boolean",
+            "const": true
           }
         },
         "required": ["id", "area", "ends", "length", "path"],

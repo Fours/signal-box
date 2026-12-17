@@ -13,14 +13,29 @@ export type Detection = PointsPosition | 'none';
 
 /** One sensor reading from the plant. */
 export type Indication =
+  /** A section's track circuit. */
   | { readonly kind: 'section'; readonly id: SectionId; readonly occupied: boolean }
+  /**
+   * A section's axle counter, on a section that has one (decision 0024): occupied while its count
+   * is above zero, and while it's disturbed, having lost its count, until it's reset.
+   */
+  | {
+      readonly kind: 'axleCounter';
+      readonly id: SectionId;
+      readonly occupied: boolean;
+      readonly disturbed: boolean;
+    }
   | { readonly kind: 'points'; readonly id: PointsId; readonly detected: Detection }
   | { readonly kind: 'signal'; readonly id: SignalId; readonly lamp: Aspect };
 
-/** A control the plant works: throw a set of points, or set a signal's lamp. */
+/**
+ * A control the plant works: throw a set of points, set a signal's lamp, or reset a section's axle
+ * counter to a count of zero.
+ */
 export type FieldControl =
   | { readonly type: 'throw'; readonly points: PointsId; readonly to: PointsPosition }
-  | { readonly type: 'aspect'; readonly signal: SignalId; readonly aspect: Aspect };
+  | { readonly type: 'aspect'; readonly signal: SignalId; readonly aspect: Aspect }
+  | { readonly type: 'resetAxleCounter'; readonly section: SectionId };
 
 /** Control to plant: subscribe to an area's indications, or work a control. */
 export type FieldCommand =

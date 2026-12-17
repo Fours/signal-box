@@ -20,10 +20,12 @@ import { onTrainEvent, trimPassed } from './trains.js';
 import type {
   AreaState,
   AreaStatus,
+  DetectorReadings,
   InterlockingEvent,
   Occupancy,
   Refusal,
   RouteLock,
+  SectionBelief,
 } from './protocol.js';
 
 /** One area's part of a layout, its state before any event, and its fold. */
@@ -142,10 +144,11 @@ export function areaModel(
   );
   const meets = new Set([...boundary.values(), ...incoming.values()]);
   const neighbours = layout.areas.map((a) => a.id).filter((a) => meets.has(a));
+  const counted = new Set(layout.sections.filter((s) => s.axleCounter === true).map((s) => s.id));
+  const unknown = (id: SectionId): SectionBelief =>
+    counted.has(id) ? { occupied: 'unknown', readings: UNKNOWN_READINGS } : { occupied: 'unknown' };
   const initial: AreaState = {
-    sections: Object.fromEntries(
-      [...sections, ...fringe].map((id) => [id, { occupied: 'unknown' }]),
-    ),
+    sections: Object.fromEntries([...sections, ...fringe].map((id) => [id, unknown(id)])),
     points: Object.fromEntries([...points.keys()].map((id) => [id, { detected: 'unknown' }])),
     routes: {},
     settings: {},
@@ -249,13 +252,23 @@ export function areaModel(
     }
   }
 
-  /** What the area believes once it has these indications. */
+  /**
+   * What the area believes once it has these indications. A section with an axle counter is
+   * occupied if either of its detectors reads occupied (decision 0024).
+   */
   function indicate(state: AreaState, values: readonly Indication[]): AreaState {
     const sections = { ...state.sections };
     const points = { ...state.points };
     for (const value of values) {
-      if (value.kind === 'section' && value.id in sections) {
-        sections[value.id] = { occupied: value.occupied };
+      const known = sections[value.id];
+      if (value.kind === 'section' && known !== undefined) {
+        sections[value.id] =
+          known.readings === undefined
+            ? { occupied: value.occupied }
+            : believed({ ...known.readings, trackCircuit: value.occupied });
+      } else if (value.kind === 'axleCounter' && known?.readings !== undefined) {
+        const { occupied, disturbed } = value;
+        sections[value.id] = believed({ ...known.readings, axleCounter: occupied, disturbed });
       } else if (value.kind === 'points' && value.id in points) {
         points[value.id] = { detected: value.detected };
       }
@@ -268,7 +281,7 @@ export function areaModel(
     const sections = { ...state.sections };
     const points = { ...state.points };
     for (const id of ids) {
-      if (id in sections) sections[id] = { occupied: 'unknown' };
+      if (id in sections) sections[id] = unknown(id);
       else if (id in points) points[id] = { detected: 'unknown' };
     }
     return { ...state, sections, points };
@@ -601,9 +614,39 @@ export function commandsOf(outputs: Outputs): FieldControl[] {
 
 /** The commands in `after` that differ from `before`. */
 export function changedCommands(before: Outputs, after: Outputs): FieldControl[] {
-  return commandsOf(after).filter((c) =>
-    c.type === 'aspect' ? before.aspects[c.signal] !== c.aspect : before.points[c.points] !== c.to,
-  );
+  return commandsOf(after).filter((c) => {
+    switch (c.type) {
+      case 'aspect':
+        return before.aspects[c.signal] !== c.aspect;
+      case 'throw':
+        return before.points[c.points] !== c.to;
+      case 'resetAxleCounter':
+        return true;
+    }
+  });
+}
+
+/** A section with an axle counter, unknown to both its detectors. */
+const UNKNOWN_READINGS: DetectorReadings = {
+  trackCircuit: 'unknown',
+  axleCounter: 'unknown',
+  disturbed: false,
+};
+
+/**
+ * What an area believes of a section with an axle counter, from its two detectors' readings:
+ * occupied if either reads occupied, else unknown if either is unknown, else clear (decisions
+ * 0010 and 0024).
+ */
+export function believed(readings: DetectorReadings): SectionBelief {
+  const { trackCircuit, axleCounter } = readings;
+  const occupied: Occupancy =
+    trackCircuit === true || axleCounter === true
+      ? true
+      : trackCircuit === 'unknown' || axleCounter === 'unknown'
+        ? 'unknown'
+        : false;
+  return { occupied, readings };
 }
 
 /**
@@ -615,7 +658,16 @@ export function changedIndications(state: AreaState, values: readonly Indication
     switch (value.kind) {
       case 'section': {
         const known = state.sections[value.id];
-        return known !== undefined && known.occupied !== value.occupied;
+        if (known === undefined) return false;
+        const reads = known.readings === undefined ? known.occupied : known.readings.trackCircuit;
+        return reads !== value.occupied;
+      }
+      case 'axleCounter': {
+        const readings = state.sections[value.id]?.readings;
+        return (
+          readings !== undefined &&
+          (readings.axleCounter !== value.occupied || readings.disturbed !== value.disturbed)
+        );
       }
       case 'points': {
         const known = state.points[value.id];

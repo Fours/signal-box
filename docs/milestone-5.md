@@ -280,7 +280,7 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T1. Axle counters in the layout, the plant and the field | | |
+| T1. Axle counters in the layout, the plant and the field | Done | |
 | T2. Lies and obstructions in the plant, and the `lies` mix | | |
 | T3. What the invariants say about lies, and the baseline | | |
 | T4. Cross-checks on occupancy | | |
@@ -301,11 +301,20 @@ Do these in order. Each one ends with passing tests.
 
 **Done when** tests cover:
 
-- [ ] A train running through a section with an axle counter is counted in by its head and out by its tail, and the section reads occupied by both detectors for the same ticks, give or take a joint's length.
-- [ ] An area that restarts while a train stands in a section with an axle counter finds it occupied from the field's first full report.
-- [ ] An obstruction placed by hand on a section with an axle counter reads occupied on its track circuit only.
-- [ ] A layout with an axle counter on a crossing's section is refused at load, naming the section.
-- [ ] Every existing test passes unchanged, the site's e2e suite among them, and the hunt's `--seeds 1..100` on every mix gives the same summaries as before, since nothing yet lies.
+- [x] A train running through a section with an axle counter is counted in by its head and out by its tail, and the section reads occupied by both detectors for the same ticks, give or take a joint's length.
+- [x] An area that restarts while a train stands in a section with an axle counter finds it occupied from the field's first full report.
+- [x] An obstruction placed by hand on a section with an axle counter reads occupied on its track circuit only.
+- [x] A layout with an axle counter on a crossing's section is refused at load, naming the section.
+- [x] Every existing test passes unchanged, the site's e2e suite among them, and the hunt's `--seeds 1..100` on every mix gives the same summaries as before, since nothing yet lies.
+
+**As built:**
+
+- Every section of SL1 and SL2 has a counter, the junction's J_T2 to J_T5 and the terminus's T_T15 and T_T16 among them, since both lines run into those areas. The junction's and the terminus's other sections keep track circuits alone.
+- The area keeps a counted section's two readings beside its one belief, `occupied`, which every rule still reads. Its snapshot version went from 4 to 5.
+- A count out at zero, as after a reset with a train inside, disturbs the counter until it's reset. The plant records `axleCount` on every change and every reset.
+- One test changed with the layout. Release's T8 case hand-writes a single-line history, and its helper now reports each counted section's counter beside its track circuit, as the field does. Without the counter's reading, the section stays unknown, as 0010 says it should.
+- The short hunt gives the same summaries on nine of its ten mixes and modes. On contract `heavy`, one seed fewer has an `expected` violation: seed 43's late-braking overrun no longer happens. A train entered a counted section whose track circuit had failed, so the counter's reading changed alone, and the area journaled it. That one extra append moved the run's timing. The area's belief of every section was the same throughout, and no seed fails on any mix. 0024 gives the table.
+- Milestone 4's recorded runs never heard a counter. `replayOf` folds a history with no counter reading on the layout without counters, so the site draws them as before (0024).
 
 ### T2. Lies and obstructions in the plant, and the `lies` mix
 

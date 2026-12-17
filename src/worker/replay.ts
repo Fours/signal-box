@@ -339,11 +339,15 @@ export function replayOf(history: History, plan: TimetablePlan): Replay {
     return replayPlant(from.state, records, from.index, time);
   };
 
-  const areas = layout.areas.map((a) => {
-    const model: AreaModel = areaModel(layout, a.id);
-    const events = streamEvents<InterlockingEvent>(history, areaStreamId(layout, a.id));
+  const streams = layout.areas.map((a) => ({
+    id: a.id,
+    events: streamEvents<InterlockingEvent>(history, areaStreamId(layout, a.id)),
+  }));
+  const areaLayout = countedIn(streams.flatMap((s) => s.events)) ? layout : uncounted(layout);
+  const areas = streams.map(({ id, events }) => {
+    const model: AreaModel = areaModel(areaLayout, id);
     const fold = folding<AreaState, InterlockingEvent>(events, model.initial, model.onEvent);
-    return { id: a.id, at: (time: number): AreaRecord => statusOf(model, fold(time)) };
+    return { id, at: (time: number): AreaRecord => statusOf(model, fold(time)) };
   });
   const dispatcherAt = folding<DispatcherState, DispatcherEvent>(
     streamEvents<DispatcherEvent>(history, dispatcherStreamId(plan)),
@@ -392,6 +396,32 @@ export function replayOf(history: History, plan: TimetablePlan): Replay {
         incidents: incidents.filter((i) => i.time <= time).map((i) => i.incident),
       });
     },
+  };
+}
+
+/** Whether any area heard an axle counter in the run: none did before milestone 5. */
+function countedIn(events: readonly TimedEvent<InterlockingEvent>[]): boolean {
+  return events.some(
+    ({ event }) => event.type === 'indicated' && event.values.some((v) => v.kind === 'axleCounter'),
+  );
+}
+
+/**
+ * The layout as it was before its sections had axle counters (milestone 5, T1). A run recorded
+ * then heard only track circuits, so its areas are folded as they were then: on today's layout
+ * every section with a counter would stay unknown, waiting for a reading that never comes.
+ */
+function uncounted(layout: Layout): Layout {
+  if (!layout.sections.some((s) => s.axleCounter === true)) return layout;
+  return {
+    ...layout,
+    sections: layout.sections.map(({ id, area, ends, length, path }) => ({
+      id,
+      area,
+      ends,
+      length,
+      path,
+    })),
   };
 }
 
