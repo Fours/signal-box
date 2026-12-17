@@ -281,8 +281,8 @@ Do these in order. Each one ends with passing tests.
 | Task | Status | Commit |
 | --- | --- | --- |
 | T1. Axle counters in the layout, the plant and the field | Done | e9cea67 |
-| T2. Lies and obstructions in the plant, and the `lies` mix | Done | |
-| T3. What the invariants say about lies, and the baseline | | |
+| T2. Lies and obstructions in the plant, and the `lies` mix | Done | 3089d55 |
+| T3. What the invariants say about lies, and the baseline | Done | |
 | T4. Cross-checks on occupancy | | |
 | T5. Cross-checks on points | | |
 | T6. The emergency stop | | |
@@ -352,10 +352,32 @@ Do these in order. Each one ends with passing tests.
 
 **Done when** tests cover:
 
-- [ ] Each limit, on a hand-written history, is marked `expected` with its name, and each near miss isn't: the same lie with the train heard, with an axle counter on the section, with the area up throughout, with the obstruction further than the train's braking distance.
-- [ ] `liesNoticed` finds an unnoticed lie at the right time, passes one noticed within `noticeMs`, and skips one that hid nothing.
-- [ ] Every test history of milestones 1 to 4 that passed every invariant still does.
-- [ ] The baseline finds at least one violation that isn't `expected` for each lie that can hide something, or says why it can't on this network, and each class's run is recorded.
+- [x] Each limit, on a hand-written history, is marked `expected` with its name, and each near miss isn't: the same lie with the train heard, with an axle counter on the section, with the area up throughout, with the obstruction further than the train's braking distance.
+- [x] `liesNoticed` finds an unnoticed lie at the right time, passes one noticed within `noticeMs`, and skips one that hid nothing.
+- [x] Every test history of milestones 1 to 4 that passed every invariant still does.
+- [x] The baseline finds at least one violation that isn't `expected` for each lie that can hide something, or says why it can't on this network, and each class's run is recorded.
+
+**As built:**
+
+- **`src/rehearsal/beyond.ts`** holds the limits, each a function of its own, and `withLimits`, which wraps each safety invariant and `liesNoticed`. A violation that hits a limit carries `expected`, the why in words, and `limit`, its name. `lateBraking` moved there from `noOverrun` unchanged. The liveness invariants keep their own markings. What each limit reads, and why each is narrow, is in 0022.
+- **"Heard" and "seen".** `unseenUnheard` needs the area's journal to hold no authority for the train, and the plant's record to show its radio cut or its cab held, from the lie hiding it on. It also needs the area never to have believed the section occupied since the train came onto it, and to have started or lost the section's indications in that time.
+- **`insideBraking` covers obstructions only,** on the train's service rate. As an obstruction begins, the plant records each train heading for it, with its distance, speed and braking rate (`approaching` on the `fault` entry), since the record has no positions otherwise. T6 moves it to the emergency rate, and adds a lie noticed too late, judged from the emergency stop.
+- **A limit the spec didn't foresee, `onMovingPoints`:** an obstruction that falls on points already moving, with no train there. All three `noPointsUnderTrain` seeds of the baseline were this.
+- **`liesNoticed`** is in `src/rehearsal/lies.ts`, on timelines of each area's beliefs folded from its journal (`areas.ts`). Before T4 and T5, noticed means the other detector reads occupied, or the points read undetected. `unknown` doesn't count. A restart starts the clock again. An area with no journal in the history isn't judged, and `liesNoticed` isn't one of `safetyInvariants`, so the check on every test's plant doesn't run it.
+- **`noCollision` over obstructions** reports `obstructionStruck`, and works out for itself a train whose head ran on out of a section an obstruction lay on since before its head came onto it. It doesn't count a train merely on the obstruction's section, which T6's stop short of it would break.
+- **`noticeMs` is six field cycles,** 3 s on the site's timings and 9 s on tight ones (`noticeMsOf`). On the rush with no faults, the field took at most 147 ms, the radio 1,380 ms there and back, and the two detectors changed on the same tick (`test/rehearsal/notice.test.ts`).
+- **A replay runs on `heavy`,** in the hunt and on the site, since `railway` doesn't declare the lies and no line with one could replay (ca88704).
+- **The baseline,** 1,000 seeds of `lies` in each mode at 9748a03, failed 871 in each. 0022 gives the table. Four classes were shrunk and recorded, into `data/0022-baseline/runs/`, with their lines in `test/rehearsal/baseline.ts`:
+  - `track-circuit-clear-unnoticed`: `trackCircuitClear`, `liesNoticed`
+  - `detection-stuck-unnoticed`: `detectionStuck`, `liesNoticed`
+  - `detection-stuck-authority`: `detectionStuck`, `noUnsafeAuthority`
+  - `obstruction-struck`: an obstruction, `noCollision`
+  
+  `axleCounterClear` found nothing unmarked, since the track circuit beside it overrules it. `detectionBypassed` found nothing at all. No two trains met in 2,000 runs. T9 serves the runs on the site.
+- **CI's short hunt** knows `lies` and `heavy`'s failures in seeds 1 to 100 at T3 (`data/0026-t3/short-hunt/`). `liesNoticed` and the obstructions struck take them from T2's 60 and 73 failing seeds to 94 and 97 for `heavy`, and from 63 to 81 in each mode for `lies`. `all`, `nodes`, `network` and `railway` still fail none.
+- **Left for the hunt to settle,** in 0022's consequences:
+  - The clock starts as a lie begins to hide, so radio delays may make a report-based notice late through no fault of the interlocking.
+  - A killed area's journal doesn't show that it's down, so `liesNoticed` counts that time against it.
 
 ### T4. Cross-checks on occupancy
 
