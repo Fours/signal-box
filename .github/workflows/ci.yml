@@ -70,4 +70,3 @@ jobs:
       - run: >-
           npm run hunt -- --seeds 1..100 --mix ${{ matrix.mix }} --mode ${{ matrix.mode }}
           --determinism-every 10 --max-shrink-runs 0
-          --known docs/decisions/data/0021-t8/${{ matrix.mode }}-${{ matrix.mix }}-1-100.json

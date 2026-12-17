@@ -1,0 +1,23 @@
+{
+  "version": "f83a47f",
+  "mode": "contract",
+  "mix": "railway",
+  "seeds": {
+    "from": 1,
+    "to": 10000
+  },
+  "ran": 10000,
+  "runs": 10010,
+  "ms": 3660736,
+  "workers": 10,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 234054,
+  "violated": {},
+  "failed": 0,
+  "expected": 2232,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

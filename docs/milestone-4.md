@@ -319,7 +319,7 @@ Do these in order. Each one ends with passing tests.
 | T5. Liveness, mixes and `npm run hunt` | Done | e6cf6d7 |
 | T6. Planted bugs | Done | 7bfa7e5 |
 | T7. Runs drawn from their history, and replay on the panel | Done | fe1059d |
-| T8. The hunt | | |
+| T8. The hunt | Done | |
 | T9. The hunt page and the write-up | | |
 
 ### T1. One wiring, and the ask of Troupe
@@ -428,8 +428,8 @@ Waits for Troupe's release with the world.
 
 **Done when:**
 
-- [ ] The last round passes on every mix and mode, with no violation, and every tenth thousand seed checked for determinism.
-- [ ] Every bug found is in 0021, with its seed, what went wrong, its fix and its recorded run, and `found.test.ts` replays each plan with every invariant checked.
+- [x] The last round passes on every mix and mode, with no violation, and every tenth thousand seed checked for determinism.
+- [x] Every bug found is in 0021, with its seed, what went wrong, its fix and its recorded run, and `found.test.ts` replays each plan with every invariant checked.
 
 ### T9. The hunt page and the write-up
 

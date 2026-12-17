@@ -18,7 +18,7 @@ Rehearsal runs the railway and its cluster under faults, seed by seed, and check
 
 **The hunt runs within a memory budget.** Each worker's heap is capped, and only as many workers run as fit in `--memory` (milestone 4, "A memory budget").
 
-**Until the last round passes,** CI's short hunt knows each mix's and mode's failures in seeds 1 to 100 on the latest fix (`data/0021-t8/`), so it stays green on what the hunt has found and fails on anything new.
+**Until the last round passed,** CI's short hunt knew each mix's and mode's failures in seeds 1 to 100 on the latest fix (`data/0021-t8/`), so it stayed green on what the hunt had found and failed on anything new. With round 2 passing, CI's hunt knows no failures: any seed of 1 to 100 that fails fails the build.
 
 ## Alternatives considered
 
@@ -30,7 +30,7 @@ Rehearsal runs the railway and its cluster under faults, seed by seed, and check
 
 ## Evidence
 
-Proposed. T8 proves it with the last round passing on every mix and mode, and the table below complete.
+Proposed. T8 proved it: the last round, round 2 again, passed on every mix and mode, and the table below is complete. T9 moves it to Accepted.
 
 **What the hunt found:**
 
@@ -74,6 +74,8 @@ Proposed. T8 proves it with the last round passing on every mix and mode, and th
 **On tight timings,** 1,000 seeds of each mix in each mode at e640371 (`data/0021-t8/tight/`; seven of the summaries are labelled ba3ee40, which changed only CI): no safety invariant broke, and the seed checked twice in each ran the same. Three runs failed `noRoutesLeftLocked`, seed 678 of `railway` in both modes and 738 of `heavy` in contract mode, all one way. u2, braking late, by 140 m in 678 and 41 m in 738, overran J_S10 as it left the single line for the junction, and stood across the boundary with its tail in L_T13. No area knew it beyond, so the dispatcher ended its working, and L_S6-J_S10 stayed locked behind it, as a train that overran leaves its route for a signaller. `timetableRecovers` expected a standstill behind a train that overran, but `noRoutesLeftLocked` didn't expect the route it left locked. They were recorded, not fixed, as liveness failures on timings the invariants' bounds aren't worked out for, until round 2 found the same on the site's timings (`overran-in-route`). Now the route is `expected` too.
 
 **Round 2,** 10,000 seeds of each mix in each mode at df25579 (`data/0021-t8/round-2/`): 5 of 100,000 runs failed, and every seed checked twice ran the same. Four, seeds 5194 and 7539 of `network` and 3744 of `heavy` in contract mode, and 4082 of `all` in chaos mode, failed `noRoutesLeftLocked` as the runs on tight timings did, on the site's timings this time (`overran-in-route`). The fifth, 5925 of `network` in chaos mode, failed `timetableRecovers` (`ran-into-cancelled`). The second fix changes how trains run, so round 2 runs again from seed 1.
+
+**Round 2 again,** the same 100,000 runs at f83a47f, both fixes in (`data/0021-t8/round-2-again/`): no run failed, and the ten seeds checked twice in each mix and mode ran the same. Between 1,519 and 2,652 seeds a mix had violations expected, as stated limits (decision 0019). It's the last round.
 
 **A train that overran waits for a signaller.** At 176220d, 106 of the 122 failures of seeds 1 to 100 were standstills behind a train that, braking late, overran its signal as `noOverrun` expects, and stood past it. The interlocking shouldn't send a train on past a signal it passed at danger, so `timetableRecovers` marks the spell `expected` (decision 0019), as it does one with a train stranded off every approach. It isn't a bug, so it has no row. At b2dda11 the last eight failures of seeds 1 to 100 were behind u2, which overran L_S2 braking late and rolled on two sections before it stood. The check had taken a train that entered a section since its overrun as sent on, and then one shown a new end of authority. In round 1, u2 overran L_S2 and was registered again at L_S4, off its working's path, where the dispatcher had no route for it. A train that overran now waits for a signaller until it reaches its next progress point.
 
