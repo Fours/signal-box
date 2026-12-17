@@ -122,6 +122,20 @@ describe('liesNoticed', () => {
     expect(check(lie(), [up, counter(5_100, true)]).map((v) => v.time)).toEqual([5_000]);
   });
 
+  it('passes an axle counter lying clear, which the track circuit beside it overrules', () => {
+    const counterLies: PlantRecord[] = [
+      placed(1_000, 'u1', ['J_T2'], 'up'),
+      begin(2_000, 1, { kind: 'axleCounterClear', section: 'J_T2' }),
+      hiding(2_000, 1),
+      hiding(20_000, 1, false),
+    ];
+    const occupied = indicated(1_100, { kind: 'section', id: 'J_T2', occupied: true });
+    expect(check(counterLies, [up, occupied])).toEqual([]);
+    expect(check(counterLies, [up]).map((v) => v.message)).toEqual([
+      "Area junction didn't notice, 3.0 s on, that J_T2's axle counter read clear over u1",
+    ]);
+  });
+
   it('skips a lie that hid nothing, one that stopped hiding in time, and an area that never ran', () => {
     const nothing = [begin(2_000, 1, { kind: 'trackCircuitClear', section: 'J_T1' })];
     expect(check(nothing, [up])).toEqual([]);

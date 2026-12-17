@@ -1,0 +1,218 @@
+{
+  "version": "9748a03",
+  "mode": "contract",
+  "mix": "lies",
+  "seeds": [
+    {
+      "from": 1,
+      "to": 1
+    },
+    {
+      "from": 3,
+      "to": 3
+    },
+    {
+      "from": 9,
+      "to": 9
+    },
+    {
+      "from": 131,
+      "to": 131
+    },
+    {
+      "from": 260,
+      "to": 260
+    }
+  ],
+  "ran": 5,
+  "runs": 571,
+  "ms": 554691,
+  "workers": 5,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 147,
+  "violated": {
+    "liesNoticed": 5,
+    "timetableRecovers": 2,
+    "noCollision": 1,
+    "noUnsafeAuthority": 1,
+    "noPointsUnderTrain": 1
+  },
+  "failed": 5,
+  "expected": 0,
+  "checkedTwice": 0,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 1,
+      "invariant": "liesNoticed",
+      "message": "Area single didn't notice, 3.0 s on, that L_T5's track circuit read clear over u4",
+      "faults": 26,
+      "shrunkTo": 1,
+      "untilMs": 704701,
+      "runs": 14,
+      "line": "eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NjcwNDcyLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjQ5NTI4LCJkYXRhIjp7InNlY3Rpb24iOiJMX1Q1In19XSwidW50aWxNcyI6NzA0NzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSBzaW5nbGUgZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgTF9UNSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIHU0In0sInNjZW5hcmlvVmVyc2lvbiI6Ijk3NDhhMDMiLCJ2ZXJzaW9uIjoiMS44LjAifQ"
+    },
+    {
+      "seed": 3,
+      "invariant": "liesNoticed",
+      "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected reverse where they didn't lie",
+      "faults": 29,
+      "shrunkTo": 1,
+      "untilMs": 360101,
+      "runs": 133,
+      "line": "eyJzZWVkIjozLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MzU3MTAwLCJ3b3JsZCI6ImRldGVjdGlvblN0dWNrIiwibXMiOjMwNzQsImRhdGEiOnsicG9pbnRzIjoiVF9QNCIsInBvc2l0aW9uIjoicmV2ZXJzZSJ9fV0sInVudGlsTXMiOjM2MDEwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEgdGVybWludXMgZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgcG9pbnRzIFRfUDQgcmVhZCBkZXRlY3RlZCByZXZlcnNlIHdoZXJlIHRoZXkgZGlkbid0IGxpZSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI5NzQ4YTAzIiwidmVyc2lvbiI6IjEuOC4wIn0"
+    },
+    {
+      "seed": 9,
+      "invariant": "noCollision",
+      "message": "The plant recorded train u2 striking the obstruction on J_T15",
+      "faults": 26,
+      "shrunkTo": 1,
+      "untilMs": 525501,
+      "runs": 124,
+      "line": "eyJzZWVkIjo5LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NTA4MTAwLCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjQwNjY5LCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxNSIsIm9mZnNldCI6NzR9fV0sInVudGlsTXMiOjUyNTUwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vQ29sbGlzaW9uIiwibWVzc2FnZSI6IlRoZSBwbGFudCByZWNvcmRlZCB0cmFpbiB1MiBzdHJpa2luZyB0aGUgb2JzdHJ1Y3Rpb24gb24gSl9UMTUifSwic2NlbmFyaW9WZXJzaW9uIjoiOTc0OGEwMyIsInZlcnNpb24iOiIxLjguMCJ9"
+    },
+    {
+      "seed": 131,
+      "invariant": "noPointsUnderTrain",
+      "message": "Points J_P4 are moving with J_T15 occupied",
+      "faults": 35,
+      "shrunkTo": 2,
+      "untilMs": 399501,
+      "runs": 211,
+      "line": "eyJzZWVkIjoxMzEsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjozODUxNDksImtpbGwiOiJub2RlLTEiLCJyZXN0YXJ0QWZ0ZXJNcyI6MX0seyJhdCI6Mzk5NDAwLCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjE0MiwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMTUiLCJvZmZzZXQiOjc2fX1dLCJ1bnRpbE1zIjozOTk1MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1BvaW50c1VuZGVyVHJhaW4iLCJtZXNzYWdlIjoiUG9pbnRzIEpfUDQgYXJlIG1vdmluZyB3aXRoIEpfVDE1IG9jY3VwaWVkIn0sInNjZW5hcmlvVmVyc2lvbiI6Ijk3NDhhMDMiLCJ2ZXJzaW9uIjoiMS44LjAifQ"
+    },
+    {
+      "seed": 260,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+      "faults": 31,
+      "shrunkTo": 1,
+      "untilMs": 15101,
+      "runs": 84,
+      "line": "eyJzZWVkIjoyNjAsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxNDMwMCwid29ybGQiOiJkZXRlY3Rpb25TdHVjayIsIm1zIjoxMDEzNCwiZGF0YSI6eyJwb2ludHMiOiJMX1AzIiwicG9zaXRpb24iOiJyZXZlcnNlIn19XSwidW50aWxNcyI6MTUxMDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1MSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzEgYWNyb3NzIHBvaW50cyBMX1AzLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6Ijk3NDhhMDMiLCJ2ZXJzaW9uIjoiMS44LjAifQ"
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 1,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that L_T5's track circuit read clear over u4",
+          "time": 705200,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T5"],
+            "trains": ["u4"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P2 read detected normal where they didn't lie",
+          "time": 135000,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P2"]
+          }
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T5", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 9,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on L_T15",
+          "time": 84900,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["L_T15"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P6 read detected reverse where they didn't lie",
+          "time": 664600,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P6"]
+          }
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T15", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 131,
+      "violations": [
+        {
+          "invariant": "noPointsUnderTrain",
+          "message": "Points J_P4 are moving with J_T15 occupied",
+          "time": 394700,
+          "about": {
+            "points": ["J_P4"],
+            "sections": ["J_T15"],
+            "trains": []
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that T_T13's track circuit read clear over u4",
+          "time": 9000,
+          "about": {
+            "areas": ["terminus"],
+            "sections": ["T_T13"],
+            "trains": ["u4"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 260,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P3 read detected reverse where they didn't lie",
+          "time": 8258,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P3"]
+          }
+        }
+      ]
+    }
+  ]
+}

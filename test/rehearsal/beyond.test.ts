@@ -259,3 +259,30 @@ describe('insideBraking', () => {
     expect(judge(struck(100), [], other)).toBeUndefined();
   });
 });
+
+describe('onMovingPoints', () => {
+  // J_P1 lies on J_T3. Thrown at 2 s, it moves for 4 s.
+  const moving: RailwayViolation = {
+    invariant: 'noPointsUnderTrain',
+    message: 'Points J_P1 are moving with J_T3 occupied',
+    time: 3_000,
+    about: { points: ['J_P1'], sections: ['J_T3'], trains: [] },
+  };
+  const records = (fallsAt: number): PlantRecord[] => [
+    { at: 2_000, type: 'pointsMoving', points: 'J_P1', to: 'reverse', throwMs: 4_000 },
+    begin(fallsAt, 1, { kind: 'obstruction', section: 'J_T3', offset: 50 }, { approaching: [] }),
+  ];
+
+  it('marks an obstruction that appeared on points already moving', () => {
+    expect(judge(records(3_000), [], moving)).toEqual({
+      limit: 'onMovingPoints',
+      why: 'the obstruction on J_T3 appeared after points J_P1 had begun to move: no interlocking stops a throw under way',
+    });
+  });
+
+  it('does not mark one that was there before the throw, or points moving under a train', () => {
+    expect(judge(records(1_000), [], moving)).toBeUndefined();
+    const underTrain = { ...moving, about: { ...moving.about, trains: ['u1'] } };
+    expect(judge(records(3_000), [], underTrain)).toBeUndefined();
+  });
+});

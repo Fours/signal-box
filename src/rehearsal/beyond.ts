@@ -21,6 +21,7 @@ export const LIMITS = [
   'resetOverTrain',
   'bypassedAndStuck',
   'insideBraking',
+  'onMovingPoints',
   'lateBraking',
 ] as const;
 export type Limit = (typeof LIMITS)[number];
@@ -62,6 +63,8 @@ interface Facts {
   readonly unheard: (train: TrainId) => Timeline<boolean>;
   /** When each section's axle counter was reset. */
   readonly resets: ReadonlyMap<SectionId, readonly number[]>;
+  /** When each set of points began each throw, from `pointsMoving`. */
+  readonly throws: ReadonlyMap<PointsId, readonly number[]>;
   /** When each set of points was stuck. */
   readonly stuck: ReadonlyMap<PointsId, readonly Stretch[]>;
   /** Each train's late braking, from the plant's `fault` notes. */
@@ -116,6 +119,7 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
   const resets = new Map<SectionId, number[]>();
   const stuck = new Map<PointsId, Stretch[]>();
   const stuckOpen = new Map<number, { points: PointsId; from: number }>();
+  const throws = new Map<PointsId, number[]>();
   const late = new Map<TrainId, LateBraking[]>();
   const lateOpen = new Map<number, { train: TrainId; index: number }>();
   for (const r of records) record(r);
@@ -132,6 +136,7 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
     obstructions: [...obstructions.values()],
     unheard: (train) => unheard.get(train) ?? { initial: false, changes: [] },
     resets,
+    throws,
     stuck,
     late,
     areas: memo(() => areaBeliefs(layout, history)),
@@ -146,6 +151,9 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
         return;
       case 'cabHeld':
         mark(r.train, 'held', r.held, r.at);
+        return;
+      case 'pointsMoving':
+        throws.set(r.points, [...(throws.get(r.points) ?? []), r.at]);
         return;
       case 'axleCount':
         if (r.cause === 'reset') resets.set(r.section, [...(resets.get(r.section) ?? []), r.at]);
@@ -400,6 +408,32 @@ function insideBraking(facts: Facts, v: RailwayViolation): Beyond | undefined {
 }
 
 /**
+ * `onMovingPoints`: an obstruction appeared on points' section once the points had begun to move,
+ * with no train there. The interlocking threw them over clear track, and no interlocking can stop
+ * a throw already under way (T3's baseline: seeds 131, 700 and 737 of contract mode).
+ */
+function onMovingPoints(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  if (v.invariant !== 'noPointsUnderTrain' || (v.about.trains ?? []).length > 0) return undefined;
+  const [points] = v.about.points ?? [];
+  const [section] = v.about.sections ?? [];
+  if (points === undefined || section === undefined) return undefined;
+  const thrown = (facts.throws.get(points) ?? []).filter((t) => t <= v.time).at(-1);
+  if (thrown === undefined) return undefined;
+  const o = facts.obstructions.find(
+    (x) =>
+      x.section === section &&
+      x.began >= thrown &&
+      x.began <= v.time &&
+      (x.ended ?? v.time) >= v.time,
+  );
+  if (o === undefined) return undefined;
+  return {
+    limit: 'onMovingPoints',
+    why: `the obstruction on ${section} appeared after points ${points} had begun to move: no interlocking stops a throw under way`,
+  };
+}
+
+/**
  * `lateBraking` (milestone 4, decision 0011): an overrun by a train braking late, by no more than
  * the layout's shortest overlap allows, then or so lately that it can't yet have stopped from line
  * speed since. Braking late is the train's own fault, which no interlocking prevents, and the
@@ -434,6 +468,7 @@ const JUDGES: Readonly<Record<Limit, (facts: Facts, v: RailwayViolation) => Beyo
   resetOverTrain,
   bypassedAndStuck,
   insideBraking,
+  onMovingPoints,
   lateBraking,
 };
 

@@ -1,0 +1,102 @@
+{
+  "version": "9748a03",
+  "mode": "contract",
+  "mix": "lies",
+  "seeds": [
+    {
+      "from": 700,
+      "to": 700
+    },
+    {
+      "from": 737,
+      "to": 737
+    }
+  ],
+  "ran": 2,
+  "runs": 249,
+  "ms": 370971,
+  "workers": 2,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 53,
+  "violated": {
+    "noPointsUnderTrain": 2,
+    "liesNoticed": 2
+  },
+  "failed": 2,
+  "expected": 0,
+  "checkedTwice": 0,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 700,
+      "invariant": "noPointsUnderTrain",
+      "message": "Points L_P3 are moving with L_T15 occupied",
+      "faults": 25,
+      "shrunkTo": 1,
+      "untilMs": 14101,
+      "runs": 99,
+      "line": "eyJzZWVkIjo3MDAsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxNDAwMCwid29ybGQiOiJvYnN0cnVjdGlvbiIsIm1zIjo1MywiZGF0YSI6eyJzZWN0aW9uIjoiTF9UMTUiLCJvZmZzZXQiOjE4fX1dLCJ1bnRpbE1zIjoxNDEwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vUG9pbnRzVW5kZXJUcmFpbiIsIm1lc3NhZ2UiOiJQb2ludHMgTF9QMyBhcmUgbW92aW5nIHdpdGggTF9UMTUgb2NjdXBpZWQifSwic2NlbmFyaW9WZXJzaW9uIjoiOTc0OGEwMyIsInZlcnNpb24iOiIxLjguMCJ9"
+    },
+    {
+      "seed": 737,
+      "invariant": "noPointsUnderTrain",
+      "message": "Points T_P2 are moving with T_T4 occupied",
+      "faults": 28,
+      "shrunkTo": 1,
+      "untilMs": 16301,
+      "runs": 148,
+      "line": "eyJzZWVkIjo3MzcsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxNjIwMCwid29ybGQiOiJvYnN0cnVjdGlvbiIsIm1zIjo1MywiZGF0YSI6eyJzZWN0aW9uIjoiVF9UNCIsIm9mZnNldCI6MjJ9fV0sInVudGlsTXMiOjE2MzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Qb2ludHNVbmRlclRyYWluIiwibWVzc2FnZSI6IlBvaW50cyBUX1AyIGFyZSBtb3Zpbmcgd2l0aCBUX1Q0IG9jY3VwaWVkIn0sInNjZW5hcmlvVmVyc2lvbiI6Ijk3NDhhMDMiLCJ2ZXJzaW9uIjoiMS44LjAifQ"
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 700,
+      "violations": [
+        {
+          "invariant": "noPointsUnderTrain",
+          "message": "Points L_P3 are moving with L_T15 occupied",
+          "time": 13000,
+          "about": {
+            "points": ["L_P3"],
+            "sections": ["L_T15"],
+            "trains": []
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P3 read detected normal where they didn't lie",
+          "time": 43400,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P3"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 737,
+      "violations": [
+        {
+          "invariant": "noPointsUnderTrain",
+          "message": "Points T_P2 are moving with T_T4 occupied",
+          "time": 15400,
+          "about": {
+            "points": ["T_P2"],
+            "sections": ["T_T4"],
+            "trains": []
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P1 read detected reverse where they didn't lie",
+          "time": 186300,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P1"]
+          }
+        }
+      ]
+    }
+  ]
+}

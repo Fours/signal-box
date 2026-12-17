@@ -9,3 +9,5 @@ package-lock.json
 # Recorded runs (milestone 4, T7): the hunt writes them as one line, to keep them small.
 docs/decisions/data/0021-runs-*/*.json
 !docs/decisions/data/0021-runs-*/index.json
+docs/decisions/data/0022-baseline/runs/*.json
+!docs/decisions/data/0022-baseline/runs/index.json

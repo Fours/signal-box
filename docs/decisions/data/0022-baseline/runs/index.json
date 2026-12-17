@@ -1,0 +1,26 @@
+[
+  {
+    "name": "detection-stuck-authority",
+    "bug": null,
+    "invariant": "noUnsafeAuthority",
+    "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving"
+  },
+  {
+    "name": "detection-stuck-unnoticed",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected reverse where they didn't lie"
+  },
+  {
+    "name": "obstruction-struck",
+    "bug": null,
+    "invariant": "noCollision",
+    "message": "The plant recorded train u2 striking the obstruction on J_T15"
+  },
+  {
+    "name": "track-circuit-clear-unnoticed",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area single didn't notice, 3.0 s on, that L_T5's track circuit read clear over u4"
+  }
+]
