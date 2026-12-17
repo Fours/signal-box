@@ -348,6 +348,42 @@ describe('an obstruction', () => {
     ]);
     expect(t.train('B').stopped).toBeNull();
   });
+
+  it('records the trains heading for it as it appears, how far each has to go, and how fast', () => {
+    const t = setup();
+    t.plant.placeTrain(onT1('A'));
+    t.plant.driveByHand('A', 10);
+    t.plant.placeTrain(train('B', { section: 'T3', offset: 100, direction: 'up' }));
+    t.to(5_000);
+    const id = t.plant.beginFault({ kind: 'obstruction', section: 'T1', offset: 300 });
+    t.to(5_100);
+    // Where A was as the tick carried the fault out: trains move first.
+    const a = t.train('A');
+    const begun = faults(t.plant.record).find((r) => r.id === id && r.phase === 'begin');
+    // B is beyond it, and the track ahead of B never comes back to it.
+    expect(begun?.approaching).toEqual([
+      { train: 'A', metres: 300 - a.offset, speed: a.speed, braking: a.braking },
+    ]);
+  });
+
+  it('records a train it appears under as 0 m from it, and one on the section behind', () => {
+    const t = setup();
+    t.plant.placeTrain(onT1('A'));
+    t.to(100);
+    const under = t.plant.beginFault({ kind: 'obstruction', section: 'T1', offset: 80 });
+    const ahead = t.plant.beginFault({ kind: 'obstruction', section: 'T2', offset: 50 });
+    t.to(200);
+    const begun = (id: number) =>
+      faults(t.plant.record).find((r) => r.id === id && r.phase === 'begin')?.approaching;
+    const { braking } = t.train('A');
+    const [first] = begun(under) ?? [];
+    expect(first).toMatchObject({ train: 'A', metres: 0, braking });
+    const t1 = t.plant.layout.sections.find((s) => s.id === 'T1')?.length ?? 0;
+    // A crept on in the tick before the faults were carried out.
+    const [behind] = begun(ahead) ?? [];
+    expect(behind?.metres).toBeCloseTo(t1 - 100 + 50, 0);
+    expect(behind?.speed).toBe(first?.speed);
+  });
 });
 
 describe('the plant', () => {

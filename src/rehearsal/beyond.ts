@@ -1,0 +1,479 @@
+// What Signal Box doesn't defend against (milestone 5, "The principle: any one lie, and what's
+// beyond"; decision 0022): the one place a safety violation, or a lie unnoticed, is marked
+// `expected`. Each limit is a function of its own, named for it, and marks a violation only when
+// the history shows the limit's conditions at the moment the violation is about: the lie, where it
+// was, which detectors the section has, whether the area heard the train, and when it last
+// restarted or lost its indications. Never because a lie was merely under way. A planted bug that
+// switches off a cross-check must still be found as a violation (T7).
+import type { History } from '@kylewillett/troupe/rehearsal';
+import { DEFAULT_SLOWEST_BRAKING } from '../interlocking/index.js';
+import { shortestOverlap, type Layout, type PointsId, type SectionId } from '../layout/index.js';
+import { trackOf, type Approaching, type PlantRecord, type TrainId } from '../plant/index.js';
+import { anyIn, areaBeliefs, type AreaBeliefs, type Timeline } from './areas.js';
+import { liesOf, type LieOnRecord, type Stretch } from './lies.js';
+import { plantRecords, spansOf, type OnSection } from './notes.js';
+import type { RailwayInvariant, RailwayViolation } from './violations.js';
+
+/** The limits, in the order they're asked. */
+export const LIMITS = [
+  'unseenUnheard',
+  'bothDetectors',
+  'resetOverTrain',
+  'bypassedAndStuck',
+  'insideBraking',
+  'lateBraking',
+] as const;
+export type Limit = (typeof LIMITS)[number];
+
+/** A limit a violation hit, and why, in words. */
+export interface Beyond {
+  readonly limit: Limit;
+  readonly why: string;
+}
+
+/** What the limits need to know of the railway: how long a lie's consequences may take to land. */
+export interface BeyondOptions {
+  /**
+   * How long an area takes to notice what it has evidence of, in ms: a field cycle, a radio round
+   * trip and a train passing a joint (`NOTICE_MS`).
+   */
+  readonly noticeMs: number;
+}
+
+/** An `obstruction` on the record, with the trains heading for it as it appeared. */
+interface ObstructionOnRecord {
+  readonly id: number;
+  readonly section: SectionId;
+  readonly began: number;
+  readonly ended: number | null;
+  readonly approaching: readonly Approaching[];
+}
+
+/** The facts the limits judge on, from the plant's record and the areas' journals. */
+interface Facts {
+  readonly layout: Layout;
+  readonly partner: ReadonlyMap<SectionId, SectionId>;
+  readonly counted: ReadonlySet<SectionId>;
+  readonly areaOf: ReadonlyMap<SectionId, string>;
+  readonly lies: readonly LieOnRecord[];
+  readonly on: readonly OnSection[];
+  readonly obstructions: readonly ObstructionOnRecord[];
+  /** Each train's radio cut, by hand or by a fault, or its cab held, its computer silent. */
+  readonly unheard: (train: TrainId) => Timeline<boolean>;
+  /** When each section's axle counter was reset. */
+  readonly resets: ReadonlyMap<SectionId, readonly number[]>;
+  /** When each set of points was stuck. */
+  readonly stuck: ReadonlyMap<PointsId, readonly Stretch[]>;
+  /** Each train's late braking, from the plant's `fault` notes. */
+  readonly late: ReadonlyMap<TrainId, readonly LateBraking[]>;
+  readonly areas: () => ReadonlyMap<string, AreaBeliefs>;
+  /** How long after a lie stops hiding it may still be the cause: a train stopping from line speed. */
+  readonly lookbackMs: number;
+  readonly options: BeyondOptions;
+}
+
+/** A train's late braking, as the plant noted it: its extra distance, rate, and when it ended. */
+interface LateBraking {
+  readonly extraM: number;
+  readonly rate: number;
+  /** When it began, and ended, or null while it lasts. */
+  readonly began: number;
+  readonly endedAt: number | null;
+}
+
+/** Whether a stretch covers `time`, or ended no more than `lookbackMs` before it. */
+const reaches = (s: Stretch, time: number, lookbackMs: number): boolean =>
+  s.from <= time && (s.to === null || time - s.to <= lookbackMs);
+
+/** Whether two stretches share a moment. */
+const overlap = (a: Stretch, b: Stretch): boolean =>
+  (a.to === null || b.from <= a.to) && (b.to === null || a.from <= b.to);
+
+/** Reads the facts out of a history. */
+function factsOf(layout: Layout, history: History, options: BeyondOptions): Facts {
+  const records = plantRecords(history);
+  const track = trackOf(layout);
+  const obstructions = new Map<
+    number,
+    { -readonly [K in keyof ObstructionOnRecord]: ObstructionOnRecord[K] }
+  >();
+  const unheard = new Map<
+    TrainId,
+    { initial: boolean; changes: { time: number; value: boolean }[] }
+  >();
+  // Why each train is unheard now: its radio cut by hand, its cut faults, its cab held.
+  const causes = new Map<TrainId, Set<string>>();
+  const mark = (train: TrainId, cause: string, on_: boolean, at: number): void => {
+    const set = causes.get(train) ?? new Set<string>();
+    if (on_) set.add(cause);
+    else set.delete(cause);
+    causes.set(train, set);
+    const t = unheard.get(train) ?? { initial: false, changes: [] };
+    unheard.set(train, t);
+    const now = set.size > 0;
+    if ((t.changes.at(-1)?.value ?? t.initial) !== now) t.changes.push({ time: at, value: now });
+  };
+  const resets = new Map<SectionId, number[]>();
+  const stuck = new Map<PointsId, Stretch[]>();
+  const stuckOpen = new Map<number, { points: PointsId; from: number }>();
+  const late = new Map<TrainId, LateBraking[]>();
+  const lateOpen = new Map<number, { train: TrainId; index: number }>();
+  for (const r of records) record(r);
+  for (const { points, from } of stuckOpen.values()) {
+    stuck.set(points, [...(stuck.get(points) ?? []), { from, to: null }]);
+  }
+  return {
+    layout,
+    partner: track.partner,
+    counted: new Set(layout.sections.filter((s) => s.axleCounter === true).map((s) => s.id)),
+    areaOf: new Map(layout.sections.map((s) => [s.id, s.area])),
+    lies: liesOf(records),
+    on: spansOf(records),
+    obstructions: [...obstructions.values()],
+    unheard: (train) => unheard.get(train) ?? { initial: false, changes: [] },
+    resets,
+    stuck,
+    late,
+    areas: memo(() => areaBeliefs(layout, history)),
+    lookbackMs: (layout.lineSpeed / DEFAULT_SLOWEST_BRAKING) * 1_000,
+    options,
+  };
+
+  function record(r: PlantRecord): void {
+    switch (r.type) {
+      case 'radioCut':
+        mark(r.train, 'byHand', r.cut, r.at);
+        return;
+      case 'cabHeld':
+        mark(r.train, 'held', r.held, r.at);
+        return;
+      case 'axleCount':
+        if (r.cause === 'reset') resets.set(r.section, [...(resets.get(r.section) ?? []), r.at]);
+        return;
+      case 'fault':
+        fault(r);
+        return;
+      default:
+        return;
+    }
+  }
+
+  function fault(r: Extract<PlantRecord, { type: 'fault' }>): void {
+    const { fault: f } = r;
+    if (f.kind === 'radioCut' && r.train !== undefined)
+      mark(r.train, `fault${String(r.id)}`, r.phase === 'begin', r.at);
+    if (f.kind === 'obstruction') obstruction(r, f.section);
+    if (f.kind === 'pointsStuck') pointsStuck(r, f.points);
+    if (f.kind === 'lateBraking') lateBrakingFault(r, f.extraM);
+  }
+
+  function obstruction(r: Extract<PlantRecord, { type: 'fault' }>, section: SectionId): void {
+    if (r.phase === 'begin') {
+      const approaching = r.approaching ?? [];
+      obstructions.set(r.id, { id: r.id, section, began: r.at, ended: null, approaching });
+      return;
+    }
+    const o = obstructions.get(r.id);
+    if (o !== undefined) o.ended = r.at;
+  }
+
+  function pointsStuck(r: Extract<PlantRecord, { type: 'fault' }>, points: PointsId): void {
+    if (r.phase === 'begin') {
+      stuckOpen.set(r.id, { points, from: r.at });
+      return;
+    }
+    const s = stuckOpen.get(r.id);
+    if (s === undefined) return;
+    stuck.set(s.points, [...(stuck.get(s.points) ?? []), { from: s.from, to: r.at }]);
+    stuckOpen.delete(r.id);
+  }
+
+  function lateBrakingFault(r: Extract<PlantRecord, { type: 'fault' }>, extraM: number): void {
+    if (r.train === undefined) return;
+    const list = late.get(r.train) ?? [];
+    late.set(r.train, list);
+    if (r.phase === 'begin') {
+      if (r.rate === undefined) return;
+      lateOpen.set(r.id, { train: r.train, index: list.length });
+      list.push({ extraM, rate: r.rate, began: r.at, endedAt: null });
+      return;
+    }
+    const o = lateOpen.get(r.id);
+    const begun = o === undefined ? undefined : late.get(o.train)?.[o.index];
+    if (o === undefined || begun === undefined) return;
+    (late.get(o.train) as LateBraking[])[o.index] = { ...begun, endedAt: r.at };
+  }
+}
+
+/** A value worked out once, the first time it's asked for. */
+function memo<T>(make: () => T): () => T {
+  let value: { v: T } | undefined;
+  return () => (value ??= { v: make() }).v;
+}
+
+/** The sections a lie on a section reads clear: its own, and its crossing's for a track circuit. */
+function lieSections(facts: Facts, lie: LieOnRecord): SectionId[] {
+  if (!('section' in lie.fault)) return [];
+  const { section } = lie.fault;
+  const partner = facts.partner.get(section);
+  return lie.fault.kind === 'trackCircuitClear' && partner !== undefined
+    ? [section, partner]
+    : [section];
+}
+
+/**
+ * The lies a violation is about: on a section or points it names, hiding at its moment or no
+ * longer before it than a train takes to stop from line speed, each with the stretch that reaches
+ * it.
+ */
+function liesAbout(
+  facts: Facts,
+  v: RailwayViolation,
+): { readonly lie: LieOnRecord; readonly stretch: Stretch }[] {
+  const sections = new Set(v.about.sections ?? []);
+  const points = new Set(v.about.points ?? []);
+  return facts.lies.flatMap((lie) => {
+    const on =
+      'points' in lie.fault
+        ? points.has(lie.fault.points)
+        : lieSections(facts, lie).some((s) => sections.has(s));
+    if (!on) return [];
+    const stretch = [...lie.hid].reverse().find((s) => reaches(s, v.time, facts.lookbackMs));
+    return stretch === undefined ? [] : [{ lie, stretch }];
+  });
+}
+
+/** The trains on any of the sections during a stretch, each with its span there. */
+function trainsDuring(facts: Facts, sections: readonly SectionId[], s: Stretch): OnSection[] {
+  return facts.on.filter((o) => sections.includes(o.section) && overlap(s, o));
+}
+
+/**
+ * `unseenUnheard`: a track circuit lies under a train, on a section with no axle counter, and the
+ * area can't hear the train and never saw it arrive. From the train's head entering the section to
+ * the violation, the area never believed it occupied, and it started or lost the section's
+ * indications in that time; and from the lie hiding the train, or its entering, whichever is later,
+ * the area held no authority for it, and its radio was cut or its cab held, its computer silent.
+ * Also a track circuit lying over an obstruction, with no train on its section: nothing on the
+ * section reports, and an axle counter wouldn't count it.
+ */
+function unseenUnheard(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  const named = new Set(v.about.trains ?? []);
+  for (const { lie, stretch } of liesAbout(facts, v)) {
+    if (lie.fault.kind !== 'trackCircuitClear') continue;
+    const sections = lieSections(facts, lie);
+    if (sections.some((s) => facts.counted.has(s))) continue;
+    const area = facts.areas().get(facts.areaOf.get(lie.fault.section) ?? '');
+    if (area === undefined) continue;
+    const trains = trainsDuring(facts, sections, stretch);
+    if (trains.length === 0) {
+      const obstruction = facts.obstructions.some(
+        (o) => sections.includes(o.section) && overlap(stretch, { from: o.began, to: o.ended }),
+      );
+      if (!obstruction || named.size > 0) continue;
+      return {
+        limit: 'unseenUnheard',
+        why: `${lie.fault.section}'s track circuit read clear over an obstruction, which no train reports and no axle counter counts`,
+      };
+    }
+    const o = trains.find(
+      (t) =>
+        (named.size === 0 || named.has(t.train)) && unseenAndUnheard(facts, area, t, stretch, v),
+    );
+    if (o === undefined) continue;
+    return {
+      limit: 'unseenUnheard',
+      why: `${o.section}'s track circuit read clear under ${o.train}, which has no axle counter; area ${area.area} was away as it arrived, and couldn't hear it`,
+    };
+  }
+  return undefined;
+}
+
+/**
+ * Whether the area never saw a train arrive on a section, being away as it came, and couldn't hear
+ * it, as `unseenUnheard` says.
+ */
+function unseenAndUnheard(
+  facts: Facts,
+  area: AreaBeliefs,
+  o: OnSection,
+  stretch: Stretch,
+  v: RailwayViolation,
+): boolean {
+  const occupied = area.occupied.get(o.section);
+  if (occupied === undefined) return false;
+  if (anyIn(occupied, o.from, Math.min(v.time, o.to ?? v.time), (b) => b === true)) return false;
+  const lost = area.lost.get(o.section) ?? [];
+  if (![...area.started, ...lost].some((t) => t >= o.from && t <= v.time)) return false;
+  const from = Math.max(o.from, stretch.from);
+  if (anyIn(area.knew(o.train), from, v.time, (k) => k)) return false;
+  return !anyIn(facts.unheard(o.train), from, v.time, (u) => !u);
+}
+
+/** `bothDetectors`: a section's track circuit and axle counter lie at once. */
+function bothDetectors(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  const about = liesAbout(facts, v);
+  for (const { lie, stretch } of about) {
+    if (lie.fault.kind !== 'trackCircuitClear') continue;
+    const { section } = lie.fault;
+    const other = about.find(
+      (x) =>
+        x.lie.fault.kind === 'axleCounterClear' &&
+        x.lie.fault.section === section &&
+        overlap(x.stretch, stretch),
+    );
+    if (other === undefined) continue;
+    return {
+      limit: 'bothDetectors',
+      why: `${section}'s track circuit and axle counter both read clear over what was on it: two independent failures at once`,
+    };
+  }
+  return undefined;
+}
+
+/**
+ * `resetOverTrain`: a section's axle counter was reset while the track circuit beside it lay clear
+ * over a train, so the reset's agreement was a lie.
+ */
+function resetOverTrain(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  for (const lie of facts.lies) {
+    if (lie.fault.kind !== 'trackCircuitClear') continue;
+    const { section } = lie.fault;
+    if (!(v.about.sections ?? []).includes(section)) continue;
+    for (const at of facts.resets.get(section) ?? []) {
+      if (at > v.time) continue;
+      const hiding = lie.hid.some((s) => s.from <= at && (s.to === null || at < s.to));
+      const train = facts.on.find(
+        (o) => o.section === section && o.from <= at && (o.to === null || at < o.to),
+      );
+      if (!hiding || train === undefined) continue;
+      return {
+        limit: 'resetOverTrain',
+        why: `${section}'s axle counter was reset at ${(at / 1_000).toFixed(1)} s with ${train.train} on it, its track circuit lying clear: two failures at once`,
+      };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * `bypassedAndStuck`: detection bypassed on points whose motor has stuck, the bypass reporting
+ * where working points would be while the points lay elsewhere.
+ */
+function bypassedAndStuck(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  for (const { lie, stretch } of liesAbout(facts, v)) {
+    if (lie.fault.kind !== 'detectionBypassed') continue;
+    const { points } = lie.fault;
+    if (!(facts.stuck.get(points) ?? []).some((s) => overlap(s, stretch))) continue;
+    return {
+      limit: 'bypassedAndStuck',
+      why: `points ${points}' detection was bypassed while their motor was stuck, so it reported where working points would lie`,
+    };
+  }
+  return undefined;
+}
+
+/**
+ * `insideBraking`: an obstruction appeared inside the distance a train heading for it needed to
+ * stop, at its braking rate, from where it was once the area could first have known, `noticeMs`
+ * later, at the speed it was going.
+ */
+function insideBraking(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  if (v.invariant !== 'noCollision') return undefined;
+  const trains = v.about.trains ?? [];
+  const sections = v.about.sections ?? [];
+  if (trains.length !== 1 || sections.length !== 1) return undefined;
+  const [train] = trains as [TrainId];
+  const noticeS = facts.options.noticeMs / 1_000;
+  for (const o of facts.obstructions) {
+    if (o.section !== sections[0] || o.began > v.time) continue;
+    const a = o.approaching.find((x) => x.train === train);
+    if (a === undefined) continue;
+    const needs = a.speed * noticeS + (a.speed * a.speed) / (2 * a.braking);
+    if (a.metres > needs) continue;
+    return {
+      limit: 'insideBraking',
+      why: `the obstruction on ${o.section} appeared ${a.metres.toFixed(0)} m ahead of ${train} at ${a.speed.toFixed(1)} m/s, inside the ${needs.toFixed(0)} m it needed to stop once the area could know`,
+    };
+  }
+  return undefined;
+}
+
+/**
+ * `lateBraking` (milestone 4, decision 0011): an overrun by a train braking late, by no more than
+ * the layout's shortest overlap allows, then or so lately that it can't yet have stopped from line
+ * speed since. Braking late is the train's own fault, which no interlocking prevents, and the
+ * overlap is there for it.
+ */
+function lateBraking(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  if (v.invariant !== 'noOverrun') return undefined;
+  const [train] = v.about.trains ?? [];
+  if (train === undefined) return undefined;
+  const bound = Math.floor(shortestOverlap(facts.layout));
+  const { lineSpeed } = facts.layout;
+  // A fault begun on the overrun's tick was carried out after the trains moved.
+  const within = (facts.late.get(train) ?? []).filter(
+    (l) =>
+      l.began < v.time &&
+      l.extraM <= bound &&
+      (l.endedAt === null ||
+        l.endedAt > v.time ||
+        v.time - l.endedAt <= (lineSpeed / l.rate) * 1_000),
+  );
+  if (within.length === 0) return undefined;
+  const worst = Math.max(...within.map((l) => l.extraM));
+  return {
+    limit: 'lateBraking',
+    why: `the train was braking late, needing up to ${String(worst)} m more to stop, inside the shortest overlap of ${String(bound)} m: a fault of the train's own`,
+  };
+}
+
+const JUDGES: Readonly<Record<Limit, (facts: Facts, v: RailwayViolation) => Beyond | undefined>> = {
+  unseenUnheard,
+  bothDetectors,
+  resetOverTrain,
+  bypassedAndStuck,
+  insideBraking,
+  lateBraking,
+};
+
+/** The limits on a layout, to ask of one history's violations. */
+export function limitsOf(
+  layout: Layout,
+  history: History,
+  options: BeyondOptions,
+): (violation: RailwayViolation) => Beyond | undefined {
+  let facts: Facts | undefined;
+  return (violation) => {
+    facts ??= factsOf(layout, history, options);
+    for (const limit of LIMITS) {
+      const beyond = JUDGES[limit](facts, violation);
+      if (beyond !== undefined) return beyond;
+    }
+    return undefined;
+  };
+}
+
+/** A violation marked with the limit it hit, if it hit one. */
+export function marked(violation: RailwayViolation, beyond: Beyond | undefined): RailwayViolation {
+  return beyond === undefined
+    ? violation
+    : { ...violation, expected: beyond.why, limit: beyond.limit };
+}
+
+/** An invariant whose violations ask the limits whether they're expected (decision 0022). */
+export function withLimits(
+  layout: Layout,
+  invariant: RailwayInvariant,
+  options: BeyondOptions,
+): RailwayInvariant {
+  return {
+    name: invariant.name,
+    check(history) {
+      const found = invariant.check(history);
+      if (found.length === 0) return found;
+      const judge = limitsOf(layout, history, options);
+      return found.map((v) => (v.expected === undefined ? marked(v, judge(v)) : v));
+    },
+  };
+}

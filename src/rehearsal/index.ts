@@ -22,10 +22,22 @@ export {
 } from './faults.js';
 export {
   CLUSTER_RECOVERY_MS,
+  lieInvariants,
   livenessInvariants,
   railwayInvariants,
   safetyInvariants,
+  type InvariantOptions,
 } from './invariants.js';
+export {
+  LIMITS,
+  limitsOf,
+  marked,
+  withLimits,
+  type Beyond,
+  type BeyondOptions,
+  type Limit,
+} from './beyond.js';
+export { areaBeliefs, type AreaBeliefs, type Timeline } from './areas.js';
 export {
   LONGEST_STILL_MS,
   longestStill,
@@ -47,6 +59,8 @@ export {
 export {
   plantRecords,
   railwayOf,
+  spansOf,
+  type OnSection,
   ticksOf,
   type Railway,
   type Tick,
@@ -86,10 +100,20 @@ export { trimHistory } from './trim.js';
 export { faultsOf, isMix, MIXES, type Mix } from './mixes.js';
 export {
   isTimings,
+  noticeMsOf,
   TIGHT_TIMINGS,
   TIMINGS,
   timingsOf,
   timingsVersion,
   type Timings,
 } from './timings.js';
-export { isLie, LIE_KINDS, liesOf, type LieOnRecord, type Stretch } from './lies.js';
+export {
+  isLie,
+  LIE_KINDS,
+  LIES_NOTICED,
+  liesNoticed,
+  liesOf,
+  type LiesNoticedOptions,
+  type LieOnRecord,
+  type Stretch,
+} from './lies.js';

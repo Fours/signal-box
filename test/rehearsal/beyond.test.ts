@@ -1,0 +1,261 @@
+// Milestone 5, T3: the limits beyond the interlocking, on hand-written histories of the demo
+// network. Each limit marks a violation `expected` with its name when the history shows its
+// conditions, and each near miss isn't marked: the same lie with the train heard, with an axle
+// counter on the section, with the area up throughout, and an obstruction further off than the
+// train needs to stop. Late braking's own cases are in safety.test.ts, under noOverrun.
+import { describe, expect, it } from 'vitest';
+import type { Indication } from '../../src/field/index.js';
+import { areaStreamId, type InterlockingEvent } from '../../src/interlocking/index.js';
+import type { Approaching, PlantRecord, RailwayFault } from '../../src/plant/index.js';
+import {
+  limitsOf,
+  noticeMsOf,
+  safetyInvariants,
+  type RailwayViolation,
+} from '../../src/rehearsal/index.js';
+import { timetable } from '../dispatcher/helpers.js';
+import { history, incident, placed, type Append } from './histories.js';
+
+const { layout } = timetable('network-rush');
+const noticeMs = noticeMsOf('site');
+const junction = areaStreamId(layout, 'junction');
+
+const begin = (
+  at: number,
+  id: number,
+  fault: RailwayFault,
+  more: { train?: string; approaching?: Approaching[] } = {},
+): PlantRecord => ({ at, type: 'fault', id, phase: 'begin', fault, ...more });
+const hiding = (at: number, fault: number, hides = true): PlantRecord => ({
+  at,
+  type: 'hiding',
+  fault,
+  hiding: hides,
+});
+const radioCut = (at: number, train: string, cut = true): PlantRecord => ({
+  at,
+  type: 'radioCut',
+  train,
+  cut,
+});
+const reset = (at: number, section: string): PlantRecord => ({
+  at,
+  type: 'axleCount',
+  section,
+  count: 0,
+  disturbed: false,
+  cause: 'reset',
+});
+const indicated = (time: number, ...values: Indication[]): Append => ({
+  time,
+  stream: junction,
+  events: [{ type: 'indicated', values }],
+});
+const inJunction = (time: number, ...events: InterlockingEvent[]): Append => ({
+  time,
+  stream: junction,
+  events,
+});
+const clearAt = (id: string): Indication => ({ kind: 'section', id, occupied: false });
+
+/** A collision of u1 and u2 on a section at 20 s, as `noCollision` reports it. */
+const collision = (section: string, time = 20_000): RailwayViolation => ({
+  invariant: 'noCollision',
+  message: `Trains u1 and u2 are on ${section} at once`,
+  time,
+  about: { trains: ['u1', 'u2'], sections: [section] },
+});
+
+const judge = (records: PlantRecord[], appends: Append[], v: RailwayViolation) =>
+  limitsOf(layout, history({ records, appends }), { noticeMs })(v);
+
+describe('unseenUnheard', () => {
+  // u1 stands on J_T1, which has no axle counter, its radio cut. The junction restarts at 3 s and
+  // the field reports J_T1 clear, its track circuit lying from 2 s.
+  const lie: RailwayFault = { kind: 'trackCircuitClear', section: 'J_T1' };
+  const records = (section = 'J_T1', heard = false): PlantRecord[] => [
+    placed(1_000, 'u1', [section], 'up'),
+    ...(heard ? [] : [radioCut(1_500, 'u1')]),
+    begin(2_000, 1, { ...lie, section }),
+    hiding(2_000, 1),
+  ];
+  const appends = (restarts = true): Append[] => [
+    indicated(500, clearAt('J_T1'), clearAt('J_T2')),
+    ...(restarts ? [inJunction(3_000, { type: 'started' })] : []),
+    indicated(3_500, clearAt('J_T1'), clearAt('J_T2')),
+  ];
+
+  it('marks a lie under a train the area was away for and can not hear', () => {
+    expect(judge(records(), appends(), collision('J_T1'))).toEqual({
+      limit: 'unseenUnheard',
+      why: "J_T1's track circuit read clear under u1, which has no axle counter; area junction was away as it arrived, and couldn't hear it",
+    });
+  });
+
+  it('marks the violation through every safety invariant, with its limit', () => {
+    const both = [
+      ...records(),
+      placed(1_000, 'u2', ['J_T14'], 'down'),
+      { at: 15_000, type: 'trainEntered', train: 'u2', section: 'J_T1', direction: 'down' },
+    ] as PlantRecord[];
+    const found = safetyInvariants(layout).flatMap((i) =>
+      i.check(history({ records: both, appends: appends() })),
+    );
+    expect(found.map((v) => [v.invariant, v.limit])).toEqual([['noCollision', 'unseenUnheard']]);
+    expect(found[0]?.expected).toContain('which has no axle counter');
+  });
+
+  it('does not mark it with the train heard: its radio working', () => {
+    expect(judge(records('J_T1', true), appends(), collision('J_T1'))).toBeUndefined();
+  });
+
+  it('does not mark it with the train heard: the area holding authority for it', () => {
+    const known = [
+      ...appends(),
+      inJunction(4_000, { type: 'trainRegistered', train: 'u1', berth: 'J_S1' }),
+    ];
+    expect(judge(records(), known, collision('J_T1'))).toBeUndefined();
+  });
+
+  it('does not mark it on a section with an axle counter', () => {
+    expect(judge(records('J_T2'), appends(), collision('J_T2'))).toBeUndefined();
+  });
+
+  it('does not mark it with the area up throughout', () => {
+    expect(judge(records(), appends(false), collision('J_T1'))).toBeUndefined();
+  });
+
+  it('does not mark it once the area has seen the train arrive', () => {
+    const seen = [indicated(1_200, { kind: 'section', id: 'J_T1', occupied: true }), ...appends()];
+    expect(judge(records(), seen, collision('J_T1'))).toBeUndefined();
+  });
+
+  it('does not mark a violation about another section, or long after the lie stopped hiding', () => {
+    expect(judge(records(), appends(), collision('J_T14'))).toBeUndefined();
+    const ended = [...records(), hiding(5_000, 1, false)];
+    expect(judge(ended, appends(), collision('J_T1', 5_000 + 40_001))).toBeUndefined();
+    expect(judge(ended, appends(), collision('J_T1', 5_000 + 40_000))).toMatchObject({
+      limit: 'unseenUnheard',
+    });
+  });
+
+  it('marks a track circuit lying over an obstruction, and only for what names no train', () => {
+    const over: PlantRecord[] = [
+      begin(1_000, 1, { kind: 'obstruction', section: 'J_T1', offset: 100 }, { approaching: [] }),
+      begin(2_000, 2, lie),
+      hiding(2_000, 2),
+    ];
+    const unnoticed: RailwayViolation = {
+      invariant: 'liesNoticed',
+      message: 'unnoticed',
+      time: 5_000,
+      about: { areas: ['junction'], sections: ['J_T1'] },
+    };
+    expect(judge(over, appends(false), unnoticed)).toMatchObject({ limit: 'unseenUnheard' });
+    expect(judge(over, appends(false), collision('J_T1'))).toBeUndefined();
+  });
+});
+
+describe('bothDetectors', () => {
+  const records = (axleCounterToo: boolean): PlantRecord[] => [
+    placed(1_000, 'u1', ['J_T2'], 'up'),
+    begin(2_000, 1, { kind: 'trackCircuitClear', section: 'J_T2' }),
+    hiding(2_000, 1),
+    ...(axleCounterToo
+      ? [begin(3_000, 2, { kind: 'axleCounterClear', section: 'J_T2' }), hiding(3_000, 2)]
+      : []),
+  ];
+
+  it("marks a section's track circuit and axle counter lying at once", () => {
+    expect(judge(records(true), [], collision('J_T2'))).toMatchObject({
+      limit: 'bothDetectors',
+    });
+  });
+
+  it('does not mark one detector lying alone', () => {
+    expect(judge(records(false), [], collision('J_T2'))).toBeUndefined();
+  });
+});
+
+describe('resetOverTrain', () => {
+  const records = (lying: boolean, resetAt = 3_000): PlantRecord[] => [
+    placed(1_000, 'u1', ['J_T2'], 'up'),
+    ...(lying
+      ? [begin(2_000, 1, { kind: 'trackCircuitClear', section: 'J_T2' }), hiding(2_000, 1)]
+      : []),
+    reset(resetAt, 'J_T2'),
+  ];
+
+  it('marks an axle counter reset with its track circuit lying clear over a train', () => {
+    expect(judge(records(true), [], collision('J_T2'))).toEqual({
+      limit: 'resetOverTrain',
+      why: "J_T2's axle counter was reset at 3.0 s with u1 on it, its track circuit lying clear: two failures at once",
+    });
+  });
+
+  it('does not mark a reset with the track circuit honest, or before the lie', () => {
+    expect(judge(records(false), [], collision('J_T2'))).toBeUndefined();
+    expect(judge(records(true, 1_500), [], collision('J_T2'))).toBeUndefined();
+  });
+});
+
+describe('bypassedAndStuck', () => {
+  const runThrough: RailwayViolation = {
+    invariant: 'noRunThrough',
+    message: 'Train u1 ran through trailing points J_P1',
+    time: 20_000,
+    about: { trains: ['u1'], points: ['J_P1'] },
+  };
+  const records = (stuck: boolean, lie: RailwayFault): PlantRecord[] => [
+    ...(stuck ? [begin(1_000, 1, { kind: 'pointsStuck', points: 'J_P1' })] : []),
+    begin(1_000, 2, lie),
+    hiding(4_000, 2),
+  ];
+
+  it('marks detection bypassed on points whose motor has stuck', () => {
+    const bypassed = records(true, { kind: 'detectionBypassed', points: 'J_P1' });
+    expect(judge(bypassed, [], runThrough)).toMatchObject({ limit: 'bypassedAndStuck' });
+  });
+
+  it('does not mark bypassed detection on working points, or stuck detection on stuck ones', () => {
+    expect(
+      judge(records(false, { kind: 'detectionBypassed', points: 'J_P1' }), [], runThrough),
+    ).toBeUndefined();
+    const stuck = records(true, { kind: 'detectionStuck', points: 'J_P1', position: 'normal' });
+    expect(judge(stuck, [], runThrough)).toBeUndefined();
+  });
+});
+
+describe('insideBraking', () => {
+  // At 20 m/s, braking at 0.7 m/s², u1 needs 60 m over the 3 s the area takes to know, and 286 m
+  // to stop: 346 m in all.
+  const struck = (metres: number): PlantRecord[] => [
+    placed(1_000, 'u1', ['J_T14'], 'down'),
+    begin(
+      2_000,
+      1,
+      { kind: 'obstruction', section: 'J_T1', offset: 200 },
+      { approaching: [{ train: 'u1', metres, speed: 20, braking: 0.7 }] },
+    ),
+    incident(20_000, { kind: 'obstructionStruck', train: 'u1', section: 'J_T1', fault: 1 }),
+  ];
+  const v: RailwayViolation = {
+    invariant: 'noCollision',
+    message: 'The plant recorded train u1 striking the obstruction on J_T1',
+    time: 20_000,
+    about: { trains: ['u1'], sections: ['J_T1'] },
+  };
+
+  it('marks an obstruction inside the distance the train needed to stop', () => {
+    expect(judge(struck(345), [], v)).toEqual({
+      limit: 'insideBraking',
+      why: 'the obstruction on J_T1 appeared 345 m ahead of u1 at 20.0 m/s, inside the 346 m it needed to stop once the area could know',
+    });
+  });
+
+  it('does not mark one further than the train needed to stop, or one it was not heading for', () => {
+    expect(judge(struck(347), [], v)).toBeUndefined();
+    const other = { ...v, about: { trains: ['u2'], sections: ['J_T1'] } };
+    expect(judge(struck(100), [], other)).toBeUndefined();
+  });
+});

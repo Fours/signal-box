@@ -306,6 +306,7 @@ describe('railwayScenario', () => {
       'noOverrun',
       'noUnsafeAuthority',
       'noConflictingRoutes',
+      'liesNoticed',
       'timetableRecovers',
       'noRoutesLeftLocked',
       'oneLiveInstance',

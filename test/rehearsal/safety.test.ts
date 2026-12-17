@@ -15,6 +15,7 @@ import {
   noRunThrough,
   noUnsafeAuthority,
   shortestOverlap,
+  withLimits,
   type RailwayInvariant,
 } from '../../src/rehearsal/index.js';
 import { builtIn } from '../plant/helpers.js';
@@ -135,6 +136,54 @@ describe('noCollision', () => {
 
   it('skips the notes and entries it does not use', () => {
     expectSkipsUnused(invariant, meeting);
+  });
+
+  describe('over obstructions', () => {
+    const obstruction = (at: number, phase: 'begin' | 'end' = 'begin'): PlantRecord => ({
+      at,
+      type: 'fault',
+      id: 7,
+      phase,
+      fault: { kind: 'obstruction', section: 'T2', offset: 50 },
+    });
+    const struck = (at: number) =>
+      incident(at, { kind: 'obstructionStruck', train: 'A', section: 'T2', fault: 7 });
+    // An obstruction on T2 from 200; A runs up from T1 into T2 at 1 s, and on into T3 at 2 s.
+    const through: PlantRecord[] = [
+      placed(100, 'A', ['T1'], 'up'),
+      obstruction(200),
+      entered(1_000, 'A', 'T2', 'up'),
+      left(1_500, 'A', 'T1'),
+      entered(2_000, 'A', 'T3', 'up'),
+    ];
+
+    it('finds a train that ran through an obstruction, and the plant recording it struck', () => {
+      expect(check(invariant, through).map((v) => [v.time, v.message, v.about])).toEqual([
+        [2_000, 'Train A ran through the obstruction on T2', { trains: ['A'], sections: ['T2'] }],
+      ]);
+      // The plant's incident for the same strike gives no second violation.
+      expect(check(invariant, [...through, struck(2_000)])).toHaveLength(1);
+      const stopped = [...through.slice(0, 3), struck(1_400)];
+      expect(check(invariant, stopped).map((v) => [v.time, v.message])).toEqual([
+        [1_400, 'The plant recorded train A striking the obstruction on T2'],
+      ]);
+    });
+
+    it('passes a train standing short of one on its section, and one that ended before it ran on', () => {
+      expect(check(invariant, through.slice(0, 3))).toEqual([]);
+      const ended = [...through.slice(0, 4), obstruction(1_800, 'end'), through[4] as PlantRecord];
+      expect(check(invariant, ended)).toEqual([]);
+    });
+
+    it('passes one that appeared after the train entered its section: it may lie behind it', () => {
+      const behind = [
+        placed(100, 'A', ['T1'], 'up'),
+        entered(1_000, 'A', 'T2', 'up'),
+        obstruction(1_200),
+        entered(2_000, 'A', 'T3', 'up'),
+      ];
+      expect(check(invariant, behind)).toEqual([]);
+    });
   });
 });
 
@@ -260,6 +309,8 @@ describe('noOverrun', () => {
   });
 
   describe('under late braking', () => {
+    // Marked by beyond.ts's lateBraking now (decision 0022), which every safety invariant asks.
+    const invariant = withLimits(layout, noOverrun(layout), { noticeMs: 3_000 });
     // The double junction's shortest overlap, and a rate that needs it all from 20 m/s at 1 m/s².
     const bound = Math.floor(shortestOverlap(layout));
     const overrun = (at: number, train = 'A') =>

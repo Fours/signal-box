@@ -3,6 +3,7 @@
 import type { History, Invariant, Violation } from '@kylewillett/troupe/rehearsal';
 import type { AreaId, PointsId, SectionId, SignalId } from '../layout/index.js';
 import type { TrainId } from '../plant/index.js';
+import type { Limit } from './beyond.js';
 
 /** The objects a violation is about. A kind with none is left out. */
 export interface ViolationObjects {
@@ -16,6 +17,11 @@ export interface ViolationObjects {
 /** A violation of one of the railway's invariants, with what it's about. */
 export interface RailwayViolation extends Violation {
   readonly about: ViolationObjects;
+  /**
+   * The limit beyond the interlocking it hit, beside `expected`, which says why (decision 0022).
+   * Only on a violation `beyond.ts` marked expected.
+   */
+  readonly limit?: Limit;
 }
 
 /** One of the railway's invariants: a pure function of a run's history (decision 0019). */

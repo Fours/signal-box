@@ -224,6 +224,18 @@ export interface ActiveFault {
   readonly hiding?: boolean;
 }
 
+/**
+ * A train heading for an obstruction as it appeared, as the plant judged it on the truth: how far
+ * its head was from the obstruction along the track ahead, as the points lay, how fast it was
+ * going, and its braking rate. One already over it is 0 m from it.
+ */
+export type Approaching = {
+  readonly train: TrainId;
+  readonly metres: number;
+  readonly speed: number;
+  readonly braking: number;
+};
+
 /** Why a railway fault did nothing: no train on the railway to land on, or its train has gone. */
 export type FaultIgnored = 'noTrain' | 'trainGone';
 
@@ -379,7 +391,8 @@ export type PlantRecord = { readonly at: number } & (
   | { readonly type: 'hiding'; readonly fault: number; readonly hiding: boolean }
   /**
    * A railway fault began or ended, with the train it landed on and, for `lateBraking`, the rate
-   * the train brakes at. `ignored` says why it did nothing.
+   * the train brakes at. `ignored` says why it did nothing. An `obstruction` begins with the
+   * trains heading for it, in id order, for the limit `insideBraking` (milestone 5, T3).
    */
   | {
       readonly type: 'fault';
@@ -389,6 +402,7 @@ export type PlantRecord = { readonly at: number } & (
       readonly train?: TrainId;
       readonly rate?: number;
       readonly ignored?: FaultIgnored;
+      readonly approaching?: readonly Approaching[];
     }
   | Incident
 );

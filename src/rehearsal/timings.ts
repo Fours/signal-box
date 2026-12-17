@@ -46,3 +46,18 @@ export function timingsOf(version: string | undefined): Timings {
   if (!isTimings(name)) throw new RangeError(`No timings are called ${String(name)}`);
   return name;
 }
+
+/** The field's cycle on each timings: how often the field and the cabs report, in ms. */
+const CYCLE_MS: Readonly<Record<Timings, number>> = {
+  site: 500,
+  tight: TIGHT_TIMINGS.field.cycleMs,
+};
+
+/**
+ * How long an area has to notice a lie it has evidence against, in ms, for `liesNoticed` and
+ * `insideBraking` (milestone 5, T3): six field cycles. Two for a field report to reach the area
+ * and be acted on, two for a radio round trip, the cab's report and the answer, and two for a
+ * train passing a joint, which a section's two detectors may see a cycle apart. 3 s on the site's
+ * timings, as `test/rehearsal/notice.test.ts` measures.
+ */
+export const noticeMsOf = (timings: Timings): number => 6 * CYCLE_MS[timings];

@@ -286,9 +286,13 @@ export interface Found {
   readonly about?: Readonly<Record<string, readonly string[]>>;
 }
 
-/** A violation an invariant marked expected, and why: a stated limit, not a bug. */
+/**
+ * A violation an invariant marked expected, and why: a stated limit, not a bug. `limit` names the
+ * limit beyond the interlocking it hit, when `beyond.ts` marked it (decision 0022).
+ */
 export interface Limit extends Found {
   readonly why: string;
+  readonly limit?: string;
 }
 
 /**

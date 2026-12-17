@@ -149,3 +149,40 @@ function applyToCab(trains: Map<TrainId, TrainOnTrack>, record: PlantRecord): vo
   const train = trains.get(record.train);
   if (train !== undefined && record.display !== null) train.passed = true;
 }
+
+/** A span of time a train spent on a section, from its head entering it. */
+export interface OnSection {
+  readonly train: TrainId;
+  readonly section: SectionId;
+  readonly from: number;
+  /** When it left, or null if it hadn't by the end of the record. */
+  readonly to: number | null;
+}
+
+/** Every span a train spent on a section, in the order they began. */
+export function spansOf(records: readonly PlantRecord[]): OnSection[] {
+  const spans: { -readonly [K in keyof OnSection]: OnSection[K] }[] = [];
+  const open = new Map<string, (typeof spans)[number]>();
+  const enter = (train: TrainId, section: SectionId, at: number): void => {
+    const span = { train, section, from: at, to: null };
+    spans.push(span);
+    open.set(`${train}|${section}`, span);
+  };
+  const leave = (key: string, at: number): void => {
+    const span = open.get(key);
+    if (span === undefined) return;
+    span.to = at;
+    open.delete(key);
+  };
+  for (const r of records) {
+    if (r.type === 'trainPlaced') for (const s of r.sections) enter(r.train, s, r.at);
+    if (r.type === 'trainEntered') enter(r.train, r.section, r.at);
+    if (r.type === 'trainLeft') leave(`${r.train}|${r.section}`, r.at);
+    if (r.type === 'trainGone') {
+      for (const key of [...open.keys()].filter((k) => k.startsWith(`${r.train}|`))) {
+        leave(key, r.at);
+      }
+    }
+  }
+  return spans;
+}

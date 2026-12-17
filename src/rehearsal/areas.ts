@@ -1,0 +1,154 @@
+// What each area believed, and when, read back from its journal (milestone 5, T3): its events
+// folded with its own `onEvent`, as `noConflictingRoutes` folds them (decision 0019), kept as
+// timelines of the few things `liesNoticed` and `beyond.ts` ask about. Not what was true: that is
+// the plant's record. This is what the area knew, to judge whether it noticed a lie, and whether
+// it could have.
+import type { History } from '@kylewillett/troupe/rehearsal';
+import type { Detection } from '../field/index.js';
+import {
+  areaModel,
+  areaStreamId,
+  type AreaState,
+  type DetectorReadings,
+  type InterlockingEvent,
+  type Occupancy,
+} from '../interlocking/index.js';
+import type { AreaId, Layout, PointsId, SectionId } from '../layout/index.js';
+import type { TrainId } from '../plant/index.js';
+import { streamEvents } from './journal.js';
+
+/** A value over time: each change, in time order, from `initial` before the first. */
+export interface Timeline<T> {
+  readonly initial: T;
+  readonly changes: readonly { readonly time: number; readonly value: T }[];
+}
+
+/** The value a timeline has at `time`, once every change at that time is in. */
+export function valueAt<T>(timeline: Timeline<T>, time: number): T {
+  let value = timeline.initial;
+  for (const change of timeline.changes) {
+    if (change.time > time) break;
+    value = change.value;
+  }
+  return value;
+}
+
+/** Whether a timeline's value meets `test` at any moment from `from` to `to`, both included. */
+export function anyIn<T>(
+  timeline: Timeline<T>,
+  from: number,
+  to: number,
+  test: (value: T) => boolean,
+): boolean {
+  if (test(valueAt(timeline, from))) return true;
+  return timeline.changes.some((c) => c.time > from && c.time <= to && test(c.value));
+}
+
+/** The first moment from `from` to `to` a timeline's value meets `test`, or undefined. */
+export function firstIn<T>(
+  timeline: Timeline<T>,
+  from: number,
+  to: number,
+  test: (value: T) => boolean,
+): number | undefined {
+  if (test(valueAt(timeline, from))) return from;
+  return timeline.changes.find((c) => c.time > from && c.time <= to && test(c.value))?.time;
+}
+
+/** What an area believed over a run, from its journal. */
+export interface AreaBeliefs {
+  readonly area: AreaId;
+  /** Whether the history holds any of its events: an area with none never ran. */
+  readonly ran: boolean;
+  /** When it journaled `started`, in order. */
+  readonly started: readonly number[];
+  /** When it journaled `indicationsLost`, for each object it lost. */
+  readonly lost: ReadonlyMap<string, readonly number[]>;
+  /** What it believed of each of its sections and fringe sections. */
+  readonly occupied: ReadonlyMap<SectionId, Timeline<Occupancy>>;
+  /** What each detector of a section with an axle counter last read. */
+  readonly readings: ReadonlyMap<SectionId, Timeline<DetectorReadings | undefined>>;
+  /** Where it believed each of its points detected. */
+  readonly detected: ReadonlyMap<PointsId, Timeline<Detection | 'unknown'>>;
+  /** Whether it knew each train: held authority for it, by its journal. */
+  knew(train: TrainId): Timeline<boolean>;
+}
+
+/** Records `value` at `time` if it differs from the timeline's last. */
+function push<T>(
+  timeline: { initial: T; changes: { time: number; value: T }[] },
+  time: number,
+  value: T,
+  same: (a: T, b: T) => boolean = (a, b) => a === b,
+): void {
+  const last = timeline.changes.at(-1)?.value ?? timeline.initial;
+  if (!same(last, value)) timeline.changes.push({ time, value });
+}
+
+const sameReadings = (a: DetectorReadings | undefined, b: DetectorReadings | undefined): boolean =>
+  a === b ||
+  (a !== undefined &&
+    b !== undefined &&
+    a.trackCircuit === b.trackCircuit &&
+    a.axleCounter === b.axleCounter &&
+    a.disturbed === b.disturbed);
+
+/** Each area's beliefs over the run, folded from its journal in the history. */
+export function areaBeliefs(layout: Layout, history: History): ReadonlyMap<AreaId, AreaBeliefs> {
+  const beliefs = new Map<AreaId, AreaBeliefs>();
+  for (const { id: area } of layout.areas) {
+    const model = areaModel(layout, area);
+    const events = streamEvents<InterlockingEvent>(history, areaStreamId(layout, area));
+    let state = model.initial;
+    const started: number[] = [];
+    const lost = new Map<string, number[]>();
+    type Mutable<T> = { initial: T; changes: { time: number; value: T }[] };
+    const occupied = new Map<SectionId, Mutable<Occupancy>>();
+    const readings = new Map<SectionId, Mutable<DetectorReadings | undefined>>();
+    for (const [id, belief] of Object.entries(state.sections)) {
+      occupied.set(id, { initial: belief.occupied, changes: [] });
+      readings.set(id, { initial: belief.readings, changes: [] });
+    }
+    const detected = new Map<PointsId, Mutable<Detection | 'unknown'>>(
+      Object.entries(state.points).map(([id, p]) => [id, { initial: p.detected, changes: [] }]),
+    );
+    const known = new Map<TrainId, Mutable<boolean>>();
+    const record = (state: AreaState, time: number): void => {
+      for (const [id, belief] of Object.entries(state.sections)) {
+        const o = occupied.get(id);
+        if (o !== undefined) push(o, time, belief.occupied);
+        const r = readings.get(id);
+        if (r !== undefined) push(r, time, belief.readings, sameReadings);
+      }
+      for (const [id, p] of Object.entries(state.points)) {
+        const d = detected.get(id);
+        if (d !== undefined) push(d, time, p.detected);
+      }
+      const now = new Set(Object.keys(state.trains));
+      for (const train of now) {
+        if (!known.has(train)) known.set(train, { initial: false, changes: [] });
+      }
+      for (const [train, timeline] of known) push(timeline, time, now.has(train));
+    };
+    for (const { time, event } of events) {
+      if (event.type === 'started') started.push(time);
+      if (event.type === 'indicationsLost') {
+        for (const id of event.ids) lost.set(id, [...(lost.get(id) ?? []), time]);
+      }
+      state = model.onEvent(state, event);
+      record(state, time);
+    }
+    const never: Timeline<boolean> = { initial: false, changes: [] };
+    beliefs.set(area, {
+      area,
+      ran: events.length > 0,
+      started,
+      lost,
+      occupied,
+      readings,
+      detected,
+      knew: (train) => known.get(train) ?? never,
+    });
+  }
+  return beliefs;
+}

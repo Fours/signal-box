@@ -206,7 +206,14 @@ type FromWorker =
 // Signal Box's invariants say what each violation is about, beside what Troupe's carry.
 const found = (run: Run): Found[] => run.violations.map((v) => foundOf(v as Found));
 const limitsOf = (run: Run): Limit[] =>
-  run.expected.map((v) => ({ ...foundOf(v as Found), why: v.expected ?? '' }));
+  run.expected.map((v) => {
+    const { limit } = v as { limit?: string };
+    return {
+      ...foundOf(v),
+      why: v.expected ?? '',
+      ...(limit === undefined ? {} : { limit }),
+    };
+  });
 
 async function runSeed(s: Scenario, seed: number, twice: boolean): Promise<SeedRun> {
   const attempt = async (): Promise<{ run: Run | undefined; violations: Found[] }> => {

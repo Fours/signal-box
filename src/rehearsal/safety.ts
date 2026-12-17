@@ -4,13 +4,7 @@
 // two also find the same fact from occupancy, so a bug in how the plant judges an incident can't
 // hide one.
 import type { CabAuthority } from '../field/index.js';
-import {
-  shortestOverlap,
-  type Layout,
-  type PointsId,
-  type SectionId,
-  type Step,
-} from '../layout/index.js';
+import { type Layout, type PointsId, type SectionId, type Step } from '../layout/index.js';
 import {
   aheadOf,
   beyond,
@@ -78,13 +72,17 @@ const pairKey = (a: TrainId, b: TrainId): string => (a < b ? `${a}|${b}` : `${b}
 
 /**
  * Never two trains on one section at once, or on the two sections of one crossing, from where the
- * record puts each train; and no `collision` incident.
+ * record puts each train; and no `collision` incident. Nor a train striking an obstruction
+ * (milestone 5, T3): one whose head runs on out of a section an obstruction lay on since before
+ * its head entered it must have passed it; and no `obstructionStruck` incident the record doesn't
+ * already show that way. A train stopping short of an obstruction on its section is no violation.
  */
 export function noCollision(layout: Layout): RailwayInvariant {
   const track = trackOf(layout);
   return {
     name: NO_COLLISION,
     check(history) {
+      const struck = obstructionsStruck();
       return judgeTicks(layout, history, (tick, railway, found) => {
         const meeting = new Set<string>();
         for (const [key, trains] of trainsBySection(track, railway)) {
@@ -112,7 +110,90 @@ export function noCollision(layout: Layout): RailwayInvariant {
             about: { trains: sorted(incident.trains), sections: sorted(incident.sections) },
           });
         }
+        const ranThrough = struck.judge(tick);
+        for (const { train, section } of ranThrough) {
+          found.add({
+            invariant: NO_COLLISION,
+            message: `Train ${train} ran through the obstruction on ${section}`,
+            time: tick.at,
+            about: { trains: [train], sections: [section] },
+          });
+        }
+        for (const incident of incidents(tick, 'obstructionStruck')) {
+          if (ranThrough.some((r) => r.train === incident.train && r.fault === incident.fault)) {
+            continue;
+          }
+          found.add({
+            invariant: NO_COLLISION,
+            message: `The plant recorded train ${incident.train} striking the obstruction on ${incident.section}`,
+            time: tick.at,
+            about: { trains: [incident.train], sections: [incident.section] },
+          });
+        }
       }).found;
+    },
+  };
+}
+
+/** A train that ran through an obstruction, as the record shows it. */
+interface RanThrough {
+  readonly train: TrainId;
+  readonly section: SectionId;
+  /** The id of the `obstruction` fault. */
+  readonly fault: number;
+}
+
+/**
+ * The trains that ran through an obstruction, a tick at a time: each whose head entered another
+ * section from one an obstruction lay on since before its head entered it, and still lay on as the
+ * trains moved. The plant moves trains before it carries out a tick's inputs, so an obstruction
+ * that begins or ends on a tick lay on the track as the trains moved only if it ends then.
+ */
+function obstructionsStruck(): { readonly judge: (tick: Tick) => RanThrough[] } {
+  // Each train's head section, and when its head entered it.
+  const heads = new Map<TrainId, { section: SectionId; at: number }>();
+  const lying = new Map<number, { section: SectionId; began: number }>();
+  /** The trains whose head ran out of an obstruction's section on this tick. */
+  const ranThrough = (tick: Tick): RanThrough[] =>
+    tick.records.flatMap((r) => {
+      if (r.type !== 'trainEntered') return [];
+      const head = heads.get(r.train);
+      if (head === undefined || head.section === r.section) return [];
+      return [...lying]
+        .filter(([, o]) => o.section === head.section && o.began <= head.at)
+        .map(([fault, o]) => ({ train: r.train, section: o.section, fault }));
+    });
+  /** Moves the heads and the obstructions on by a tick's entries. */
+  const apply = (r: PlantRecord): void => {
+    switch (r.type) {
+      case 'trainPlaced': {
+        const section = r.sections.at(-1);
+        if (section !== undefined) heads.set(r.train, { section, at: r.at });
+        return;
+      }
+      case 'trainEntered':
+        heads.set(r.train, { section: r.section, at: r.at });
+        return;
+      case 'endsChanged':
+        heads.set(r.train, { section: r.head, at: r.at });
+        return;
+      case 'trainGone':
+        heads.delete(r.train);
+        return;
+      case 'fault':
+        if (r.fault.kind !== 'obstruction') return;
+        if (r.phase === 'begin') lying.set(r.id, { section: r.fault.section, began: r.at });
+        else lying.delete(r.id);
+        return;
+      default:
+        return;
+    }
+  };
+  return {
+    judge(tick) {
+      const found = ranThrough(tick);
+      for (const r of tick.records) apply(r);
+      return found;
     },
   };
 }
@@ -196,93 +277,24 @@ function endText(display: CabAuthority): string {
   return 'signal' in display.end ? `signal ${display.end.signal}` : `joint ${display.end.joint}`;
 }
 
-/** A train's late braking, as the plant noted it: its extra distance, rate, and when it ended. */
-interface LateBraking {
-  readonly extraM: number;
-  readonly rate: number;
-  /** When it ended, or null while it lasts. */
-  readonly endedAt: number | null;
-}
-
-/**
- * The trains braking late, or that were, by train, from the plant's `fault` notes. Each train
- * keeps the worst it has had, by extra distance, while any lasts, and its last once all have ended.
- */
-function lateBraking(): {
-  readonly of: (train: TrainId) => readonly LateBraking[];
-  readonly apply: (tick: Tick) => void;
-} {
-  const faults = new Map<number, { train: TrainId; late: LateBraking }>();
-  return {
-    of: (train) => [...faults.values()].filter((f) => f.train === train).map((f) => f.late),
-    apply(tick) {
-      for (const r of tick.records) {
-        if (r.type !== 'fault' || r.fault.kind !== 'lateBraking') continue;
-        if (r.train === undefined || r.rate === undefined) continue;
-        if (r.phase === 'begin') {
-          faults.set(r.id, {
-            train: r.train,
-            late: { extraM: r.fault.extraM, rate: r.rate, endedAt: null },
-          });
-        } else {
-          const begun = faults.get(r.id);
-          if (begun !== undefined)
-            faults.set(r.id, { ...begun, late: { ...begun.late, endedAt: r.at } });
-        }
-      }
-    },
-  };
-}
-
-/**
- * Why an overrun at `at` by a train is expected, or undefined if it isn't: the train was braking
- * late, by no more than the layout's shortest overlap allows, then or so lately that it can't yet
- * have stopped from line speed since. Braking late is the train's own fault, which no interlocking
- * prevents, and the overlap is there for it.
- */
-function expectedOverrun(
-  late: readonly LateBraking[],
-  at: number,
-  bound: number,
-  lineSpeed: number,
-): string | undefined {
-  const within = late.filter(
-    (l) =>
-      l.extraM <= bound && (l.endedAt === null || at - l.endedAt <= (lineSpeed / l.rate) * 1_000),
-  );
-  if (within.length === 0) return undefined;
-  const worst = Math.max(...within.map((l) => l.extraM));
-  return `the train was braking late, needing up to ${String(worst)} m more to stop, inside the shortest overlap of ${String(bound)} m: a fault of the train's own`;
-}
-
 /**
  * No cab train passes the end of authority its cab shows, or moves with none
  * (`authorityOverrun`), and no train driven by sight passes a signal at danger (`spad`). One
- * braking late, within the layout's shortest overlap, is `expected` (decision 0011): a train
- * braking worse than that, or at its full rate, is a violation.
+ * braking late, within the layout's shortest overlap, is `expected` by `beyond.ts`'s `lateBraking`
+ * (decisions 0011 and 0022): a train braking worse than that, or at its full rate, is a violation.
  */
 export function noOverrun(layout: Layout): RailwayInvariant {
-  const bound = Math.floor(shortestOverlap(layout));
   return {
     name: NO_OVERRUN,
     check(history) {
-      const late = lateBraking();
       return judgeTicks(layout, history, (tick, _railway, found) => {
         for (const incident of incidents(tick, 'authorityOverrun', 'spad')) {
-          const expected = expectedOverrun(
-            late.of(incident.train),
-            tick.at,
-            bound,
-            layout.lineSpeed,
-          );
-          const why = expected === undefined ? {} : { expected };
           if (incident.kind === 'spad') {
             found.add({
               invariant: NO_OVERRUN,
               message: `Train ${incident.train} passed signal ${incident.signal} at danger`,
               time: tick.at,
               about: { trains: [incident.train], signals: [incident.signal] },
-              ...why,
             });
             continue;
           }
@@ -300,11 +312,8 @@ export function noOverrun(layout: Layout): RailwayInvariant {
                 ? { signals: [display.end.signal] }
                 : {}),
             },
-            ...why,
           });
         }
-        // After judging: a fault begun on this tick was carried out after the trains moved.
-        late.apply(tick);
       }).found;
     },
   };

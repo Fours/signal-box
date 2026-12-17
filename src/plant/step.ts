@@ -3,10 +3,11 @@
 import type { CabAuthority } from '../field/index.js';
 import type { Layout, PointsPosition, SectionId, Step } from '../layout/index.js';
 import { faulted, type Faulted } from './sensors.js';
-import { trackOf, type Track } from './track.js';
+import { aheadOf, beyond, lengthOf, trackOf, type Track } from './track.js';
 import { changedEnds, contacts, extentOf, moveTrain } from './trains.js';
 import type {
   ActiveFault,
+  Approaching,
   AxleCounterState,
   CabState,
   PlantInput,
@@ -598,7 +599,16 @@ function beginFault(draft: Draft, id: number, fault: RailwayFault): void {
   const { at } = draft;
   if (!ON_A_TRAIN.has(fault.kind) || !('train' in fault)) {
     draft.faults = [...draft.faults, { id, fault, ...onTheRailway(draft, fault) }];
-    draft.changes.push({ at, type: 'fault', id, phase: 'begin', fault });
+    draft.changes.push({
+      at,
+      type: 'fault',
+      id,
+      phase: 'begin',
+      fault,
+      ...(fault.kind === 'obstruction'
+        ? { approaching: approaching(draft, fault.section, fault.offset) }
+        : {}),
+    });
     if (fault.kind === 'axleCounterDisturbed') disturb(draft, fault.section);
     return;
   }
@@ -621,6 +631,55 @@ function beginFault(draft: Draft, id: number, fault: RailwayFault): void {
   );
   draft.faults = [...draft.faults, { id, fault, train, rate }];
   draft.changes.push({ at, type: 'fault', id, phase: 'begin', fault, train, rate });
+}
+
+/**
+ * The trains heading for a point `offset` metres along a section: each whose head reaches it along
+ * the track ahead, as the points lie now, with how far it has to go, and each already over it, 0 m
+ * from it. In id order.
+ */
+function approaching(draft: Draft, section: SectionId, offset: number): Approaching[] {
+  const { track } = draft.ctx;
+  return Object.values(draft.trains)
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .flatMap((train): Approaching[] => {
+      const over = extentOf(track, train).some(
+        (e) => e.section === section && e.from <= offset && offset <= e.to,
+      );
+      const metres = over ? 0 : distanceAhead(draft, train, section, offset);
+      if (metres === null) return [];
+      return [{ train: train.id, metres, speed: train.speed, braking: train.braking }];
+    });
+}
+
+/**
+ * How far a train's head has to run to reach a point `offset` metres along a section, along the
+ * track ahead as the points lie, or null if the track ahead never reaches it: it ends, meets points
+ * moving or set against it, or comes round to a section it has passed.
+ */
+function distanceAhead(
+  draft: Draft,
+  train: TrainState,
+  section: SectionId,
+  offset: number,
+): number | null {
+  const { track } = draft.ctx;
+  // How far along a step, in the train's direction, the point is.
+  const along = (step: Step): number =>
+    step.direction === 'up' ? offset : lengthOf(track, step.section) - offset;
+  let step = train.steps.at(-1);
+  if (step === undefined) return null;
+  if (step.section === section && along(step) >= train.offset) return along(step) - train.offset;
+  let metres = lengthOf(track, step.section) - train.offset;
+  const visited = new Set<SectionId>([step.section]);
+  for (;;) {
+    const next = beyond(track, draft.points, step.section, aheadOf(track, step));
+    if (next.kind !== 'step' || visited.has(next.step.section)) return null;
+    step = next.step;
+    visited.add(step.section);
+    if (step.section === section) return metres + along(step);
+    metres += lengthOf(track, step.section);
+  }
 }
 
 /** What a fault that isn't on a train starts with: a lie hides nothing yet. */
