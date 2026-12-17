@@ -130,6 +130,14 @@ describe('unseenUnheard', () => {
     expect(judge(records(), seen, collision('J_T1'))).toBeUndefined();
   });
 
+  it('does not mark it once the area has suspected the section (T4)', () => {
+    const suspected = [
+      ...appends(),
+      inJunction(4_000, { type: 'sectionSuspect', section: 'J_T1', why: 'vanished' }),
+    ];
+    expect(judge(records(), suspected, collision('J_T1'))).toBeUndefined();
+  });
+
   it('does not mark a violation about another section, or long after the lie stopped hiding', () => {
     expect(judge(records(), appends(), collision('J_T14'))).toBeUndefined();
     const ended = [...records(), hiding(5_000, 1, false)];

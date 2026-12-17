@@ -113,16 +113,21 @@ describe('sectional release', () => {
     expect((await t.decisions()).map((e) => e.type)).toEqual(['routeSet', 'signalCleared']);
     expect((await t.status()).sections.T2?.lockedBy).toEqual(['S1-S2']);
 
-    // T2 is occupied and goes clear while T3 is: that's a train moving on, and T2 releases.
-    t.plant.occupyByHand('T2', true);
+    // T2 is occupied, then T3 with it, and T2 goes clear while T3 is: that's a train moving on,
+    // and T2 releases. T3 must go occupied while T2 is, as a train's does (decision 0023).
+    t.plant.occupyByHand('T3', false);
     await t.to(1_800);
-    t.plant.occupyByHand('T2', false);
+    t.plant.occupyByHand('T2', true);
     await t.to(2_000);
+    t.plant.occupyByHand('T3', true);
+    await t.to(2_200);
+    t.plant.occupyByHand('T2', false);
+    await t.to(2_400);
     expect((await t.decisions()).slice(2)).toEqual([
       { type: 'sectionReleased', route: 'S1-S2', setting: 1, section: 'T2' },
     ]);
     t.plant.occupyByHand('T3', false);
-    await t.to(2_200);
+    await t.to(2_600);
     expect((await t.status()).sections.T2?.lockedBy).toEqual([]);
     expect((await t.status()).sections.T3?.lockedBy).toEqual(['S1-S2']);
   });

@@ -1,0 +1,572 @@
+// Cross-checks on occupancy (milestone 5, T4; decision 0023): a section is believed clear only when
+// its clearing is explained. The rules first, pure, on the plain line: what explains a section
+// going clear, what makes it suspect and how far, what a report says, and what a restart keeps.
+// Then whole runs with a train's computer and the plant's lies, standing and running, heard and
+// not, the lie beginning before the train enters and after.
+//
+// The plain line runs T1 (400 m), S1▸, T2, T3, T4 (300 m each), S2▸, T5 (400 m) to the edge at J6,
+// and back the other way from S3 on T5 to S4 on T2.
+import { readFileSync } from 'node:fs';
+import { createTestKit, type TestKit } from '@kylewillett/troupe/testkit';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Indication, TrainHead } from '../../src/field/index.js';
+import {
+  areaModel,
+  routeIsClear,
+  type AreaModel,
+  type AreaState,
+  type InterlockingEvent,
+} from '../../src/interlocking/index.js';
+import {
+  clearingEvents,
+  detectorsDisagree,
+  reportedEvents,
+  resetsAgreed,
+  type HeardReport,
+} from '../../src/interlocking/suspicion.js';
+import { loadLayout, type Layout } from '../../src/layout/index.js';
+import type { TrainSpec } from '../../src/plant/index.js';
+import { train } from '../plant/helpers.js';
+import { journalOf, plainLine, plants, simSetup } from './helpers.js';
+
+const layout = plainLine();
+const model = areaModel(layout, 'line');
+const SLACK_MS = 2_000;
+
+/** What the field says of each section: occupied, or clear. */
+const tc = (occupied: Readonly<Record<string, boolean>>): Indication[] =>
+  Object.entries(occupied).map(([id, value]) => ({ kind: 'section', id, occupied: value }));
+
+const CLEAR = { T1: false, T2: false, T3: false, T4: false, T5: false };
+
+/**
+ * One report from the field, as the actor takes it: the indications folded in, then the suspicion
+ * they bring about. Returns the state after both, and the suspicion.
+ */
+function indicate(
+  state: AreaState,
+  values: readonly Indication[],
+  reports: ReadonlyMap<string, HeardReport> = new Map(),
+  m: AreaModel = model,
+): { state: AreaState; doubts: InterlockingEvent[] } {
+  const after = m.onEvent(state, { type: 'indicated', values });
+  const doubts = clearingEvents(m, state, after, reports, SLACK_MS);
+  return { state: doubts.reduce(m.onEvent, after), doubts };
+}
+
+/** Indications in turn, each a report of its own. Returns the state, and every suspicion. */
+function run(state: AreaState, ...reports: Readonly<Record<string, boolean>>[]) {
+  let now = state;
+  const doubts: InterlockingEvent[] = [];
+  for (const values of reports) {
+    const step = indicate(now, tc(values));
+    now = step.state;
+    doubts.push(...step.doubts);
+  }
+  return { state: now, doubts };
+}
+
+const fold = (state: AreaState, ...events: InterlockingEvent[]): AreaState =>
+  events.reduce(model.onEvent, state);
+
+/** Train A at S1's berth, granted S1-S2: its authority over T1 to T4, to S2. */
+function withA(): AreaState {
+  const known = indicate(model.initial, tc({ ...CLEAR, T1: true })).state;
+  return fold(
+    known,
+    { type: 'trainRegistered', train: 'A', berth: 'S1' },
+    { type: 'routeSet', route: 'S1-S2', setting: 1 },
+    { type: 'signalCleared', route: 'S1-S2', setting: 1 },
+    {
+      type: 'authorityGranted',
+      train: 'A',
+      version: 2,
+      routes: [{ route: 'S1-S2', setting: 1 }],
+      end: { signal: 'S2' },
+    },
+  );
+}
+
+const up = (section: string, offset: number): TrainHead => ({ section, offset, direction: 'up' });
+const report = (head: TrainHead, speed = 0): HeardReport => ({ head, speed, length: 50 });
+
+describe('what explains a section going clear', () => {
+  it('a train seen to move on into the next section, as it went occupied behind it', () => {
+    const { state, doubts } = run(
+      withA(),
+      { ...CLEAR, T1: true, T2: true },
+      { ...CLEAR, T2: true },
+      { ...CLEAR, T2: true, T3: true },
+      { ...CLEAR, T3: true },
+    );
+    expect(doubts).toEqual([]);
+    expect(state.suspect).toEqual({});
+    expect(state.entered).toEqual({ T3: { train: 'A', from: ['T2'], nothing: false } });
+  });
+
+  it('not a section ahead that went occupied before the train came, nor one behind', () => {
+    // T3 went occupied while T2 was clear: whatever is in T3, it isn't the train from T2.
+    const ahead = run(
+      withA(),
+      { ...CLEAR, T1: true, T3: true },
+      { ...CLEAR, T1: true, T2: true, T3: true },
+    );
+    const cleared = indicate(ahead.state, tc({ ...CLEAR, T1: true, T3: true }));
+    expect(cleared.doubts).toContainEqual({
+      type: 'sectionSuspect',
+      section: 'T2',
+      why: 'vanished',
+      train: 'A',
+    });
+    // A train following into T1 behind one in T2 doesn't explain T2 going clear.
+    const free = run(
+      model.initial,
+      CLEAR,
+      { ...CLEAR, T1: true },
+      { ...CLEAR, T1: true, T2: true },
+      { ...CLEAR, T2: true },
+      { ...CLEAR, T1: true, T2: true },
+    );
+    expect(indicate(free.state, tc({ ...CLEAR, T1: true })).doubts[0]).toMatchObject({
+      section: 'T2',
+      why: 'vanished',
+    });
+  });
+
+  it('a train running off the edge of the layout, and its report putting it past', () => {
+    const edge = run(
+      model.initial,
+      CLEAR,
+      { ...CLEAR, T4: true },
+      { ...CLEAR, T4: true, T5: true },
+      { ...CLEAR, T5: true },
+      CLEAR,
+    );
+    expect(edge.doubts).toEqual([]);
+    // T2 goes clear with T3 lying under A's head: A's report puts its tail past T2.
+    const lying = run(withA(), { ...CLEAR, T1: true, T2: true }, { ...CLEAR, T2: true });
+    const past = new Map([['A', report(up('T3', 120), 5)]]);
+    expect(indicate(lying.state, tc(CLEAR), past).doubts).toEqual([]);
+    // Unheard, or heard with its tail still in T2, nothing explains it.
+    const notYet = new Map([['A', report(up('T3', 30), 5)]]);
+    expect(indicate(lying.state, tc(CLEAR), notYet).doubts.map((e) => e.type)).toEqual([
+      'sectionSuspect',
+      'sectionSuspect',
+      'sectionSuspect',
+    ]);
+  });
+
+  it('nothing coming in: a track circuit failed over clear track, and repaired', () => {
+    const { doubts, state } = run(model.initial, CLEAR, { ...CLEAR, T3: true }, CLEAR);
+    expect(doubts).toEqual([]);
+    expect(state.suspect).toEqual({});
+    // With a train's authority over it, the train may have come: suspect. A report from behind it
+    // doesn't say otherwise, since the report may have come late, and the train run on since.
+    const ahead = run(withA(), { ...CLEAR, T1: true, T3: true }, { ...CLEAR, T1: true });
+    expect(ahead.doubts).toEqual([
+      { type: 'sectionSuspect', section: 'T3', why: 'vanished', train: 'A' },
+      { type: 'sectionSuspect', section: 'T4', why: 'reachable', train: 'A' },
+    ]);
+    expect(reportedEvents(model, ahead.state, 'A', report(up('T1', 350)), SLACK_MS)).toEqual([]);
+    // Seen to run on through T3 into T4, it's believed gone from T3. T4, where it stands, stays
+    // suspect until it's seen to move on from there too.
+    const through = run(
+      ahead.state,
+      { ...CLEAR, T1: true, T2: true },
+      { ...CLEAR, T2: true },
+      { ...CLEAR, T2: true, T3: true },
+      { ...CLEAR, T3: true },
+      { ...CLEAR, T3: true, T4: true },
+      { ...CLEAR, T4: true },
+    );
+    expect(through.doubts).toEqual([{ type: 'suspicionCleared', section: 'T3', why: 'sequence' }]);
+    expect(Object.keys(through.state.suspect)).toEqual(['T4']);
+  });
+});
+
+describe('a train that vanishes', () => {
+  it('makes suspect the sections it could have reached along its authority, and no further', () => {
+    const { doubts, state } = run(
+      withA(),
+      { ...CLEAR, T1: true, T2: true },
+      { ...CLEAR, T2: true },
+      CLEAR,
+    );
+    expect(doubts).toEqual([
+      { type: 'sectionSuspect', section: 'T2', why: 'vanished', train: 'A' },
+      { type: 'sectionSuspect', section: 'T3', why: 'reachable', train: 'A' },
+      { type: 'sectionSuspect', section: 'T4', why: 'reachable', train: 'A' },
+    ]);
+    // T5, beyond S2 where A's authority ends, isn't.
+    expect(Object.keys(state.suspect)).toEqual(['T2', 'T3', 'T4']);
+    // Each counts as occupied: S1-S2 can't clear again, nor any route over them.
+    for (const route of model.routes.values()) {
+      if (route.steps.some((s) => ['T2', 'T3', 'T4'].includes(s.section))) {
+        expect(routeIsClear(state, route), route.id).toBe(false);
+      }
+    }
+  });
+
+  it('and one the area doesn’t know, up to the next signal facing the way it ran', () => {
+    const upward = run(
+      model.initial,
+      { ...CLEAR, T1: true },
+      { ...CLEAR, T1: true, T2: true },
+      { ...CLEAR, T2: true },
+      CLEAR,
+    );
+    expect(upward.doubts).toEqual([
+      { type: 'sectionSuspect', section: 'T2', why: 'vanished' },
+      { type: 'sectionSuspect', section: 'T3', why: 'reachable' },
+      { type: 'sectionSuspect', section: 'T4', why: 'reachable' },
+    ]);
+    // Running down from T4, where the area found it as it started, it could be no further than
+    // S4's berth, T2.
+    const downward = run(
+      model.initial,
+      { ...CLEAR, T4: true },
+      { ...CLEAR, T4: true, T3: true },
+      { ...CLEAR, T3: true },
+      CLEAR,
+    );
+    expect(downward.doubts).toEqual([
+      { type: 'sectionSuspect', section: 'T3', why: 'vanished' },
+      { type: 'sectionSuspect', section: 'T2', why: 'reachable' },
+    ]);
+  });
+
+  it('is believed gone once seen to move on again, or once its report puts it elsewhere', () => {
+    const lost = run(withA(), { ...CLEAR, T1: true, T2: true }, { ...CLEAR, T2: true }, CLEAR);
+    // Seen again in T2 and leaving it for T3, as its track circuit comes back.
+    const seen = run(
+      lost.state,
+      { ...CLEAR, T2: true },
+      { ...CLEAR, T2: true, T3: true },
+      { ...CLEAR, T3: true },
+    );
+    expect(seen.doubts).toEqual([{ type: 'suspicionCleared', section: 'T2', why: 'sequence' }]);
+    // Or heard: standing in T3, 100 m in, its tail is past T2. Not T4, ahead of it, which it
+    // may have reached since it reported, nor T3, which it's on.
+    const heard = reportedEvents(model, lost.state, 'A', report(up('T3', 100)), SLACK_MS);
+    expect(heard).toEqual([{ type: 'suspicionCleared', section: 'T2', why: 'report' }]);
+  });
+});
+
+describe('a train’s report', () => {
+  it('makes suspect a section it puts the train on that reads clear', () => {
+    const state = run(withA(), { ...CLEAR, T1: true, T2: true }).state;
+    // T2 reads occupied, so a report from there is no disagreement.
+    expect(reportedEvents(model, state, 'A', report(up('T2', 100)), SLACK_MS)).toEqual([]);
+    // From T3, which reads clear: the head 100 m in, and the tail 50 m back, in T3 too.
+    expect(reportedEvents(model, state, 'A', report(up('T3', 100)), SLACK_MS)).toEqual([
+      { type: 'sectionSuspect', section: 'T3', why: 'report', train: 'A' },
+    ]);
+    // The head's own section, however far in: a train reports as its head comes into a section,
+    // so that a lie under it is seen within a radio round trip. A report that beats the field's
+    // makes the section suspect until the train is seen to move on from it.
+    expect(reportedEvents(model, state, 'A', report(up('T3', 1), 10), SLACK_MS)).toEqual([
+      { type: 'sectionSuspect', section: 'T3', why: 'report', train: 'A' },
+    ]);
+    // Its tail, only beyond the margin: 30 m into T3, 50 m long and moving at 10 m/s, its tail is
+    // 20 m into T2, within 10 m and the 20 m it runs in staleAfterMs. T2 may have cleared rightly.
+    const past = run(withA(), { ...CLEAR, T1: true, T3: true }).state;
+    expect(reportedEvents(model, past, 'A', report(up('T3', 30), 10), SLACK_MS)).toEqual([]);
+  });
+
+  it('from a train the area doesn’t know says nothing', () => {
+    const state = indicate(model.initial, tc(CLEAR)).state;
+    expect(reportedEvents(model, state, 'B', report(up('T3', 100)), SLACK_MS)).toEqual([]);
+  });
+});
+
+describe('a restart', () => {
+  it('keeps every suspicion, and what came into each section, as it forgets what it knew', () => {
+    const lost = run(
+      withA(),
+      { ...CLEAR, T1: true, T2: true },
+      { ...CLEAR, T2: true },
+      CLEAR,
+    ).state;
+    const started = model.onEvent(lost, { type: 'started' });
+    expect(started.suspect).toEqual(lost.suspect);
+    expect(started.sections.T2?.occupied).toBe('unknown');
+    // Heard again, every suspect section still counts as occupied.
+    const again = indicate(started, tc(CLEAR)).state;
+    expect(again.suspect).toEqual(lost.suspect);
+  });
+
+  it('doesn’t trust clear a section a train was in when it went down, unless explained', () => {
+    const inT3 = run(
+      withA(),
+      { ...CLEAR, T1: true, T2: true },
+      { ...CLEAR, T2: true },
+      { ...CLEAR, T2: true, T3: true },
+      { ...CLEAR, T3: true },
+    ).state;
+    const started = model.onEvent(inT3, { type: 'started' });
+    expect(started.entered.T3).toEqual({ train: 'A', from: ['T2'], nothing: false });
+    // T3 comes clear from unknown, and nothing says where A went.
+    expect(indicate(started, tc(CLEAR)).doubts).toEqual([
+      { type: 'sectionSuspect', section: 'T3', why: 'vanished', train: 'A' },
+      { type: 'sectionSuspect', section: 'T4', why: 'reachable', train: 'A' },
+    ]);
+    // A section clear when it went down comes clear again with nothing to explain.
+    expect(indicate(started, tc({ ...CLEAR, T3: true })).doubts).toEqual([]);
+    // Its report, standing well into T4, explains T3.
+    const past = new Map([['A', report(up('T4', 200))]]);
+    expect(indicate(started, tc({ ...CLEAR, T4: true }), past).doubts).toEqual([]);
+  });
+});
+
+/** The plain line with an axle counter on each section but T1. */
+function counted(): Layout {
+  const file = new URL('../fixtures/layouts/plain-line.json', import.meta.url);
+  const spec = JSON.parse(readFileSync(file, 'utf8')) as { sections: { id: string }[] };
+  return loadLayout({
+    ...spec,
+    sections: spec.sections.map((s) => (s.id === 'T1' ? s : { ...s, axleCounter: true })),
+  });
+}
+
+describe('two detectors', () => {
+  const m = areaModel(counted(), 'line');
+  const both = (id: string, track: boolean, axle: boolean, disturbed = false): Indication[] => [
+    { kind: 'section', id, occupied: track },
+    { kind: 'axleCounter', id, occupied: axle, disturbed },
+  ];
+  const allClear = ['T2', 'T3', 'T4', 'T5'].flatMap((id) => both(id, false, false));
+  const known = indicate(m.initial, [...tc({ T1: false }), ...allClear], new Map(), m).state;
+
+  it('explain a section going clear when both read clear, and say where they disagree', () => {
+    const vanish = indicate(known, both('T3', true, true), new Map(), m).state;
+    expect(indicate(vanish, both('T3', false, false), new Map(), m).doubts).toEqual([]);
+    const tcOnly = indicate(known, both('T3', true, false), new Map(), m).state;
+    expect(detectorsDisagree(m, tcOnly)).toEqual(['T3']);
+    // A disturbed counter has lost its count: it reads occupied, and disagrees with nothing.
+    const lostCount = indicate(known, both('T3', false, true, true), new Map(), m).state;
+    expect(detectorsDisagree(m, lostCount)).toEqual([]);
+  });
+
+  it('clear a suspicion once both come to read clear together', () => {
+    const doubted = m.onEvent(indicate(known, both('T3', true, false), new Map(), m).state, {
+      type: 'sectionSuspect',
+      section: 'T3',
+      why: 'detectors',
+    });
+    expect(indicate(doubted, both('T3', false, false), new Map(), m).doubts).toEqual([
+      { type: 'suspicionCleared', section: 'T3', why: 'detectors' },
+    ]);
+  });
+
+  it('let a disturbed counter be reset only while its track circuit reads clear, and it isn’t suspect', () => {
+    const lostCount = indicate(known, both('T3', false, true, true), new Map(), m).state;
+    expect(resetsAgreed(m, lostCount)).toEqual(['T3']);
+    expect(resetsAgreed(m, indicate(lostCount, tc({ T3: true }), new Map(), m).state)).toEqual([]);
+    const doubted = m.onEvent(lostCount, { type: 'sectionSuspect', section: 'T3', why: 'report' });
+    expect(resetsAgreed(m, doubted)).toEqual([]);
+  });
+});
+
+describe('an area on the plant', () => {
+  let kit: TestKit;
+
+  beforeEach(() => {
+    kit = createTestKit({ seed: 1 });
+    plants.length = 0;
+  });
+
+  afterEach(async () => {
+    expect(kit.logs.filter((l) => l.level === 'error')).toEqual([]);
+    for (const plant of plants) {
+      expect(plant.record.filter((r) => r.type === 'incident')).toEqual([]);
+    }
+    await kit.shutdown();
+  });
+
+  /**
+   * A cab train slow enough to catch each step of its run, and fast enough to reach S2 within its
+   * authority's time with its radio cut.
+   */
+  const SLOW: Partial<TrainSpec> = { maxSpeed: 20, driver: 'cab' };
+
+  function plantSetup(l: Layout = layout) {
+    const t = simSetup(kit, l);
+    const odometry = () => {
+      const read = t.plant.cab.read('A');
+      if (read.type !== 'odometry') throw new Error('Train A has gone');
+      return read;
+    };
+    const until = async (check: () => boolean, maxMs = 300_000): Promise<void> => {
+      const limit = kit.scheduler.now() + maxMs;
+      while (!check()) {
+        if (kit.scheduler.now() >= limit) throw new Error(`Gave up waiting at ${String(limit)}`);
+        await t.to(kit.scheduler.now() + 100);
+      }
+    };
+    /** Each state of the area's journal, in order, with the event that made it. */
+    const states = async (): Promise<{ event: InterlockingEvent; state: AreaState }[]> => {
+      let state = model.initial;
+      return (await journalOf(t.persistence, l, 'line')).map((event) => {
+        state = areaModel(l, 'line').onEvent(state, event);
+        return { event, state };
+      });
+    };
+    return { ...t, odometry, until, states };
+  }
+
+  type Case = {
+    readonly name: string;
+    /** The section that lies: T3, which A runs through, or T4, where it stands at S2. */
+    readonly lies: 'T3' | 'T4';
+    readonly heard: boolean;
+    readonly before: boolean;
+  };
+  const cases: Case[] = [];
+  for (const [name, lies] of [
+    ['running', 'T3'],
+    ['standing', 'T4'],
+  ] as const) {
+    for (const heard of [true, false]) {
+      for (const before of [false, true]) {
+        cases.push({
+          name: `${name} through it, ${heard ? 'heard' : 'unheard'}, the lie beginning ${before ? 'before' : 'after'} it enters`,
+          lies,
+          heard,
+          before,
+        });
+      }
+    }
+  }
+
+  it.each(cases)(
+    'a track circuit lying under a train $name is suspect, and no route over it clears',
+    async (c) => {
+      const t = plantSetup();
+      t.plant.placeTrain(train('A', { section: 'T1', offset: 350, direction: 'up' }, SLOW));
+      t.sim.startTrain('A');
+      const lie = () => t.plant.beginFault({ kind: 'trackCircuitClear', section: c.lies });
+      if (c.before) lie();
+      await t.to(2_000);
+      expect(await t.set('S1-S2')).toEqual({ ok: true });
+      if (!c.heard) {
+        // Late enough that the authority it holds lasts it to S2.
+        await t.until(() => t.odometry().head.section === 'T2' && t.odometry().head.offset > 150);
+        t.plant.cutRadio('A', true);
+      }
+      if (!c.before) {
+        await t.until(() => {
+          const { head, speed } = t.odometry();
+          return head.section === c.lies && (c.lies === 'T3' ? head.offset > 80 : speed === 0);
+        });
+        lie();
+      }
+      await t.until(() => t.odometry().speed === 0 && t.odometry().head.section === 'T4');
+      await t.to(kit.scheduler.now() + 5_000);
+
+      const states = await t.states();
+      const suspected = states.filter(
+        (
+          s,
+        ): s is {
+          event: Extract<InterlockingEvent, { type: 'sectionSuspect' }>;
+          state: AreaState;
+        } => s.event.type === 'sectionSuspect' && s.event.section === c.lies,
+      );
+      expect(suspected.length, 'made suspect').toBeGreaterThan(0);
+      expect(['vanished', 'reachable', 'report']).toContain(suspected[0]?.event.why);
+      expect(suspected[0]?.event.train).toBe('A');
+      // While it's suspect, no route over it may clear but the one A holds.
+      for (const { state } of states) {
+        if (state.suspect[c.lies] === undefined) continue;
+        for (const route of model.routes.values()) {
+          if (route.id === 'S1-S2') continue;
+          if (route.steps.some((s) => s.section === c.lies)) {
+            expect(routeIsClear(state, route), route.id).toBe(false);
+          }
+        }
+      }
+      const status = await t.status();
+      if (c.lies === 'T4') {
+        // A stands on the lie: still suspect, still occupied to the area.
+        expect(status.sections.T4).toMatchObject({ occupied: true });
+        expect(status.sections.T4?.suspect).toBeDefined();
+      } else if (c.heard) {
+        // A has passed T3, and its reports say so.
+        expect(status.sections.T3?.suspect).toBeUndefined();
+      } else {
+        // Unheard, nothing explains T3: it stays suspect.
+        expect(status.sections.T3?.suspect).toBeDefined();
+      }
+    },
+    60_000,
+  );
+
+  it('leaves nothing suspect after a track circuit fails over clear track and is repaired', async () => {
+    const t = plantSetup();
+    await t.to(1_000);
+    t.plant.failTrackCircuit('T3', true);
+    await t.to(5_000);
+    t.plant.failTrackCircuit('T3', false);
+    await t.to(8_000);
+    expect((await t.events()).filter((e) => e.type === 'sectionSuspect')).toEqual([]);
+    expect(await t.set('S1-S2')).toEqual({ ok: true });
+    await t.to(10_000);
+    expect(t.lamp('S1')).toBe('proceed');
+  });
+
+  it('restarted over a suspect section, still holds it suspect', async () => {
+    const t = plantSetup();
+    t.plant.placeTrain(train('A', { section: 'T1', offset: 350, direction: 'up' }, SLOW));
+    t.sim.startTrain('A');
+    await t.to(2_000);
+    expect(await t.set('S1-S2')).toEqual({ ok: true });
+    await t.until(() => t.odometry().head.section === 'T4');
+    t.plant.cutRadio('A', true);
+    await t.until(() => t.odometry().speed === 0);
+    t.plant.beginFault({ kind: 'trackCircuitClear', section: 'T4' });
+    await t.to(kit.scheduler.now() + 2_000);
+    const before = (await t.status()).sections.T4;
+    expect(before).toMatchObject({ occupied: true, suspect: 'vanished' });
+    t.sim.restartArea('line');
+    await t.to(kit.scheduler.now() + 6_000);
+    // Heard again after the restart, T4 reads clear, but it's as suspect as it was.
+    expect((await t.events()).filter((e) => e.type === 'started')).toHaveLength(2);
+    expect((await t.status()).sections.T4).toEqual(before);
+  });
+
+  it('suspects detectors that disagree for two cycles, believes them once they agree, and resets a lost count', async () => {
+    const l = counted();
+    const t = plantSetup(l);
+    await t.to(1_000);
+    // Something on T3 that no counting head saw.
+    t.plant.occupyByHand('T3', true);
+    await t.to(1_600);
+    expect((await t.status()).sections.T3?.suspect).toBeUndefined();
+    await t.to(3_000);
+    expect((await t.status()).sections.T3).toMatchObject({ occupied: true, suspect: 'detectors' });
+    t.plant.occupyByHand('T3', false);
+    await t.to(4_000);
+    expect((await t.status()).sections.T3).toEqual({ occupied: false, lockedBy: [] });
+    expect(await t.events()).toContainEqual({
+      type: 'suspicionCleared',
+      section: 'T3',
+      why: 'detectors',
+    });
+
+    // T4's counter loses its count. Once its fault is over, and its track circuit reads clear, the
+    // area resets it, and believes it clear again.
+    t.plant.failTrackCircuit('T4', true);
+    await t.to(4_500);
+    const id = t.plant.beginFault({ kind: 'axleCounterDisturbed', section: 'T4' });
+    await t.to(5_000);
+    t.plant.endFault(id);
+    await t.to(9_000);
+    // Not while its track circuit reads occupied.
+    expect(t.entries('axleCount').filter((r) => r.cause === 'reset')).toEqual([]);
+    t.plant.failTrackCircuit('T4', false);
+    await t.to(12_000);
+    expect(t.entries('axleCount').filter((r) => r.cause === 'reset')).toHaveLength(1);
+    expect(t.plant.snapshot().axleCounters['T4']).toEqual({ count: 0, disturbed: false });
+    expect((await t.status()).sections.T4?.occupied).toBe(false);
+  });
+});

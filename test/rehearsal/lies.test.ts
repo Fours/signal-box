@@ -1,6 +1,6 @@
 // Milestone 5, T2: the lies on the plant's record, each with the stretches it hid something, read
 // back from the plant's `fault` and `hiding` entries. T3: `liesNoticed`, which judges each stretch
-// against what the lie's area believed.
+// against what the lie's area believed. T4: what it suspected, too.
 import { describe, expect, it } from 'vitest';
 import type { Indication } from '../../src/field/index.js';
 import { areaStreamId } from '../../src/interlocking/index.js';
@@ -120,6 +120,23 @@ describe('liesNoticed', () => {
     expect(check(lie(), [up, counter(4_900, true)])).toEqual([]);
     expect(check(lie(), [up, counter(1_500, true)])).toEqual([]);
     expect(check(lie(), [up, counter(5_100, true)]).map((v) => v.time)).toEqual([5_000]);
+  });
+
+  it('passes one noticed within noticeMs by the area suspecting the section, and finds one later (T4)', () => {
+    const suspect = (time: number): Append => ({
+      time,
+      stream: junction,
+      events: [{ type: 'sectionSuspect', section: 'J_T2', why: 'report', train: 'u1' }],
+    });
+    expect(check(lie(), [up, suspect(3_000)])).toEqual([]);
+    expect(check(lie(), [up, suspect(5_100)]).map((v) => v.time)).toEqual([5_000]);
+    // Cleared again before the lie began, it's no evidence against it.
+    const cleared: Append = {
+      time: 1_500,
+      stream: junction,
+      events: [{ type: 'suspicionCleared', section: 'J_T2', why: 'report' }],
+    };
+    expect(check(lie(), [up, suspect(1_200), cleared]).map((v) => v.time)).toEqual([5_000]);
   });
 
   it('passes an axle counter lying clear, which the track circuit beside it overrules', () => {

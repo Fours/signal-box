@@ -198,8 +198,8 @@ function ranSince(odometry: Odometry, ms: number): number {
  * train stands, so the cab holds it there, and nothing while it runs, so the cab brakes on its own
  * under the display it shows. It drives every `cycleMs` and reports to each area it holds
  * authority from
- * every `renewMs`, and at once when it comes to a stand, when it takes up or refuses a new
- * authority, and when it has turned round. Accepted by a next area it hasn't heard from, it
+ * every `renewMs`, and at once when it comes to a stand, when its head comes into another section,
+ * when it takes up or refuses a new authority, and when it has turned round. Accepted by a next area it hasn't heard from, it
  * reports every cycle until it does (milestone 4, T8). An area whose authority ends at a boundary says when
  * the next area has accepted the train there, and from then on the train reports to that one as
  * well, so the next area's authority joins on before the train needs to brake for the boundary. It stops itself once its train has gone.
@@ -417,8 +417,10 @@ export function trainComputer(
   };
 
   /**
-   * The cab's odometry: reported at once when the train has come to a stand, and when a report
-   * is waiting for it. After turning round, that waits for odometry that shows the train turned.
+   * The cab's odometry: reported at once when the train has come to a stand, when its head has
+   * come into another section, and when a report is waiting for it. After turning round, that
+   * waits for odometry that shows the train turned. A report as the head comes into a section lets
+   * the area check its track circuit against the train within a radio round trip (decision 0023).
    */
   const odometry = (state: TrainComputerState, msg: Odometry, ctx: Ctx): TrainComputerState => {
     const was = state.odometry;
@@ -426,9 +428,10 @@ export function trainComputer(
     const turned =
       was !== null &&
       (was.head.section !== msg.head.section || was.head.direction !== msg.head.direction);
+    const entered = was !== null && was.head.section !== msg.head.section;
     const next = { ...state, odometry: msg };
     const due = state.reportNext && (was === null || turned);
-    return due || stood ? report(next, ctx) : next;
+    return due || stood || entered ? report(next, ctx) : next;
   };
 
   /** An area has no authority for the train: what it held from there goes, unless it's newer. */

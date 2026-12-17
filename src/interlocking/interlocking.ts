@@ -19,7 +19,7 @@ import type {
   TrainHead,
   TrainId,
 } from '../field/index.js';
-import type { AreaId, Layout, RouteId } from '../layout/index.js';
+import type { AreaId, Layout, RouteId, SectionId } from '../layout/index.js';
 import {
   acceptEvents,
   authorityDownlink,
@@ -64,6 +64,13 @@ import {
   releasesOf,
   timersOf,
 } from './release.js';
+import {
+  clearingEvents,
+  detectorsDisagree,
+  reportedEvents,
+  resetsAgreed,
+  type HeardReport,
+} from './suspicion.js';
 
 export interface InterlockingOptions {
   readonly layout: Layout;
@@ -123,7 +130,7 @@ export const DEFAULT_TTL_MS = 60_000;
 export const DEFAULT_SLOWEST_BRAKING = 0.5;
 
 /** The version of `AreaState`'s shape in snapshots. Bump it whenever that shape changes. */
-export const AREA_SNAPSHOT_VERSION = 5;
+export const AREA_SNAPSHOT_VERSION = 6;
 
 const STARTED: InterlockingEvent = { type: 'started' };
 
@@ -151,7 +158,13 @@ interface Run {
    */
   readonly reports: Map<
     TrainId,
-    { seq: number; head: TrainHead; speed: number; replyTo: ActorRef<RadioDownlink> }
+    {
+      seq: number;
+      head: TrainHead;
+      speed: number;
+      length: number;
+      replyTo: ActorRef<RadioDownlink>;
+    }
   >;
   /** Trains the area forgot this run, and why, for the answer to their next report. */
   readonly gone: Map<TrainId, 'left' | 'lapsed'>;
@@ -172,6 +185,17 @@ interface Run {
    * for `staleAfterMs` the area subscribes again.
    */
   fieldHeardAt: number;
+  /**
+   * Since when each section with an axle counter has had its two detectors disagree, on the
+   * area's clock, as the cycle last saw (decision 0023).
+   */
+  readonly disagreeing: Map<SectionId, number>;
+  /**
+   * Since when each disturbed axle counter has had its track circuit read clear, with its section
+   * not suspect, and when the area last asked to reset it (decision 0024).
+   */
+  readonly resettable: Map<SectionId, number>;
+  readonly resetAt: Map<SectionId, number>;
 }
 
 const acceptedKey = (train: TrainId, at: string): string => `${train}@${at}`;
@@ -457,14 +481,29 @@ export function interlocking(
     const now = ctx.now();
     const alive = live(state, run, now);
     const known = state.trains[msg.train] !== undefined;
-    const events =
-      known && !alive.has(msg.train)
+    const lapsing = known && !alive.has(msg.train);
+    // What the report says of where the train is comes first, so what it releases sees it.
+    const doubts = lapsing ? [] : reportedEvents(model, state, msg.train, msg, staleAfterMs);
+    // A section the report clears of suspicion comes known clear, and may release, as it would
+    // have when its track circuit went clear.
+    const believed = doubts.reduce(model.onEvent, state);
+    const heads = new Map([...run.reports].map(([train, r]) => [train, r.head]));
+    const freed = doubts.some((e) => e.type === 'suspicionCleared')
+      ? releasesOf(model, state, believed, heads.set(msg.train, msg.head))
+      : [];
+    const heard = freed.reduce(model.onEvent, believed);
+    const events = [
+      ...doubts,
+      ...freed,
+      ...(lapsing
         ? lapseEvents(model, state, msg.train, alive, run.overdue)
-        : reportEvents(model, state, msg, alive, run.overdue);
+        : reportEvents(model, heard, msg, alive, run.overdue)),
+    ];
     run.reports.set(msg.train, {
       seq: msg.seq,
       head: msg.head,
       speed: msg.speed,
+      length: msg.length,
       replyTo: msg.replyTo,
     });
     const answer = (s: AreaState): void => {
@@ -533,8 +572,11 @@ export function interlocking(
     if (values.length === 0) return ctx.none();
     const indicated: InterlockingEvent = { type: 'indicated', values };
     const heads = new Map([...run.reports].map(([train, r]) => [train, r.head]));
-    const releases = releasesOf(model, state, model.onEvent(state, indicated), heads);
-    return decide(state, [indicated, ...releases], ctx);
+    const reports = new Map<TrainId, HeardReport>(run.reports);
+    const after = model.onEvent(state, indicated);
+    const doubts = clearingEvents(model, state, after, reports, staleAfterMs);
+    const releases = releasesOf(model, state, doubts.reduce(model.onEvent, after), heads);
+    return decide(state, [indicated, ...doubts, ...releases], ctx);
   };
 
   type Msg<T extends InterlockingMsg['type']> = Extract<InterlockingMsg, { type: T }>;
@@ -707,11 +749,53 @@ export function interlocking(
     }
     const ids = staleObjects(model, state, run.heard, now, staleAfterMs);
     const lost: InterlockingEvent[] = ids.length === 0 ? [] : [{ type: 'indicationsLost', ids }];
-    return decide(state, lost, ctx).thenRun((s) => {
+    const doubts = disagreements(lost.reduce(model.onEvent, state), run, now);
+    return decide(state, [...lost, ...doubts], ctx).thenRun((s) => {
+      resets(s, run, now);
       send(commandsOf(outputsOf(model, s)));
       want(s);
       expect(s, run);
     });
+  };
+
+  /**
+   * The sections whose two detectors have disagreed for two cycles or more, made suspect, as the
+   * cycle sees them (decision 0023): longer than a train takes to pass a joint.
+   */
+  const disagreements = (state: AreaState, run: Run, now: number): InterlockingEvent[] => {
+    const found = new Set(detectorsDisagree(model, state));
+    for (const section of run.disagreeing.keys()) {
+      if (!found.has(section)) run.disagreeing.delete(section);
+    }
+    const events: InterlockingEvent[] = [];
+    for (const section of found) {
+      const since = run.disagreeing.get(section) ?? now;
+      run.disagreeing.set(section, since);
+      if (now - since >= 2 * cycleMs && state.suspect[section] === undefined) {
+        events.push({ type: 'sectionSuspect', section, why: 'detectors' });
+      }
+    }
+    return events;
+  };
+
+  /**
+   * Asks the field to reset each disturbed axle counter whose track circuit has read clear for a
+   * cycle, its section not suspect, at most once each `staleAfterMs` (decision 0024). A command,
+   * like a throw, so not journaled: what's due follows from the state and the run.
+   */
+  const resets = (state: AreaState, run: Run, now: number): void => {
+    const due = new Set(resetsAgreed(model, state));
+    for (const section of run.resettable.keys()) {
+      if (!due.has(section)) run.resettable.delete(section);
+    }
+    for (const section of due) {
+      const since = run.resettable.get(section) ?? now;
+      run.resettable.set(section, since);
+      const asked = run.resetAt.get(section) ?? -Infinity;
+      if (now - since < cycleMs || now - asked < staleAfterMs) continue;
+      run.resetAt.set(section, now);
+      field.tell({ type: 'resetAxleCounter', section });
+    }
   };
 
   /**
@@ -857,6 +941,9 @@ export function interlocking(
         overdue: new Set(),
         accepted: new Set(),
         fieldHeardAt: ctx.now(),
+        disagreeing: new Map(),
+        resettable: new Map(),
+        resetAt: new Map(),
       });
       for (const train of Object.keys(state.trains)) {
         ctx.timers.startSingle(`deadline:${train}`, { type: 'deadlinePassed', train }, ttlMs);

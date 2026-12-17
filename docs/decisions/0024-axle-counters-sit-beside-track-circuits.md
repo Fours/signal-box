@@ -40,7 +40,7 @@ A second detector that never failed would prove nothing about defence in depth, 
   - The section is occupied if either detector reads occupied, unknown if either is unknown, and clear only when both read clear. That is 0010's fail-safe rule applied to two detectors.
   - Every rule still reads the one belief, so nothing else changes.
   - Losing indications or a restart makes both readings unknown, as it does for one.
-- **A reset only with agreement** (T4, still to build). The area asks for a reset of a disturbed counter only when the track circuit beside it has read clear for a full field cycle and the section isn't suspect. Detectors that disagree for longer than a train takes to pass a joint make the section suspect (0023).
+- **A reset only with agreement** (T4). The area asks for a reset of a disturbed counter only when the track circuit beside it has read clear for a full field cycle and the section isn't suspect, at most once each `staleAfterMs`. Resets aren't journaled: whether one is due is derived from state. Detectors that disagree for two field cycles, longer than a train takes to pass a joint, make the section suspect, and agreeing on clear again clears it. A disturbed counter has lost its count, and doesn't disagree ([0023](0023-a-section-is-believed-clear-only-when-its-clearing-is-explained.md)).
 - **Runs recorded before counters existed.** Their journals hold no counter readings. `replayOf` folds such a run's areas on the layout without counters, so the site still draws milestone 4's recorded runs as they were.
 
 ## Alternatives considered
@@ -56,7 +56,7 @@ A second detector that never failed would prove nothing about defence in depth, 
 
 ## Evidence
 
-T1 proves the counting and the belief. T4 will prove the reset with agreement.
+T1 proves the counting and the belief. T4 proves the reset with agreement.
 
 - **Counting.** In `test/plant/axle-counters.test.ts`:
   - a train running over four counted sections is counted in on the tick its head enters each one, and out on the tick its tail leaves;
@@ -93,6 +93,7 @@ T1 proves the counting and the belief. T4 will prove the reset with agreement.
     - Folding T1's run with and without counter readings gives the same belief of every section throughout. The belief never differed; only the journal did.
     - Every other summary is the same.
   - **Raw data:** [data/0024-t1/](data/0024-t1/), each summary before and after.
+- **T4 (2026-12-17):** in `test/interlocking/suspicion.test.ts`, on the plain line with counters: an occupation no counting head saw is suspect after two cycles and believed once both detectors agree it's gone, and a disturbed counter is reset once its track circuit has read clear for a cycle, once, and not before.
 
 ## Consequences
 

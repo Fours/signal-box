@@ -42,4 +42,5 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0020](0020-a-run-is-drawn-from-its-history.md) | A run is drawn from its history by the panel's own view function, so a replay line and a recorded run play on the panel | Accepted | 4 |
 | [0021](0021-the-hunt.md) | The hunt: 100,000 runs pass on the fixed code, and what it found | Accepted | 4 |
 | [0022](0022-any-one-lie-and-what-is-beyond.md) | Signal Box defends against any one lie it has evidence against, and names each limit beyond the interlocking, marked `expected` by narrow rules | Proposed | 5 |
+| [0023](0023-a-section-is-believed-clear-only-when-its-clearing-is-explained.md) | A section is believed clear only when its clearing is explained; suspicion is journaled, and survives a restart | Proposed | 5 |
 | [0024](0024-axle-counters-sit-beside-track-circuits.md) | Axle counters sit beside track circuits on chosen sections; either reading occupied counts, and a reset needs the other to agree | Proposed | 5 |

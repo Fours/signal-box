@@ -617,7 +617,8 @@ const stopsAt = (model: AreaModel, route: Route): boolean =>
  * their authority released, and every step still in it known clear. A route's overlap needn't have
  * gone too: the train is past its exit signal, and a boundary route's overlap, in the neighbour,
  * waits on its timer (the spec's open question 12). A train that has never been granted a route
- * hasn't moved, so a flicker of its berth's track circuit doesn't make it leave. In id order.
+ * hasn't moved, so a flicker of its berth's track circuit doesn't make it leave. Nor does one the
+ * area suspects a section of. In id order.
  */
 export function leftEvents(state: AreaState): InterlockingEvent[] {
   const passed = (r: RouteSetting) => {
@@ -626,8 +627,9 @@ export function leftEvents(state: AreaState): InterlockingEvent[] {
   };
   return sortedTrains(state)
     .filter(
-      ([, train]) =>
+      ([id, train]) =>
         train.routes.length > 0 &&
+        !suspectedOf(state, id) &&
         held(train).every(
           (a) =>
             a.routes.every(passed) && a.steps.every((s) => occupancy(state, s.section) === false),
@@ -649,16 +651,24 @@ function ranOnPast(
   model: AreaModel,
   state: AreaState,
   train: TrainAuthority,
-  report: Pick<RadioUplink, 'head'>,
+  report: Pick<RadioUplink, 'head' | 'train'>,
 ): boolean {
   const { end } = train;
   if (train.routes.length === 0 || !('boundary' in end)) return false;
   const area = model.layout.sections.find((s) => s.id === report.head.section)?.area;
   return (
     area === end.next &&
-    held(train).every((a) => a.steps.every((s) => occupancy(state, s.section) === false))
+    held(train).every((a) => a.steps.every((s) => occupancy(state, s.section) === false)) &&
+    !suspectedOf(state, report.train)
   );
 }
+
+/**
+ * Whether the area suspects a section of a train: it isn't let go until its reports clear it,
+ * since once gone, nothing it says reaches the area (decision 0023).
+ */
+const suspectedOf = (state: AreaState, train: TrainId): boolean =>
+  Object.values(state.suspect).some((s) => s.train === train);
 
 /** A train whose authority ends at a boundary signal, which the next area should expect. */
 export interface Expected {

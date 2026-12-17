@@ -192,7 +192,67 @@ export type InterlockingEvent =
       readonly setting: number;
       readonly with: RouteId;
     }
+  /**
+   * The area no longer believes a section clear on its readings alone (decision 0023): it went
+   * clear with no explanation, a train could have run on to it from one that did, a train reports
+   * itself over it, or its two detectors disagree. A suspect section counts as occupied.
+   */
+  | {
+      readonly type: 'sectionSuspect';
+      readonly section: SectionId;
+      readonly why: SuspectWhy;
+      readonly train?: TrainId;
+    }
+  /** What the area doubted is explained: the section is believed on its readings again. */
+  | { readonly type: 'suspicionCleared'; readonly section: SectionId; readonly why: ClearedWhy }
   | TrainEvent;
+
+/**
+ * Why a section is suspect (decision 0023):
+ * - `vanished`: it went clear while a train was in it, and nothing explained the clearing;
+ * - `reachable`: a train that vanished could have run on to it;
+ * - `report`: a train the area knows reports itself over it, while it reads clear;
+ * - `detectors`: its track circuit and axle counter have disagreed for longer than a train takes
+ *   to pass a joint.
+ */
+export type SuspectWhy = 'vanished' | 'reachable' | 'report' | 'detectors';
+
+/**
+ * What explained a suspect section: a train seen to leave it into the next, a train's report
+ * putting it elsewhere, or both detectors reading clear.
+ */
+export type ClearedWhy = 'sequence' | 'report' | 'detectors';
+
+/** Why a section is suspect, and the train it's about, if the area knows one. */
+export interface Suspicion {
+  readonly why: SuspectWhy;
+  readonly train?: TrainId;
+}
+
+/**
+ * What an area saw come into a section it now believes occupied, kept until it reads clear, and
+ * across a restart (decision 0023). Folded from the indications, as a route's move to `releasing`
+ * is.
+ */
+export interface Entry {
+  /** The train the area knew to hold authority over the section as it went occupied, or null. */
+  readonly train: TrainId | null;
+  /** The neighbouring sections already occupied as it went occupied: where a train came from. */
+  readonly from: readonly SectionId[];
+  /**
+   * Nothing came in: it went occupied from known clear, with no train able to come in from a
+   * neighbour and no train holding authority over it, as a failed track circuit or an obstruction
+   * does. Going clear again explains itself, if no train the area knows holds authority over it by
+   * then.
+   */
+  readonly nothing: boolean;
+  /**
+   * The train in it was seen to move on: a neighbour went occupied from it, by the same train. Its
+   * going clear later is explained, even once that neighbour is clear again, as it is when a
+   * failed track circuit held it occupied after the train had gone.
+   */
+  readonly movedOn?: true;
+}
 
 /**
  * What an area decided about trains and their authority (decision 0011). Only decisions: renewals
@@ -382,6 +442,13 @@ export interface AreaState {
    * berth. Released from the front, as a route's are, and dropped when the area forgets the train.
    */
   readonly trainLocks: Readonly<Record<TrainId, readonly SectionId[]>>;
+  /** The area's own sections it doesn't believe on their readings, each with why (decision 0023). */
+  readonly suspect: Readonly<Record<SectionId, Suspicion>>;
+  /**
+   * What came into each section the area believes occupied, or did when it last knew. Kept across
+   * a restart, so a section a train was in when the area went down isn't trusted clear unexplained.
+   */
+  readonly entered: Readonly<Record<SectionId, Entry>>;
 }
 
 /** A lock an area holds in its own track on a neighbour's boundary route's overlap. */
@@ -401,7 +468,16 @@ export interface AreaStatus {
     Record<RouteId, { readonly phase: RouteLock['phase'] | 'unset'; readonly setting: number }>
   >;
   readonly sections: Readonly<
-    Record<SectionId, { readonly occupied: Occupancy; readonly lockedBy: readonly RouteId[] }>
+    Record<
+      SectionId,
+      {
+        /** Occupied if the area believes it occupied, or suspects it. */
+        readonly occupied: Occupancy;
+        readonly lockedBy: readonly RouteId[];
+        /** Why the area suspects it, if it does (decision 0023). */
+        readonly suspect?: SuspectWhy;
+      }
+    >
   >;
   readonly points: Readonly<
     Record<

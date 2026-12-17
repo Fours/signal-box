@@ -3,7 +3,7 @@
 // starts the timers they say should be running.
 import type { TrainHead, TrainId } from '../field/index.js';
 import type { Route, RouteId, SectionId } from '../layout/index.js';
-import { occupancy, sectionsHeld, setRoutes, settingKey, type AreaModel } from './fold.js';
+import { occupancy, reads, sectionsHeld, setRoutes, settingKey, type AreaModel } from './fold.js';
 import type { AreaState, InterlockingEvent, InterlockingMsg, RouteLock } from './protocol.js';
 
 /** A timer the state says should be running, keyed by route. */
@@ -93,7 +93,7 @@ function nextTrainLockRelease(before: AreaState, state: AreaState): Interlocking
     const steps = state.trains[train]?.steps ?? [];
     const ahead =
       lock[1] ?? steps[steps.findIndex((s) => s.section === front) + 1]?.section ?? undefined;
-    if (ahead !== undefined && occupancy(state, ahead) === true) {
+    if (ahead !== undefined && reads(state, ahead) === true) {
       return { type: 'trainLockReleased', train, section: front };
     }
   }
@@ -122,7 +122,9 @@ function trainLeft(
   const ahead = lock.locked[1] ?? route.overlap?.steps[0]?.section;
   if (stillToCome(state, route, lock.setting, front)) return false;
   if (stillInNeighbour(model, state, route, lock.setting, heads)) return false;
-  return ahead === undefined || occupancy(state, ahead) === true;
+  // The section ahead must really read occupied: a train the area only suspects there is no
+  // proof it moved on (decision 0023).
+  return ahead === undefined || reads(state, ahead) === true;
 }
 
 /**
@@ -135,7 +137,7 @@ function trainFurtherOn(state: AreaState, route: Route, lock: RouteLock): boolea
   if (lock.locked.length >= route.steps.length) return false;
   for (const [i, section] of lock.locked.entries()) {
     const occupied = occupancy(state, section);
-    if (occupied !== false) return i > 0 && occupied === true;
+    if (occupied !== false) return i > 0 && reads(state, section) === true;
   }
   return false;
 }
@@ -258,7 +260,7 @@ function nextRouteEntered(model: AreaModel, state: AreaState, route: Route): boo
     ([next, lock]) =>
       next.entrance === route.exit &&
       mayBeInUse(lock) &&
-      occupancy(state, next.steps[0]?.section ?? '') === true,
+      reads(state, next.steps[0]?.section ?? '') === true,
   );
 }
 
@@ -341,7 +343,7 @@ export function overlapsWaiting(model: AreaModel, state: AreaState): [RouteId, n
     .filter(([route, lock]) => {
       const last = route.steps.at(-1)?.section;
       if (!lock.overlapLocked || !mayBeInUse(lock) || last === undefined) return false;
-      return !lock.locked.includes(last) || occupancy(state, last) === true;
+      return !lock.locked.includes(last) || reads(state, last) === true;
     })
     .map(([route, lock]) => [route.id, lock.setting]);
 }

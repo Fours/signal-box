@@ -478,6 +478,48 @@ describe('what the computer ignores', () => {
     expect(new Set(to())).toEqual(new Set([terminus.ref]));
   });
 
+  it('reports at once as its head comes into another section, and not as it runs on in one (milestone 5, T4)', async () => {
+    // So the area can check the section's track circuit against the train within a radio round
+    // trip, not a renewal later (decision 0023).
+    const layout = builtIn('network');
+    const radio = kit.probe<RadioCommand>('radio');
+    const ref = kit.system.spawn(
+      trainComputer({
+        layout,
+        train: 'u2',
+        cab: kit.probe<CabCommand>('cab').ref,
+        radio: radio.ref,
+        areas: {
+          terminus: kit.probe<RadioUplink>('terminus').ref,
+          single: kit.probe<RadioUplink>('single').ref,
+          junction: kit.probe<RadioUplink>('junction').ref,
+        },
+      }),
+      'train-u2',
+    );
+    await kit.settle();
+    const at = (section: string, offset: number) => ({
+      type: 'odometry' as const,
+      train: 'u2',
+      at: kit.scheduler.now(),
+      head: { section, offset, direction: 'down' as const },
+      speed: 10,
+      characteristics: { length: 120, maxSpeed: 25, acceleration: 0.6, braking: 0.7 },
+      display: null,
+    });
+    // What the radio was told to send since last asked: only reports go up.
+    const reports = () => radio.messages().filter((m) => m.type === 'uplink').length;
+    ref.tell(at('T_T15', 100));
+    await kit.settle();
+    reports();
+    ref.tell(at('T_T15', 150));
+    await kit.settle();
+    expect(reports()).toBe(0);
+    ref.tell(at('L_T9', 1));
+    await kit.settle();
+    expect(reports()).toBeGreaterThan(0);
+  });
+
   it('ignores answers to reports it never sent, older versions, and older refusals', async () => {
     const p = probed();
     await kit.settle();

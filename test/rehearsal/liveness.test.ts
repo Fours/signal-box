@@ -3,7 +3,8 @@
 // for longer than its time allows, with trains on it or due, and marks a train stranded where no
 // approach reaches as expected (decision 0011); `noRoutesLeftLocked` finds a route, an overlap or
 // a train's lock left held at the end for no working still running. `withinMs` is measured from a
-// run of the rush with no faults.
+// run of the rush with no faults. Milestone 5, T4: a standstill while an area still suspects a
+// section it suspected before the faults ended is expected (decision 0023).
 import type { HistoryEntry } from '@kylewillett/troupe/rehearsal';
 import { describe, expect, it } from 'vitest';
 import { dispatcherStreamId, type DispatcherEvent } from '../../src/dispatcher/index.js';
@@ -112,6 +113,33 @@ describe('timetableRecovers', () => {
         `The railway stood still from 400.0 s to 820.0 s, 420.0 s after the faults ended: u1 on it reached no call and didn't leave`,
       ],
     ]);
+  });
+
+  it('marks a standstill as expected while a suspicion from before the faults ended lasts (milestone 5, T4)', () => {
+    // A train vanished from L_T4 as the faults lasted, so the single line can't trust it clear,
+    // and nothing but a signaller examining the line can clear it (decision 0023).
+    const single = areaStreamId(layout, 'single');
+    const suspect: Append = {
+      time: 300_000,
+      stream: single,
+      events: [{ type: 'sectionSuspect', section: 'L_T4', why: 'vanished' }],
+    };
+    const cleared = (time: number): Append => ({
+      time,
+      stream: single,
+      events: [{ type: 'suspicionCleared', section: 'L_T4', why: 'sequence' }],
+    });
+    const records = [...trip1.slice(0, 2), until(1_200_000)];
+    const judged = (appends: Append[]) =>
+      recovers.check(history({ records, appends, extra: [healed(400_000)] }));
+    const found = judged([suspect]);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.expected).toBe(
+      'L_T4 (since 300.0 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)',
+    );
+    // Cleared before the standstill was judged, it's a violation, as is one suspected only after.
+    expect(judged([suspect, cleared(500_000)])[0]?.expected).toBeUndefined();
+    expect(judged([{ ...suspect, time: 450_000 }])[0]?.expected).toBeUndefined();
   });
 
   it('marks a train stranded where no approach reaches as expected', () => {

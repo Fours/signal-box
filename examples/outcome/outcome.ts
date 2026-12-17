@@ -264,6 +264,10 @@ function areaLine(event: InterlockingEvent, before: AreaState, starts: number): 
       return `route ${event.route} releases its overlap`;
     case 'routeReleased':
       return `route ${event.route} released: it holds nothing more`;
+    case 'sectionSuspect':
+      return `suspects ${event.section} (${event.why}${event.train === undefined ? '' : `, ${event.train}`}): it counts as occupied`;
+    case 'suspicionCleared':
+      return `believes ${event.section} again (${event.why})`;
     case 'fringeLocked':
       return `locks ${event.by}'s overlap for route ${event.route}`;
     case 'fringeReleased':

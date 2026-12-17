@@ -2,7 +2,8 @@
 // cross-check. Every lie that can hide something on the demo network has a class of failure that
 // no limit marks, or says why it can't; each class's line was printed at the baseline's commit and
 // its run recorded, and the panel draws it to its violation. T4 and T5 add that each line now runs
-// clean, or with only `expected` violations, each naming its limit.
+// clean, or with only `expected` violations, each naming its limit: T4 for the lies about
+// occupancy.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +16,9 @@ import { timetable } from '../dispatcher/helpers.js';
 import { BASELINE, BASELINE_CODE, BASELINE_LIMITS, NOT_FOUND, RECORDED_AT } from './baseline.js';
 
 const rush = timetable('network-rush');
+
+/** The lies about occupancy, which T4's cross-checks answer (decision 0023). */
+const OCCUPANCY_LIES: readonly string[] = ['trackCircuitClear', 'axleCounterClear'];
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const runs = join(root, 'docs/decisions/data/0022-baseline/runs');
 
@@ -69,6 +73,25 @@ describe('the baseline', () => {
       const replay = replayOf(run.history, rush);
       expect(replay.viewAt(replay.timeAt(v?.at ?? 0))).not.toBeNull();
     },
+  );
+
+  it.each(BASELINE.filter((b) => OCCUPANCY_LIES.includes(b.lie)))(
+    '$name: runs on the cross-checks with no violation, or only expected ones, each with why',
+    async (b) => {
+      const s = railwayScenario({
+        layout: rush.layout,
+        timetable: rush,
+        mode: b.mode,
+        mix: 'lies',
+      });
+      const run = await s.run({ replay: b.line });
+      expect(run.violations).toEqual([]);
+      for (const v of run.expected as RailwayViolation[]) {
+        // A safety invariant's names the limit it hit; a liveness one's says why.
+        expect(v.limit ?? v.expected, v.message).toBeTruthy();
+      }
+    },
+    120_000,
   );
 
   it.each(BASELINE_LIMITS)(

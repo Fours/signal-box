@@ -1,0 +1,505 @@
+// Cross-checks on occupancy (milestone 5, T4; decision 0023): a section is believed clear only
+// when its clearing is explained. Each check is a function of its own, named for what it checks,
+// over the area's state, so a mutation in milestone 7 breaks one rule at a time. All of it is pure,
+// like the fold (decision 0009): the actor hands it the trains' last reports, which it keeps per
+// run, and persists the suspicion it returns.
+import type { TrainHead, TrainId } from '../field/index.js';
+import type { Direction, JointId, SectionId, Step } from '../layout/index.js';
+import { passable, reads, sameTrain, trainOver, type AreaModel, type Link } from './fold.js';
+import type {
+  AreaState,
+  Authority,
+  ClearedWhy,
+  Entry,
+  InterlockingEvent,
+  SuspectWhy,
+} from './protocol.js';
+
+/** What the cross-checks need of a train's last report: where its head was, how fast, how long. */
+export interface HeardReport {
+  readonly head: TrainHead;
+  readonly speed: number;
+  readonly length: number;
+}
+
+/**
+ * How far a report may be out by the time the area acts on it, in metres: 10 m, and as far as the
+ * train runs at its speed in `slackMs`, the time a report may take to come. A report counts as
+ * putting a train on a section, or off one, only by more than this.
+ */
+export const marginOf = (report: HeardReport, slackMs: number): number =>
+  10 + report.speed * (slackMs / 1_000);
+
+/** The authorities a train may be running on: its current one, and any a shortening replaced. */
+const held = (state: AreaState, train: TrainId): Authority[] => {
+  const t = state.trains[train];
+  if (t === undefined) return [];
+  return t.replaced === null ? [t] : [t, t.replaced];
+};
+
+/** Whether a section with an axle counter reads clear on both detectors. */
+const bothClear = (state: AreaState, section: SectionId): boolean => {
+  const r = state.sections[section]?.readings;
+  return r !== undefined && r.trackCircuit === false && r.axleCounter === false;
+};
+
+/**
+ * Sequence: a train in `section` was seen to move on. A neighbour across one of its joints reads
+ * occupied, and went occupied while `section` was, by the same train: the one the area knew
+ * entered `section`, or one it doesn't know, or one whose authority covers `section` too. Not back
+ * toward where it came from, unless it turned round at buffers. A train another way, the area
+ * knowing it, explains nothing: it's a different train.
+ */
+export function seenToMoveOn(
+  model: AreaModel,
+  state: AreaState,
+  section: SectionId,
+  entry: Entry | undefined,
+): boolean {
+  if (entry?.movedOn === true) return true;
+  const back = model.buffered.has(section) ? [] : (entry?.from ?? []);
+  // Not as the points lie now: the neighbour's entry says it was entered from `section`, which the
+  // points allowed then, and they can't have moved under the train since. Points under a train
+  // can lose detection, in the railway's faults, without the train vanishing.
+  return (model.links.get(section) ?? []).some((link) => {
+    if (back.includes(link.to)) return false;
+    const next = state.entered[link.to];
+    if (reads(state, link.to) !== true || next?.from.includes(section) !== true) return false;
+    return sameTrain(state, entry?.train ?? null, next.train, section);
+  });
+}
+
+/**
+ * Ran off the edge: a train that came in from inside the layout, or one the area knows whose
+ * authority ends at the section's edge, left by that end.
+ */
+export function ranOffTheEdge(
+  model: AreaModel,
+  state: AreaState,
+  section: SectionId,
+  entry: Entry | undefined,
+): boolean {
+  if (!model.edges.has(section)) return false;
+  if ((entry?.from.length ?? 0) > 0) return true;
+  const ends = trackOf(model, section)?.ends ?? [];
+  return held(state, entry?.train ?? '').some(
+    (a) => 'joint' in a.end && ends.includes(a.end.joint),
+  );
+}
+
+/**
+ * The sections behind a train's tail, along its authority's steps, that its report puts it clear
+ * of by more than its margin: the train has left them.
+ */
+export function leftBehind(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainId,
+  report: HeardReport,
+  slackMs: number,
+): Set<SectionId> {
+  const left = new Set<SectionId>();
+  const margin = marginOf(report, slackMs);
+  for (const a of held(state, train)) {
+    const at = headAt(a.steps, report.head, model, a);
+    if (at === -1) continue;
+    let reach = report.length - report.head.offset + margin;
+    for (let i = at - 1; i >= 0; i--) {
+      const step = a.steps[i] as Step;
+      if (reach <= 0) left.add(step.section);
+      else reach -= model.lengths.get(step.section) ?? Infinity;
+    }
+  }
+  return left;
+}
+
+/** Each section's ends and length across the layout, since a train's tail may be in a neighbour's track. */
+const tracks = new WeakMap<AreaModel, Map<SectionId, Track>>();
+interface Track {
+  readonly ends: readonly JointId[];
+  readonly length: number;
+}
+function trackOf(model: AreaModel, section: SectionId): Track | undefined {
+  let known = tracks.get(model);
+  if (known === undefined) {
+    known = new Map(model.layout.sections.map((s) => [s.id, { ends: s.ends, length: s.length }]));
+    tracks.set(model, known);
+  }
+  return known.get(section);
+}
+
+/** The joint a train leaves a section by, running the way it faces. */
+const frontOf = (ends: readonly JointId[], direction: Direction): JointId | undefined =>
+  direction === 'up' ? ends[1] : ends[0];
+
+/** The other end of a section from a joint. */
+const otherEnd = (ends: readonly JointId[], joint: JointId | undefined): JointId | undefined =>
+  ends[0] === joint ? ends[1] : ends[0];
+
+/**
+ * Every section a train may be on by its report: its head's, those within its length and margin
+ * behind it, and within its margin ahead, over any joint, whichever way the points lie. Track,
+ * not the authority, since sections released behind a train leave its authority while its tail
+ * may still be in them. A report can come late, so with the sections still ahead of the train
+ * in its authority, where it may have run to since, this is where the train may be now.
+ */
+export function possiblyUnder(
+  model: AreaModel,
+  report: HeardReport,
+  slackMs: number,
+): Set<SectionId> {
+  const margin = marginOf(report, slackMs);
+  const { head } = report;
+  const under = new Set<SectionId>([head.section]);
+  const at = trackOf(model, head.section);
+  if (at === undefined) return under;
+  const spread = (section: SectionId, joint: JointId | undefined, reach: number): void => {
+    if (joint === undefined || reach <= 0) return;
+    for (const link of model.links.get(section) ?? []) {
+      const next = link.joint === joint ? trackOf(model, link.to) : undefined;
+      if (next === undefined) continue;
+      under.add(link.to);
+      spread(link.to, otherEnd(next.ends, joint), reach - next.length);
+    }
+  };
+  const front = frontOf(at.ends, head.direction);
+  spread(head.section, otherEnd(at.ends, front), report.length - head.offset + margin);
+  spread(head.section, front, head.offset + margin - at.length);
+  return under;
+}
+
+/**
+ * The sections of a train's authority, current or replaced, from its head's on: where it may
+ * have run to since it sent a report from `head`, however late the report came. All of them, if
+ * the head isn't on the authority.
+ */
+export function stillAhead(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainId,
+  head: TrainHead,
+): Set<SectionId> {
+  const ahead = new Set<SectionId>();
+  for (const a of held(state, train)) {
+    const at = headAt(a.steps, head, model, a);
+    for (const step of a.steps.slice(Math.max(at, 0))) ahead.add(step.section);
+  }
+  return ahead;
+}
+
+/**
+ * The sections a train's report puts it on by more than its margin: its head's, and back from
+ * there along the track as the points lie, as far as its length. Where the way back isn't known,
+ * at points undetected, it stops there: the tail could be either way.
+ */
+export function surelyOn(
+  model: AreaModel,
+  state: AreaState,
+  report: HeardReport,
+  slackMs: number,
+): Set<SectionId> {
+  const on = new Set<SectionId>();
+  const margin = marginOf(report, slackMs);
+  const { head } = report;
+  let track = trackOf(model, head.section);
+  if (track === undefined) return on;
+  // The head's own section, wherever in it: a report that came late finds the train further on
+  // in it, or past it, and the section then reads clear rightly, leaving a suspicion its next
+  // report clears.
+  on.add(head.section);
+  let section = head.section;
+  let rear = otherEnd(track.ends, frontOf(track.ends, head.direction));
+  let behind = report.length - head.offset;
+  while (behind > margin && rear !== undefined) {
+    const joint = rear;
+    const back = (model.links.get(section) ?? []).filter(
+      (l) => l.joint === joint && passable(state, l),
+    );
+    track = back.length === 1 ? trackOf(model, back[0]?.to ?? '') : undefined;
+    if (track === undefined) break;
+    section = back[0]?.to ?? section;
+    on.add(section);
+    rear = otherEnd(track.ends, joint);
+    behind -= track.length;
+  }
+  return on;
+}
+
+/**
+ * Where a head is in an authority's steps, facing the way they run, or -1. Given the area's model
+ * and the authority, a head that has run on past the boundary the authority ends at, into the
+ * next area's own track, is past every step: at the steps' length, as if just beyond the last.
+ * Counting from there overstates how far back its tail may reach, which errs to the safe side.
+ */
+function headAt(
+  steps: readonly Step[],
+  head: TrainHead,
+  model?: AreaModel,
+  authority?: Authority,
+): number {
+  const at = steps.findIndex((s) => s.section === head.section && s.direction === head.direction);
+  if (at !== -1 || model === undefined || authority === undefined) return at;
+  const { end } = authority;
+  const area = model.layout.sections.find((s) => s.id === head.section)?.area;
+  return 'boundary' in end && area === end.next ? steps.length : -1;
+}
+
+/**
+ * Report: a train the area knows, the one it saw enter the section or any whose authority covers
+ * it if it saw none, last reported itself clear of the section behind it.
+ */
+export function reportedPast(
+  model: AreaModel,
+  state: AreaState,
+  section: SectionId,
+  entry: Entry | undefined,
+  reports: ReadonlyMap<TrainId, HeardReport>,
+  slackMs: number,
+): boolean {
+  const entered = entry?.train ?? null;
+  return [...reports].some(
+    ([train, report]) =>
+      (entered === null || entered === train) &&
+      leftBehind(model, state, train, report, slackMs).has(section),
+  );
+}
+
+/**
+ * Why a section that went clear is believed: its two detectors agree; a train was seen to move
+ * on, or ran off the edge; a train's report puts it past; or nothing came in. Null if nothing
+ * explains it: a train vanished. `state` is after the indications that cleared it.
+ */
+export function explanation(
+  model: AreaModel,
+  state: AreaState,
+  section: SectionId,
+  entry: Entry | undefined,
+  reports: ReadonlyMap<TrainId, HeardReport>,
+  slackMs: number,
+): ClearedWhy | 'nothing' | null {
+  // Planted bugs for T7 go here, one per check.
+  if (model.counted.has(section)) return 'detectors';
+  if (seenToMoveOn(model, state, section, entry) || ranOffTheEdge(model, state, section, entry)) {
+    return 'sequence';
+  }
+  if (reportedPast(model, state, section, entry, reports, slackMs)) return 'report';
+  return entry?.nothing === true && trainOver(state, section) === null ? 'nothing' : null;
+}
+
+/**
+ * The sections a train that vanished from `section` could have run on to: along its authority,
+ * current or replaced, if the area knew it, and if not, away from where it came from, as the points
+ * lie, up to the next signal facing that way. Never into a section with an axle counter that reads
+ * clear on both detectors, which would have counted it, nor beyond one; and only the area's own.
+ */
+export function reachableFrom(
+  model: AreaModel,
+  state: AreaState,
+  section: SectionId,
+  entry: Entry | undefined,
+): SectionId[] {
+  const own = new Set(model.sections);
+  const open = (s: SectionId) => own.has(s) && !(model.counted.has(s) && bothClear(state, s));
+  const train = entry?.train ?? null;
+  const along = train === null ? [] : held(state, train);
+  const onIt = along.filter((a) => a.steps.some((s) => s.section === section));
+  if (onIt.length > 0) {
+    const found = new Set<SectionId>();
+    for (const a of onIt) {
+      const at = a.steps.findIndex((s) => s.section === section);
+      for (const step of a.steps.slice(at + 1)) {
+        if (!open(step.section)) break;
+        found.add(step.section);
+      }
+    }
+    return [...found];
+  }
+  // A train the area knows, its authority past the section: it's somewhere on what's left of it.
+  if (along.length > 0) {
+    return [...new Set(along.flatMap((a) => a.steps.map((s) => s.section)))].filter(open);
+  }
+  return toNextSignal(model, state, section, entry?.from ?? [], open);
+}
+
+/** The direction a train runs in a section it leaves, or enters, by a joint. */
+const leaving = (model: AreaModel, section: SectionId, joint: string): Step['direction'] =>
+  model.layout.sections.find((s) => s.id === section)?.ends[1] === joint ? 'up' : 'down';
+
+/** Away from `from`, as the points lie, through the area's sections up to the next signal. */
+function toNextSignal(
+  model: AreaModel,
+  state: AreaState,
+  section: SectionId,
+  from: readonly SectionId[],
+  open: (s: SectionId) => boolean,
+): SectionId[] {
+  const berths = new Set([...model.berths.values()].map((b) => `${b.section}:${b.direction}`));
+  const isBerth = (s: SectionId, direction: Step['direction']) => berths.has(`${s}:${direction}`);
+  const found = new Set<SectionId>();
+  const out = (s: SectionId, link: Link) => isBerth(s, leaving(model, s, link.joint));
+  const queue: { section: SectionId; link: Link }[] = (model.links.get(section) ?? [])
+    .filter((l) => passable(state, l) && !from.includes(l.to) && !out(section, l))
+    .map((link) => ({ section, link }));
+  for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+    const { link } = next;
+    const at = link.to;
+    if (found.has(at) || at === section || !open(at)) continue;
+    found.add(at);
+    // Entered by `link.joint`, so it leaves by its other end.
+    const entering = leaving(model, at, link.joint) === 'up' ? 'down' : 'up';
+    if (isBerth(at, entering)) continue;
+    for (const l of model.links.get(at) ?? []) {
+      if (l.joint !== link.joint && passable(state, l)) queue.push({ section: at, link: l });
+    }
+  }
+  return [...found];
+}
+
+/**
+ * The suspicion a change of indications brings about, to persist after it: each of the area's
+ * sections that went clear, from occupied or from unknown with a train last seen in it, is
+ * believed if something explains it, and clears any suspicion it had. If nothing does, it's
+ * suspect, `vanished`, and so is every section the train could have run on to, `reachable`. A
+ * section whose two detectors have come to read clear together is believed again. `before` is the
+ * state before the indications, `after` with them folded in.
+ */
+export function clearingEvents(
+  model: AreaModel,
+  before: AreaState,
+  after: AreaState,
+  reports: ReadonlyMap<TrainId, HeardReport>,
+  slackMs: number,
+): InterlockingEvent[] {
+  const events: InterlockingEvent[] = [];
+  let now = after;
+  const apply = (event: InterlockingEvent) => {
+    events.push(event);
+    now = model.onEvent(now, event);
+  };
+  const suspect = (section: SectionId, why: SuspectWhy, train: TrainId | null) => {
+    if (now.suspect[section] !== undefined) return;
+    apply({ type: 'sectionSuspect', section, why, ...(train === null ? {} : { train }) });
+  };
+  const clearing = model.sections.filter((s) => wentClear(before, after, s));
+  const whys = new Map(
+    clearing.map((s) => [s, explanation(model, after, s, before.entered[s], reports, slackMs)]),
+  );
+  for (const section of clearing) {
+    const entry = before.entered[section];
+    // The two halves of a crossing share a track circuit, so a train on one occupies both: the
+    // other half going clear with it is explained as that one is.
+    const partner = crossingPartner(model, section);
+    const why = whys.get(section) ?? (partner === undefined ? null : (whys.get(partner) ?? null));
+    if (why === 'nothing') continue;
+    if (why !== null) {
+      if (now.suspect[section] !== undefined) apply({ type: 'suspicionCleared', section, why });
+      continue;
+    }
+    // The train it saw come in, or if it saw none it knew, one it has given authority over the
+    // section since, as one registered after the area found it there.
+    const train = entry?.train ?? trainOver(after, section);
+    const known: Entry = { train, from: entry?.from ?? [], nothing: false };
+    suspect(section, 'vanished', train);
+    for (const s of reachableFrom(model, after, section, known)) suspect(s, 'reachable', train);
+  }
+  for (const section of agreedClear(model, before, now)) {
+    apply({ type: 'suspicionCleared', section, why: 'detectors' });
+  }
+  return events;
+}
+
+/** The other half of the crossing a section is half of, if it is. */
+const crossings = new WeakMap<AreaModel, Map<SectionId, SectionId>>();
+function crossingPartner(model: AreaModel, section: SectionId): SectionId | undefined {
+  let partners = crossings.get(model);
+  if (partners === undefined) {
+    partners = new Map();
+    for (const { sections } of model.layout.crossings) {
+      const [a, b] = sections;
+      partners.set(a, b).set(b, a);
+    }
+    crossings.set(model, partners);
+  }
+  return partners.get(section);
+}
+
+/**
+ * Whether a section went clear in this report, from occupied, or from unknown with what came into
+ * it kept from before. One unknown with no entry wasn't occupied when the area last knew.
+ */
+const wentClear = (before: AreaState, after: AreaState, section: SectionId): boolean => {
+  const was = reads(before, section);
+  if (reads(after, section) !== false || was === false) return false;
+  return was === true || before.entered[section] !== undefined;
+};
+
+/** The suspect sections with an axle counter whose two detectors have just come to agree clear. */
+const agreedClear = (model: AreaModel, before: AreaState, now: AreaState): SectionId[] =>
+  model.sections.filter(
+    (s) =>
+      now.suspect[s] !== undefined &&
+      model.counted.has(s) &&
+      bothClear(now, s) &&
+      !bothClear(before, s),
+  );
+
+/**
+ * The suspicion a train's report brings about: each section suspected for this train that the
+ * report puts it clear of, behind its tail or ahead of its head, is believed again; and each of the
+ * area's sections it puts the train on, that reads clear, is suspect, `report`. Only for a train
+ * the area knows, along its authority.
+ */
+export function reportedEvents(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainId,
+  report: HeardReport,
+  slackMs: number,
+): InterlockingEvent[] {
+  if (state.trains[train] === undefined) return [];
+  const events: InterlockingEvent[] = [];
+  const there = new Set([
+    ...possiblyUnder(model, report, slackMs),
+    ...stillAhead(model, state, train, report.head),
+  ]);
+  for (const [section, suspicion] of Object.entries(state.suspect)) {
+    if (suspicion.train === train && !there.has(section)) {
+      events.push({ type: 'suspicionCleared', section, why: 'report' });
+    }
+  }
+  const own = new Set(model.sections);
+  for (const section of surelyOn(model, state, report, slackMs)) {
+    if (own.has(section) && reads(state, section) === false && !(section in state.suspect)) {
+      events.push({ type: 'sectionSuspect', section, why: 'report', train });
+    }
+  }
+  return events;
+}
+
+/**
+ * The area's sections with an axle counter whose two detectors disagree now: one reads occupied
+ * and the other clear, the counter not disturbed. The actor makes one suspect once it has
+ * disagreed for longer than a train takes to pass a joint.
+ */
+export function detectorsDisagree(model: AreaModel, state: AreaState): SectionId[] {
+  return model.sections.filter((s) => {
+    const r = state.sections[s]?.readings;
+    if (r === undefined || r.disturbed) return false;
+    return (
+      (r.trackCircuit === true && r.axleCounter === false) ||
+      (r.trackCircuit === false && r.axleCounter === true)
+    );
+  });
+}
+
+/**
+ * The area's disturbed axle counters it may ask to reset now: the track circuit beside each reads
+ * clear, and the section isn't suspect (decision 0024). The actor asks once the track circuit has
+ * read clear for a field cycle.
+ */
+export function resetsAgreed(model: AreaModel, state: AreaState): SectionId[] {
+  return model.sections.filter((s) => {
+    const r = state.sections[s]?.readings;
+    return r?.disturbed === true && r.trackCircuit === false && state.suspect[s] === undefined;
+  });
+}

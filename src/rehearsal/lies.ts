@@ -5,7 +5,7 @@
 // and T3's `liesNoticed` judges each stretch, on the plant's record and the area's journal.
 import type { Layout } from '../layout/index.js';
 import type { LieKind, PlantRecord, RailwayFault } from '../plant/index.js';
-import { areaBeliefs, firstIn, type AreaBeliefs, type Timeline } from './areas.js';
+import { areaBeliefs, firstIn, valueAt, type AreaBeliefs, type Timeline } from './areas.js';
 import { plantRecords, spansOf, type OnSection } from './notes.js';
 import { sorted, type RailwayInvariant, type RailwayViolation } from './violations.js';
 
@@ -71,9 +71,9 @@ export function liesOf(records: readonly PlantRecord[]): LieOnRecord[] {
 type Lie = LieOnRecord['fault'];
 
 /**
- * Whether the area has noticed a lie, from what it believes: a section lying clear is read occupied
- * by its other detector, and points detected where they don't lie read undetected. T4 and T5 add
- * suspicion and correspondence.
+ * Whether the area has noticed a lie, from what it believes: a section lying clear is suspect, or
+ * read occupied by its other detector (T4), and points detected where they don't lie read
+ * undetected. T5 adds correspondence.
  */
 function noticedBy(area: AreaBeliefs, lie: Lie): Timeline<boolean> {
   const never: Timeline<boolean> = { initial: false, changes: [] };
@@ -84,11 +84,27 @@ function noticedBy(area: AreaBeliefs, lie: Lie): Timeline<boolean> {
           initial: test(t.initial),
           changes: t.changes.map((c) => ({ time: c.time, value: test(c.value) })),
         };
+  const either = (a: Timeline<boolean>, b: Timeline<boolean>): Timeline<boolean> => {
+    const times = [...new Set([...a.changes, ...b.changes].map((c) => c.time))].sort(
+      (x, y) => x - y,
+    );
+    return {
+      initial: a.initial || b.initial,
+      changes: times.map((time) => ({ time, value: valueAt(a, time) || valueAt(b, time) })),
+    };
+  };
+  const suspect = (section: string) => area.suspect.get(section) ?? never;
   switch (lie.kind) {
     case 'trackCircuitClear':
-      return map(area.readings.get(lie.section), (r) => r?.axleCounter === true);
+      return either(
+        suspect(lie.section),
+        map(area.readings.get(lie.section), (r) => r?.axleCounter === true),
+      );
     case 'axleCounterClear':
-      return map(area.readings.get(lie.section), (r) => r?.trackCircuit === true);
+      return either(
+        suspect(lie.section),
+        map(area.readings.get(lie.section), (r) => r?.trackCircuit === true),
+      );
     case 'detectionStuck':
     case 'detectionBypassed':
       return map(area.detected.get(lie.points), (d) => d === 'none');
@@ -119,7 +135,7 @@ export interface LiesNoticedOptions {
 /**
  * Every lie that hid something is noticed by its area within `noticeMs` of beginning to hide it,
  * or of the area starting again, whichever is later: a section lying clear with a train or an
- * obstruction on it reads occupied by its other detector, or points detected where they don't lie
+ * obstruction on it is suspect, or reads occupied by its other detector, or points detected where they don't lie
  * read undetected (milestone 5, "Invariants"). A lie that hid nothing isn't judged, nor one that
  * stopped hiding before its time was up, nor one in an area whose journal the history doesn't
  * hold. Judged on the plant's record of what each lie hid, and the area's journal of what it

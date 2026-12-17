@@ -68,6 +68,8 @@ export interface AreaBeliefs {
   readonly occupied: ReadonlyMap<SectionId, Timeline<Occupancy>>;
   /** What each detector of a section with an axle counter last read. */
   readonly readings: ReadonlyMap<SectionId, Timeline<DetectorReadings | undefined>>;
+  /** Whether it suspected each of its sections (milestone 5, T4; decision 0023). */
+  readonly suspect: ReadonlyMap<SectionId, Timeline<boolean>>;
   /** Where it believed each of its points detected. */
   readonly detected: ReadonlyMap<PointsId, Timeline<Detection | 'unknown'>>;
   /** Whether it knew each train: held authority for it, by its journal. */
@@ -105,9 +107,11 @@ export function areaBeliefs(layout: Layout, history: History): ReadonlyMap<AreaI
     type Mutable<T> = { initial: T; changes: { time: number; value: T }[] };
     const occupied = new Map<SectionId, Mutable<Occupancy>>();
     const readings = new Map<SectionId, Mutable<DetectorReadings | undefined>>();
+    const suspect = new Map<SectionId, Mutable<boolean>>();
     for (const [id, belief] of Object.entries(state.sections)) {
       occupied.set(id, { initial: belief.occupied, changes: [] });
       readings.set(id, { initial: belief.readings, changes: [] });
+      if (model.sections.includes(id)) suspect.set(id, { initial: false, changes: [] });
     }
     const detected = new Map<PointsId, Mutable<Detection | 'unknown'>>(
       Object.entries(state.points).map(([id, p]) => [id, { initial: p.detected, changes: [] }]),
@@ -119,6 +123,8 @@ export function areaBeliefs(layout: Layout, history: History): ReadonlyMap<AreaI
         if (o !== undefined) push(o, time, belief.occupied);
         const r = readings.get(id);
         if (r !== undefined) push(r, time, belief.readings, sameReadings);
+        const d = suspect.get(id);
+        if (d !== undefined) push(d, time, id in state.suspect);
       }
       for (const [id, p] of Object.entries(state.points)) {
         const d = detected.get(id);
@@ -146,6 +152,7 @@ export function areaBeliefs(layout: Layout, history: History): ReadonlyMap<AreaI
       lost,
       occupied,
       readings,
+      suspect,
       detected,
       knew: (train) => known.get(train) ?? never,
     });

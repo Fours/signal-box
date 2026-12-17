@@ -1,0 +1,1910 @@
+{
+  "version": "c1b9d74+changes",
+  "mode": "contract",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 100
+  },
+  "ran": 100,
+  "runs": 110,
+  "ms": 43609,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 6247,
+  "violated": {
+    "liesNoticed": 74,
+    "timetableRecovers": 5,
+    "noCollision": 13,
+    "noUnsafeAuthority": 5,
+    "noRoutesLeftLocked": 1
+  },
+  "failed": 77,
+  "expected": 45,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 1,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P1 read detected normal where they didn't lie",
+          "time": 271900,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected normal where they didn't lie",
+          "time": 292100,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P4"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P1 read detected reverse where they didn't lie",
+          "time": 487400,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 passed the end of its authority, signal L_S3",
+          "time": 172400,
+          "about": {
+            "trains": ["u1"],
+            "signals": ["L_S3"]
+          },
+          "why": "the train was braking late, needing up to 144 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T6", "T_T13", "T_T15"]
+          },
+          "why": "u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 4,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P5 read detected reverse where they didn't lie",
+          "time": 315700,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P5"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 5,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on T_T5",
+          "time": 582000,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["T_T5"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P3 read detected normal where they didn't lie",
+          "time": 486700,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P3"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T13", "L_T5", "T_T5"]
+          },
+          "why": "J_T11 (since 271.4 s), J_T12 (since 271.4 s), J_T13 (since 271.4 s), J_T15 (since 271.4 s), J_T7 (since 271.4 s), J_T8 (since 271.4 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P3 read detected normal where they didn't lie",
+          "time": 681200,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P3"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u4 striking the obstruction on T_T13",
+          "time": 484600,
+          "about": {
+            "trains": ["u4"],
+            "sections": ["T_T13"]
+          },
+          "why": "the obstruction on T_T13 appeared 0 m ahead of u4 at 0.0 m/s, inside the 0 m it needed to stop once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
+          },
+          "why": "J_T9 (since 344.7 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P3 read detected reverse where they didn't lie",
+          "time": 565500,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P3"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S6",
+          "time": 343600,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S6"]
+          },
+          "why": "the train was braking late, needing up to 196 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T10", "L_T5", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 8,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P3 read detected reverse where they didn't lie",
+          "time": 79700,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P3"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 9,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on T_T2",
+          "time": 56500,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["T_T2"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P2 read detected reverse where they didn't lie",
+          "time": 32400,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P2"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T2"]
+          },
+          "why": "u2 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 11,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected reverse where they didn't lie",
+          "time": 229100,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P4"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on T_T1",
+          "time": 93400,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["T_T1"]
+          },
+          "why": "the obstruction on T_T1 appeared 50 m ahead of u2 at 20.0 m/s, inside the 346 m it needed to stop once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T1", "T_T13"]
+          },
+          "why": "u2 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 14,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P4 read detected normal where they didn't lie",
+          "time": 390200,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P4"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 15,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P1 read detected reverse where they didn't lie",
+          "time": 62700,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 16,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P4 read detected reverse where they didn't lie",
+          "time": 286500,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P4"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 17,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on L_T2",
+          "time": 107500,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["L_T2"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P4 read detected reverse where they didn't lie",
+          "time": 247400,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P4"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T2", "T_T13", "T_T15"]
+          },
+          "why": "L_T2 (since 59.3 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 18,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P1 read detected normal where they didn't lie",
+          "time": 536700,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 19,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected reverse where they didn't lie",
+          "time": 264800,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P4"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 20,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to signal J_S10 across points L_P1, which are moving",
+          "time": 278600,
+          "about": {
+            "trains": ["u2"],
+            "points": ["L_P1"],
+            "signals": ["J_S10"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P1 read detected reverse where they didn't lie",
+          "time": 180700,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
+          },
+          "why": "T_T1 (since 548.5 s), T_T2 (since 548.5 s), T_T3 (since 548.5 s), T_T4 (since 548.5 s), T_T5 (since 415.8 s), T_T6 (since 548.5 s), T_T8 (since 548.5 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 21,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P6 read detected normal where they didn't lie",
+          "time": 548600,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P6"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 22,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P4 read detected reverse where they didn't lie",
+          "time": 308300,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P4"]
+          }
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u4 striking the obstruction on T_T13",
+          "time": 13200,
+          "about": {
+            "trains": ["u4"],
+            "sections": ["T_T13"]
+          },
+          "why": "the obstruction on T_T13 appeared 0 m ahead of u4 at 0.0 m/s, inside the 0 m it needed to stop once the area could know",
+          "limit": "insideBraking"
+        }
+      ]
+    },
+    {
+      "seed": 23,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P3 read detected reverse where they didn't lie",
+          "time": 292800,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P3"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 24,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on J_T15",
+          "time": 528100,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["J_T15"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P2 read detected reverse where they didn't lie",
+          "time": 58300,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 25,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P2 read detected normal where they didn't lie",
+          "time": 507900,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P2"]
+          }
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T11", "L_T2", "T_T13"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on L_T2",
+          "time": 131000,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["L_T2"]
+          },
+          "why": "the obstruction on L_T2 appeared 43 m ahead of u1 at 12.1 m/s, inside the 140 m it needed to stop once the area could know",
+          "limit": "insideBraking"
+        }
+      ]
+    },
+    {
+      "seed": 26,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P1 read detected normal where they didn't lie",
+          "time": 284200,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u4 passed the end of its authority, signal L_S4",
+          "time": 688800,
+          "about": {
+            "trains": ["u4"],
+            "signals": ["L_S4"]
+          },
+          "why": "the train was braking late, needing up to 196 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T4", "L_T8"]
+          },
+          "why": "u4 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 27,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on L_T13",
+          "time": 78200,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["L_T13"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P2 read detected normal where they didn't lie",
+          "time": 65100,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P2"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T13", "T_T13", "T_T15"]
+          },
+          "why": "u1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 28,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected normal where they didn't lie",
+          "time": 513900,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P4"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 29,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to signal L_S6 across points L_P2, which are moving",
+          "time": 265100,
+          "about": {
+            "trains": ["u2"],
+            "points": ["L_P2"],
+            "signals": ["L_S6"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that J_T9's track circuit read clear over an obstruction",
+          "time": 95700,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T9"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 30,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P4 read detected reverse where they didn't lie",
+          "time": 141700,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P4"]
+          }
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T8", "T_T5"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u4 striking the obstruction on L_T8",
+          "time": 694200,
+          "about": {
+            "trains": ["u4"],
+            "sections": ["L_T8"]
+          },
+          "why": "the obstruction on L_T8 appeared 51 m ahead of u4 at 20.0 m/s, inside the 346 m it needed to stop once the area could know",
+          "limit": "insideBraking"
+        }
+      ]
+    },
+    {
+      "seed": 32,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P6 read detected reverse where they didn't lie",
+          "time": 13000,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P6"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 33,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P1 read detected reverse where they didn't lie",
+          "time": 120400,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 34,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P3 read detected reverse where they didn't lie",
+          "time": 501300,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P3"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 35,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P2 read detected reverse where they didn't lie",
+          "time": 487800,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P2"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 passed the end of its authority, signal L_S3",
+          "time": 185600,
+          "about": {
+            "trains": ["u1"],
+            "signals": ["L_S3"]
+          },
+          "why": "the train was braking late, needing up to 126 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T6", "T_T13", "T_T15"]
+          },
+          "why": "u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 36,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P2 read detected reverse where they didn't lie",
+          "time": 573200,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 37,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P3 read detected normal where they didn't lie",
+          "time": 381000,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P3"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 39,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to signal L_S8 across points T_P2, which are moving",
+          "time": 22600,
+          "about": {
+            "trains": ["u2"],
+            "points": ["T_P2"],
+            "signals": ["L_S8"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P2 read detected reverse where they didn't lie",
+          "time": 11500,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 40,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P5 read detected reverse where they didn't lie",
+          "time": 21600,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P5"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 41,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on T_T3",
+          "time": 169200,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["T_T3"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T3"]
+          },
+          "why": "u2 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P2 read detected reverse where they didn't lie",
+          "time": 272100,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 43,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P5 read detected reverse where they didn't lie",
+          "time": 13700,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P5"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 44,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected reverse where they didn't lie",
+          "time": 96800,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P4"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 46,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1",
+          "time": 58200,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T1"],
+            "trains": ["b1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 48,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P2 read detected normal where they didn't lie",
+          "time": 301600,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P2"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S6",
+          "time": 354700,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S6"]
+          },
+          "why": "the train was braking late, needing up to 112 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T10", "L_T5", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 49,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P3 read detected normal where they didn't lie",
+          "time": 28800,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P3"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
+          },
+          "why": "T_T15 (since 459.8 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 50,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P4 read detected reverse where they didn't lie",
+          "time": 102800,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P4"]
+          }
+        },
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area single held L_S3-T_S7 releasing, for no working still running",
+          "time": 1200000,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T9"],
+            "signals": ["L_S3"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
+          },
+          "why": "L_T9 (since 290.2 s), T_T5 (since 409.3 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 51,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P2 read detected normal where they didn't lie",
+          "time": 15100,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 53,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P5 read detected reverse where they didn't lie",
+          "time": 160700,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P5"]
+          }
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T12", "L_T5", "T_T13"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on L_T7",
+          "time": 212900,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["L_T7"]
+          },
+          "why": "the obstruction on L_T7 appeared 0 m ahead of u2 at 13.4 m/s, inside the 168 m it needed to stop once the area could know",
+          "limit": "insideBraking"
+        }
+      ]
+    },
+    {
+      "seed": 55,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P1 read detected reverse where they didn't lie",
+          "time": 23600,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 57,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on L_T3",
+          "time": 127400,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["L_T3"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P5 read detected reverse where they didn't lie",
+          "time": 490900,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P5"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T3", "T_T13", "T_T15"]
+          },
+          "why": "L_T3 (since 85.3 s), L_T5 (since 299.4 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 58,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P3 read detected reverse where they didn't lie",
+          "time": 220600,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P3"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 59,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P1 read detected normal where they didn't lie",
+          "time": 545700,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 60,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P2 read detected normal where they didn't lie",
+          "time": 229100,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P2"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on J_T2",
+          "time": 25800,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["J_T2"]
+          },
+          "why": "the obstruction on J_T2 appeared 0 m ahead of u1 at 9.7 m/s, inside the 96 m it needed to stop once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T2", "T_T13", "T_T15"]
+          },
+          "why": "T_T13 (since 272.9 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 61,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P2 read detected normal where they didn't lie",
+          "time": 68300,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P2"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 passed the end of its authority, signal L_S3",
+          "time": 198000,
+          "about": {
+            "trains": ["u1"],
+            "signals": ["L_S3"]
+          },
+          "why": "the train was braking late, needing up to 60 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T6", "T_T13", "T_T15"]
+          },
+          "why": "u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 62,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P1 read detected reverse where they didn't lie",
+          "time": 678300,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S8",
+          "time": 114000,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S8"]
+          },
+          "why": "the train was braking late, needing up to 111 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T9", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 63,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P2 read detected normal where they didn't lie",
+          "time": 147200,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 64,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P3 read detected reverse where they didn't lie",
+          "time": 189300,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P3"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 66,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P2 read detected normal where they didn't lie",
+          "time": 339900,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 68,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on L_T9",
+          "time": 241000,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["L_T9"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected reverse where they didn't lie",
+          "time": 482400,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P4"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T9", "T_T13"]
+          },
+          "why": "L_T9 (since 207.0 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 69,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T15", "T_T5"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u4 striking the obstruction on T_T15",
+          "time": 632000,
+          "about": {
+            "trains": ["u4"],
+            "sections": ["T_T15"]
+          },
+          "why": "the obstruction on T_T15 appeared 44 m ahead of u4 at 20.0 m/s, inside the 346 m it needed to stop once the area could know",
+          "limit": "insideBraking"
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P5 read detected reverse where they didn't lie",
+          "time": 12100,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P5"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noPointsUnderTrain",
+          "message": "Points J_P1 are moving with J_T3 occupied",
+          "time": 387100,
+          "about": {
+            "points": ["J_P1"],
+            "sections": ["J_T3"],
+            "trains": []
+          },
+          "why": "the obstruction on J_T3 appeared after points J_P1 had begun to move: no interlocking stops a throw under way",
+          "limit": "onMovingPoints"
+        }
+      ]
+    },
+    {
+      "seed": 75,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on T_T3",
+          "time": 430100,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["T_T3"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P2 read detected normal where they didn't lie",
+          "time": 380800,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P2"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T3"]
+          },
+          "why": "u1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 76,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P1 read detected normal where they didn't lie",
+          "time": 590200,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 77,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P4 read detected reverse where they didn't lie",
+          "time": 12100,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P4"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on J_T14",
+          "time": 532100,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["J_T14"]
+          },
+          "why": "the obstruction on J_T14 appeared 241 m ahead of u2 at 20.0 m/s, inside the 346 m it needed to stop once the area could know",
+          "limit": "insideBraking"
+        }
+      ]
+    },
+    {
+      "seed": 78,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b1 striking the obstruction on J_T2",
+          "time": 288600,
+          "about": {
+            "trains": ["b1"],
+            "sections": ["J_T2"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P1 read detected reverse where they didn't lie",
+          "time": 11600,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T2", "L_T11", "L_T5", "T_T5"]
+          },
+          "why": "J_T2 (since 281.5 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 80,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on L_T9",
+          "time": 432800,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["L_T9"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P1 read detected reverse where they didn't lie",
+          "time": 172200,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T9", "T_T13"]
+          },
+          "why": "L_T9 (since 420.6 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 81,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to joint T_J6 across points T_P6, which are moving",
+          "time": 366900,
+          "about": {
+            "trains": ["u1"],
+            "points": ["T_P6"],
+            "signals": []
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P6 read detected reverse where they didn't lie",
+          "time": 288200,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P6"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 85,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected normal where they didn't lie",
+          "time": 357000,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P4"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on L_T2",
+          "time": 432400,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["L_T2"]
+          },
+          "why": "the obstruction on L_T2 appeared 8 m ahead of u2 at 20.0 m/s, inside the 346 m it needed to stop once the area could know",
+          "limit": "insideBraking"
+        }
+      ]
+    },
+    {
+      "seed": 86,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on T_T2",
+          "time": 666200,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["T_T2"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P6 read detected normal where they didn't lie",
+          "time": 445500,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P6"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b1 striking the obstruction on J_T10",
+          "time": 315300,
+          "about": {
+            "trains": ["b1"],
+            "sections": ["J_T10"]
+          },
+          "why": "the obstruction on J_T10 appeared 85 m ahead of b1 at 20.0 m/s, inside the 310 m it needed to stop once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T10", "L_T13", "L_T5", "T_T2"]
+          },
+          "why": "b1, u1 stand where no signal's approach reaches, so they can't register again until a signaller moves them (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 87,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected reverse where they didn't lie",
+          "time": 300400,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P4"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 89,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected reverse where they didn't lie",
+          "time": 37800,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P4"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 passed the end of its authority, signal L_S3",
+          "time": 250300,
+          "about": {
+            "trains": ["u1"],
+            "signals": ["L_S3"]
+          },
+          "why": "the train was braking late, needing up to 58 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T11", "L_T6", "T_T13"]
+          },
+          "why": "u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 90,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P2 read detected reverse where they didn't lie",
+          "time": 346600,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P2"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S8",
+          "time": 112900,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S8"]
+          },
+          "why": "the train was braking late, needing up to 103 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T9", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 91,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P1 read detected reverse where they didn't lie",
+          "time": 66900,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S8",
+          "time": 226100,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S8"]
+          },
+          "why": "the train was braking late, needing up to 130 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T9", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 92,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P5 read detected reverse where they didn't lie",
+          "time": 323500,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P5"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 93,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P2 read detected normal where they didn't lie",
+          "time": 15100,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 94,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P3 read detected normal where they didn't lie",
+          "time": 329900,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P3"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 95,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that points L_P3 read detected normal where they didn't lie",
+          "time": 159800,
+          "about": {
+            "areas": ["single"],
+            "points": ["L_P3"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 96,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P3 read detected reverse where they didn't lie",
+          "time": 263800,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P3"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 passed the end of its authority, signal L_S3",
+          "time": 174100,
+          "about": {
+            "trains": ["u1"],
+            "signals": ["L_S3"]
+          },
+          "why": "the train was braking late, needing up to 122 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T6", "T_T13", "T_T15"]
+          },
+          "why": "u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 99,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to signal L_S8 across points T_P2, which are moving",
+          "time": 12600,
+          "about": {
+            "trains": ["u2"],
+            "points": ["T_P2"],
+            "signals": ["L_S8"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P2 read detected reverse where they didn't lie",
+          "time": 10500,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 100,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on J_T4",
+          "time": 707200,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["J_T4"]
+          }
+        }
+      ]
+    }
+  ]
+}

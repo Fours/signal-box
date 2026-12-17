@@ -1,9 +1,10 @@
 // An area's model: its part of the layout, its fold, and everything derived from its state. All of
 // it is pure (decision 0009): the fold reads no time or chance and does no I/O, and what the area
 // should command is a function of its state alone.
-import type { Aspect, FieldControl, Indication } from '../field/index.js';
+import type { Aspect, FieldControl, Indication, TrainId } from '../field/index.js';
 import type {
   AreaId,
+  JointId,
   Layout,
   Points,
   PointsId,
@@ -21,11 +22,13 @@ import type {
   AreaState,
   AreaStatus,
   DetectorReadings,
+  Entry,
   InterlockingEvent,
   Occupancy,
   Refusal,
   RouteLock,
   SectionBelief,
+  TrainEvent,
 } from './protocol.js';
 
 /** One area's part of a layout, its state before any event, and its fold. */
@@ -63,12 +66,31 @@ export interface AreaModel {
   readonly approaches: ReadonlyMap<SignalId, Approach>;
   /** Every section's length in metres, the area's and its neighbours'. */
   readonly lengths: ReadonlyMap<SectionId, number>;
+  /** The sections with an axle counter beside their track circuit, the area's and its fringe's. */
+  readonly counted: ReadonlySet<SectionId>;
+  /**
+   * Each section's neighbours, across each of its joints: through points only to or from the leg
+   * they must lie for (decision 0023).
+   */
+  readonly links: ReadonlyMap<SectionId, readonly Link[]>;
+  /** The sections with an end at the edge of the layout, where trains run off. */
+  readonly edges: ReadonlySet<SectionId>;
+  /** The sections with an end at buffers, where trains turn round. */
+  readonly buffered: ReadonlySet<SectionId>;
   /** The bug a rehearsal planted in the area's rules, or null: always null outside one (T6). */
   readonly planted: InterlockingBug | null;
   /** The state before any event: every section and set of points unknown, no route set. */
   readonly initial: AreaState;
   /** Folds one event into the state. Pure. */
   readonly onEvent: (state: AreaState, event: InterlockingEvent) => AreaState;
+}
+
+/** A section's neighbour across one of its joints. */
+export interface Link {
+  readonly joint: JointId;
+  readonly to: SectionId;
+  /** The points a train crosses to get there, and where they must lie for it. */
+  readonly points?: { readonly id: PointsId; readonly position: PointsPosition };
 }
 
 /** A signal's approach, toward the signal, and the points a train must find in place on it. */
@@ -157,7 +179,10 @@ export function areaModel(
     trains: {},
     authorityVersion: 0,
     trainLocks: {},
+    suspect: {},
+    entered: {},
   };
+  const { links, edges, buffered } = topologyOf(layout);
 
   function onEvent(state: AreaState, event: InterlockingEvent): AreaState {
     switch (event.type) {
@@ -212,10 +237,31 @@ export function areaModel(
       case 'routeReleased':
         return change(state, event, () => null);
       default:
-        return isFringeEvent(event)
-          ? onFringe(state, event)
-          : onTrainEvent({ routes, berths, approaches }, state, event);
+        return onOther(state, event);
     }
+  }
+
+  /** Folds suspicion, the fringe's events and the trains'. */
+  function onOther(state: AreaState, event: FringeEvent | SuspicionEvent | TrainEvent): AreaState {
+    if (event.type === 'sectionSuspect' || event.type === 'suspicionCleared') {
+      return suspicion(state, event);
+    }
+    return isFringeEvent(event)
+      ? onFringe(state, event)
+      : onTrainEvent({ routes, berths, approaches }, state, event);
+  }
+
+  /**
+   * A section suspect, or believed again (decision 0023). A suspect section counts as occupied, so
+   * a signal cleared over it goes back to danger.
+   */
+  function suspicion(state: AreaState, event: SuspicionEvent): AreaState {
+    if (event.type === 'suspicionCleared') {
+      return { ...state, suspect: without(state.suspect, event.section) };
+    }
+    const why =
+      event.train === undefined ? { why: event.why } : { why: event.why, train: event.train };
+    return releaseCleared({ ...state, suspect: { ...state.suspect, [event.section]: why } });
   }
 
   /** Folds one of the fringe's events (decision 0013). */
@@ -273,7 +319,85 @@ export function areaModel(
         points[value.id] = { detected: value.detected };
       }
     }
-    return { ...state, sections, points };
+    const after = { ...state, sections, points };
+    return { ...after, entered: entries(state, after, values) };
+  }
+
+  /**
+   * What came into each section after these indications (decision 0023). A section that goes
+   * occupied gains an entry, unless it comes occupied from unknown with one kept from before, the
+   * train still in it; one that goes clear loses it. Unknown keeps it, across a restart. Nothing
+   * came in only to a section that went occupied from known clear: one found occupied as the area
+   * starts may hold a train it doesn't know.
+   */
+  function entries(
+    before: AreaState,
+    after: AreaState,
+    values: readonly Indication[],
+  ): Readonly<Record<SectionId, Entry>> {
+    let entered = before.entered;
+    for (const id of new Set(values.flatMap((v) => (v.kind === 'points' ? [] : [v.id])))) {
+      const was = reads(before, id);
+      const is = reads(after, id);
+      if (is === false && entered[id] !== undefined) entered = without(entered, id);
+      if (is !== true || was === true || (was === 'unknown' && entered[id] !== undefined)) continue;
+      // Where it came from: a neighbour reading occupied before this report and still after it. A
+      // train crossing a joint occupies both sections for far longer than a field cycle, so one
+      // going occupied with this one, in the same report, is no train coming in, and nor is one
+      // going clear: a train from there would still be in it. If that neighbour lies clear over the
+      // train, its own clearing is unexplained, and its suspicion covers where the train can be.
+      // One only suspected is no proof of a train there, but nor is it proof of none.
+      // Nor is a neighbour no train came into, a failure or an obstruction, or the other half of a
+      // crossing, which shares its track circuit, from a train on this half. Nor a train that came
+      // into the neighbour from this section: it's running away from it, and turns round only at
+      // buffers.
+      // Nor a neighbour whose trains the area knows, none with authority here: a train can't be
+      // further than its authority lets it (0011).
+      // A train may come in from track the area doesn't watch, the neighbour's. One may come in
+      // off the edge of the layout too, but registers at a berth before it may move, so going
+      // occupied there with no train known is still nothing come in. Coming in off the edge or
+      // from a neighbour, it may move on, though.
+      const unwatched = (s: SectionId) =>
+        (links.get(s) ?? []).some((l) => !(l.to in after.sections));
+      // One whose authority ends at a boundary runs on into the neighbour's track, though.
+      const blocked = (t: TrainId) => {
+        const a = before.trains[t];
+        const ends =
+          a === undefined ? [] : [a.end, ...(a.replaced === null ? [] : [a.replaced.end])];
+        return (
+          !trainsOver(before, id).includes(t) &&
+          (inArea(id) || ends.every((e) => !('boundary' in e)))
+        );
+      };
+      const known = (n: SectionId) => {
+        const over = trainsOver(before, n);
+        return over.length > 0 && over.every(blocked);
+      };
+      const away = (n: SectionId) =>
+        (before.entered[n]?.nothing === true && !edges.has(n) && !unwatched(n)) ||
+        known(n) ||
+        (before.entered[n]?.from.includes(id) === true && !buffered.has(n));
+      const near = (links.get(id) ?? [])
+        .filter((l) => passable(after, l) && l.to in after.sections)
+        .map((l) => l.to);
+      const from = near.filter(
+        (n) => reads(before, n) === true && reads(after, n) === true && !away(n),
+      );
+      const train = trainOver(after, id);
+      const nothing =
+        was === false &&
+        train === null &&
+        !unwatched(id) &&
+        near.every((n) => occupancy(before, n) === false || reads(after, n) === false || away(n));
+      entered = { ...entered, [id]: { train, from, nothing } };
+      for (const n of from) {
+        const left = entered[n];
+        if (left !== undefined && sameTrain(after, left.train, train, n)) {
+          entered = { ...entered, [n]: { ...left, movedOn: true } };
+        }
+      }
+    }
+    return entered;
   }
 
   /** What the area believes once these objects are unknown. */
@@ -332,10 +456,88 @@ export function areaModel(
     berths,
     approaches,
     lengths: new Map(layout.sections.map((s) => [s.id, s.length])),
+    counted,
+    links,
+    edges,
+    buffered,
     planted,
     initial,
     onEvent,
   };
+}
+
+/** Whether a train may cross a link as the area believes the points lie. */
+export function passable(state: AreaState, link: Link): boolean {
+  return (
+    link.points === undefined || state.points[link.points.id]?.detected === link.points.position
+  );
+}
+
+/**
+ * The first train, in id order, holding authority over a section, current or replaced, or null.
+ */
+export function trainOver(state: AreaState, section: SectionId): TrainId | null {
+  return trainsOver(state, section)[0] ?? null;
+}
+
+/**
+ * Whether a train entering a section may be the one the area saw enter the section behind it: it
+ * is, or the area knew of neither, or it holds authority over that section too.
+ */
+export const sameTrain = (
+  state: AreaState,
+  behind: TrainId | null,
+  ahead: TrainId | null,
+  section: SectionId,
+): boolean => ahead === null || ahead === behind || trainsOver(state, section).includes(ahead);
+
+/** Every train with authority over a section, current or replaced, in id order. */
+export function trainsOver(state: AreaState, section: SectionId): TrainId[] {
+  return Object.entries(state.trains)
+    .filter(([, t]) =>
+      [t, ...(t.replaced === null ? [] : [t.replaced])].some((a) =>
+        a.steps.some((s) => s.section === section),
+      ),
+    )
+    .map(([id]) => id)
+    .sort();
+}
+
+/** Every section's links, and which end at the layout's edge or at buffers. */
+function topologyOf(layout: Layout): {
+  links: Map<SectionId, Link[]>;
+  edges: Set<SectionId>;
+  buffered: Set<SectionId>;
+} {
+  const onJoint = new Map<JointId, SectionId[]>();
+  for (const s of layout.sections) {
+    for (const joint of s.ends) onJoint.set(joint, [...(onJoint.get(joint) ?? []), s.id]);
+  }
+  const pointsAt = new Map(layout.points.map((p) => [p.joint, p]));
+  const buffers = new Set(layout.joints.filter((j) => j.buffers === true).map((j) => j.id));
+  const links = new Map<SectionId, Link[]>();
+  const edges = new Set<SectionId>();
+  const buffered = new Set<SectionId>();
+  for (const s of layout.sections) {
+    const found: Link[] = [];
+    for (const joint of s.ends) {
+      const others = (onJoint.get(joint) ?? []).filter((id) => id !== s.id);
+      if (others.length === 0) (buffers.has(joint) ? buffered : edges).add(s.id);
+      const p = pointsAt.get(joint);
+      for (const to of others) {
+        if (p === undefined) {
+          found.push({ joint, to });
+          continue;
+        }
+        const leg = (id: SectionId): PointsPosition | null =>
+          id === p.normal ? 'normal' : id === p.reverse ? 'reverse' : null;
+        const position = s.id === p.toe ? leg(to) : to === p.toe ? leg(s.id) : null;
+        if (position !== null) found.push({ joint, to, points: { id: p.id, position } });
+      }
+    }
+    links.set(s.id, found);
+  }
+  return { links, edges, buffered };
 }
 
 /**
@@ -387,6 +589,8 @@ function approachesOf(
     }),
   );
 }
+
+type SuspicionEvent = Extract<InterlockingEvent, { type: 'sectionSuspect' | 'suspicionCleared' }>;
 
 type FringeEvent = Extract<
   InterlockingEvent,
@@ -443,8 +647,22 @@ export function setRoutes(model: AreaModel, state: AreaState): [Route, RouteLock
   return set;
 }
 
-/** Whether a section is occupied, as far as the area knows. Unknown for one it doesn't have. */
+/**
+ * Whether a section is occupied, as far as the area believes: occupied if it reads occupied, or if
+ * the area suspects it (decision 0023), so every rule that needs a section clear needs it known
+ * clear and not suspect. Unknown for one it doesn't have.
+ */
 export function occupancy(state: AreaState, section: SectionId): Occupancy {
+  if (state.suspect[section] !== undefined) return true;
+  return reads(state, section);
+}
+
+/**
+ * What a section's detectors read, as the area last heard, suspect or not. For the few rules that
+ * need proof a train is really there, such as the section ahead of one it leaves: a train the area
+ * only suspects is no proof that it moved on.
+ */
+export function reads(state: AreaState, section: SectionId): Occupancy {
   return state.sections[section]?.occupied ?? 'unknown';
 }
 
@@ -694,7 +912,11 @@ export function statusOf(model: AreaModel, state: AreaState): Omit<AreaStatus, '
       }),
     ),
     sections: Object.fromEntries(
-      model.sections.map((id) => [id, { occupied: occupancy(state, id), lockedBy: holders(id) }]),
+      model.sections.map((id) => {
+        const why = state.suspect[id]?.why;
+        const section = { occupied: occupancy(state, id), lockedBy: holders(id) };
+        return [id, why === undefined ? section : { ...section, suspect: why }];
+      }),
     ),
     points: Object.fromEntries(
       [...model.points.values()].map((p) => {

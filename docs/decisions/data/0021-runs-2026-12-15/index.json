@@ -93,7 +93,7 @@
     "name": "no-single-line-claim",
     "bug": "no-single-line-claim",
     "invariant": "timetableRecovers",
-    "message": "The railway stood still from 551.8 s to 971.8 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave"
+    "message": "The railway stood still from 552.8 s to 972.8 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave"
   },
   {
     "name": "overran-in-route",

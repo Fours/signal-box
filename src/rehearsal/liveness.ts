@@ -27,6 +27,7 @@ import {
   type TimetablePlan,
   type WorkingPlan,
 } from '../timetable/index.js';
+import { areaBeliefs, valueAt, type AreaBeliefs } from './areas.js';
 import { streamEvents } from './journal.js';
 import { plantRecords, railwayOf } from './notes.js';
 import { sorted, type RailwayInvariant, type RailwayViolation } from './violations.js';
@@ -322,9 +323,32 @@ export interface TimetableRecoversOptions {
 const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
 /**
+ * The sections an area suspected from before `healed`, when the faults ended, until `time`
+ * without a break, each as `section (since s)`: a suspicion that outlasted the faults, which only a
+ * signaller examining the line could clear (milestone 5's open question 3, decision 0023).
+ */
+export function suspicionOutlasting(
+  beliefs: ReadonlyMap<string, AreaBeliefs>,
+  healed: number,
+  time: number,
+): string[] {
+  const found: string[] = [];
+  for (const { suspect } of beliefs.values()) {
+    for (const [section, timeline] of suspect) {
+      if (!valueAt(timeline, healed) || !valueAt(timeline, time)) continue;
+      if (timeline.changes.some((c) => c.time > healed && c.time <= time && !c.value)) continue;
+      const since = timeline.changes.findLast((c) => c.time <= healed && c.value)?.time ?? 0;
+      found.push(`${section} (since ${seconds(since)})`);
+    }
+  }
+  return found.sort();
+}
+
+/**
  * The violation for a spell the railway stood still, from `from` until `time`, with `trains` on it
- * or due: `expected` if any of them stands where no approach reaches. Standing means it entered no
- * section for as long as an authority lasts, as a stranded train has.
+ * or due: `expected` if any of them stands where no approach reaches, or if an area still suspects
+ * a section it suspected before the faults ended. Standing means it entered no section for as long
+ * as an authority lasts, as a stranded train has.
  */
 function standingStill(
   records: readonly PlantRecord[],
@@ -334,6 +358,7 @@ function standingStill(
   from: number,
   time: number,
   after: string,
+  outlasting: () => readonly string[],
 ): RailwayViolation {
   const heads = headsAt(records, progressed, time, time - DEFAULT_TTL_MS);
   const on = trains.filter((t) => heads.has(t));
@@ -363,9 +388,14 @@ function standingStill(
       ? `${stranded.join(', ')} ${stranded.length === 1 ? 'stands' : 'stand'} where no signal's approach reaches, so ${stranded.length === 1 ? 'it' : 'they'} can't register again until a signaller moves ${stranded.length === 1 ? 'it' : 'them'}`
       : '',
   ].filter((w) => w !== '');
-  return why.length === 0
+  if (why.length > 0) return { ...violation, expected: `${why.join(', and ')} (decision 0011)` };
+  const doubted = outlasting();
+  return doubted.length === 0
     ? violation
-    : { ...violation, expected: `${why.join(', and ')} (decision 0011)` };
+    : {
+        ...violation,
+        expected: `${doubted.join(', ')} ${doubted.length === 1 ? 'was' : 'were'} still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)`,
+      };
 }
 
 /**
@@ -375,7 +405,8 @@ function standingStill(
  * train by train, since a train may rightly wait as long as a single line is busy: a train that
  * never moves again is found once the trains it might be waiting for have gone. A spell in which a
  * train stands where no signal's approach reaches, and so can't register again until a signaller
- * moves it (decision 0011), is `expected`. A run cut short before a spell's time is up has
+ * moves it (decision 0011), is `expected`, as is one in which an area still suspects a section it
+ * suspected before the faults ended (decision 0023). A run cut short before a spell's time is up has
  * nothing to judge for it.
  * @throws RangeError for a `withinMs` that isn't a positive whole number.
  */
@@ -413,6 +444,11 @@ export function timetableRecovers(
       }
       const remaining = remainingAt(plan, progress, startsAt);
       const found: RailwayViolation[] = [];
+      let beliefs: ReadonlyMap<string, AreaBeliefs> | undefined;
+      const outlasting = (time: number) => () => {
+        beliefs ??= areaBeliefs(layout, history);
+        return suspicionOutlasting(beliefs, healed, time);
+      };
       const dues = [...duesOf(plan, startsAt).values()];
       for (const spell of stillSpells(progress, healed, end, remaining, dues)) {
         const time = spell.from + withinMs;
@@ -430,6 +466,7 @@ export function timetableRecovers(
             spell.from,
             time,
             `${seconds(withinMs)} after ${since}`,
+            outlasting(time),
           ),
         );
       }

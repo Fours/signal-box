@@ -117,11 +117,11 @@ export const PLANTED_RUNS: readonly (FoundPlanted | ToleratedPlanted)[] = [
     seedsRun: 15,
     invariant: 'timetableRecovers',
     message:
-      "The railway stood still from 551.8 s to 971.8 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave",
+      "The railway stood still from 552.8 s to 972.8 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave",
     faults: 21,
     shrunkTo: 0,
-    runs: 8,
-    line: 'eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6OTcxODAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA1NTEuOCBzIHRvIDk3MS44IHMsIDQyMC4wIHMgYWZ0ZXIgYSB0cmFpbiBsYXN0IG1vdmVkIHRoZSB0aW1ldGFibGUgb246IHUxLCB1NCBvbiBpdCByZWFjaGVkIG5vIGNhbGwgYW5kIGRpZG4ndCBsZWF2ZSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIxNmE5YTYxK2NoYW5nZXMrcGxhbnRlZD1uby1zaW5nbGUtbGluZS1jbGFpbSIsInZlcnNpb24iOiIxLjguMCJ9',
+    runs: 6,
+    line: 'eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6OTcyODAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA1NTIuOCBzIHRvIDk3Mi44IHMsIDQyMC4wIHMgYWZ0ZXIgYSB0cmFpbiBsYXN0IG1vdmVkIHRoZSB0aW1ldGFibGUgb246IHUxLCB1NCBvbiBpdCByZWFjaGVkIG5vIGNhbGwgYW5kIGRpZG4ndCBsZWF2ZSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJjMWI5ZDc0K2NoYW5nZXMrcGxhbnRlZD1uby1zaW5nbGUtbGluZS1jbGFpbSIsInZlcnNpb24iOiIxLjguMCJ9',
   },
   {
     bug: 'keeps-leftover-routes',

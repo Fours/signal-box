@@ -259,7 +259,7 @@ function trainsDuring(facts: Facts, sections: readonly SectionId[], s: Stretch):
 /**
  * `unseenUnheard`: a track circuit lies under a train, on a section with no axle counter, and the
  * area can't hear the train and never saw it arrive. From the train's head entering the section to
- * the violation, the area never believed it occupied, and it started or lost the section's
+ * the violation, the area never believed it occupied, nor suspected it, and it started or lost the section's
  * indications in that time; and from the lie hiding the train, or its entering, whichever is later,
  * the area held no authority for it, and its radio was cut or its cab held, its computer silent.
  * Also a track circuit lying over an obstruction, with no train on its section: nothing on the
@@ -310,7 +310,11 @@ function unseenAndUnheard(
 ): boolean {
   const occupied = area.occupied.get(o.section);
   if (occupied === undefined) return false;
-  if (anyIn(occupied, o.from, Math.min(v.time, o.to ?? v.time), (b) => b === true)) return false;
+  const upTo = Math.min(v.time, o.to ?? v.time);
+  if (anyIn(occupied, o.from, upTo, (b) => b === true)) return false;
+  // An area that suspected the section had evidence against the lie (T4).
+  const suspect = area.suspect.get(o.section);
+  if (suspect !== undefined && anyIn(suspect, o.from, upTo, (b) => b)) return false;
   const lost = area.lost.get(o.section) ?? [];
   if (![...area.started, ...lost].some((t) => t >= o.from && t <= v.time)) return false;
   const from = Math.max(o.from, stretch.from);
