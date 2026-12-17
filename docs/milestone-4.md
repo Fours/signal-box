@@ -319,7 +319,7 @@ Do these in order. Each one ends with passing tests.
 | T5. Liveness, mixes and `npm run hunt` | Done | e6cf6d7 |
 | T6. Planted bugs | Done | 7bfa7e5 |
 | T7. Runs drawn from their history, and replay on the panel | Done | fe1059d |
-| T8. The hunt | Done | |
+| T8. The hunt | Done | bfc16f9 |
 | T9. The hunt page and the write-up | | |
 
 ### T1. One wiring, and the ask of Troupe
