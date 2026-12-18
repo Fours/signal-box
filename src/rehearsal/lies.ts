@@ -5,6 +5,7 @@
 // and T3's `liesNoticed` judges each stretch, on the plant's record and the area's journal.
 import type { Layout } from '../layout/index.js';
 import type { LieKind, PlantRecord, RailwayFault } from '../plant/index.js';
+import type { PlantedBug } from '../sim/planted.js';
 import { areaBeliefs, firstIn, valueAt, type AreaBeliefs, type Timeline } from './areas.js';
 import { plantRecords, spansOf, type OnSection } from './notes.js';
 import { sorted, type RailwayInvariant, type RailwayViolation } from './violations.js';
@@ -130,6 +131,8 @@ function hidText(lie: Lie, trains: readonly string[]): string {
 export interface LiesNoticedOptions {
   /** How long an area has to notice a lie that hides something, in ms (`NOTICE_MS`). */
   readonly noticeMs: number;
+  /** The bug the run planted, so each area's journal is folded with the rules it kept. */
+  readonly planted?: PlantedBug;
 }
 
 /**
@@ -154,7 +157,7 @@ export function liesNoticed(layout: Layout, options: LiesNoticedOptions): Railwa
       const records = plantRecords(history);
       const lies = liesOf(records).filter((l) => l.hid.length > 0);
       if (lies.length === 0) return [];
-      const areas = areaBeliefs(layout, history);
+      const areas = areaBeliefs(layout, history, options.planted);
       const spans = spansOf(records);
       const end = history.at(-1)?.time ?? records.at(-1)?.at ?? 0;
       const found = lies.flatMap((lie) => {

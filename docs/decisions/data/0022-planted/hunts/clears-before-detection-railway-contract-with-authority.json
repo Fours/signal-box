@@ -1,0 +1,313 @@
+{
+  "version": "e39e8fa+changes",
+  "mode": "contract",
+  "mix": "railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 8,
+  "runs": 63,
+  "ms": 20872,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 184,
+  "violated": {
+    "noUnsafeAuthority": 7
+  },
+  "failed": 7,
+  "expected": 5,
+  "checkedTwice": 0,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 1,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+      "faults": 21,
+      "shrunkTo": 0,
+      "untilMs": 14501,
+      "runs": 7,
+      "line": "eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTQ1MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1MSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzEgYWNyb3NzIHBvaW50cyBMX1AzLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWNsZWFycy1iZWZvcmUtZGV0ZWN0aW9uIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 2,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+      "faults": 21,
+      "shrunkTo": 0,
+      "untilMs": 13301,
+      "runs": 7,
+      "line": "eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTMzMDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1MSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzEgYWNyb3NzIHBvaW50cyBMX1AzLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWNsZWFycy1iZWZvcmUtZGV0ZWN0aW9uIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 3,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+      "faults": 19,
+      "shrunkTo": 0,
+      "untilMs": 14701,
+      "runs": 7,
+      "line": "eyJzZWVkIjozLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTQ3MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1MSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzEgYWNyb3NzIHBvaW50cyBMX1AzLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWNsZWFycy1iZWZvcmUtZGV0ZWN0aW9uIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 4,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+      "faults": 23,
+      "shrunkTo": 0,
+      "untilMs": 15101,
+      "runs": 7,
+      "line": "eyJzZWVkIjo0LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTUxMDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1MSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzEgYWNyb3NzIHBvaW50cyBMX1AzLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWNsZWFycy1iZWZvcmUtZGV0ZWN0aW9uIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 6,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+      "faults": 23,
+      "shrunkTo": 0,
+      "untilMs": 14101,
+      "runs": 7,
+      "line": "eyJzZWVkIjo2LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTQxMDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1MSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzEgYWNyb3NzIHBvaW50cyBMX1AzLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWNsZWFycy1iZWZvcmUtZGV0ZWN0aW9uIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 7,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+      "faults": 28,
+      "shrunkTo": 0,
+      "untilMs": 14901,
+      "runs": 6,
+      "line": "eyJzZWVkIjo3LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTQ5MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1MSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzEgYWNyb3NzIHBvaW50cyBMX1AzLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWNsZWFycy1iZWZvcmUtZGV0ZWN0aW9uIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 8,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+      "faults": 26,
+      "shrunkTo": 0,
+      "untilMs": 15301,
+      "runs": 6,
+      "line": "eyJzZWVkIjo4LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTUzMDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1MSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzEgYWNyb3NzIHBvaW50cyBMX1AzLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWNsZWFycy1iZWZvcmUtZGV0ZWN0aW9uIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 1,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S6",
+          "time": 346000,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S6"]
+          },
+          "why": "the train was braking late, needing up to 110 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T10", "L_T5", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 passed the end of its authority, signal L_S3",
+          "time": 176500,
+          "about": {
+            "trains": ["u1"],
+            "signals": ["L_S3"]
+          },
+          "why": "the train was braking late, needing up to 102 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T6", "T_T13", "T_T15"]
+          },
+          "why": "u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 4,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which lie against it",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T15"]
+          },
+          "why": "u1 (L_T5, since 138.3 s) stood under an emergency stop from before the faults ended, for the section it stands in, which only a signaller examining the line could lift (decision 0025)"
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 8,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 11700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S2",
+          "time": 298600,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S2"]
+          },
+          "why": "the train was braking late, needing up to 149 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T7", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "clears-before-detection",
+    "found": {
+      "seed": 1,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+      "faults": 21,
+      "shrunkTo": 0,
+      "untilMs": 14501,
+      "runs": 7,
+      "line": "eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTQ1MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1MSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzEgYWNyb3NzIHBvaW50cyBMX1AzLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWNsZWFycy1iZWZvcmUtZGV0ZWN0aW9uIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

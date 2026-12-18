@@ -42,10 +42,13 @@
 //                            its folder's index.json lists every run recorded there
 //   --planted <bug>          plants a bug (T6) and hunts for it: the first seed that breaks an
 //                            invariant that catches it, and passes that invariant without it, is
-//                            shrunk for that invariant alone, and its line run without the bug
+//                            shrunk for that invariant alone, and its line run without the bug.
+//                            Every seed whose run with the bug marks a violation expected runs
+//                            without it too, as does the shrunk line, and a mark the bug added is
+//                            excused: a limit too wide (milestone 5, T7, the narrowness check)
 //
 // It exits 1 if a seed fails, a seed's two runs differ, a replay doesn't reproduce, or a planted
-// bug isn't found, and 2 for options it can't run with. Each line names the commit it was printed on, as the scenario's
+// bug isn't found or is excused, and 2 for options it can't run with. Each line names the commit it was printed on, as the scenario's
 // version (Troupe's 0055), so a line replayed on other code says so.
 import { execFileSync, fork, type ChildProcess } from 'node:child_process';
 import console from 'node:console';
@@ -65,6 +68,7 @@ import {
 import { loadLayout, loadTimetable } from 'signal-box';
 import {
   isPlantedBug,
+  LIMITS_ON_THE_AREA,
   PLANTED_BUGS,
   plantedOf,
   plantedRow,
@@ -86,6 +90,7 @@ import {
   seedCount,
   takeSeeds,
   WORKER_OVERHEAD_MB,
+  excusedBy,
   type FailingSeed,
   type Found,
   type HuntMix,
@@ -177,6 +182,8 @@ interface SeedRun {
    * without it didn't, gravest first.
    */
   readonly counted?: readonly string[];
+  /** With a bug planted: the marks of `expected` its run made that the run without it didn't. */
+  readonly excused?: readonly Limit[];
 }
 
 /** A failing seed, shrunk. */
@@ -191,6 +198,16 @@ interface Shrunk {
   readonly line: string;
   /** With a bug planted: what the shrunk line's run found without it. */
   readonly without?: readonly Found[];
+  /** With a bug planted: the marks of `expected` the shrunk line's run made that without it didn't. */
+  readonly excused?: readonly Limit[];
+}
+
+/** A seed, or a shrunk line, whose run with the bug planted marked what it didn't without. */
+interface ExcusedSeed {
+  readonly seed: number;
+  /** Whether it was the shrunk line's run, not the seed's own. */
+  readonly shrunk: boolean;
+  readonly marks: readonly Limit[];
 }
 
 type ToWorker =
@@ -215,7 +232,11 @@ const limitsOf = (run: Run): Limit[] =>
     };
   });
 
-async function runSeed(s: Scenario, seed: number, twice: boolean): Promise<SeedRun> {
+/**
+ * One seed's run, and if `twice`, its second. Its marks of `expected` are kept with violations,
+ * or with `marks` always, for the narrowness check.
+ */
+async function runSeed(s: Scenario, seed: number, twice: boolean, marks = false): Promise<SeedRun> {
   const attempt = async (): Promise<{ run: Run | undefined; violations: Found[] }> => {
     try {
       const run = await s.run({ seed });
@@ -237,7 +258,9 @@ async function runSeed(s: Scenario, seed: number, twice: boolean): Promise<SeedR
     faults: first.run?.plan.length ?? s.plan(seed).length,
     violations,
     expected: first.run?.expected.length ?? 0,
-    ...(violations.length > 0 && first.run !== undefined ? { limits: limitsOf(first.run) } : {}),
+    ...((violations.length > 0 || marks) && first.run !== undefined
+      ? { limits: limitsOf(first.run) }
+      : {}),
     line: first.run?.replay,
   };
   if (!twice) return { ...result, runs: 1 };
@@ -251,13 +274,17 @@ async function runSeed(s: Scenario, seed: number, twice: boolean): Promise<SeedR
   return { ...result, deterministic: was === now, runs: 2 };
 }
 
-/** What a run found, or the stall it ended in. */
-async function violationsOf(s: Scenario, opts: Parameters<Scenario['run']>[0]): Promise<Found[]> {
+/** What a run found and marked expected, or the stall it ended in. */
+async function outcomeOf(
+  s: Scenario,
+  opts: Parameters<Scenario['run']>[0],
+): Promise<{ violations: Found[]; limits: Limit[] }> {
   try {
-    return found(await s.run(opts));
+    const run = await s.run(opts);
+    return { violations: found(run), limits: limitsOf(run) };
   } catch (error) {
     if (error instanceof Error && error.name === 'StallError') {
-      return [{ invariant: 'stall', message: error.message, time: 0 }];
+      return { violations: [{ invariant: 'stall', message: error.message, time: 0 }], limits: [] };
     }
     throw error;
   }
@@ -265,16 +292,20 @@ async function violationsOf(s: Scenario, opts: Parameters<Scenario['run']>[0]): 
 
 /**
  * The invariants that catch a planted bug that a seed's run broke and its run without the bug
- * didn't, on the same plan, gravest first. Only run without the bug where the bug's run broke one.
+ * didn't, on the same plan, gravest first; and the marks of `expected` the bug's run made that the
+ * run without it didn't (the narrowness check). Only run without the bug where the bug's run broke
+ * one, or marked one.
  */
 async function countedOf(bug: PlantedBug, run: SeedRun, baseline: Scenario): Promise<SeedRun> {
   const broke = plantedRow(bug).caughtBy.filter((name) =>
     run.violations.some((v) => v.invariant === name),
   );
-  if (broke.length === 0) return { ...run, counted: [] };
-  const without = await violationsOf(baseline, { seed: run.seed });
-  const counted = broke.filter((name) => !without.some((v) => v.invariant === name));
-  return { ...run, counted, runs: run.runs + 1 };
+  const marked = run.limits ?? [];
+  if (broke.length === 0 && marked.length === 0) return { ...run, counted: [], excused: [] };
+  const without = await outcomeOf(baseline, { seed: run.seed });
+  const counted = broke.filter((name) => !without.violations.some((v) => v.invariant === name));
+  const excused = excusedBy(marked, without.limits, plantedRow(bug).caughtBy, LIMITS_ON_THE_AREA);
+  return { ...run, counted, excused, runs: run.runs + 1 };
 }
 
 async function shrinkSeed(
@@ -283,12 +314,16 @@ async function shrinkSeed(
   ignore: readonly string[],
   maxShrinkRuns: number,
   baseline: Scenario | undefined,
+  caughtBy: readonly string[] = [],
 ): Promise<Shrunk | undefined> {
   const report = await rehearse(s, { seeds: { from: seed, count: 1 }, ignore, maxShrinkRuns });
   const failure = report.failures[0];
   if (failure === undefined) return undefined;
   const without =
-    baseline === undefined ? undefined : await violationsOf(baseline, { replay: failure.replay });
+    baseline === undefined ? undefined : await outcomeOf(baseline, { replay: failure.replay });
+  // The shrunk line's own marks, with the bug, for the narrowness check.
+  const withBug =
+    baseline === undefined ? undefined : await outcomeOf(s, { replay: failure.replay });
   return {
     seed,
     invariant: failure.invariant,
@@ -296,9 +331,14 @@ async function shrinkSeed(
     faults: failure.plan.length,
     shrunkTo: failure.shrunk.plan.length,
     untilMs: failure.shrunk.untilMs,
-    runs: report.runs + (without === undefined ? 0 : 1),
+    runs: report.runs + (without === undefined ? 0 : 2),
     line: failure.replay,
-    ...(without === undefined ? {} : { without: firstOfEach(without) }),
+    ...(without === undefined || withBug === undefined
+      ? {}
+      : {
+          without: firstOfEach(without.violations),
+          excused: excusedBy(withBug.limits, without.limits, caughtBy, LIMITS_ON_THE_AREA),
+        }),
   };
 }
 
@@ -333,7 +373,7 @@ async function worker(settings: HuntSettings, version: string | undefined): Prom
     if (msg.t === 'batch') {
       for (let seed = msg.from; seed < msg.from + msg.count; seed++) {
         const twice = settings.determinismEvery > 0 && seed % settings.determinismEvery === 0;
-        const run = await runSeed(s, seed, twice);
+        const run = await runSeed(s, seed, twice, bug !== undefined);
         send({
           t: 'seed',
           run:
@@ -344,7 +384,14 @@ async function worker(settings: HuntSettings, version: string | undefined): Prom
     } else {
       send({
         t: 'shrunk',
-        shrunk: await shrinkSeed(s, msg.seed, msg.ignore, settings.maxShrinkRuns, baseline),
+        shrunk: await shrinkSeed(
+          s,
+          msg.seed,
+          msg.ignore,
+          settings.maxShrinkRuns,
+          baseline,
+          bug === undefined ? [] : plantedRow(bug).caughtBy,
+        ),
       });
     }
   }
@@ -383,9 +430,14 @@ interface Summary {
   readonly failingSeeds: FailingSeed[];
   /**
    * With a bug planted: the bug, and the lowest seed found, shrunk, whose line doesn't break its
-   * invariant without the bug, or null if none was.
+   * invariant without the bug, or null if none was; and every seed, or shrunk line, whose run with
+   * the bug marked `expected` what it didn't without (the narrowness check).
    */
-  readonly planted?: { readonly bug: PlantedBug; readonly found: Shrunk | null };
+  readonly planted?: {
+    readonly bug: PlantedBug;
+    readonly found: Shrunk | null;
+    readonly excused: readonly ExcusedSeed[];
+  };
 }
 
 /** A shrunk planted bug's run that still breaks its invariant without the bug proves nothing. */
@@ -416,6 +468,8 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
   const failed = new Map<number, Found[]>();
   /** With a bug planted: the invariant each failing seed is shrunk for, the gravest it counted. */
   const shrinkFor = new Map<number, string>();
+  /** With a bug planted: each seed whose run marked `expected` what the run without it didn't. */
+  const excused: ExcusedSeed[] = [];
   let printed = 0;
 
   const children: ChildProcess[] = [];
@@ -424,9 +478,15 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
   let finish: (() => void) | undefined;
   /** What each worker is running, so one that dies can be named by its seed. */
   const running = new Map<ChildProcess, { next: number; shrinking: boolean }>();
+  /** Seeds shrunk already, in an earlier round. */
+  const shrunkSeeds = new Set<number>();
+  /** With a bug planted, a round ends at a failing seed, until one is found that holds up. */
+  const unshrunk = () => [...failed.keys()].filter((seed) => !shrunkSeeds.has(seed));
   const handOut = (child: ChildProcess): void => {
     const taken =
-      bug !== undefined && failed.size > 0 ? undefined : takeSeeds(settings.seeds, cursor, batch);
+      bug !== undefined && unshrunk().length > 0
+        ? undefined
+        : takeSeeds(settings.seeds, cursor, batch);
     if (taken === undefined) {
       running.delete(child);
       idle.push(child);
@@ -464,6 +524,9 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
         violations: run.violations,
         ...(run.limits === undefined || run.limits.length === 0 ? {} : { expected: run.limits }),
       });
+    }
+    if (run.excused !== undefined && run.excused.length > 0) {
+      excused.push({ seed: run.seed, shrunk: false, marks: run.excused });
     }
     const [counted] = run.counted ?? [];
     if (bug !== undefined) {
@@ -516,50 +579,74 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
     });
     children.push(child);
   }
-  await new Promise<void>((done) => {
-    finish = done;
-    for (const child of children) handOut(child);
-  });
-
-  // Shrink the failing seeds, lowest first, across the workers.
+  idle.push(...children);
   const shrunk: Shrunk[] = [];
-  const toShrink =
-    settings.maxShrinkRuns === 0
-      ? []
-      : [...failed.keys()].sort((a, b) => a - b).slice(0, settings.maxShrinks);
-  await Promise.all(
-    children.map(async (child) => {
-      for (;;) {
-        const seed = toShrink.shift();
-        if (seed === undefined) return;
-        // Shrunk for its first invariant that's neither ignored nor known for it, or with a bug
-        // planted, for the gravest one it counted alone.
-        const only = shrinkFor.get(seed);
-        const ignore =
-          only === undefined
-            ? [...settings.ignore, ...(known.get(seed) ?? [])]
-            : INVARIANT_NAMES.filter((name) => name !== only);
-        const result = await new Promise<Shrunk | undefined>((done) => {
-          shrinkers.set(child, done);
-          running.set(child, { next: seed, shrinking: true });
-          child.send({ t: 'shrink', seed, ignore } satisfies ToWorker);
-        });
-        if (result === undefined) {
-          console.log(
-            `✗ seed ${String(seed)} failed once, and not again when shrunk: it isn't deterministic`,
-          );
-          nondeterministic.push(seed);
-        } else {
-          runs += result.runs;
-          shrunk.push(result);
+  // In rounds: hand out seeds, then shrink what failed. With a bug planted, a round stops at the
+  // first seed that counts, and the hunt goes on from there if its shrunk line breaks the same
+  // invariant without the bug too: shrinking can land on a failure the code has anyway, as the
+  // lies mix has until T8 fixes them (milestone 5, T7). Without one, there's one round.
+  for (;;) {
+    await new Promise<void>((done) => {
+      finish = done;
+      const ready = idle.splice(0);
+      for (const child of ready) handOut(child);
+      if (busy === 0) done();
+    });
+
+    // Shrink the failing seeds, lowest first, across the workers.
+    const toShrink =
+      settings.maxShrinkRuns === 0
+        ? []
+        : unshrunk()
+            .sort((a, b) => a - b)
+            .slice(0, settings.maxShrinks);
+    for (const seed of unshrunk()) shrunkSeeds.add(seed);
+    await shrinkAll(toShrink);
+    const exhausted = takeSeeds(settings.seeds, cursor, 1) === undefined;
+    if (bug === undefined || shrunk.some(foundWithout) || exhausted) break;
+  }
+
+  async function shrinkAll(toShrink: number[]): Promise<void> {
+    await Promise.all(
+      children.map(async (child) => {
+        for (;;) {
+          const seed = toShrink.shift();
+          if (seed === undefined) return;
+          // Shrunk for its first invariant that's neither ignored nor known for it, or with a bug
+          // planted, for the gravest one it counted alone.
+          const only = shrinkFor.get(seed);
+          const ignore =
+            only === undefined
+              ? [...settings.ignore, ...(known.get(seed) ?? [])]
+              : INVARIANT_NAMES.filter((name) => name !== only);
+          const result = await new Promise<Shrunk | undefined>((done) => {
+            shrinkers.set(child, done);
+            running.set(child, { next: seed, shrinking: true });
+            child.send({ t: 'shrink', seed, ignore } satisfies ToWorker);
+          });
+          if (result === undefined) {
+            console.log(
+              `✗ seed ${String(seed)} failed once, and not again when shrunk: it isn't deterministic`,
+            );
+            nondeterministic.push(seed);
+          } else {
+            runs += result.runs;
+            shrunk.push(result);
+          }
         }
-      }
-    }),
-  );
+      }),
+    );
+  }
   ending = true;
   for (const child of children) child.send({ t: 'exit' } satisfies ToWorker);
   shrunk.sort((a, b) => a.seed - b.seed);
   failingSeeds.sort((a, b) => a.seed - b.seed);
+  for (const s of shrunk) {
+    if (s.excused !== undefined && s.excused.length > 0) {
+      excused.push({ seed: s.seed, shrunk: true, marks: s.excused });
+    }
+  }
+  excused.sort((a, b) => a.seed - b.seed || Number(a.shrunk) - Number(b.shrunk));
 
   const ms = Math.round(performance.now() - started);
   const summary: Summary = {
@@ -582,12 +669,16 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
     nondeterministic: [...new Set(nondeterministic)].sort((a, b) => a - b),
     shrunk,
     failingSeeds,
-    ...(bug === undefined ? {} : { planted: { bug, found: shrunk.find(foundWithout) ?? null } }),
+    ...(bug === undefined
+      ? {}
+      : { planted: { bug, found: shrunk.find(foundWithout) ?? null, excused } }),
   };
   report(summary, settings, failed);
   if (settings.json !== undefined)
     writeFileSync(settings.json, `${JSON.stringify(summary, null, 2)}\n`);
-  if (summary.planted !== undefined) return summary.planted.found === null ? 1 : 0;
+  if (summary.planted !== undefined) {
+    return summary.planted.found === null || summary.planted.excused.length > 0 ? 1 : 0;
+  }
   return failed.size > 0 || summary.nondeterministic.length > 0 ? 1 : 0;
 }
 
@@ -649,6 +740,20 @@ function report(
     console.log(
       `  ✓ ${planted.bug} found at seed ${String(planted.found.seed)} by ${planted.found.invariant}, shrunk to ${String(planted.found.shrunkTo)} faults`,
     );
+  }
+  if (planted !== undefined) {
+    console.log(
+      planted.excused.length === 0
+        ? `  ✓ nothing the bug broke was marked expected`
+        : `  ✗ marked expected with the bug, not without it, in ${String(planted.excused.length)} runs:`,
+    );
+    for (const e of planted.excused) {
+      for (const m of e.marks) {
+        console.log(
+          `    seed ${String(e.seed)}${e.shrunk ? ', shrunk' : ''}: ${m.invariant}${m.limit === undefined ? '' : ` (${m.limit})`}: ${m.message}`,
+        );
+      }
+    }
   }
   if (settings.ignore.length > 0) console.log(`  ignored: ${settings.ignore.join(', ')}`);
   if (summary.expected > 0)

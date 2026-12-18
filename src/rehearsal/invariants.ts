@@ -2,6 +2,7 @@
 // (milestone 4, "Safety invariants"): the plant's safety, the journals', liveness, then Troupe's.
 import { invariants, type Invariant } from '@kylewillett/troupe/rehearsal';
 import type { Layout } from '../layout/index.js';
+import type { PlantedBug } from '../sim/planted.js';
 import type { TimetablePlan } from '../timetable/index.js';
 import { withLimits } from './beyond.js';
 import { noConflictingRoutes } from './journal.js';
@@ -27,6 +28,11 @@ export const CLUSTER_RECOVERY_MS = 30_000;
 export interface InvariantOptions {
   /** The timings the run was on, which say how long an area has to notice a lie. Default `site`. */
   readonly timings?: Timings;
+  /**
+   * The bug the run planted, if any: each area's journal is then folded with the rules it kept,
+   * the bug included, so what the invariants read back is what the area believed (T7).
+   */
+  readonly planted?: PlantedBug;
 }
 
 /**
@@ -38,14 +44,18 @@ export function safetyInvariants(
   layout: Layout,
   options: InvariantOptions = {},
 ): RailwayInvariant[] {
-  const limits = { noticeMs: noticeMsOf(options.timings ?? 'site') };
+  const { planted } = options;
+  const limits = {
+    noticeMs: noticeMsOf(options.timings ?? 'site'),
+    ...(planted === undefined ? {} : { planted }),
+  };
   return [
     noCollision(layout),
     noPointsUnderTrain(layout),
     noRunThrough(layout),
     noOverrun(layout),
     noUnsafeAuthority(layout),
-    noConflictingRoutes(layout),
+    noConflictingRoutes(layout, planted),
   ].map((invariant) => withLimits(layout, invariant, limits));
 }
 
@@ -54,15 +64,22 @@ export function safetyInvariants(
  * safety, before liveness, so a seed is still shrunk for a collision before a lie merely unnoticed.
  */
 export function lieInvariants(layout: Layout, options: InvariantOptions = {}): RailwayInvariant[] {
-  const noticeMs = noticeMsOf(options.timings ?? 'site');
-  return [withLimits(layout, liesNoticed(layout, { noticeMs }), { noticeMs })];
+  const { planted } = options;
+  const limits = {
+    noticeMs: noticeMsOf(options.timings ?? 'site'),
+    ...(planted === undefined ? {} : { planted }),
+  };
+  return [withLimits(layout, liesNoticed(layout, limits), limits)];
 }
 
 /** The liveness invariants on a timetable: the railway gets moving again once the faults end. */
-export function livenessInvariants(timetable: TimetablePlan): RailwayInvariant[] {
+export function livenessInvariants(
+  timetable: TimetablePlan,
+  planted?: PlantedBug,
+): RailwayInvariant[] {
   return [
-    timetableRecovers(timetable.layout, timetable),
-    noRoutesLeftLocked(timetable.layout, timetable),
+    timetableRecovers(timetable.layout, timetable, planted === undefined ? {} : { planted }),
+    noRoutesLeftLocked(timetable.layout, timetable, planted),
   ];
 }
 
@@ -78,7 +95,7 @@ export function railwayInvariants(
   return [
     ...safetyInvariants(timetable.layout, options),
     ...lieInvariants(timetable.layout, options),
-    ...livenessInvariants(timetable),
+    ...livenessInvariants(timetable, options.planted),
     invariants.oneLiveInstance(),
     invariants.recovers({ withinMs: CLUSTER_RECOVERY_MS }),
   ];

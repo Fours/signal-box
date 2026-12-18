@@ -2,13 +2,10 @@
 // area decided, which no fault should be able to make wrong. The plant's invariants are the ones
 // the claim rests on; this one says where it broke when it does.
 import type { History } from '@kylewillett/troupe/rehearsal';
-import {
-  areaModel,
-  areaStreamId,
-  type AreaState,
-  type InterlockingEvent,
-} from '../interlocking/index.js';
+import { areaStreamId, type AreaState, type InterlockingEvent } from '../interlocking/index.js';
 import type { AreaId, Layout, Route, RouteId, SectionId } from '../layout/index.js';
+import type { PlantedBug } from '../sim/planted.js';
+import { plantedAreaModel } from './areas.js';
 import { episodes, sorted, type RailwayInvariant } from './violations.js';
 
 export const NO_CONFLICTING_ROUTES = 'noConflictingRoutes';
@@ -67,11 +64,11 @@ function trainLocked(state: AreaState): Map<SectionId, string> {
  * No area holds two routes set at once that conflict by the layout's conflict table, counting the
  * neighbours' routes whose overlaps it holds locked for them (decision 0013). No route is set over
  * a section locked for a train registered on an approach, and no route whose signal shows proceed
- * holds one (decision 0011). Each area's events are folded with its own `onEvent`, and judged
- * after every one.
+ * holds one (decision 0011). Each area's events are folded with its own `onEvent`, a bug the run
+ * planted in it included, and judged after every one.
  */
-export function noConflictingRoutes(layout: Layout): RailwayInvariant {
-  const models = new Map(layout.areas.map((a) => [a.id, areaModel(layout, a.id)]));
+export function noConflictingRoutes(layout: Layout, planted?: PlantedBug): RailwayInvariant {
+  const models = new Map(layout.areas.map((a) => [a.id, plantedAreaModel(layout, a.id, planted)]));
   const routes = new Map(layout.routeTable.map((r) => [r.id, r]));
   return {
     name: NO_CONFLICTING_ROUTES,

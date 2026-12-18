@@ -1,0 +1,28 @@
+{
+  "version": "e39e8fa+changes",
+  "mode": "contract",
+  "mix": "railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1266,
+  "ms": 591564,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 23205,
+  "violated": {},
+  "failed": 0,
+  "expected": 266,
+  "checkedTwice": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [],
+  "planted": {
+    "bug": "releases-at-head",
+    "found": null,
+    "excused": []
+  }
+}

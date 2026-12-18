@@ -1,0 +1,44 @@
+[
+  {
+    "name": "clears-before-detection",
+    "bug": "clears-before-detection",
+    "invariant": "noUnsafeAuthority",
+    "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving"
+  },
+  {
+    "name": "emergency-refusable",
+    "bug": "emergency-refusable",
+    "invariant": "noCollision",
+    "message": "The plant recorded train b2 striking the obstruction on J_T13"
+  },
+  {
+    "name": "forgets-suspicion",
+    "bug": "forgets-suspicion",
+    "invariant": "liesNoticed",
+    "message": "Area single didn't notice, 3.0 s on, that L_T11's track circuit read clear over u2"
+  },
+  {
+    "name": "ignores-reports",
+    "bug": "ignores-reports",
+    "invariant": "liesNoticed",
+    "message": "Area single didn't notice, 3.0 s on, that L_T5's track circuit read clear over u4"
+  },
+  {
+    "name": "no-correspondence",
+    "bug": "no-correspondence",
+    "invariant": "liesNoticed",
+    "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected reverse where they didn't lie"
+  },
+  {
+    "name": "no-sequence-check",
+    "bug": "no-sequence-check",
+    "invariant": "liesNoticed",
+    "message": "Area junction didn't notice, 3.0 s on, that J_T13's track circuit read clear over b2"
+  },
+  {
+    "name": "trusts-either-detector",
+    "bug": "trusts-either-detector",
+    "invariant": "noCollision",
+    "message": "The plant recorded train u4 striking the obstruction on T_T16"
+  }
+]

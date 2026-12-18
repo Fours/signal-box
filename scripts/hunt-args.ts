@@ -346,3 +346,37 @@ export function failingOf(
     (v) => !ignore.includes(v.invariant) && already?.has(v.invariant) !== true,
   );
 }
+
+/** The key a mark of `expected` is counted by: its invariant, and the limit it hit. */
+const markOf = (l: Limit): string => `${l.invariant}|${l.limit ?? ''}`;
+
+/**
+ * The narrowness check (milestone 5, T7): the violations a planted bug's run marked `expected`
+ * beyond what the same plan's run without the bug marked, counted by invariant and limit. A limit
+ * that marks more with the bug than without it excuses the bug, and is too wide (decision 0022).
+ * Counted, not matched by message, since the bug moves what follows it in time.
+ *
+ * The bug's run and the one without it part ways in time, so only what a bug could bring about
+ * counts: a mark on an invariant in `caughtBy`, one the bug is hunted by, either with no limit (a
+ * liveness rule's own, as for a dispatcher's bug) or with one of `onTheArea`, the limits that read
+ * what an area believed or did. A limit judged on the plant's record alone, such as an obstruction
+ * falling inside a train's braking distance, says the same of the world with the bug or without
+ * it, wherever the bug put the train. Nor does a train braking late in one run and not the other,
+ * or a train the bug had struck standing for good, which liveness marks.
+ */
+export function excusedBy(
+  withBug: readonly Limit[],
+  without: readonly Limit[],
+  caughtBy: readonly string[],
+  onTheArea: readonly string[],
+): Limit[] {
+  const left = new Map<string, number>();
+  for (const l of without) left.set(markOf(l), (left.get(markOf(l)) ?? 0) + 1);
+  return withBug.filter((l) => {
+    if (!caughtBy.includes(l.invariant)) return false;
+    if (l.limit !== undefined && !onTheArea.includes(l.limit)) return false;
+    const n = left.get(markOf(l)) ?? 0;
+    if (n > 0) left.set(markOf(l), n - 1);
+    return n === 0;
+  });
+}

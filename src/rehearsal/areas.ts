@@ -17,6 +17,7 @@ import {
 } from '../interlocking/index.js';
 import type { AreaId, Layout, PointsId, SectionId } from '../layout/index.js';
 import type { TrainId } from '../plant/index.js';
+import { internalsOf, type PlantedBug } from '../sim/planted.js';
 import { streamEvents } from './journal.js';
 
 /** A value over time: each change, in time order, from `initial` before the first. */
@@ -107,7 +108,23 @@ const sameReadings = (a: DetectorReadings | undefined, b: DetectorReadings | und
     a.axleCounter === b.axleCounter &&
     a.disturbed === b.disturbed);
 
-/** Each area's beliefs over the run, folded from its journal in the history. */
+/**
+ * An area's model with the bug a run planted in its rules, if any: a journal is folded with the
+ * rules the area kept, so what the rehearsal reads back is what the area believed (milestone 5,
+ * T7). A bug planted elsewhere leaves the area's rules as they are.
+ */
+export function plantedAreaModel(
+  layout: Layout,
+  area: AreaId,
+  planted: PlantedBug | undefined,
+): ReturnType<typeof areaModel> {
+  return areaModel(layout, area, internalsOf(planted).area.planted ?? null);
+}
+
+/**
+ * Each area's beliefs over the run, folded from its journal in the history with its own rules,
+ * the bug a run planted in them included.
+ */
 /** The section a train's emergency stop is for, if it's held under one for a section gone occupied. */
 function stoppedFor(state: AreaState, train: TrainId): SectionId | null {
   const cause = state.trains[train]?.emergency?.cause;
@@ -116,10 +133,14 @@ function stoppedFor(state: AreaState, train: TrainId): SectionId | null {
     : null;
 }
 
-export function areaBeliefs(layout: Layout, history: History): ReadonlyMap<AreaId, AreaBeliefs> {
+export function areaBeliefs(
+  layout: Layout,
+  history: History,
+  planted?: PlantedBug,
+): ReadonlyMap<AreaId, AreaBeliefs> {
   const beliefs = new Map<AreaId, AreaBeliefs>();
   for (const { id: area } of layout.areas) {
-    const model = areaModel(layout, area);
+    const model = plantedAreaModel(layout, area, planted);
     const events = streamEvents<InterlockingEvent>(history, areaStreamId(layout, area));
     let state = model.initial;
     const started: number[] = [];

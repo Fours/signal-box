@@ -1,12 +1,12 @@
-// What `npm run hunt -- --planted <bug>` found for each planted bug (milestone 4, T6), which
-// planted.test.ts replays. Recorded from the hunt, never edited by hand: a change to what runs draw,
+// What `npm run hunt -- --planted <bug>` found for each planted bug (milestone 4, T6, and milestone
+// 5, T7), which planted.test.ts replays. Recorded from the hunt, never edited by hand: a change to what runs draw,
 // or when, moves the seeds, and the hunt records them again.
 import type { PlantedBug } from '../../src/rehearsal/index.js';
 
 /** A planted bug the hunt found, and shrank. */
 export interface FoundPlanted {
   readonly bug: PlantedBug;
-  readonly mix: 'all' | 'nodes' | 'network' | 'railway' | 'heavy';
+  readonly mix: 'all' | 'nodes' | 'network' | 'railway' | 'heavy' | 'lies';
   readonly mode: 'contract' | 'chaos';
   /**
    * The lowest seed whose run broke the invariant with the bug, and nothing before it, and not
@@ -103,6 +103,97 @@ export const PLANTED_RUNS: readonly (FoundPlanted | ToleratedPlanted)[] = [
     test: 'test/interlocking/planted.test.ts',
   },
   {
+    bug: 'no-sequence-check',
+    mix: 'lies',
+    mode: 'contract',
+    seed: 91,
+    seedsRun: 100,
+    invariant: 'liesNoticed',
+    message: "Area junction didn't notice, 3.0 s on, that J_T13's track circuit read clear over b2",
+    faults: 27,
+    shrunkTo: 1,
+    runs: 126,
+    line: 'eyJzZWVkIjo5MSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjEyMjIwMCwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjo1MzE1LCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxMyJ9fV0sInVudGlsTXMiOjEyNTIwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEganVuY3Rpb24gZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgSl9UMTMncyB0cmFjayBjaXJjdWl0IHJlYWQgY2xlYXIgb3ZlciBiMiJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJlMzllOGZhK2NoYW5nZXMrcGxhbnRlZD1uby1zZXF1ZW5jZS1jaGVjayIsInZlcnNpb24iOiIxLjguMCJ9',
+  },
+  {
+    bug: 'ignores-reports',
+    mix: 'lies',
+    mode: 'contract',
+    seed: 1,
+    seedsRun: 14,
+    invariant: 'liesNoticed',
+    message: "Area single didn't notice, 3.0 s on, that L_T5's track circuit read clear over u4",
+    faults: 26,
+    shrunkTo: 1,
+    runs: 16,
+    line: 'eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NjcwNDcyLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjQ5NTI4LCJkYXRhIjp7InNlY3Rpb24iOiJMX1Q1In19XSwidW50aWxNcyI6NzAzNzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSBzaW5nbGUgZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgTF9UNSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIHU0In0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWlnbm9yZXMtcmVwb3J0cyIsInZlcnNpb24iOiIxLjguMCJ9',
+  },
+  {
+    bug: 'trusts-either-detector',
+    mix: 'lies',
+    mode: 'contract',
+    seed: 6,
+    seedsRun: 15,
+    invariant: 'noCollision',
+    message: 'The plant recorded train u4 striking the obstruction on T_T16',
+    faults: 30,
+    shrunkTo: 1,
+    runs: 55,
+    line: 'eyJzZWVkIjo2LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NjEzODc3LCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjEwNjEyMiwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UMTYiLCJvZmZzZXQiOjc2fX1dLCJ1bnRpbE1zIjo2MjU5MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub0NvbGxpc2lvbiIsIm1lc3NhZ2UiOiJUaGUgcGxhbnQgcmVjb3JkZWQgdHJhaW4gdTQgc3RyaWtpbmcgdGhlIG9ic3RydWN0aW9uIG9uIFRfVDE2In0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPXRydXN0cy1laXRoZXItZGV0ZWN0b3IiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+  },
+  {
+    bug: 'resets-without-agreement',
+    mix: 'lies',
+    mode: 'contract',
+    seedsRun: 1_000,
+    why:
+      'A counter reset over a train still has the track circuit beside it reading the train, so ' +
+      'the section reads occupied, and once the train counts out past zero the counter is ' +
+      'disturbed again. Only a track circuit lying at the same moment could hide the train: ' +
+      'resetOverTrain, two failures. Hunted on heavy, and on lies in chaos mode, 1,000 seeds each.',
+    test: 'test/rehearsal/tolerated.test.ts',
+  },
+  {
+    bug: 'forgets-suspicion',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 165,
+    seedsRun: 176,
+    invariant: 'liesNoticed',
+    message: "Area single didn't notice, 3.0 s on, that L_T11's track circuit read clear over u2",
+    faults: 63,
+    shrunkTo: 2,
+    runs: 237,
+    line: 'eyJzZWVkIjoxNjUsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjozNzQwMDAsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6ODc3MzYsImRhdGEiOnsic2VjdGlvbiI6IkxfVDExIn19LHsiYXQiOjM4NTgwNywia2lsbCI6Im5vZGUtMiIsInJlc3RhcnRBZnRlck1zIjo2OTYxfV0sInVudGlsTXMiOjM5NzUyMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEgc2luZ2xlIGRpZG4ndCBub3RpY2UsIDMuMCBzIG9uLCB0aGF0IExfVDExJ3MgdHJhY2sgY2lyY3VpdCByZWFkIGNsZWFyIG92ZXIgdTIifSwic2NlbmFyaW9WZXJzaW9uIjoiZTM5ZThmYStjaGFuZ2VzK3BsYW50ZWQ9Zm9yZ2V0cy1zdXNwaWNpb24iLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+  },
+  {
+    bug: 'no-correspondence',
+    mix: 'lies',
+    mode: 'contract',
+    seed: 3,
+    seedsRun: 12,
+    invariant: 'liesNoticed',
+    message:
+      "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected reverse where they didn't lie",
+    faults: 29,
+    shrunkTo: 1,
+    runs: 135,
+    line: 'eyJzZWVkIjozLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MzU3MTAwLCJ3b3JsZCI6ImRldGVjdGlvblN0dWNrIiwibXMiOjMwNzQsImRhdGEiOnsicG9pbnRzIjoiVF9QNCIsInBvc2l0aW9uIjoicmV2ZXJzZSJ9fV0sInVudGlsTXMiOjM2MDEwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEgdGVybWludXMgZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgcG9pbnRzIFRfUDQgcmVhZCBkZXRlY3RlZCByZXZlcnNlIHdoZXJlIHRoZXkgZGlkbid0IGxpZSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJlMzllOGZhK2NoYW5nZXMrcGxhbnRlZD1uby1jb3JyZXNwb25kZW5jZSIsInZlcnNpb24iOiIxLjguMCJ9',
+  },
+  {
+    bug: 'clears-before-detection',
+    mix: 'railway',
+    mode: 'contract',
+    seed: 1,
+    seedsRun: 8,
+    invariant: 'noUnsafeAuthority',
+    message: "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+    faults: 21,
+    shrunkTo: 0,
+    runs: 7,
+    line: 'eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTQ1MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1MSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzEgYWNyb3NzIHBvaW50cyBMX1AzLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWNsZWFycy1iZWZvcmUtZGV0ZWN0aW9uIiwidmVyc2lvbiI6IjEuOC4wIn0',
+  },
+  {
     bug: 'deadline-from-answer',
     mix: 'railway',
     mode: 'contract',
@@ -112,6 +203,19 @@ export const PLANTED_RUNS: readonly (FoundPlanted | ToleratedPlanted)[] = [
       'for the train, by its route and by occupancy, so radio delays of 10 s on every train break ' +
       'no safety invariant.',
     test: 'test/rehearsal/tolerated.test.ts',
+  },
+  {
+    bug: 'emergency-refusable',
+    mix: 'lies',
+    mode: 'contract',
+    seed: 19,
+    seedsRun: 28,
+    invariant: 'noCollision',
+    message: 'The plant recorded train b2 striking the obstruction on J_T13',
+    faults: 25,
+    shrunkTo: 1,
+    runs: 128,
+    line: 'eyJzZWVkIjoxOSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjk3MTAwLCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjI3OTU3LCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxMyIsIm9mZnNldCI6Mzk1fX1dLCJ1bnRpbE1zIjoxMDg1MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub0NvbGxpc2lvbiIsIm1lc3NhZ2UiOiJUaGUgcGxhbnQgcmVjb3JkZWQgdHJhaW4gYjIgc3RyaWtpbmcgdGhlIG9ic3RydWN0aW9uIG9uIEpfVDEzIn0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWVtZXJnZW5jeS1yZWZ1c2FibGUiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
   },
   {
     bug: 'no-single-line-claim',

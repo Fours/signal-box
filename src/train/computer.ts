@@ -452,6 +452,15 @@ export function trainComputer(
         ? { ...state, stopped: { ...state.stopped, [msg.area]: { ...stop, seq: msg.inReplyTo } } }
         : state;
     }
+    // Planted: emergency-refusable refuses a stop the train can't stop short of at its service
+    // rate, as it refuses a shortening, and runs on with what it held.
+    if (internals.planted === 'emergency-refusable') {
+      const rest = state.held.filter((h) => h.area !== msg.area);
+      if (!takesUp(state, rest)) {
+        if (state.refused[msg.area] === msg.version) return state;
+        return report({ ...state, refused: { ...state.refused, [msg.area]: msg.version } }, ctx);
+      }
+    }
     ctx.log.warn('Emergency stop', { area: msg.area, version: msg.version });
     const next: TrainComputerState = {
       ...state,

@@ -1,0 +1,183 @@
+{
+  "version": "e39e8fa+changes",
+  "mode": "contract",
+  "mix": "lies",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 15,
+  "runs": 519,
+  "ms": 786027,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 416,
+  "violated": {
+    "noCollision": 3,
+    "noPointsUnderTrain": 1
+  },
+  "failed": 3,
+  "expected": 6,
+  "checkedTwice": 0,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 6,
+      "invariant": "noCollision",
+      "message": "The plant recorded train u4 striking the obstruction on T_T16",
+      "faults": 30,
+      "shrunkTo": 1,
+      "untilMs": 625901,
+      "runs": 55,
+      "line": "eyJzZWVkIjo2LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NjEzODc3LCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjEwNjEyMiwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UMTYiLCJvZmZzZXQiOjc2fX1dLCJ1bnRpbE1zIjo2MjU5MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub0NvbGxpc2lvbiIsIm1lc3NhZ2UiOiJUaGUgcGxhbnQgcmVjb3JkZWQgdHJhaW4gdTQgc3RyaWtpbmcgdGhlIG9ic3RydWN0aW9uIG9uIFRfVDE2In0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPXRydXN0cy1laXRoZXItZGV0ZWN0b3IiLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 9,
+      "invariant": "noCollision",
+      "message": "The plant recorded train u1 striking the obstruction on L_T15",
+      "faults": 26,
+      "shrunkTo": 1,
+      "untilMs": 84901,
+      "runs": 136,
+      "line": "eyJzZWVkIjo5LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NzM1MDAsIndvcmxkIjoib2JzdHJ1Y3Rpb24iLCJtcyI6NTg5MDMsImRhdGEiOnsic2VjdGlvbiI6IkxfVDE1Iiwib2Zmc2V0Ijo3MH19XSwidW50aWxNcyI6ODQ5MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub0NvbGxpc2lvbiIsIm1lc3NhZ2UiOiJUaGUgcGxhbnQgcmVjb3JkZWQgdHJhaW4gdTEgc3RyaWtpbmcgdGhlIG9ic3RydWN0aW9uIG9uIExfVDE1In0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPXRydXN0cy1laXRoZXItZGV0ZWN0b3IiLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 12,
+      "invariant": "noCollision",
+      "message": "The plant recorded train u2 striking the obstruction on L_T9",
+      "faults": 33,
+      "shrunkTo": 2,
+      "untilMs": 234201,
+      "runs": 307,
+      "line": "eyJzZWVkIjoxMiwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjEyMzgwMiwicGF1c2UiOiJub2RlLTMiLCJtcyI6MzM5Mn0seyJhdCI6MjE5ODAwLCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjE4OTE4LCJkYXRhIjp7InNlY3Rpb24iOiJMX1Q5Iiwib2Zmc2V0IjozMDZ9fV0sInVudGlsTXMiOjIzNDIwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vQ29sbGlzaW9uIiwibWVzc2FnZSI6IlRoZSBwbGFudCByZWNvcmRlZCB0cmFpbiB1MiBzdHJpa2luZyB0aGUgb2JzdHJ1Y3Rpb24gb24gTF9UOSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJlMzllOGZhK2NoYW5nZXMrcGxhbnRlZD10cnVzdHMtZWl0aGVyLWRldGVjdG9yIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "without": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on L_T9",
+          "time": 234200,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["L_T9"]
+          }
+        }
+      ],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 6,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on T_T16",
+          "time": 86500,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["T_T16"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T16"]
+          },
+          "why": "u2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 9,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on L_T15",
+          "time": 84900,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["L_T15"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T15", "T_T13", "T_T15"]
+          },
+          "why": "u1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 12,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on L_T9",
+          "time": 244000,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["L_T9"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T9", "T_T13"]
+          },
+          "why": "u2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 14,
+      "violations": [
+        {
+          "invariant": "noPointsUnderTrain",
+          "message": "Points J_P1 are moving with J_T3 occupied",
+          "time": 138100,
+          "about": {
+            "points": ["J_P1"],
+            "sections": ["J_T3"],
+            "trains": []
+          }
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "trusts-either-detector",
+    "found": {
+      "seed": 6,
+      "invariant": "noCollision",
+      "message": "The plant recorded train u4 striking the obstruction on T_T16",
+      "faults": 30,
+      "shrunkTo": 1,
+      "untilMs": 625901,
+      "runs": 55,
+      "line": "eyJzZWVkIjo2LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NjEzODc3LCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjEwNjEyMiwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UMTYiLCJvZmZzZXQiOjc2fX1dLCJ1bnRpbE1zIjo2MjU5MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub0NvbGxpc2lvbiIsIm1lc3NhZ2UiOiJUaGUgcGxhbnQgcmVjb3JkZWQgdHJhaW4gdTQgc3RyaWtpbmcgdGhlIG9ic3RydWN0aW9uIG9uIFRfVDE2In0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPXRydXN0cy1laXRoZXItZGV0ZWN0b3IiLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

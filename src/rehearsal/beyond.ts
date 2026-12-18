@@ -15,6 +15,7 @@ import {
   type SectionId,
 } from '../layout/index.js';
 import { trackOf, type Approaching, type PlantRecord, type TrainId } from '../plant/index.js';
+import type { PlantedBug } from '../sim/planted.js';
 import { anyIn, areaBeliefs, type AreaBeliefs, type Timeline } from './areas.js';
 import { liesOf, type LieOnRecord, type Stretch } from './lies.js';
 import { plantRecords, spansOf, type OnSection } from './notes.js';
@@ -34,6 +35,15 @@ export const LIMITS = [
 ] as const;
 export type Limit = (typeof LIMITS)[number];
 
+/**
+ * The limits whose conditions include what an area believed or did: `unseenUnheard`, that it never
+ * believed the section occupied and held no authority for the train, and `resetOverTrain`, a reset
+ * it asked for. A bug in the control system can bring these about, so they're the ones that could
+ * excuse it, and the narrowness check (T7) counts only them. Every other limit is judged on the
+ * plant's record alone, the faults and where trains were, whatever the area did.
+ */
+export const LIMITS_ON_THE_AREA: readonly Limit[] = ['unseenUnheard', 'resetOverTrain'];
+
 /** A limit a violation hit, and why, in words. */
 export interface Beyond {
   readonly limit: Limit;
@@ -47,6 +57,8 @@ export interface BeyondOptions {
    * trip and a train passing a joint (`NOTICE_MS`).
    */
   readonly noticeMs: number;
+  /** The bug the run planted, so each area's journal is folded with the rules it kept. */
+  readonly planted?: PlantedBug;
 }
 
 /**
@@ -166,7 +178,7 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
     moves,
     stuck,
     late,
-    areas: memo(() => areaBeliefs(layout, history)),
+    areas: memo(() => areaBeliefs(layout, history, options.planted)),
     lookbackMs: (layout.lineSpeed / DEFAULT_SLOWEST_BRAKING) * 1_000,
     options,
   };

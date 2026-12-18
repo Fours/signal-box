@@ -158,7 +158,9 @@ export function railwayScenarioOptions(
       }),
     setup: planted === undefined ? railwaySetup : (ctx) => railwaySetup(ctx, { planted }),
     faults,
-    invariants: options.invariants ?? railwayInvariants(timetable, { timings }),
+    invariants:
+      options.invariants ??
+      railwayInvariants(timetable, { timings, ...(planted === undefined ? {} : { planted }) }),
     ...(version === undefined ? {} : { version }),
   };
 }

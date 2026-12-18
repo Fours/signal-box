@@ -1,0 +1,81 @@
+{
+  "version": "e39e8fa+changes",
+  "mode": "contract",
+  "mix": "lies",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 28,
+  "runs": 171,
+  "ms": 354391,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 767,
+  "violated": {
+    "noCollision": 1
+  },
+  "failed": 1,
+  "expected": 15,
+  "checkedTwice": 0,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 19,
+      "invariant": "noCollision",
+      "message": "The plant recorded train b2 striking the obstruction on J_T13",
+      "faults": 25,
+      "shrunkTo": 1,
+      "untilMs": 108501,
+      "runs": 128,
+      "line": "eyJzZWVkIjoxOSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjk3MTAwLCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjI3OTU3LCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxMyIsIm9mZnNldCI6Mzk1fX1dLCJ1bnRpbE1zIjoxMDg1MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub0NvbGxpc2lvbiIsIm1lc3NhZ2UiOiJUaGUgcGxhbnQgcmVjb3JkZWQgdHJhaW4gYjIgc3RyaWtpbmcgdGhlIG9ic3RydWN0aW9uIG9uIEpfVDEzIn0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWVtZXJnZW5jeS1yZWZ1c2FibGUiLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 19,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b2 striking the obstruction on J_T13",
+          "time": 113700,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T13"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "b2", "u1", "u2", "u4"],
+            "sections": ["J_T1", "J_T13", "L_T2", "T_T13", "T_T15"]
+          },
+          "why": "b2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "emergency-refusable",
+    "found": {
+      "seed": 19,
+      "invariant": "noCollision",
+      "message": "The plant recorded train b2 striking the obstruction on J_T13",
+      "faults": 25,
+      "shrunkTo": 1,
+      "untilMs": 108501,
+      "runs": 128,
+      "line": "eyJzZWVkIjoxOSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjk3MTAwLCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjI3OTU3LCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxMyIsIm9mZnNldCI6Mzk1fX1dLCJ1bnRpbE1zIjoxMDg1MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub0NvbGxpc2lvbiIsIm1lc3NhZ2UiOiJUaGUgcGxhbnQgcmVjb3JkZWQgdHJhaW4gYjIgc3RyaWtpbmcgdGhlIG9ic3RydWN0aW9uIG9uIEpfVDEzIn0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWVtZXJnZW5jeS1yZWZ1c2FibGUiLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

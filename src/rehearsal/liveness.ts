@@ -27,7 +27,14 @@ import {
   type TimetablePlan,
   type WorkingPlan,
 } from '../timetable/index.js';
-import { areaBeliefs, valueAt, type AreaBeliefs, type Timeline } from './areas.js';
+import type { PlantedBug } from '../sim/planted.js';
+import {
+  areaBeliefs,
+  plantedAreaModel,
+  valueAt,
+  type AreaBeliefs,
+  type Timeline,
+} from './areas.js';
 import { streamEvents } from './journal.js';
 import { plantRecords, railwayOf } from './notes.js';
 import { sorted, type RailwayInvariant, type RailwayViolation } from './violations.js';
@@ -318,6 +325,8 @@ function overranBy(
 export interface TimetableRecoversOptions {
   /** How long the railway may stand still once the faults end. Default `RECOVERY_MS`. */
   readonly withinMs?: number;
+  /** The bug the run planted, so each area's journal is folded with the rules it kept. */
+  readonly planted?: PlantedBug;
 }
 
 const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
@@ -590,7 +599,7 @@ export function timetableRecovers(
       const found: RailwayViolation[] = [];
       let beliefs: ReadonlyMap<string, AreaBeliefs> | undefined;
       const outlasting = (time: number) => () => {
-        beliefs ??= areaBeliefs(layout, history);
+        beliefs ??= areaBeliefs(layout, history, options.planted);
         return {
           suspect: suspicionOutlasting(beliefs, healed, time),
           lost: correspondenceOutlasting(beliefs, healed, time),
@@ -670,8 +679,12 @@ function heldUnder(
  * train that overran, standing in it until a signaller sends it on, is `expected`, as its
  * standstill is (T8's hunt).
  */
-export function noRoutesLeftLocked(layout: Layout, plan: TimetablePlan): RailwayInvariant {
-  const models = new Map(layout.areas.map((a) => [a.id, areaModel(layout, a.id)]));
+export function noRoutesLeftLocked(
+  layout: Layout,
+  plan: TimetablePlan,
+  planted?: PlantedBug,
+): RailwayInvariant {
+  const models = new Map(layout.areas.map((a) => [a.id, plantedAreaModel(layout, a.id, planted)]));
   const dispatcher = dispatcherStreamId(plan);
   const points = progressPoints(plan);
   return {

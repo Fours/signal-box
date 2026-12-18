@@ -1,0 +1,28 @@
+{
+  "version": "e39e8fa+changes",
+  "mode": "contract",
+  "mix": "all",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1255,
+  "ms": 577714,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 45904,
+  "violated": {},
+  "failed": 0,
+  "expected": 255,
+  "checkedTwice": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [],
+  "planted": {
+    "bug": "trusts-old-occupancy",
+    "found": null,
+    "excused": []
+  }
+}

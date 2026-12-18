@@ -1,0 +1,3090 @@
+{
+  "version": "e39e8fa+changes",
+  "mode": "contract",
+  "mix": "lies",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 139,
+  "runs": 713,
+  "ms": 1415468,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 3926,
+  "violated": {
+    "noUnsafeAuthority": 132,
+    "liesNoticed": 3,
+    "noPointsUnderTrain": 1
+  },
+  "failed": 1,
+  "expected": 70,
+  "checkedTwice": 0,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 131,
+      "invariant": "noPointsUnderTrain",
+      "message": "Points J_P4 are moving with J_T15 occupied",
+      "faults": 35,
+      "shrunkTo": 10,
+      "untilMs": 1200000,
+      "runs": 503,
+      "line": "eyJzZWVkIjoxMzEsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0Ijo1OTUyLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjE1MzQ4LCJkYXRhIjp7InNlY3Rpb24iOiJUX1QxMyJ9fSx7ImF0Ijo5Nzg5Niwia2lsbCI6Im5vZGUtMyIsInJlc3RhcnRBZnRlck1zIjo3ODg3fSx7ImF0IjoyMTEyMDAsIndvcmxkIjoiYXhsZUNvdW50ZXJDbGVhciIsIm1zIjo0MDUxOCwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UMTUifX0seyJhdCI6MjUzMTAyLCJraWxsIjoibm9kZS0yIiwicmVzdGFydEFmdGVyTXMiOjM5MzN9LHsiYXQiOjI1NjYzOCwia2lsbCI6Im5vZGUtMSIsInJlc3RhcnRBZnRlck1zIjoxMzg3fSx7ImF0IjoyNjM1MDUsInBhdXNlIjoibm9kZS0zIiwibXMiOjYwNTZ9LHsiYXQiOjI2NDQ3OCwia2lsbCI6Im5vZGUtMiIsInJlc3RhcnRBZnRlck1zIjoxMTk5fSx7ImF0IjoyNzk2MDAsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NjEyMjIsImRhdGEiOnsidHJhaW4iOjN9fSx7ImF0IjozMzQ1MDQsInBhdXNlIjoibm9kZS0xIiwibXMiOjUxMDh9LHsiYXQiOjM5NDYyMywid29ybGQiOiJvYnN0cnVjdGlvbiIsIm1zIjoxODI1OSwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMTUiLCJvZmZzZXQiOjc2fX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Qb2ludHNVbmRlclRyYWluIiwibWVzc2FnZSI6IlBvaW50cyBKX1A0IGFyZSBtb3Zpbmcgd2l0aCBKX1QxNSBvY2N1cGllZCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJlMzllOGZhK2NoYW5nZXMrcGxhbnRlZD1jbGVhcnMtYmVmb3JlLWRldGVjdGlvbiIsInZlcnNpb24iOiIxLjguMCJ9",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 1,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 20700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T7"]
+          },
+          "why": "L_T9 (since 391.4 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points T_P2 (since 132.0 s), T_P4 (since 214.9 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 5,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal T_S7 across points L_P2, which are moving",
+          "time": 283300,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P2"],
+            "signals": ["T_S7"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T12", "L_T5", "T_T13"]
+          },
+          "why": "points T_P5 (since 680.6 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010), and u2 (L_T12, since 388.2 s) stood under an emergency stop from before the faults ended, for the section it stands in, which only a signaller examining the line could lift (decision 0025)"
+        }
+      ]
+    },
+    {
+      "seed": 8,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal T_S7 across points L_P2, which are moving",
+          "time": 358200,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P2"],
+            "signals": ["T_S7"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b1 striking the obstruction on J_T2",
+          "time": 309200,
+          "about": {
+            "trains": ["b1"],
+            "sections": ["J_T2"]
+          },
+          "why": "the obstruction on J_T2 appeared 25 m ahead of b1 at 11.4 m/s, inside the 88 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T2", "L_T11", "T_T1", "T_T5"]
+          },
+          "why": "b1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 9,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on J_T4",
+          "time": 703300,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["J_T4"]
+          },
+          "why": "the obstruction on J_T4 appeared 157 m ahead of u2 at 20.0 m/s, inside the 227 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["J_T4", "T_T13", "T_T5"]
+          },
+          "why": "u2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 10,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T9", "T_T13"]
+          },
+          "why": "points T_P1 (since 399.8 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 11,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 11800,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S2",
+          "time": 276700,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S2"]
+          },
+          "why": "the train was braking late, needing up to 181 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T6", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 12,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S3 across points L_P3, which are moving",
+          "time": 14700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S3"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on J_T5",
+          "time": 618800,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["J_T5"]
+          },
+          "why": "the obstruction on J_T5 appeared 7 m ahead of u2 at 20.0 m/s, inside the 227 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        }
+      ]
+    },
+    {
+      "seed": 13,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 14,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 15,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 16,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 17,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to joint T_J6 across points T_P6, which are moving",
+          "time": 484600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["T_P6"],
+            "signals": []
+          }
+        }
+      ]
+    },
+    {
+      "seed": 18,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 19,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T2", "T_T13", "T_T15"]
+          },
+          "why": "L_T5 (since 108.1 s), L_T6 (since 108.1 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points T_P5 (since 546.7 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 20,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 57600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T15", "T_T5"]
+          },
+          "why": "u4 (T_T15, since 633.9 s) stood under an emergency stop from before the faults ended, for the section it stands in, which only a signaller examining the line could lift (decision 0025)"
+        }
+      ]
+    },
+    {
+      "seed": 21,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 22,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u4 striking the obstruction on T_T13",
+          "time": 84800,
+          "about": {
+            "trains": ["u4"],
+            "sections": ["T_T13"]
+          },
+          "why": "the obstruction on T_T13 appeared 0 m ahead of u4 at 0.0 m/s, inside the 0 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T7"]
+          },
+          "why": "u4 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 23,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T11", "L_T5", "T_T5"]
+          },
+          "why": "points J_P3 (since 106.0 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 24,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which lie against it",
+          "time": 9600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 728.4 s to 1148.4 s, 420.0 s after a train last moved the timetable on: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1148400,
+          "about": {
+            "trains": ["b1", "b2", "u1", "u2", "u4"],
+            "sections": ["J_T1", "J_T7", "L_T11", "L_T5", "T_T5"]
+          },
+          "why": "b2 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 25,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 passed the end of its authority, signal L_S3",
+          "time": 176100,
+          "about": {
+            "trains": ["u1"],
+            "signals": ["L_S3"]
+          },
+          "why": "the train was braking late, needing up to 80 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T6", "T_T13", "T_T7"]
+          },
+          "why": "u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 26,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to signal L_S8 across points T_P2, which are moving",
+          "time": 12200,
+          "about": {
+            "trains": ["u2"],
+            "points": ["T_P2"],
+            "signals": ["L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 27,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T7"]
+          },
+          "why": "points T_P2 (since 69.4 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 28,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "J_T5", "T_T13", "T_T15"]
+          },
+          "why": "points J_P1 (since 240.5 s), J_P4 (since 138.8 s), L_P1 (since 6.0 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 29,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 30,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T7"]
+          },
+          "why": "T_T1 (since 68.1 s), T_T2 (since 68.1 s), T_T3 (since 68.1 s), T_T4 (since 68.1 s), T_T6 (since 68.1 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 32,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 33,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to joint J_J7 across points J_P4, which are moving",
+          "time": 1039000,
+          "about": {
+            "trains": ["u1"],
+            "points": ["J_P4"],
+            "signals": []
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "Train b2 ran through the obstruction on J_T11",
+          "time": 77800,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T11"]
+          },
+          "why": "b2 was placed on the railway into J_T11, where the obstruction already lay",
+          "limit": "alreadyOccupied"
+        }
+      ]
+    },
+    {
+      "seed": 34,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 16600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on J_T4",
+          "time": 635600,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["J_T4"]
+          },
+          "why": "the obstruction on J_T4 appeared 0 m ahead of u2 at 20.0 m/s, inside the 227 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        }
+      ]
+    },
+    {
+      "seed": 35,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 36,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 12900,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 37,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T11", "T_T13", "T_T5"]
+          },
+          "why": "L_T15 (since 390.8 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points T_P3 (since 611.9 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 38,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 11700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 39,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
+          },
+          "why": "points T_P6 (since 711.9 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 40,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 9700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S6",
+          "time": 412600,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S6"]
+          },
+          "why": "the train was braking late, needing up to 88 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T10", "L_T5", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 41,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to signal J_S8 across points J_P1, which are moving",
+          "time": 297300,
+          "about": {
+            "trains": ["u2"],
+            "points": ["J_P1"],
+            "signals": ["J_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 43,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 11700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u4 striking the obstruction on T_T13",
+          "time": 459100,
+          "about": {
+            "trains": ["u4"],
+            "sections": ["T_T13"]
+          },
+          "why": "the obstruction on T_T13 appeared 0 m ahead of u4 at 0.0 m/s, inside the 0 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
+          },
+          "why": "u4 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 44,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S2",
+          "time": 264600,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S2"]
+          },
+          "why": "the train was braking late, needing up to 133 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T7", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 45,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T2", "T_T13", "T_T15"]
+          },
+          "why": "points L_P3 (since 410.4 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010), and u1 (L_T2, since 106.4 s) stood under an emergency stop from before the faults ended, for the section it stands in, which only a signaller examining the line could lift (decision 0025)"
+        }
+      ]
+    },
+    {
+      "seed": 46,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 47,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 48,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on J_T1",
+          "time": 5200,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["J_T1"]
+          },
+          "why": "u1 was placed on the railway into J_T1, where the obstruction already lay",
+          "limit": "alreadyOccupied"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T11", "T_T13"]
+          },
+          "why": "u1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 49,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on T_T4",
+          "time": 152000,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["T_T4"]
+          },
+          "why": "the obstruction on T_T4 appeared 24 m ahead of u2 at 11.6 m/s, inside the 91 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T4"]
+          },
+          "why": "u2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 50,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T1", "T_T13", "T_T15"]
+          },
+          "why": "L_T15 (since 532.7 s), T_T15 (since 286.2 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points J_P1 (since 87.6 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010), and u1 (L_T1, since 88.4 s) stood under an emergency stop from before the faults ended, for the section it stands in, which only a signaller examining the line could lift (decision 0025)"
+        }
+      ]
+    },
+    {
+      "seed": 51,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 16600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 52,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 14700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b2 striking the obstruction on J_T11",
+          "time": 60200,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T11"]
+          },
+          "why": "b2 was placed on the railway into J_T11, where the obstruction already lay",
+          "limit": "alreadyOccupied"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "b2", "u1", "u2", "u4"],
+            "sections": ["J_T1", "J_T11", "J_T5", "T_T13", "T_T15"]
+          },
+          "why": "b2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 53,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 54,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 9600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 56,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T9", "T_T13"]
+          },
+          "why": "points T_P4 (since 231.8 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 57,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 16600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on L_T3",
+          "time": 183700,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["L_T3"]
+          },
+          "why": "the obstruction on L_T3 appeared 0 m ahead of u1 at 9.7 m/s, inside the 68 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T11", "L_T3", "T_T13"]
+          },
+          "why": "u1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 58,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T9", "T_T13"]
+          },
+          "why": "T_T10 (since 17.6 s), T_T11 (since 17.6 s), T_T12 (since 17.6 s), T_T13 (since 17.6 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 59,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 98200,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T13", "T_T12", "T_T5"]
+          },
+          "why": "u4 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 60,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 passed the end of its authority, signal L_S3",
+          "time": 172800,
+          "about": {
+            "trains": ["u1"],
+            "signals": ["L_S3"]
+          },
+          "why": "the train was braking late, needing up to 140 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b2", "u1", "u2", "u4"],
+            "sections": ["J_T13", "L_T6", "T_T13", "T_T15"]
+          },
+          "why": "u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 61,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 62,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 85700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T11", "L_T13", "T_T13"]
+          },
+          "why": "u1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 63,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to joint J_J7 across points J_P1, which are moving",
+          "time": 290500,
+          "about": {
+            "trains": ["u2"],
+            "points": ["J_P1"],
+            "signals": []
+          }
+        }
+      ]
+    },
+    {
+      "seed": 64,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which lie against it",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 66,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 67,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 17200,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 68,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to joint J_J7 across points J_P1, which are moving",
+          "time": 400500,
+          "about": {
+            "trains": ["u2"],
+            "points": ["J_P1"],
+            "signals": []
+          }
+        }
+      ]
+    },
+    {
+      "seed": 69,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 70,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 727.9 s to 1147.9 s, 420.0 s after a train last moved the timetable on: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1147900,
+          "about": {
+            "trains": ["b1", "b2", "u1", "u2", "u4"],
+            "sections": ["J_T1", "J_T11", "L_T11", "L_T5", "T_T5"]
+          },
+          "why": "J_T11 (since 108.0 s), J_T12 (since 108.0 s), J_T7 (since 108.0 s), J_T8 (since 108.0 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points J_P3 (since 141.8 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T3", "T_T13", "T_T15"]
+          },
+          "why": "points L_P3 (since 413.9 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010), and u1 (L_T3, since 119.4 s) stood under an emergency stop from before the faults ended, for the section it stands in, which only a signaller examining the line could lift (decision 0025)"
+        }
+      ]
+    },
+    {
+      "seed": 72,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 73,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "J_T5", "T_T13", "T_T15"]
+          },
+          "why": "points L_P1 (since 7.5 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 74,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T7"]
+          },
+          "why": "points T_P2 (since 88.8 s), T_P6 (since 6.2 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 75,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 76,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 12600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 77,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 78,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 19700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that J_T10's track circuit read clear over b1",
+          "time": 333600,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T10"],
+            "trains": ["b1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T8", "T_T13"]
+          },
+          "why": "u1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 79,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 21700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 80,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 81,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train b1's cab shows authority to signal J_S4 across points J_P1, which are moving",
+          "time": 191200,
+          "about": {
+            "trains": ["b1"],
+            "points": ["J_P1"],
+            "signals": ["J_S4"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 82,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T1", "L_T11", "T_T13"]
+          },
+          "why": "points L_P1 (since 84.3 s), T_P1 (since 515.7 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 83,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 passed the end of its authority, signal L_S3",
+          "time": 172400,
+          "about": {
+            "trains": ["u1"],
+            "signals": ["L_S3"]
+          },
+          "why": "the train was braking late, needing up to 153 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T6", "T_T13", "T_T15"]
+          },
+          "why": "u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 84,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T9", "T_T13"]
+          },
+          "why": "points T_P1 (since 320.9 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 85,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 86,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 87,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 88,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S8",
+          "time": 113500,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S8"]
+          },
+          "why": "the train was braking late, needing up to 190 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T9", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 89,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 20700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 90,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 91,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 92,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 93,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 121700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on L_T10",
+          "time": 326500,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["L_T10"]
+          },
+          "why": "the obstruction on L_T10 appeared 0 m ahead of u2 at 12.6 m/s, inside the 104 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T10", "T_T13", "T_T5"]
+          },
+          "why": "u2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 95,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b2 striking the obstruction on J_T8",
+          "time": 111000,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T8"]
+          },
+          "why": "b2 ran into J_T8 1.5 s after the obstruction appeared there, before the area could know, so the section read occupied by b2 itself",
+          "limit": "alreadyOccupied"
+        }
+      ]
+    },
+    {
+      "seed": 96,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T1", "T_T13", "T_T15"]
+          },
+          "why": "L_T15 (since 232.7 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points L_P3 (since 462.0 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010), and u1 (L_T1, since 81.1 s) stood under an emergency stop from before the faults ended, for the section it stands in, which only a signaller examining the line could lift (decision 0025)"
+        }
+      ]
+    },
+    {
+      "seed": 97,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 15300,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 98,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to joint T_J6 across points T_P6, which are moving",
+          "time": 474900,
+          "about": {
+            "trains": ["u1"],
+            "points": ["T_P6"],
+            "signals": []
+          }
+        }
+      ]
+    },
+    {
+      "seed": 99,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on T_T15",
+          "time": 102800,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["T_T15"]
+          },
+          "why": "the obstruction on T_T15 appeared 0 m ahead of u2 at 12.5 m/s, inside the 103 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T15"]
+          },
+          "why": "u2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 100,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 101,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b2 striking the obstruction on J_T7",
+          "time": 482800,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T7"]
+          },
+          "why": "the obstruction on J_T7 appeared 6 m ahead of b2 at 18.6 m/s, inside the 201 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 103,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 13300,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that J_T16's track circuit read clear over u2",
+          "time": 613500,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T16"],
+            "trains": ["u2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 104,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T15"]
+          },
+          "why": "points J_P3 (since 592.5 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010), and u2 (T_T15, since 95.5 s) stood under an emergency stop from before the faults ended, for the section it stands in, which only a signaller examining the line could lift (decision 0025)"
+        }
+      ]
+    },
+    {
+      "seed": 105,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 107,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T15", "T_T5"]
+          },
+          "why": "points L_P2 (since 684.0 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 108,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 9600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 109,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S8 across points T_P2, which are moving",
+          "time": 1163300,
+          "about": {
+            "trains": ["u1"],
+            "points": ["T_P2"],
+            "signals": ["L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T13", "T_T13", "T_T15"]
+          },
+          "why": "u1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T13", "T_T12", "T_T5"]
+          },
+          "why": "u4 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 112,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 11200,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T4"]
+          },
+          "why": "u1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 113,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
+          },
+          "why": "points T_P1 (since 586.7 s), T_P5 (since 471.6 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 114,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S6",
+          "time": 338800,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S6"]
+          },
+          "why": "the train was braking late, needing up to 178 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T10", "L_T5", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 115,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 9700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 116,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 117,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 94700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 118,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 19200,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S6",
+          "time": 242500,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S6"]
+          },
+          "why": "the train was braking late, needing up to 123 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T10", "L_T5", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 119,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 9700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 121,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 20700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that points J_P2 read detected reverse where they didn't lie",
+          "time": 13600,
+          "about": {
+            "areas": ["junction"],
+            "points": ["J_P2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 122,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to joint J_J7 across points J_P3, which are moving",
+          "time": 718700,
+          "about": {
+            "trains": ["u2"],
+            "points": ["J_P3"],
+            "signals": []
+          }
+        }
+      ]
+    },
+    {
+      "seed": 123,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 11700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 124,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 11600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 125,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 126,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on L_T5",
+          "time": 458200,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["L_T5"]
+          },
+          "why": "the obstruction on L_T5 appeared 0 m ahead of u1 at 0.0 m/s, inside the 0 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 passed the end of its authority, signal L_S3",
+          "time": 181600,
+          "about": {
+            "trains": ["u1"],
+            "signals": ["L_S3"]
+          },
+          "why": "the train was braking late, needing up to 67 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T6", "T_T13", "T_T15"]
+          },
+          "why": "u1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 127,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 116700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 128,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
+          },
+          "why": "T_T1 (since 376.9 s), T_T2 (since 376.9 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 129,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 130,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "Train b2 ran through the obstruction on J_T11",
+          "time": 77800,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T11"]
+          },
+          "why": "b2 was placed on the railway into J_T11, where the obstruction already lay",
+          "limit": "alreadyOccupied"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T1", "T_T13", "T_T15"]
+          },
+          "why": "points L_P1 (since 115.1 s), T_P2 (since 334.6 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 131,
+      "violations": [
+        {
+          "invariant": "noPointsUnderTrain",
+          "message": "Points J_P4 are moving with J_T15 occupied",
+          "time": 394800,
+          "about": {
+            "points": ["J_P4"],
+            "sections": ["J_T15"],
+            "trains": []
+          }
+        },
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 132,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T6"]
+          },
+          "why": "u2 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 133,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal T_S7 across points L_P2, which are moving",
+          "time": 354300,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P2"],
+            "signals": ["T_S7"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T9", "T_T13"]
+          },
+          "why": "points J_P1 (since 669.4 s), T_P4 (since 346.2 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 135,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S3 across points L_P3, which are moving",
+          "time": 14900,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S3"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 136,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 36200,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T6"]
+          },
+          "why": "u2 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 137,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 10600,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that T_T6's track circuit read clear over an obstruction",
+          "time": 139400,
+          "about": {
+            "areas": ["terminus"],
+            "sections": ["T_T6"]
+          },
+          "why": "T_T6's track circuit read clear over an obstruction, which no train reports and no axle counter counts",
+          "limit": "unseenUnheard"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T15", "T_T5"]
+          },
+          "why": "points L_P2 (since 679.6 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 138,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 9300,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 139,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving",
+          "time": 11700,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P3"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "clears-before-detection",
+    "found": {
+      "seed": 131,
+      "invariant": "noPointsUnderTrain",
+      "message": "Points J_P4 are moving with J_T15 occupied",
+      "faults": 35,
+      "shrunkTo": 10,
+      "untilMs": 1200000,
+      "runs": 503,
+      "line": "eyJzZWVkIjoxMzEsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0Ijo1OTUyLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjE1MzQ4LCJkYXRhIjp7InNlY3Rpb24iOiJUX1QxMyJ9fSx7ImF0Ijo5Nzg5Niwia2lsbCI6Im5vZGUtMyIsInJlc3RhcnRBZnRlck1zIjo3ODg3fSx7ImF0IjoyMTEyMDAsIndvcmxkIjoiYXhsZUNvdW50ZXJDbGVhciIsIm1zIjo0MDUxOCwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UMTUifX0seyJhdCI6MjUzMTAyLCJraWxsIjoibm9kZS0yIiwicmVzdGFydEFmdGVyTXMiOjM5MzN9LHsiYXQiOjI1NjYzOCwia2lsbCI6Im5vZGUtMSIsInJlc3RhcnRBZnRlck1zIjoxMzg3fSx7ImF0IjoyNjM1MDUsInBhdXNlIjoibm9kZS0zIiwibXMiOjYwNTZ9LHsiYXQiOjI2NDQ3OCwia2lsbCI6Im5vZGUtMiIsInJlc3RhcnRBZnRlck1zIjoxMTk5fSx7ImF0IjoyNzk2MDAsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NjEyMjIsImRhdGEiOnsidHJhaW4iOjN9fSx7ImF0IjozMzQ1MDQsInBhdXNlIjoibm9kZS0xIiwibXMiOjUxMDh9LHsiYXQiOjM5NDYyMywid29ybGQiOiJvYnN0cnVjdGlvbiIsIm1zIjoxODI1OSwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMTUiLCJvZmZzZXQiOjc2fX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Qb2ludHNVbmRlclRyYWluIiwibWVzc2FnZSI6IlBvaW50cyBKX1A0IGFyZSBtb3Zpbmcgd2l0aCBKX1QxNSBvY2N1cGllZCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJlMzllOGZhK2NoYW5nZXMrcGxhbnRlZD1jbGVhcnMtYmVmb3JlLWRldGVjdGlvbiIsInZlcnNpb24iOiIxLjguMCJ9",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

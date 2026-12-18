@@ -1,0 +1,70 @@
+{
+  "version": "e39e8fa+changes",
+  "mode": "contract",
+  "mix": "lies",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 14,
+  "runs": 38,
+  "ms": 48752,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 399,
+  "violated": {
+    "liesNoticed": 1
+  },
+  "failed": 1,
+  "expected": 7,
+  "checkedTwice": 0,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 1,
+      "invariant": "liesNoticed",
+      "message": "Area single didn't notice, 3.0 s on, that L_T5's track circuit read clear over u4",
+      "faults": 26,
+      "shrunkTo": 1,
+      "untilMs": 703701,
+      "runs": 16,
+      "line": "eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NjcwNDcyLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjQ5NTI4LCJkYXRhIjp7InNlY3Rpb24iOiJMX1Q1In19XSwidW50aWxNcyI6NzAzNzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSBzaW5nbGUgZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgTF9UNSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIHU0In0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWlnbm9yZXMtcmVwb3J0cyIsInZlcnNpb24iOiIxLjguMCJ9",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 1,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that L_T5's track circuit read clear over u4",
+          "time": 706200,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T5"],
+            "trains": ["u4"]
+          }
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "ignores-reports",
+    "found": {
+      "seed": 1,
+      "invariant": "liesNoticed",
+      "message": "Area single didn't notice, 3.0 s on, that L_T5's track circuit read clear over u4",
+      "faults": 26,
+      "shrunkTo": 1,
+      "untilMs": 703701,
+      "runs": 16,
+      "line": "eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NjcwNDcyLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjQ5NTI4LCJkYXRhIjp7InNlY3Rpb24iOiJMX1Q1In19XSwidW50aWxNcyI6NzAzNzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSBzaW5nbGUgZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgTF9UNSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIHU0In0sInNjZW5hcmlvVmVyc2lvbiI6ImUzOWU4ZmErY2hhbmdlcytwbGFudGVkPWlnbm9yZXMtcmVwb3J0cyIsInZlcnNpb24iOiIxLjguMCJ9",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

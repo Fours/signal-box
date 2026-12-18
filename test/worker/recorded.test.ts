@@ -1,12 +1,17 @@
 // Milestone 4, T7: recorded runs. A trimmed history draws the same run as the whole one, at every
 // sampled second, and finds the same violations; every bug the hunt found with a planted bug has
 // its run recorded, which plays as the line it was recorded from, beside the bugs it found itself
-// (T8); and anything else isn't taken for a recorded run.
-import { readdirSync, readFileSync } from 'node:fs';
+// (T8); and anything else isn't taken for a recorded run. Milestone 5's planted bugs (T7) have theirs
+// in 0022's folder, which the site doesn't serve until T9 adds them to /hunt/. Some of those are in
+// the area's fold, so their violations are found here with the rules the area kept: the worker
+// reads a journal with the sound ones, and drawing them as the bugged area believed is T9's
+// (milestone 5's open question 12).
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import type { History } from '@kylewillett/troupe/rehearsal';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   plantedOf,
+  railwayInvariants,
   railwayScenario,
   readLine,
   SAMPLE_NOTE,
@@ -21,7 +26,13 @@ import { PLANTED_RUNS } from '../rehearsal/planted.js';
 
 const rush = timetable('network-rush');
 const RUNS = new URL('../../docs/decisions/data/0021-runs-2026-12-15/', import.meta.url);
+const PLANTED_5 = new URL('../../docs/decisions/data/0022-planted/', import.meta.url);
 const found = PLANTED_RUNS.flatMap((r) => ('line' in r ? [r] : []));
+/** The folder a found bug's run is recorded in: milestone 5's, or milestone 4's. */
+const folderOf = (bug: string): URL =>
+  existsSync(new URL(`${bug}.json`, PLANTED_5)) ? PLANTED_5 : RUNS;
+const indexOf = (folder: URL): unknown[] =>
+  JSON.parse(readFileSync(new URL('index.json', folder), 'utf8')) as unknown[];
 
 /** A found bug's line, replayed with its bug and samples on: the whole history. */
 async function whole(bug: (typeof found)[number]): Promise<History> {
@@ -82,29 +93,46 @@ describe('a trimmed history', () => {
 });
 
 describe('the recorded runs', () => {
-  const index = JSON.parse(readFileSync(new URL('index.json', RUNS), 'utf8')) as unknown[];
+  const index = indexOf(RUNS);
+  const fifth = found.filter((b) => folderOf(b.bug) === PLANTED_5).map((b) => `${b.bug}.json`);
 
   it('are every bug the hunt found planted, and bugs it found itself, each listed, and nothing else', () => {
     const files = readdirSync(RUNS).filter((f) => f !== 'index.json');
-    const planted = found.map((b) => `${b.bug}.json`);
+    const planted = found.map((b) => `${b.bug}.json`).filter((f) => !fifth.includes(f));
     // T8's own finds, recorded before their fixes: found.test.ts checks each of them.
     const own = FOUND.map((b) => `${b.name}.json`).filter((f) => files.includes(f));
     expect(files.sort()).toEqual([...planted, ...own].sort());
     expect(index).toHaveLength(files.length);
   });
 
+  it('are, for milestone 5’s planted bugs, every one found, each listed, and nothing else', () => {
+    const files = readdirSync(PLANTED_5).filter((f) => f.endsWith('.json') && f !== 'index.json');
+    expect(files.sort()).toEqual([...fifth].sort());
+    expect(fifth.length).toBeGreaterThan(0);
+    expect(indexOf(PLANTED_5)).toHaveLength(files.length);
+  });
+
   for (const bug of found) {
     it(`${bug.bug} plays the line it was recorded from, to its violation`, () => {
-      const run = recordedRunOf(JSON.parse(readFileSync(new URL(`${bug.bug}.json`, RUNS), 'utf8')));
+      const folder = folderOf(bug.bug);
+      const index = indexOf(folder);
+      const run = recordedRunOf(
+        JSON.parse(readFileSync(new URL(`${bug.bug}.json`, folder), 'utf8')),
+      );
       expect(run.name).toBe(bug.bug);
       expect(run.line).toBe(bug.line);
       expect(run.bug).toBe(bug.bug);
       expect(run.reproduced).toBe(true);
       expect(index).toContainEqual(recordedEntry(run));
-      const violations = violationsOf(run.history, rush);
+      const replay = replayOf(run.history, rush);
+      const violations =
+        folder === PLANTED_5
+          ? railwayInvariants(rush, { planted: bug.bug })
+              .flatMap((inv) => [...inv.check(run.history)])
+              .map((x) => ({ ...x, at: replay.railwayAt(x.time) }))
+          : violationsOf(run.history, rush);
       const v = violations.find((x) => x.invariant === bug.invariant && x.message === bug.message);
       expect(v, bug.bug).toBeDefined();
-      const replay = replayOf(run.history, rush);
       expect(replay.viewAt(replay.timeAt(v?.at ?? 0))).not.toBeNull();
     });
   }

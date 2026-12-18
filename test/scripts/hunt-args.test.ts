@@ -1,8 +1,10 @@
 // Milestone 4, T5 and T6: the pure parts of `npm run hunt`: its options, the mode and version a
 // replay line names, and which violations fail a seed, given what's ignored and what an earlier
-// hunt already found.
+// hunt already found. Milestone 5, T7: what a planted bug's run marked expected that its run
+// without the bug didn't.
 import { describe, expect, it } from 'vitest';
 import {
+  excusedBy,
   failingOf,
   firstOfEach,
   HuntUsageError,
@@ -234,5 +236,73 @@ describe('what fails a seed', () => {
   it('knows only a summary the hunt wrote', () => {
     expect(() => knownFrom({})).toThrow(HuntUsageError);
     expect(() => knownFrom(null)).toThrow(HuntUsageError);
+  });
+});
+
+describe('the narrowness check', () => {
+  const mark = (invariant: string, limit?: string, message = `${invariant} expected`) => ({
+    invariant,
+    message,
+    time: 1,
+    why: 'a stated limit',
+    ...(limit === undefined ? {} : { limit }),
+  });
+  const caughtBy = ['liesNoticed', 'noCollision'];
+  // The limits that read what an area believed or did, as beyond.ts lists them.
+  const AREA = ['unseenUnheard', 'resetOverTrain'];
+
+  it('is every mark with the bug beyond those without it, by invariant and limit', () => {
+    expect(excusedBy([], [], caughtBy, AREA)).toEqual([]);
+    expect(excusedBy([mark('noCollision', 'unseenUnheard')], [], caughtBy, AREA)).toEqual([
+      mark('noCollision', 'unseenUnheard'),
+    ]);
+    // The same mark, moved in time by the bug, with another message, excuses nothing.
+    expect(
+      excusedBy(
+        [mark('noCollision', 'unseenUnheard', 'u1 met b2 at 300 s')],
+        [mark('noCollision', 'unseenUnheard', 'u1 met b2 at 290 s')],
+        caughtBy,
+        AREA,
+      ),
+    ).toEqual([]);
+    // Another limit, or another invariant that catches the bug, does.
+    expect(
+      excusedBy(
+        [mark('noCollision', 'resetOverTrain')],
+        [mark('noCollision', 'unseenUnheard')],
+        caughtBy,
+        AREA,
+      ),
+    ).toEqual([mark('noCollision', 'resetOverTrain')]);
+    expect(
+      excusedBy(
+        [mark('liesNoticed', 'unseenUnheard')],
+        [mark('noCollision', 'unseenUnheard')],
+        caughtBy,
+        AREA,
+      ),
+    ).toEqual([mark('liesNoticed', 'unseenUnheard')]);
+  });
+
+  it('counts marks, so one more than without the bug is excused', () => {
+    const one = mark('liesNoticed', 'unseenUnheard');
+    expect(excusedBy([one, one], [one], caughtBy, AREA)).toEqual([one]);
+    expect(excusedBy([one], [one, one], caughtBy, AREA)).toEqual([]);
+  });
+
+  it('counts only what a bug could bring about, on an invariant that catches it', () => {
+    // A train the bug had struck stands for good, and liveness marks it: that follows from the
+    // collision the run broke, and excuses nothing.
+    expect(excusedBy([mark('timetableRecovers')], [], caughtBy, AREA)).toEqual([]);
+    // Unless the bug is one liveness catches, as a dispatcher's is.
+    expect(excusedBy([mark('timetableRecovers')], [], ['timetableRecovers'], AREA)).toEqual([
+      mark('timetableRecovers'),
+    ]);
+    // Nor a train braking late in the bug's run and not the other's, as timings part ways.
+    expect(excusedBy([mark('noOverrun', 'lateBraking')], [], caughtBy, AREA)).toEqual([]);
+    // Nor a limit judged on the plant's record alone, wherever the bug put the train.
+    for (const limit of ['insideBraking', 'alreadyOccupied', 'bothDetectors', 'stuckMidThrow']) {
+      expect(excusedBy([mark('noCollision', limit)], [], caughtBy, AREA)).toEqual([]);
+    }
   });
 });

@@ -280,7 +280,8 @@ export function explanation(
   reports: ReadonlyMap<TrainId, HeardReport>,
   slackMs: number,
 ): ClearedWhy | 'nothing' | null {
-  // Planted bugs for T7 go here, one per check.
+  // Planted: no-sequence-check believes a section going clear, explained or not.
+  if (model.planted === 'no-sequence-check') return 'sequence';
   if (model.counted.has(section)) return 'detectors';
   if (seenToMoveOn(model, state, section, entry) || ranOffTheEdge(model, state, section, entry)) {
     return 'sequence';
@@ -478,7 +479,9 @@ export function reportedEvents(
     }
   }
   const own = new Set(model.sections);
-  for (const section of surelyOn(model, state, report, slackMs)) {
+  // Planted: ignores-reports never suspects a section a train's report puts it on.
+  const on = model.planted === 'ignores-reports' ? [] : surelyOn(model, state, report, slackMs);
+  for (const section of on) {
     if (own.has(section) && reads(state, section) === false && !(section in state.suspect)) {
       events.push({ type: 'sectionSuspect', section, why: 'report', train });
     }
@@ -492,6 +495,8 @@ export function reportedEvents(
  * disagreed for longer than a train takes to pass a joint.
  */
 export function detectorsDisagree(model: AreaModel, state: AreaState): SectionId[] {
+  // Planted: trusts-either-detector takes a section clear on either, so it sees no disagreement.
+  if (model.planted === 'trusts-either-detector') return [];
   return model.sections.filter((s) => {
     const r = state.sections[s]?.readings;
     if (r === undefined || r.disturbed) return false;
@@ -510,6 +515,8 @@ export function detectorsDisagree(model: AreaModel, state: AreaState): SectionId
 export function resetsAgreed(model: AreaModel, state: AreaState): SectionId[] {
   return model.sections.filter((s) => {
     const r = state.sections[s]?.readings;
+    // Planted: resets-without-agreement resets a disturbed counter whatever else the area knows.
+    if (model.planted === 'resets-without-agreement') return r?.disturbed === true;
     return r?.disturbed === true && r.trackCircuit === false && state.suspect[s] === undefined;
   });
 }

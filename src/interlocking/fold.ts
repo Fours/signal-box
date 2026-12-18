@@ -199,7 +199,12 @@ export function areaModel(
   function step(state: AreaState, event: InterlockingEvent): AreaState {
     switch (event.type) {
       case 'started':
-        return restarted({ ...state, pointsChecked: event.correspondence === true });
+        // Planted: no-correspondence never checks, as on a journal from before T5, so points
+        // detected anywhere count as detected there.
+        return restarted({
+          ...state,
+          pointsChecked: planted !== 'no-correspondence' && event.correspondence === true,
+        });
       case 'indicated':
         return releaseCleared(indicate(state, event.values));
       case 'indicationsLost':
@@ -258,7 +263,10 @@ export function areaModel(
     if (planted === 'trusts-old-occupancy') {
       return { ...state, points: forgetPoints(state), fringeHeld: {} };
     }
-    return { ...state, sections: initial.sections, points: forgetPoints(state), fringeHeld: {} };
+    const forgot = { sections: initial.sections, points: forgetPoints(state), fringeHeld: {} };
+    // Planted: forgets-suspicion forgets what it suspected, as it forgets indications.
+    if (planted === 'forgets-suspicion') return { ...state, ...forgot, suspect: {} };
+    return { ...state, ...forgot };
   }
 
   /** Folds suspicion, the fringe's events and the trains'. */
@@ -331,10 +339,13 @@ export function areaModel(
         sections[value.id] =
           known.readings === undefined
             ? { occupied: value.occupied }
-            : believed({ ...known.readings, trackCircuit: value.occupied });
+            : believed({ ...known.readings, trackCircuit: value.occupied }, planted);
       } else if (value.kind === 'axleCounter' && known?.readings !== undefined) {
         const { occupied, disturbed } = value;
-        sections[value.id] = believed({ ...known.readings, axleCounter: occupied, disturbed });
+        sections[value.id] = believed(
+          { ...known.readings, axleCounter: occupied, disturbed },
+          planted,
+        );
       } else if (value.kind === 'points') {
         const p = points[value.id];
         if (p === undefined) continue;
@@ -788,9 +799,11 @@ export function routeIsClear(
     ([id, position]) => detection(state, id) === position,
   );
   const sections = [...route.steps, ...(route.overlap?.steps ?? [])].map((s) => s.section);
-  // Planted: clears-on-occupied reads only the points.
+  const clear = sections.every((s) => occupancy(state, s) === false);
+  // Planted: clears-on-occupied reads only the points, and clears-before-detection only the track.
   if (planted === 'clears-on-occupied') return pointsReady;
-  return pointsReady && sections.every((s) => occupancy(state, s) === false);
+  if (planted === 'clears-before-detection') return clear;
+  return pointsReady && clear;
 }
 
 /**
@@ -896,8 +909,15 @@ const UNKNOWN_READINGS: DetectorReadings = {
  * occupied if either reads occupied, else unknown if either is unknown, else clear (decisions
  * 0010 and 0024).
  */
-export function believed(readings: DetectorReadings): SectionBelief {
+export function believed(
+  readings: DetectorReadings,
+  planted: InterlockingBug | null = null,
+): SectionBelief {
   const { trackCircuit, axleCounter } = readings;
+  // Planted: trusts-either-detector believes a section clear if either detector reads clear.
+  if (planted === 'trusts-either-detector' && (trackCircuit === false || axleCounter === false)) {
+    return { occupied: false, readings };
+  }
   const occupied: Occupancy =
     trackCircuit === true || axleCounter === true
       ? true

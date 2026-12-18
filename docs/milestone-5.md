@@ -254,7 +254,7 @@ Each cross-check is shown to matter: switched off, it's found from random seeds 
 | `resets-without-agreement` | A disturbed axle counter is reset whatever the track circuit reads | `noCollision`, `noUnsafeAuthority` |
 | `forgets-suspicion` | `started` forgets suspicion, as it forgets indications | `liesNoticed`, `noCollision` |
 | `no-correspondence` | Points detected anywhere count as detected | `noRunThrough`, `liesNoticed` |
-| `clears-before-detection` | A signal clears before its points are detected in the route's position (milestone 4's open question 11) | `noRunThrough`, `noPointsUnderTrain` |
+| `clears-before-detection` | A signal clears before its points are detected in the route's position (milestone 4's open question 11) | `noRunThrough`, `noPointsUnderTrain`, and as T7 found, `noUnsafeAuthority` |
 | `emergency-refusable` | An emergency stop is taken back if the train can't stop short, as a shortening is | `noCollision` |
 
 As in milestone 4: reachable only through the scenario's `planted` option, declared in the folder each lives in, found by `npm run hunt -- --planted <bug>`, its line kept in `test/rehearsal/planted.ts`, and its run recorded for the site. A bug the hunt can't find is recorded as tolerated, with the test that shows why.
@@ -285,8 +285,8 @@ Do these in order. Each one ends with passing tests.
 | T3. What the invariants say about lies, and the baseline | Done | c1b9d74 |
 | T4. Cross-checks on occupancy | Done | 5893662 |
 | T5. Cross-checks on points | Done | ddb8678 |
-| T6. The emergency stop | Done | |
-| T7. Planted bugs | | |
+| T6. The emergency stop | Done | e39e8fa |
+| T7. Planted bugs | Done | |
 | T8. The hunt | | |
 | T9. The panel, the site and the write-up | | |
 
@@ -491,9 +491,39 @@ Do these in order. Each one ends with passing tests.
 
 **Done when:**
 
-- [ ] Every planted bug is found from random seeds by an invariant it lists, shrunk, and its line replays in `planted.test.ts`, or is shown harmless, with the test that shows why.
-- [ ] No violation any planted bug's hunt finds is marked `expected`.
-- [ ] The site still can't plant a bug, as milestone 4's T6 checks.
+- [x] Every planted bug is found from random seeds by an invariant it lists, shrunk, and its line replays in `planted.test.ts`, or is shown harmless, with the test that shows why.
+- [x] No violation any planted bug's hunt finds is marked `expected`.
+- [x] The site still can't plant a bug, as milestone 4's T6 checks.
+
+**As built:**
+
+- **Eight new bugs,** each where its cross-check lives, and each reachable only through the scenario's `planted` option. `no-sequence-check` and `ignores-reports` are in `explanation` and `reportedEvents` (`suspicion.ts`). `resets-without-agreement` is in `resetsAgreed`. `trusts-either-detector` is in both `believed` (`fold.ts`) and `detectorsDisagree`. Planted in `believed` alone, the disagreement check would make the section suspect two cycles later, and the bug would do nothing. `forgets-suspicion` is in `restarted`. `no-correspondence` is in `started`, so the area never checks correspondence, as on a journal from before T5. `clears-before-detection` is in `routeIsClear`. `emergency-refusable` is in the train's computer, which refuses a stop it can't stop short of at its service rate, as it refuses a shortening, and runs on with what it held. The area never sees a stop refused, so a bug on its side alone would never fire. `test/interlocking/planted-cross-checks.test.ts` and `test/train/computer.test.ts` show each one firing.
+- **A run's journals are read back with the rules its area kept, bug included.** Each invariant used to fold an area's journal with a sound model. With a bug in the fold, such as `forgets-suspicion`, that read back what a sound area would have believed, not what the bugged one did, and `liesNoticed` would have counted a lie as noticed when it wasn't. `InvariantOptions` now takes `planted`, and `areaBeliefs`, `noConflictingRoutes`, `noRoutesLeftLocked`, `timetableRecovers`, `liesNoticed` and `withLimits` fold each journal with `plantedAreaModel` (0019).
+- **The hunt goes on past a seed whose shrunk line fails without the bug too.** The first build stopped at the first seed that counted. `no-sequence-check`'s seed 22 broke `liesNoticed` with the bug and passed without it, but its shrunk line broke `liesNoticed` without the bug too: one of the unnoticed lies T8 still has to fix. The hunt reported the bug not found. It now hunts in rounds. With a bug planted, a round stops at the first seed that counts and shrinks it, and if that shrunk line breaks the same invariant without the bug, the hunt goes on from the next seed. `forgets-suspicion`'s hunt on `heavy` did this at seed 108 and found the bug at 165.
+- **The narrowness check** (`excusedBy` in `scripts/hunt-args.ts`):
+  - With a bug planted, each seed whose run marks a violation `expected` also runs without the bug, as does the shrunk line. A mark the bug's run makes that the run without it doesn't is excused, counted by invariant and limit. The summary lists the excused marks, and the hunt exits 1 if there are any.
+  - The two runs part ways in time, so only what a bug could bring about counts: a mark on an invariant on the bug's row, with no limit (a liveness rule's own, as for a dispatcher's bug) or with one of `LIMITS_ON_THE_AREA`, `unseenUnheard` and `resetOverTrain`. Those are the limits whose conditions include what an area believed or did (`beyond.ts`). Every other limit is judged on the plant's record alone, whatever the area did.
+  - The rule was narrowed twice by what the hunts flagged. `trusts-either-detector`'s seeds 6 and 12 were marked `timetableRecovers`: a train the bug had struck stood for good, and the strike was the violation it was found by. `forgets-suspicion`'s seed 810 was marked `lateBraking` on `noOverrun`: another train braked late in the bug's run and not in the other. `resets-without-agreement`'s seed 907 on `heavy` was marked `insideBraking`: its counter was reset over a train at 83.8 s, and at 471.5 s an obstruction fell on L_T9 inside u1's braking distance, where the bug's timing had put it.
+  - `planted.test.ts` checks every found line the same way, milestone 4's included.
+- **What the hunts found,** each with `npm run hunt -- --planted <bug> --seeds 1..1000 --memory 8` in contract mode, stopping at its first find. Summaries are in `docs/decisions/data/0022-planted/hunts/`, runs recorded beside them, and lines in `test/rehearsal/planted.ts`:
+
+  | Bug | Mix | Seed | Invariant | Shrunk to |
+  | --- | --- | --- | --- | --- |
+  | `no-sequence-check` | `lies` | 91 | `liesNoticed`: J_T13's track circuit read clear over b2 | 1 fault |
+  | `ignores-reports` | `lies` | 1 | `liesNoticed`: L_T5's track circuit read clear over u4 | 1 |
+  | `trusts-either-detector` | `lies` | 6 | `noCollision`: u4 struck an obstruction on T_T16, which only the track circuit saw | 1 |
+  | `forgets-suspicion` | `heavy` | 165 | `liesNoticed`: L_T11's track circuit read clear over u2 after the area restarted | 2 |
+  | `no-correspondence` | `lies` | 3 | `liesNoticed`: T_P4 read detected reverse where it didn't lie | 1 |
+  | `clears-before-detection` | `railway` | 1 | `noUnsafeAuthority`: u1's cab shows authority to L_S1 across L_P3, still moving | 0 |
+  | `emergency-refusable` | `lies` | 19 | `noCollision`: b2 struck an obstruction on J_T13 | 1 |
+
+  - **Each passes the narrowness check** on every seed its hunt ran, and on its shrunk line.
+  - **`forgets-suspicion`** wasn't found in 1,000 seeds of `lies`. It needs a train standing under a lie, in an area that restarts while the lie lasts: a train that's running leaves the lying section within seconds. `heavy`, with three faults at once, found it.
+  - **`clears-before-detection` is caught by `noUnsafeAuthority` too,** which the spec's candidates left out. The bug clears a signal over points still moving, which a cab authority across them breaks with no fault at all: with the bug, `noUnsafeAuthority` broke 366 of the first 378 seeds of `railway`. Its row now lists `noPointsUnderTrain`, `noRunThrough`, then `noUnsafeAuthority`, and its line is seed 1, shrunk to no faults. It also gives `noPointsUnderTrain` its first planted bug, which milestone 4's open question 11 asked for: hunted on `lies` and `railway` with the first two alone, it was found at seeds 131 and 368, a train onto points still moving under it. Those lines shrank to 10 and 11 faults, past the 5 a planted line keeps, even with 3,000 runs to shrink seed 131 in. Both summaries are in `hunts/`. `noRunThrough` still has no planted bug found.
+- **`resets-without-agreement` is tolerated:** not found in 1,000 seeds of `lies` or `heavy` in contract mode, or of `lies` in chaos mode. A counter reset over a train still has the track circuit beside it reading the train, so the section reads occupied, and once the train counts out past zero the counter is disturbed again. Only a track circuit lying at the same moment could hide the train: `resetOverTrain`, two failures. `test/rehearsal/tolerated.test.ts` disturbs every counted section's counter in turn through the rush, three times over, and sees counters reset with trains on them and nothing broken.
+- **Milestone 4's tolerated four were hunted again** with the narrowness check, 1,000 seeds each on the mixes they were hunted on (`trusts-old-occupancy` on `all` and `nodes`), and stay tolerated, with nothing excused. Milestone 4's found lines replay as before, on `heavy`, which the test now replays on, as the hunt's `--replay` does, since `railway` declares none of the lies.
+- **The runs are recorded in `docs/decisions/data/0022-planted/`,** with their index, for T9's "Wrong-side failures". The site serves only milestone 4's folder until then. `test/worker/recorded.test.ts` checks each run against its row, and finds its violation with the rules its area kept: the worker reads journals with the sound rules, which T9 has to change for the three bugs in the area's fold (open question 12).
+- **The site still can't plant a bug:** `planted.test.ts`'s checks are unchanged and pass. The worker and the site name none, and the app's entry exports none of the bug lists.
 
 ### T8. The hunt
 
@@ -557,3 +587,4 @@ Updates: 0009 (`started` keeps suspicion), 0010 (unknown and suspect both count 
 9. **Lies this milestone leaves out.** A train's odometry that drifts through wheel slip, and radio messages corrupted in transit, are both wrong-side failures of the control system's own inputs. Real in-cab signalling corrects odometry from fixed beacons in the track, and wraps the radio in a safety layer of its own. Both are worth a sentence in the write-up, and neither is modelled.
 10. **Suspicion at the fringe.** An area suspects only its own sections (0023). The overlap past a boundary signal lies in the neighbour's track, and the neighbour suspects it as its own, but it holds the overlap locked when asked without asking whether the overlap is suspect, and the asking area clears its signal into it. A section the neighbour suspects is occupied to the neighbour, so it can't set a route over it, but the train it suspects of being there could be met by one sent into the overlap. If T8's hunt finds one, the neighbour withholds the overlap lock while any section of the overlap is suspect.
 11. **Points only a signaller can prove.** Points out of correspondence stay so until a route throws them the other way (0010). If the route waiting on them needs them where they're detected already, nothing throws them, and the railway can stand still for good, as it did on T5's hand-made plan of `pointsStuck` and `detectionStuck` on L_P3. `timetableRecovers` marks it `expected` and names the points. A signaller would swing them, over and back, to see them move. T8 counts how often it happens on `heavy` and `lies`, and if it's often, either the area swings points out of correspondence whose section is clear and held by no train's authority, or milestone 4's open question 3, a signaller's workload, comes back.
+12. **Drawing a planted bug's run as its area believed.** The worker reads an area's journal with the sound rules, in `replayOf` and `violationsOf`. Milestone 4's recorded planted bugs were outside the area's fold, so that drew what each area believed. Three of T7's are inside it: `forgets-suspicion`, `no-correspondence` and `trusts-either-detector`. Read with the sound rules, their runs would show suspicion the area had forgotten, points out of correspondence it never checked, and sections occupied that it believed clear, and the worker wouldn't find `forgets-suspicion`'s or `no-correspondence`'s violation. The invariants fold with the run's bug (0019), and `test/worker/recorded.test.ts` finds each violation that way. Before T9 puts these runs on `/hunt/`, the worker has to fold a recorded run's journals with the bug the run names. That needs a narrower rule than milestone 4's "the worker and the site never name a planted bug": the worker may read a recorded run with its bug's rules, but still can't run one.

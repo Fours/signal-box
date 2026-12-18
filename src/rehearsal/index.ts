@@ -31,6 +31,7 @@ export {
 export {
   LIMITS,
   limitsOf,
+  LIMITS_ON_THE_AREA,
   marked,
   withLimits,
   type Beyond,

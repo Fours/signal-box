@@ -759,6 +759,46 @@ describe('what the computer ignores', () => {
     expect((await p.status()).held).toMatchObject([{ version: 5, deadline: 56_000 }]);
   });
 
+  it.each([
+    ['brakes for a stop it can’t stop short of, as built', {}],
+    [
+      'refuses it with emergency-refusable planted, and runs on',
+      { planted: 'emergency-refusable' },
+    ],
+  ] as const)('%s (milestone 5, T7)', async (_, internals: TrainComputerInternals) => {
+    const p = probed(internals);
+    const moving = { ...p.odometry, speed: 10, display: { end: { signal: 'S1' } } };
+    p.ref.tell(moving);
+    await kit.settle();
+    const [first] = p.seqs();
+    p.ref.tell(p.authority(first ?? 0, 5));
+    await kit.settle();
+    const seq = p.seqs().at(-1) ?? 0;
+    p.cab.messages();
+    p.ref.tell({
+      type: 'emergencyStop',
+      area: 'dj',
+      inReplyTo: seq,
+      version: 6,
+      at: { section: 'T1', direction: 'up' },
+    });
+    await kit.settle();
+    const reports = p.radio.messages().flatMap((m) => (m.type === 'uplink' ? [m.message] : []));
+    const drives = p.cab.messages().filter((m) => m.type === 'drive');
+    const { held } = await p.status();
+    if (internals.planted === undefined) {
+      // At 10 m/s, with nothing left once the stop takes what it held, it brakes anyway.
+      expect(held).toEqual([]);
+      expect(drives.at(-1)).toMatchObject({ targetSpeed: 0, emergency: true });
+      expect(reports.at(-1)?.refused).toBeUndefined();
+    } else {
+      // It refuses the stop as it would a shortening, keeps what it held, and doesn't brake.
+      expect(held).toMatchObject([{ version: 5 }]);
+      expect(drives.some((d) => 'emergency' in d)).toBe(false);
+      expect(reports.at(-1)).toMatchObject({ holds: 5, refused: 6 });
+    }
+  });
+
   it('drives nothing until an area answers, so a restart leaves a running train’s display', async () => {
     const p = probed();
     p.ref.tell({ ...p.odometry, speed: 10, display: { end: { signal: 'S1' } } });

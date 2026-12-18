@@ -2,14 +2,16 @@
 // found from random seeds by `npm run hunt -- --planted <bug>`, by an invariant on its row, and
 // shrunk: its line replays here with the bug, and finds the same violation, and without it, as the
 // site would replay it, runs clean. A bug the hunt couldn't find names the test that shows why.
-// And nothing the site runs can plant one.
+// And nothing the site runs can plant one. Milestone 5, T7: the narrowness check, that the run
+// with the bug marks nothing `expected` the run without it doesn't (decision 0022).
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { replay } from '@kylewillett/troupe/rehearsal';
+import { replay, type Run } from '@kylewillett/troupe/rehearsal';
 import { describe, expect, it } from 'vitest';
 import * as app from '../../src/index.js';
 import {
+  LIMITS_ON_THE_AREA,
   PLANTED,
   PLANTED_BUGS,
   plantedOf,
@@ -19,7 +21,8 @@ import {
   type PlantedBug,
 } from '../../src/rehearsal/index.js';
 import { plantedVersion } from '../../src/rehearsal/scenario.js';
-import { scenarioOfLine } from '../../scripts/hunt-args.ts';
+import { excusedBy, scenarioOfLine, type Limit } from '../../scripts/hunt-args.ts';
+import { plantedAreaModel } from '../../src/rehearsal/areas.js';
 import { timetable } from '../dispatcher/helpers.js';
 import { madeSoFar, unsafeOnPurpose } from '../setup/every-plant.js';
 import { PLANTED_RUNS, type FoundPlanted } from './planted.js';
@@ -32,12 +35,25 @@ const scenarioOf = (mode: FoundPlanted['mode'], planted?: PlantedBug) =>
     layout: rush.layout,
     timetable: rush,
     mode,
-    // As the hunt's --replay builds it, with the railway's own kinds of fault.
-    mix: 'railway',
+    // As the hunt's --replay builds it, with every kind of fault, the lies among them.
+    mix: 'heavy',
     ...(planted === undefined ? {} : { planted }),
   });
 
 const found = PLANTED_RUNS.filter((r): r is FoundPlanted => 'line' in r);
+
+/** A run's marks of `expected`, as the hunt counts them. */
+const marksOf = (run: Run | undefined): Limit[] =>
+  (run?.expected ?? []).map((v) => {
+    const { limit } = v as { limit?: string };
+    return {
+      invariant: v.invariant,
+      message: v.message,
+      time: v.time,
+      why: v.expected ?? '',
+      ...(limit === undefined ? {} : { limit }),
+    };
+  });
 
 describe('the planted bugs', () => {
   it('are listed once each, in the spec’s order, each caught by invariants a run is checked on', () => {
@@ -72,9 +88,35 @@ describe('the planted bugs', () => {
       // As the site would replay it: with no bug planted.
       const without = await scenarioOf(row.mode).run({ replay: row.line });
       expect(without.violations).toEqual([]);
+      // The narrowness check: no limit excused what the bug did.
+      expect(
+        excusedBy(
+          marksOf(replayed.run),
+          marksOf(without),
+          plantedRow(row.bug).caughtBy,
+          LIMITS_ON_THE_AREA,
+        ),
+      ).toEqual([]);
     },
     180_000,
   );
+
+  it('has the run of each one found recorded for the site, from its own line', () => {
+    // Milestone 4's in 0021's runs, milestone 5's in 0022's (T7).
+    const folders = ['0021-runs-2026-12-15', '0022-planted'].map((f) =>
+      join(root, 'docs/decisions/data', f),
+    );
+    for (const row of found) {
+      const file = folders.map((f) => join(f, `${row.bug}.json`)).find((f) => existsSync(f));
+      expect(file, row.bug).toBeDefined();
+      const run = JSON.parse(readFileSync(file ?? '', 'utf8')) as {
+        line: string;
+        bug: string | null;
+        reproduced: boolean;
+      };
+      expect(run).toMatchObject({ line: row.line, bug: row.bug, reproduced: true });
+    }
+  });
 
   it('names the test that shows why for each one the hunt did not find', () => {
     for (const row of PLANTED_RUNS) {
@@ -132,5 +174,15 @@ describe('nothing the site runs can plant a bug', () => {
     expect(plantedOf('abc1234+changes')).toBeUndefined();
     expect(plantedOf(undefined)).toBeUndefined();
     expect(() => plantedOf('abc1234+planted=nope')).toThrow(RangeError);
+  });
+
+  it("a run's journals are read back with the rules the area kept, its bug included", () => {
+    // So an invariant reads what a bugged area believed, not what a sound one would have.
+    expect(plantedAreaModel(rush.layout, 'single', 'forgets-suspicion').planted).toBe(
+      'forgets-suspicion',
+    );
+    // A bug planted elsewhere leaves the area's rules as built.
+    expect(plantedAreaModel(rush.layout, 'single', 'emergency-refusable').planted).toBeNull();
+    expect(plantedAreaModel(rush.layout, 'single', undefined).planted).toBeNull();
   });
 });
