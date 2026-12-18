@@ -1,100 +1,101 @@
 {
-  "version": "e39e8fa+changes",
+  "version": "dfdfd8b",
   "mode": "contract",
   "mix": "heavy",
   "seeds": {
     "from": 1,
     "to": 1000
   },
-  "ran": 176,
-  "runs": 988,
-  "ms": 1875251,
+  "ran": 98,
+  "runs": 663,
+  "ms": 1395240,
   "workers": 8,
   "workerHeapMb": 768,
   "node": "v26.12.1",
-  "faults": 11005,
+  "faults": 6145,
   "violated": {
-    "liesNoticed": 11
+    "liesNoticed": 2
   },
-  "failed": 2,
-  "expected": 115,
+  "failed": 1,
+  "expected": 62,
   "checkedTwice": 0,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 1,
+    "noCollision: alreadyOccupied": 1,
+    "noCollision: insideBraking": 14,
+    "noOverrun: lateBraking": 14,
+    "noPointsUnderTrain: onMovingPoints": 1,
+    "timetableRecovers: correspondenceOutlasting": 28,
+    "timetableRecovers: overran": 12,
+    "timetableRecovers: stopOutlasting": 6,
+    "timetableRecovers: stoppedForGood": 13,
+    "timetableRecovers: stranded": 2,
+    "timetableRecovers: suspectOutlasting": 5
+  },
+  "lies": {
+    "axleCounterClear": {
+      "drawn": 227,
+      "hid": 56,
+      "noticed": 56,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 26
+    },
+    "trackCircuitClear": {
+      "drawn": 229,
+      "hid": 44,
+      "noticed": 41,
+      "beyond": {
+        "unseenUnheard": 1
+      },
+      "unnoticed": 2,
+      "underNodeFault": 21
+    },
+    "detectionStuck": {
+      "drawn": 228,
+      "hid": 127,
+      "noticed": 127,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 87
+    },
+    "detectionBypassed": {
+      "drawn": 214,
+      "hid": 0,
+      "noticed": 0,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    }
+  },
+  "liesUnderNodeFaults": 79,
   "nondeterministic": [],
   "shrunk": [
     {
-      "seed": 108,
+      "seed": 89,
       "invariant": "liesNoticed",
-      "message": "Area terminus didn't notice, 3.0 s on, that T_T7's track circuit read clear over u2",
-      "faults": 79,
-      "shrunkTo": 3,
-      "untilMs": 52301,
-      "runs": 458,
-      "line": "eyJzZWVkIjoxMDgsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxNDM0NiwiZGlzayI6ImhhbmciLCJub2RlIjoicGxhbnQiLCJtcyI6MTQ1OH0seyJhdCI6MTU4MDUsImRpc2siOiJsb3N0UmVwbGllcyIsInJhdGUiOjAuNDcsIm1zIjoyNDIyfSx7ImF0Ijo0OTMwMCwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjoyNDczMiwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UNyJ9fV0sInVudGlsTXMiOjUyMzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSB0ZXJtaW51cyBkaWRuJ3Qgbm90aWNlLCAzLjAgcyBvbiwgdGhhdCBUX1Q3J3MgdHJhY2sgY2lyY3VpdCByZWFkIGNsZWFyIG92ZXIgdTIifSwic2NlbmFyaW9WZXJzaW9uIjoiZTM5ZThmYStjaGFuZ2VzK3BsYW50ZWQ9Zm9yZ2V0cy1zdXNwaWNpb24iLCJ2ZXJzaW9uIjoiMS44LjAifQ",
-      "without": [
-        {
-          "invariant": "liesNoticed",
-          "message": "Area terminus didn't notice, 3.0 s on, that T_T7's track circuit read clear over u2",
-          "time": 52300,
-          "about": {
-            "areas": ["terminus"],
-            "sections": ["T_T7"],
-            "trains": ["u2"]
-          }
-        }
-      ],
-      "excused": []
-    },
-    {
-      "seed": 165,
-      "invariant": "liesNoticed",
-      "message": "Area single didn't notice, 3.0 s on, that L_T11's track circuit read clear over u2",
-      "faults": 63,
-      "shrunkTo": 2,
-      "untilMs": 397521,
-      "runs": 237,
-      "line": "eyJzZWVkIjoxNjUsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjozNzQwMDAsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6ODc3MzYsImRhdGEiOnsic2VjdGlvbiI6IkxfVDExIn19LHsiYXQiOjM4NTgwNywia2lsbCI6Im5vZGUtMiIsInJlc3RhcnRBZnRlck1zIjo2OTYxfV0sInVudGlsTXMiOjM5NzUyMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEgc2luZ2xlIGRpZG4ndCBub3RpY2UsIDMuMCBzIG9uLCB0aGF0IExfVDExJ3MgdHJhY2sgY2lyY3VpdCByZWFkIGNsZWFyIG92ZXIgdTIifSwic2NlbmFyaW9WZXJzaW9uIjoiZTM5ZThmYStjaGFuZ2VzK3BsYW50ZWQ9Zm9yZ2V0cy1zdXNwaWNpb24iLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1",
+      "faults": 59,
+      "shrunkTo": 6,
+      "untilMs": 1200000,
+      "runs": 503,
+      "line": "eyJzZWVkIjo4OSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjQ0Mzk4LCJwYXVzZSI6Im5vZGUtMSIsIm1zIjo0NDI0fSx7ImF0IjoxNzE5MDAsIndvcmxkIjoiZGV0ZWN0aW9uU3R1Y2siLCJtcyI6MTAzNTAsImRhdGEiOnsicG9pbnRzIjoiSl9QMyIsInBvc2l0aW9uIjoicmV2ZXJzZSJ9fSx7ImF0Ijo2MjA1MDAsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6Njc0MDIsImRhdGEiOnsic2VjdGlvbiI6IkpfVDEifX0seyJhdCI6NjI3NzE2LCJsZWF2ZSI6Im5vZGUtMyIsInJlam9pbkFmdGVyTXMiOjk0OH0seyJhdCI6NjY1OTg3LCJjdXQiOiJub2RlLTEiLCJtcyI6NzE2NH0seyJhdCI6NzE5OTk4LCJkaXNrIjoiaGFuZyIsIm1zIjoxfV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJsaWVzTm90aWNlZCIsIm1lc3NhZ2UiOiJBcmVhIGp1bmN0aW9uIGRpZG4ndCBub3RpY2UsIDMuMCBzIG9uLCB0aGF0IEpfVDEncyB0cmFjayBjaXJjdWl0IHJlYWQgY2xlYXIgb3ZlciBiMSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJkZmRmZDhiK3BsYW50ZWQ9Zm9yZ2V0cy1zdXNwaWNpb24iLCJ2ZXJzaW9uIjoiMS44LjAifQ",
       "without": [],
       "excused": []
     }
   ],
   "failingSeeds": [
     {
-      "seed": 15,
-      "violations": [
-        {
-          "invariant": "liesNoticed",
-          "message": "Area junction didn't notice, 3.0 s on, that J_T16's track circuit read clear over b2",
-          "time": 142600,
-          "about": {
-            "areas": ["junction"],
-            "sections": ["J_T16"],
-            "trains": ["b2"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "T_T13", "T_T7"]
-          },
-          "why": "T_T10 (since 495.3 s), T_T11 (since 495.3 s), T_T12 (since 495.3 s), T_T13 (since 495.3 s), T_T9 (since 495.3 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points T_P1 (since 59.7 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
-        }
-      ]
-    },
-    {
       "seed": 29,
       "violations": [
         {
           "invariant": "liesNoticed",
-          "message": "Area junction didn't notice, 3.0 s on, that J_T9's track circuit read clear over an obstruction",
+          "message": "Area junction didn't notice, 3.0 s on, that J_T9's track circuit read clear over b2",
           "time": 95700,
           "about": {
             "areas": ["junction"],
-            "sections": ["J_T9"]
+            "sections": ["J_T9"],
+            "trains": ["b2"]
           }
         }
       ],
@@ -112,95 +113,16 @@
       ]
     },
     {
-      "seed": 46,
-      "violations": [
-        {
-          "invariant": "liesNoticed",
-          "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1",
-          "time": 58200,
-          "about": {
-            "areas": ["junction"],
-            "sections": ["J_T1"],
-            "trains": ["b1"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["b1", "u1", "u4"],
-            "sections": ["J_T10", "L_T8", "T_T5"]
-          },
-          "why": "b1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
-        }
-      ]
-    },
-    {
-      "seed": 51,
-      "violations": [
-        {
-          "invariant": "liesNoticed",
-          "message": "Area single didn't notice, 3.0 s on, that points L_P1 read detected reverse where they didn't lie",
-          "time": 247400,
-          "about": {
-            "areas": ["single"],
-            "points": ["L_P1"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u2", "u4"],
-            "sections": ["L_T5", "T_T13", "T_T7"]
-          },
-          "why": "points J_P3 (since 630.7 s), L_P1 (since 250.3 s), T_P2 (since 99.8 s), T_P4 (since 436.3 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
-        }
-      ]
-    },
-    {
-      "seed": 68,
-      "violations": [
-        {
-          "invariant": "liesNoticed",
-          "message": "Area single didn't notice, 3.0 s on, that L_T10's track circuit read clear over u2",
-          "time": 512400,
-          "about": {
-            "areas": ["single"],
-            "sections": ["L_T10"],
-            "trains": ["u2"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 762.3 s to 1182.3 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave",
-          "time": 1182300,
-          "about": {
-            "trains": ["u1", "u4"],
-            "sections": ["T_T13", "T_T5"]
-          },
-          "why": "points T_P1 (since 664.0 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
-        }
-      ]
-    },
-    {
       "seed": 89,
       "violations": [
         {
           "invariant": "liesNoticed",
-          "message": "Area terminus didn't notice, 3.0 s on, that points T_P4 read detected reverse where they didn't lie",
-          "time": 37800,
+          "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1",
+          "time": 631864,
           "about": {
-            "areas": ["terminus"],
-            "points": ["T_P4"]
+            "areas": ["junction"],
+            "sections": ["J_T1"],
+            "trains": ["b1"]
           }
         }
       ],
@@ -216,139 +138,19 @@
           "why": "J_T1 (since 632.9 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points J_P3 (since 151.8 s), L_P2 (since 310.0 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
         }
       ]
-    },
-    {
-      "seed": 102,
-      "violations": [
-        {
-          "invariant": "liesNoticed",
-          "message": "Area junction didn't notice, 3.0 s on, that J_T11's track circuit read clear over b2",
-          "time": 69200,
-          "about": {
-            "areas": ["junction"],
-            "sections": ["J_T11"],
-            "trains": ["b2"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u4"],
-            "sections": ["T_T1", "T_T5"]
-          },
-          "why": "u4 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
-        }
-      ]
-    },
-    {
-      "seed": 108,
-      "violations": [
-        {
-          "invariant": "liesNoticed",
-          "message": "Area terminus didn't notice, 3.0 s on, that T_T7's track circuit read clear over u2",
-          "time": 28039,
-          "about": {
-            "areas": ["terminus"],
-            "sections": ["T_T7"],
-            "trains": ["u2"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 121,
-      "violations": [
-        {
-          "invariant": "liesNoticed",
-          "message": "Area single didn't notice, 3.0 s on, that points L_P2 read detected reverse where they didn't lie",
-          "time": 294400,
-          "about": {
-            "areas": ["single"],
-            "points": ["L_P2"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["b1", "u1", "u2", "u4"],
-            "sections": ["J_T1", "J_T5", "T_T13", "T_T15"]
-          },
-          "why": "points L_P2 (since 295.2 s), L_P3 (since 72.6 s), T_P4 (since 610.2 s), T_P6 (since 173.9 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
-        }
-      ]
-    },
-    {
-      "seed": 165,
-      "violations": [
-        {
-          "invariant": "liesNoticed",
-          "message": "Area single didn't notice, 3.0 s on, that L_T11's track circuit read clear over u2",
-          "time": 378606,
-          "about": {
-            "areas": ["single"],
-            "sections": ["L_T11"],
-            "trains": ["u2"]
-          }
-        }
-      ]
-    },
-    {
-      "seed": 172,
-      "violations": [
-        {
-          "invariant": "liesNoticed",
-          "message": "Area junction didn't notice, 3.0 s on, that J_T8's track circuit read clear over an obstruction",
-          "time": 236600,
-          "about": {
-            "areas": ["junction"],
-            "sections": ["J_T8"]
-          }
-        }
-      ],
-      "expected": [
-        {
-          "invariant": "noCollision",
-          "message": "The plant recorded train u4 striking the obstruction on T_T15",
-          "time": 596100,
-          "about": {
-            "trains": ["u4"],
-            "sections": ["T_T15"]
-          },
-          "why": "the obstruction on T_T15 appeared 0 m ahead of u4 at 0.7 m/s, inside the 2 m it needed to stop at its emergency rate once the area could know",
-          "limit": "insideBraking"
-        },
-        {
-          "invariant": "timetableRecovers",
-          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
-          "time": 1140000,
-          "about": {
-            "trains": ["u1", "u4"],
-            "sections": ["T_T15", "T_T5"]
-          },
-          "why": "u4 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
-        }
-      ]
     }
   ],
   "planted": {
     "bug": "forgets-suspicion",
     "found": {
-      "seed": 165,
+      "seed": 89,
       "invariant": "liesNoticed",
-      "message": "Area single didn't notice, 3.0 s on, that L_T11's track circuit read clear over u2",
-      "faults": 63,
-      "shrunkTo": 2,
-      "untilMs": 397521,
-      "runs": 237,
-      "line": "eyJzZWVkIjoxNjUsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjozNzQwMDAsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6ODc3MzYsImRhdGEiOnsic2VjdGlvbiI6IkxfVDExIn19LHsiYXQiOjM4NTgwNywia2lsbCI6Im5vZGUtMiIsInJlc3RhcnRBZnRlck1zIjo2OTYxfV0sInVudGlsTXMiOjM5NzUyMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEgc2luZ2xlIGRpZG4ndCBub3RpY2UsIDMuMCBzIG9uLCB0aGF0IExfVDExJ3MgdHJhY2sgY2lyY3VpdCByZWFkIGNsZWFyIG92ZXIgdTIifSwic2NlbmFyaW9WZXJzaW9uIjoiZTM5ZThmYStjaGFuZ2VzK3BsYW50ZWQ9Zm9yZ2V0cy1zdXNwaWNpb24iLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1",
+      "faults": 59,
+      "shrunkTo": 6,
+      "untilMs": 1200000,
+      "runs": 503,
+      "line": "eyJzZWVkIjo4OSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjQ0Mzk4LCJwYXVzZSI6Im5vZGUtMSIsIm1zIjo0NDI0fSx7ImF0IjoxNzE5MDAsIndvcmxkIjoiZGV0ZWN0aW9uU3R1Y2siLCJtcyI6MTAzNTAsImRhdGEiOnsicG9pbnRzIjoiSl9QMyIsInBvc2l0aW9uIjoicmV2ZXJzZSJ9fSx7ImF0Ijo2MjA1MDAsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6Njc0MDIsImRhdGEiOnsic2VjdGlvbiI6IkpfVDEifX0seyJhdCI6NjI3NzE2LCJsZWF2ZSI6Im5vZGUtMyIsInJlam9pbkFmdGVyTXMiOjk0OH0seyJhdCI6NjY1OTg3LCJjdXQiOiJub2RlLTEiLCJtcyI6NzE2NH0seyJhdCI6NzE5OTk4LCJkaXNrIjoiaGFuZyIsIm1zIjoxfV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJsaWVzTm90aWNlZCIsIm1lc3NhZ2UiOiJBcmVhIGp1bmN0aW9uIGRpZG4ndCBub3RpY2UsIDMuMCBzIG9uLCB0aGF0IEpfVDEncyB0cmFjayBjaXJjdWl0IHJlYWQgY2xlYXIgb3ZlciBiMSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJkZmRmZDhiK3BsYW50ZWQ9Zm9yZ2V0cy1zdXNwaWNpb24iLCJ2ZXJzaW9uIjoiMS44LjAifQ",
       "without": [],
       "excused": []
     },

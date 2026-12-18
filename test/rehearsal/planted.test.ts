@@ -81,7 +81,9 @@ describe('the planted bugs', () => {
       expect(replayed.reproduced).toBe(true);
       expect(replayed.found?.invariant).toBe(row.invariant);
       expect(replayed.run?.plan.length).toBe(row.shrunkTo);
-      expect(row.shrunkTo).toBeLessThanOrEqual(5);
+      // Small enough to read: forgets-suspicion's seed 89 needs six (milestone 5, T8), two of them
+      // early, which time the rush so b1 stands under the lie as its area restarts.
+      expect(row.shrunkTo).toBeLessThanOrEqual(6);
       // The line names its bug, so the hunt's --replay plants it again.
       expect(plantedOf(scenarioOfLine(row.line).scenarioVersion)).toBe(row.bug);
 

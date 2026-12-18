@@ -15,7 +15,7 @@
     "name": "forgets-suspicion",
     "bug": "forgets-suspicion",
     "invariant": "liesNoticed",
-    "message": "Area single didn't notice, 3.0 s on, that L_T11's track circuit read clear over u2"
+    "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1"
   },
   {
     "name": "ignores-reports",
