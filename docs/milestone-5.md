@@ -283,8 +283,8 @@ Do these in order. Each one ends with passing tests.
 | T1. Axle counters in the layout, the plant and the field | Done | e9cea67 |
 | T2. Lies and obstructions in the plant, and the `lies` mix | Done | 3089d55 |
 | T3. What the invariants say about lies, and the baseline | Done | c1b9d74 |
-| T4. Cross-checks on occupancy | Done | |
-| T5. Cross-checks on points | | |
+| T4. Cross-checks on occupancy | Done | 5893662 |
+| T5. Cross-checks on points | Done | |
 | T6. The emergency stop | | |
 | T7. Planted bugs | | |
 | T8. The hunt | | |
@@ -418,10 +418,28 @@ Do these in order. Each one ends with passing tests.
 
 **Done when** tests cover:
 
-- [ ] `detectionStuck`, beginning before a throw, during one and after one, leaves the points undetected to the area until thrown again and seen to move, and no signal clears over them.
-- [ ] `pointsStuck` with `detectionStuck` is caught, and `pointsStuck` with `detectionBypassed` is marked `bypassedAndStuck`.
-- [ ] Points thrown and detected as they should be clear their routes as fast as before, give or take a field cycle.
-- [ ] `baseline.test.ts` passes for every points lie.
+- [x] `detectionStuck`, beginning before a throw, during one and after one, leaves the points undetected to the area until thrown again and seen to move, and no signal clears over them.
+- [x] `pointsStuck` with `detectionStuck` is caught, and `pointsStuck` with `detectionBypassed` is marked `bypassedAndStuck`.
+- [x] Points thrown and detected as they should be clear their routes as fast as before, give or take a field cycle.
+- [x] `baseline.test.ts` passes for every points lie.
+
+**As built:**
+
+- **`src/interlocking/correspondence.ts`** holds the rules, each a function of its own. A set of points' belief keeps where the field last detected them, where the area last threw them, and whether their detection has followed: `thrown` (waiting for the drop-out), `away` (thrown while the area was away, so it trusts them detected where sent), `droppedOut`, `corresponds`, and `lost`, out of correspondence until thrown again. `detection()` is what every rule reads: where they're detected only while they correspond, else undetected. `canSet`, `routeIsClear`, the throws, the walks over points and registering on an approach read it, and so does `status`, as it reads suspect sections as occupied. 0010 tells each rule.
+- **The last throw is folded, not journaled,** as T4's `entered` is. After each event, the fold takes the throws its new state calls for, as `outputsOf` commands them, so it can't lag the command. Before its first throw, the area takes every set of points as thrown normal while it was away, where the plant starts them, so a lie in place before the first throw isn't trusted either.
+- **Seen to move.** Detected in the new position with no drop-out first is `lost`. Back in the old position after the drop-out is `thrown` again, not `lost`: a cycle's report sent before the drop-out may come after it in chaos mode. A throw to where the points are detected already can't be seen to move, so it stays `lost`.
+- **Throws read the belief.** A set of points is commanded under what might be a train only if the area believes it lies there already, so a detector lying where a route needs the points can't get them thrown under a train.
+- **`started` says the area checks correspondence,** `{ type: 'started', correspondence: true }`, and keeps every last throw and doubt. A journal whose `started` doesn't say so, from before T5 or written by hand in milestones 1 to 4's tests, is folded as the area then believed its points, wherever detected. So the baseline's recorded runs still show milestone 4's interlocking failing, on the site and in `baseline.test.ts`, and every earlier hand-written history means what it did. `AREA_SNAPSHOT_VERSION` is 7.
+- **Out of correspondence until a route throws the points the other way.** A route waiting on them holds them where they are, so the railway may stand until a signaller swings them, which Signal Box doesn't do. `timetableRecovers` marks such a standstill `expected` and names the points, as T4 does for suspicion. On the hand-made plan of `pointsStuck` and `detectionStuck` on L_P3, the rush stood for the rest of the run (`test/rehearsal/correspondence.test.ts`). T8 counts how often (open question 11).
+- **A limit the spec didn't foresee, `stuckMidThrow`.** The baseline's `detection-stuck-authority` was a lie begun mid-throw, in the position the points were going to: L_P3 thrown reverse at 10.1 s on a 5.0 s throw, its detection stuck reverse at 14.3 s, 0.8 s before they lay there. The area had seen the drop-out, and detection came where it sent them within the motor's time, as working points give it. No correspondence can tell, so `beyond.ts` marks it, narrowly: stuck where the points came from, begun before the throw, or on points that never got there isn't it. T3's account of that run said the points lay normal, and is corrected in `baseline.ts` and 0022.
+- **`liesNoticed`** counts points out of correspondence as noticed, since `areas.ts` folds what the area believes. The baseline's `detection-stuck-unnoticed` now runs with no violation. The short hunt found it judging an area before it had ever run: in seeds 14 and 59 of `lies`, detection stuck before the area's first `started`, and the area believed the points undetected from its first report. A lie begun before an area's first start is now judged from that start (0022).
+- **As fast as before.** On seed 1 of the rush with no faults, each of the 33 routes cleared exactly as long after it was set as at 5893662 (`data/clearing-5893662.json`), within the test's bound of a field cycle: a route over working points clears on the report that detects them thrown.
+- **CI's short hunt** knows `lies` and `heavy`'s failures in seeds 1 to 100 at T5 (`data/0026-t5/short-hunt/`, with every mix's summary). `heavy` fails 20 seeds in contract mode and 13 in chaos, down from T4's 77 and 82, and `lies` 13 in each, down from 62, with no seed failing that didn't at T4. Every `lies` failure is an obstruction struck, T6's. Of `heavy`'s, besides obstructions:
+  - **Points lies unnoticed** in contract seeds 51, 86 and 89 and chaos seed 69. Seed 51's, traced, began while the single line was down, and the area held L_P1 out of correspondence from its first report on starting again: 0022's consequence that a killed area's journal doesn't show it's down, left for T8. The other three weren't traced.
+  - **Chaos seed 71's authority across moving T_P2,** as at T4. Detection was bypassed while the motor was stuck, and the bypass followed a throw the stuck motor ignored. Then the motor was freed and the points moved, so the bypass reported them home 0.5 s before they lay there. That is `bypassedAndStuck`, but its hiding began just after the stuck stretch ended, so the limit doesn't reach it. The plant doesn't record a throw a stuck motor ignores, so T8 decides whether to record one and widen the limit to a bypass following such a throw.
+  - **Occupancy lies unnoticed** in 3 seeds in contract mode, one a track circuit lying over an obstruction, and 2 in chaos, 4 standstills, and 2 routes left locked, all in seeds failing at T4 too.
+
+  `all`, `nodes`, `network` and `railway` give T4's summaries exactly, in both modes, and every tenth seed repeated its history.
 
 ### T6. The emergency stop
 
@@ -512,3 +530,4 @@ Updates: 0009 (`started` keeps suspicion), 0010 (unknown and suspect both count 
 8. **Weights against milestone 4's mixes.** The lies are kept out of `all`, `nodes`, `network` and `railway` so those still rehearse what milestone 4 did. If T8's hunt finds the lies rarely meet node faults in `lies` and `heavy`, a mix of lies with every kind at milestone 4's rate is worth a round.
 9. **Lies this milestone leaves out.** A train's odometry that drifts through wheel slip, and radio messages corrupted in transit, are both wrong-side failures of the control system's own inputs. Real in-cab signalling corrects odometry from fixed beacons in the track, and wraps the radio in a safety layer of its own. Both are worth a sentence in the write-up, and neither is modelled.
 10. **Suspicion at the fringe.** An area suspects only its own sections (0023). The overlap past a boundary signal lies in the neighbour's track, and the neighbour suspects it as its own, but it holds the overlap locked when asked without asking whether the overlap is suspect, and the asking area clears its signal into it. A section the neighbour suspects is occupied to the neighbour, so it can't set a route over it, but the train it suspects of being there could be met by one sent into the overlap. If T8's hunt finds one, the neighbour withholds the overlap lock while any section of the overlap is suspect.
+11. **Points only a signaller can prove.** Points out of correspondence stay so until a route throws them the other way (0010). If the route waiting on them needs them where they're detected already, nothing throws them, and the railway can stand still for good, as it did on T5's hand-made plan of `pointsStuck` and `detectionStuck` on L_P3. `timetableRecovers` marks it `expected` and names the points. A signaller would swing them, over and back, to see them move. T8 counts how often it happens on `heavy` and `lies`, and if it's often, either the area swings points out of correspondence whose section is clear and held by no train's authority, or milestone 4's open question 3, a signaller's workload, comes back.

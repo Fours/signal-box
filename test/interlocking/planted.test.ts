@@ -19,6 +19,10 @@ const layout = builtIn('double-junction');
 const model = areaModel(layout, 'dj');
 const planted = (bug: InterlockingBug): AreaModel => areaModel(layout, 'dj', bug);
 
+/** Points thrown and detected in one position, in correspondence. */
+const lying = (position: 'normal' | 'reverse') =>
+  ({ detected: position, thrown: position, correspondence: 'corresponds' }) as const;
+
 /** Every section clear, every set of points detected normal, and these routes set. */
 function clear(
   routes: Readonly<Record<string, RouteLock>> = {},
@@ -29,9 +33,7 @@ function clear(
     sections: Object.fromEntries(
       Object.keys(model.initial.sections).map((s) => [s, { occupied: occupied.includes(s) }]),
     ),
-    points: Object.fromEntries(
-      Object.keys(model.initial.points).map((p) => [p, { detected: 'normal' as const }]),
-    ),
+    points: Object.fromEntries(Object.keys(model.initial.points).map((p) => [p, lying('normal')])),
     routes,
   };
 }
@@ -155,7 +157,7 @@ describe('planted bugs in the interlocking', () => {
               points: Object.fromEntries(
                 Object.keys(m.initial.points).map((p) => [
                   p,
-                  { detected: (needs[p] ?? 'normal') as 'normal' | 'reverse' },
+                  lying((needs[p] ?? 'normal') as 'normal' | 'reverse'),
                 ]),
               ),
               routes: {
@@ -192,8 +194,11 @@ describe('planted bugs in the interlocking', () => {
     const trusting = planted('trusts-old-occupancy').onEvent(state, { type: 'started' });
     expect(trusting.sections.T2).toEqual({ occupied: true });
     expect(trusting.sections.T3).toEqual({ occupied: false });
-    // Points are forgotten either way.
-    expect(trusting.points).toEqual(model.initial.points);
+    // Points' detection is forgotten either way, and where they were last thrown kept.
+    expect(trusting.points).toEqual(restarted.points);
+    for (const p of Object.values(trusting.points)) {
+      expect(p).toEqual({ detected: 'unknown', thrown: 'normal', correspondence: 'corresponds' });
+    }
   });
 
   it('trusts-old-occupancy clears no signal over points before the first report replaces it (tolerated)', () => {

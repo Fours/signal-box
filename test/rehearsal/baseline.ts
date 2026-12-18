@@ -28,6 +28,11 @@ export interface BaselineRun {
   readonly code: string;
   /** What happened, from the recorded run. */
   readonly happened: string;
+  /**
+   * The limit it hits, for a class the baseline found unmarked that a later task found no
+   * interlocking could catch, so `beyond.ts` marks it now (T5's `stuckMidThrow`).
+   */
+  readonly limit?: string;
 }
 
 /** The commit the baseline ran at, and the one its runs were recorded at. */
@@ -80,7 +85,8 @@ export const BASELINE: readonly BaselineRun[] = [
     line: 'eyJzZWVkIjoyNjAsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxNDMwMCwid29ybGQiOiJkZXRlY3Rpb25TdHVjayIsIm1zIjoxMDEzNCwiZGF0YSI6eyJwb2ludHMiOiJMX1AzIiwicG9zaXRpb24iOiJyZXZlcnNlIn19XSwidW50aWxNcyI6MTUxMDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1MSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzEgYWNyb3NzIHBvaW50cyBMX1AzLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6Ijk3NDhhMDMiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
     code: BASELINE_CODE,
     happened:
-      "L_P3's detection stuck at reverse at 14.3 s, with the points lying normal. The single line took them as reverse, as the route to L_S1 needed, cleared it and gave u1 authority over it, and went on commanding reverse. The points, really normal, moved under u1's authority.",
+      'The single line threw L_P3 reverse at 10.1 s for the route to L_S1, on a throw of 5.0 s. At 14.3 s, with the points still moving, their detection stuck at reverse, where they were going. The single line had seen the drop-out, took them as reverse, cleared the route and gave u1 authority across them for the 0.8 s before they lay reverse. Working points read just so, so no cross-check can tell: T5 marks it stuckMidThrow.',
+    limit: 'stuckMidThrow',
   },
   {
     name: 'obstruction-struck',

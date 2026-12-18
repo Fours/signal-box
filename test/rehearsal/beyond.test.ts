@@ -234,6 +234,59 @@ describe('bypassedAndStuck', () => {
   });
 });
 
+describe('stuckMidThrow', () => {
+  // J_P1 is thrown reverse at 1 s on a 5 s throw; its detection sticks at 4 s, hiding until the
+  // points lie reverse at 6 s, and u1 is given authority across them at 5 s.
+  const authority: RailwayViolation = {
+    invariant: 'noUnsafeAuthority',
+    message: "Train u1's cab shows authority to signal J_S1 across points J_P1, which are moving",
+    time: 5_000,
+    about: { trains: ['u1'], points: ['J_P1'], signals: ['J_S1'] },
+  };
+  const moving = (at: number): PlantRecord => ({
+    at,
+    type: 'pointsMoving',
+    points: 'J_P1',
+    to: 'reverse',
+    throwMs: 5_000,
+  });
+  const lay = (at: number, position: 'normal' | 'reverse' = 'reverse'): PlantRecord => ({
+    at,
+    type: 'pointsDetected',
+    points: 'J_P1',
+    position,
+  });
+  const stuckAt = (position: 'normal' | 'reverse'): RailwayFault => ({
+    kind: 'detectionStuck',
+    points: 'J_P1',
+    position,
+  });
+  const records = (
+    lie: RailwayFault,
+    { began = 4_000, arrives = true }: { began?: number; arrives?: boolean } = {},
+  ): PlantRecord[] => [
+    ...(began < 1_000 ? [begin(began, 1, lie), hiding(began, 1)] : []),
+    moving(1_000),
+    ...(began >= 1_000 ? [begin(began, 1, lie), hiding(began, 1)] : []),
+    ...(arrives ? [lay(6_000), hiding(6_000, 1, false)] : []),
+  ];
+
+  it('marks detection stuck where the points are going, begun while they go there', () => {
+    expect(judge(records(stuckAt('reverse')), [], authority)).toEqual({
+      limit: 'stuckMidThrow',
+      why: "points J_P1' detection stuck reverse 3.0 s into their throw there, so it read as working points would, 2.0 s early",
+    });
+  });
+
+  it('does not mark it stuck before the throw, stuck where they came from, or on points that never got there', () => {
+    expect(judge(records(stuckAt('reverse'), { began: 500 }), [], authority)).toBeUndefined();
+    const from = records(stuckAt('normal'));
+    expect(judge(from, [], authority)).toBeUndefined();
+    const never = records(stuckAt('reverse'), { arrives: false });
+    expect(judge(never, [], authority)).toBeUndefined();
+  });
+});
+
 describe('insideBraking', () => {
   // At 20 m/s, braking at 0.7 m/s², u1 needs 60 m over the 3 s the area takes to know, and 286 m
   // to stop: 346 m in all.

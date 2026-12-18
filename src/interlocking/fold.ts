@@ -16,6 +16,7 @@ import type {
   SignalId,
   Step,
 } from '../layout/index.js';
+import { detection, followed, forgotten, UNKNOWN_POINTS, withThrows } from './correspondence.js';
 import type { InterlockingBug } from './planted.js';
 import { onTrainEvent, trimPassed } from './trains.js';
 import type {
@@ -171,7 +172,8 @@ export function areaModel(
     counted.has(id) ? { occupied: 'unknown', readings: UNKNOWN_READINGS } : { occupied: 'unknown' };
   const initial: AreaState = {
     sections: Object.fromEntries([...sections, ...fringe].map((id) => [id, unknown(id)])),
-    points: Object.fromEntries([...points.keys()].map((id) => [id, { detected: 'unknown' }])),
+    points: Object.fromEntries([...points.keys()].map((id) => [id, UNKNOWN_POINTS])),
+    pointsChecked: false,
     routes: {},
     settings: {},
     fringeLocks: {},
@@ -184,18 +186,20 @@ export function areaModel(
   };
   const { links, edges, buffered } = topologyOf(layout);
 
+  /**
+   * Folds one event, then the throws the state after it calls for: the area commands a throw only
+   * from its state, so what it last threw each set of points to is folded too, never journaled
+   * apart, and can't lag the command (milestone 5, T5).
+   */
   function onEvent(state: AreaState, event: InterlockingEvent): AreaState {
+    const after = step(state, event);
+    return after === state ? state : withThrows(after, throwsOf(model, after));
+  }
+
+  function step(state: AreaState, event: InterlockingEvent): AreaState {
     switch (event.type) {
       case 'started':
-        // Forgets what it knew, but keeps every route as it was. A route that had cleared stays
-        // `cleared`: its `signalCleared` is journaled already, so its signal may show proceed
-        // again once fresh indications prove it clear, and approach locking still applies. What
-        // the neighbours hold is forgotten too, until they say again. The locks it holds for
-        // them are decisions, and kept.
-        // Planted: trusts the journal's occupancy, as if nothing had moved while it was down.
-        if (planted === 'trusts-old-occupancy')
-          return { ...state, points: initial.points, fringeHeld: {} };
-        return { ...state, sections: initial.sections, points: initial.points, fringeHeld: {} };
+        return restarted({ ...state, pointsChecked: event.correspondence === true });
       case 'indicated':
         return releaseCleared(indicate(state, event.values));
       case 'indicationsLost':
@@ -239,6 +243,22 @@ export function areaModel(
       default:
         return onOther(state, event);
     }
+  }
+
+  /**
+   * Forgets what it knew, but keeps every route as it was. A route that had cleared stays
+   * `cleared`: its `signalCleared` is journaled already, so its signal may show proceed again once
+   * fresh indications prove it clear, and approach locking still applies. What the neighbours hold
+   * is forgotten too, until they say again. The locks it holds for them are decisions, and kept.
+   * Points' detection is forgotten, but not where they were last thrown, nor any doubt (decision
+   * 0009).
+   */
+  function restarted(state: AreaState): AreaState {
+    // Planted: trusts the journal's occupancy, as if nothing had moved while it was down.
+    if (planted === 'trusts-old-occupancy') {
+      return { ...state, points: forgetPoints(state), fringeHeld: {} };
+    }
+    return { ...state, sections: initial.sections, points: forgetPoints(state), fringeHeld: {} };
   }
 
   /** Folds suspicion, the fringe's events and the trains'. */
@@ -315,8 +335,11 @@ export function areaModel(
       } else if (value.kind === 'axleCounter' && known?.readings !== undefined) {
         const { occupied, disturbed } = value;
         sections[value.id] = believed({ ...known.readings, axleCounter: occupied, disturbed });
-      } else if (value.kind === 'points' && value.id in points) {
-        points[value.id] = { detected: value.detected };
+      } else if (value.kind === 'points') {
+        const p = points[value.id];
+        if (p === undefined) continue;
+        const correspondence = followed(p.correspondence, p.thrown, value.detected);
+        points[value.id] = { ...p, detected: value.detected, correspondence };
       }
     }
     const after = { ...state, sections, points };
@@ -405,10 +428,16 @@ export function areaModel(
     const sections = { ...state.sections };
     const points = { ...state.points };
     for (const id of ids) {
+      const p = points[id];
       if (id in sections) sections[id] = unknown(id);
-      else if (id in points) points[id] = { detected: 'unknown' };
+      else if (p !== undefined) points[id] = forgotten(p);
     }
     return { ...state, sections, points };
+  }
+
+  /** Every set of points with its detection forgotten, and its last throw kept. */
+  function forgetPoints(state: AreaState): AreaState['points'] {
+    return Object.fromEntries(Object.entries(state.points).map(([id, p]) => [id, forgotten(p)]));
   }
 
   /**
@@ -442,7 +471,7 @@ export function areaModel(
     return routesNow === state.routes ? state : { ...state, routes: routesNow };
   }
 
-  return {
+  const model: AreaModel = {
     layout,
     area,
     routes,
@@ -464,13 +493,12 @@ export function areaModel(
     initial,
     onEvent,
   };
+  return model;
 }
 
 /** Whether a train may cross a link as the area believes the points lie. */
 export function passable(state: AreaState, link: Link): boolean {
-  return (
-    link.points === undefined || state.points[link.points.id]?.detected === link.points.position
-  );
+  return link.points === undefined || detection(state, link.points.id) === link.points.position;
 }
 
 /**
@@ -725,7 +753,7 @@ export function refusalToSet(model: AreaModel, state: AreaState, id: RouteId): R
 
   const toMove = Object.entries(pointsNeeded(route)).flatMap(([pointsId, position]) => {
     const points = model.points.get(pointsId);
-    const detected = state.points[pointsId]?.detected ?? 'unknown';
+    const detected = detection(state, pointsId);
     return points === undefined || detected === position ? [] : [{ points, position }];
   });
   const locked = pointsLockRefusal(model, state, toMove);
@@ -757,7 +785,7 @@ export function routeIsClear(
   planted: InterlockingBug | null = null,
 ): boolean {
   const pointsReady = Object.entries(pointsNeeded(route)).every(
-    ([id, position]) => state.points[id]?.detected === position,
+    ([id, position]) => detection(state, id) === position,
   );
   const sections = [...route.steps, ...(route.overlap?.steps ?? [])].map((s) => s.section);
   // Planted: clears-on-occupied reads only the points.
@@ -793,7 +821,6 @@ export function outputsOf(model: AreaModel, state: AreaState): Outputs {
   const aspects: Record<SignalId, Aspect> = Object.fromEntries(
     model.signals.map((s) => [s, 'danger']),
   );
-  const points: Record<PointsId, PointsPosition> = {};
   for (const [route, lock] of setRoutes(model, state)) {
     if (
       lock.phase === 'cleared' &&
@@ -802,16 +829,29 @@ export function outputsOf(model: AreaModel, state: AreaState): Outputs {
     ) {
       aspects[route.entrance] = 'proceed';
     }
+  }
+  return { aspects, points: throwsOf(model, state) };
+}
+
+/**
+ * Where the area commands each set of points: where a route needs them while it still holds their
+ * section, and while the area believes them lying there already or their section is known to be
+ * clear. Believed, not merely detected: a detector that lies is no reason to throw points under
+ * what might be a train (milestone 5, T5).
+ */
+export function throwsOf(model: AreaModel, state: AreaState): Record<PointsId, PointsPosition> {
+  const points: Record<PointsId, PointsPosition> = {};
+  for (const [route, lock] of setRoutes(model, state)) {
     const needed = lock.overlapLocked ? pointsNeeded(route) : route.points;
     const held = sectionsHeld(route, lock);
     for (const [id, position] of Object.entries(needed)) {
       const section = model.points.get(id)?.section ?? '';
       if (!held.includes(section)) continue; // released behind the train
-      const lies = state.points[id]?.detected === position;
+      const lies = detection(state, id) === position;
       if (lies || occupancy(state, section) === false) points[id] = position;
     }
   }
-  return { aspects, points };
+  return points;
 }
 
 /** Every command for a set of outputs: each signal's aspect, then each set of points. */
@@ -926,7 +966,7 @@ export function statusOf(model: AreaModel, state: AreaState): Omit<AreaStatus, '
             .filter(([route]) => lockedBy.includes(route.id))
             .map(([route]) => pointsNeeded(route)[p.id])
             .find((position) => position !== undefined) ?? null;
-        return [p.id, { detected: state.points[p.id]?.detected ?? 'unknown', lockedBy, wanted }];
+        return [p.id, { detected: detection(state, p.id), lockedBy, wanted }];
       }),
     ),
     signals: Object.fromEntries(

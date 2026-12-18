@@ -4,7 +4,8 @@
 // approach reaches as expected (decision 0011); `noRoutesLeftLocked` finds a route, an overlap or
 // a train's lock left held at the end for no working still running. `withinMs` is measured from a
 // run of the rush with no faults. Milestone 5, T4: a standstill while an area still suspects a
-// section it suspected before the faults ended is expected (decision 0023).
+// section it suspected before the faults ended is expected (decision 0023). T5: so is one while
+// an area holds points out of correspondence as it did before they ended (decision 0010).
 import type { HistoryEntry } from '@kylewillett/troupe/rehearsal';
 import { describe, expect, it } from 'vitest';
 import { dispatcherStreamId, type DispatcherEvent } from '../../src/dispatcher/index.js';
@@ -140,6 +141,38 @@ describe('timetableRecovers', () => {
     // Cleared before the standstill was judged, it's a violation, as is one suspected only after.
     expect(judged([suspect, cleared(500_000)])[0]?.expected).toBeUndefined();
     expect(judged([{ ...suspect, time: 450_000 }])[0]?.expected).toBeUndefined();
+  });
+
+  it('marks a standstill as expected while points stay out of correspondence from before the faults ended (milestone 5, T5)', () => {
+    // L_P3, last thrown normal, is detected reverse as the faults last, so the single line holds
+    // it out of correspondence until it's thrown again, which only a signaller could prove.
+    const single = areaStreamId(layout, 'single');
+    const at = (time: number, detected: 'normal' | 'reverse'): Append => ({
+      time,
+      stream: single,
+      events: [{ type: 'indicated', values: [{ kind: 'points', id: 'L_P3', detected }] }],
+    });
+    const started: Append = {
+      time: 0,
+      stream: single,
+      events: [{ type: 'started', correspondence: true }],
+    };
+    const records = [...trip1.slice(0, 2), until(1_200_000)];
+    const judged = (appends: Append[]) =>
+      recovers.check(history({ records, appends, extra: [healed(400_000)] }));
+    const found = judged([started, at(100_000, 'normal'), at(300_000, 'reverse')]);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.expected).toBe(
+      'points L_P3 (since 300.0 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)',
+    );
+    // Lost only once the faults had ended, it's a violation; and so on a journal from before T5.
+    expect(
+      judged([started, at(100_000, 'normal'), at(450_000, 'reverse')])[0]?.expected,
+    ).toBeUndefined();
+    const old = { ...started, events: [{ type: 'started' as const }] };
+    expect(
+      judged([old, at(100_000, 'normal'), at(300_000, 'reverse')])[0]?.expected,
+    ).toBeUndefined();
   });
 
   it('marks a train stranded where no approach reaches as expected', () => {

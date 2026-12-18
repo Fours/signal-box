@@ -8,6 +8,8 @@ import type { Detection } from '../field/index.js';
 import {
   areaModel,
   areaStreamId,
+  detection,
+  outOfCorrespondence,
   type AreaState,
   type DetectorReadings,
   type InterlockingEvent,
@@ -70,8 +72,13 @@ export interface AreaBeliefs {
   readonly readings: ReadonlyMap<SectionId, Timeline<DetectorReadings | undefined>>;
   /** Whether it suspected each of its sections (milestone 5, T4; decision 0023). */
   readonly suspect: ReadonlyMap<SectionId, Timeline<boolean>>;
-  /** Where it believed each of its points detected. */
+  /**
+   * Where it believed each of its points detected: undetected while out of correspondence, or not
+   * yet seen to follow a throw (milestone 5, T5).
+   */
   readonly detected: ReadonlyMap<PointsId, Timeline<Detection | 'unknown'>>;
+  /** Whether it held each of its points out of correspondence, until thrown again. */
+  readonly lostPoints: ReadonlyMap<PointsId, Timeline<boolean>>;
   /** Whether it knew each train: held authority for it, by its journal. */
   knew(train: TrainId): Timeline<boolean>;
 }
@@ -114,7 +121,13 @@ export function areaBeliefs(layout: Layout, history: History): ReadonlyMap<AreaI
       if (model.sections.includes(id)) suspect.set(id, { initial: false, changes: [] });
     }
     const detected = new Map<PointsId, Mutable<Detection | 'unknown'>>(
-      Object.entries(state.points).map(([id, p]) => [id, { initial: p.detected, changes: [] }]),
+      Object.keys(state.points).map((id) => [id, { initial: detection(state, id), changes: [] }]),
+    );
+    const lostPoints = new Map<PointsId, Mutable<boolean>>(
+      Object.keys(state.points).map((id) => [
+        id,
+        { initial: outOfCorrespondence(state, id), changes: [] },
+      ]),
     );
     const known = new Map<TrainId, Mutable<boolean>>();
     const record = (state: AreaState, time: number): void => {
@@ -126,9 +139,11 @@ export function areaBeliefs(layout: Layout, history: History): ReadonlyMap<AreaI
         const d = suspect.get(id);
         if (d !== undefined) push(d, time, id in state.suspect);
       }
-      for (const [id, p] of Object.entries(state.points)) {
+      for (const id of Object.keys(state.points)) {
         const d = detected.get(id);
-        if (d !== undefined) push(d, time, p.detected);
+        if (d !== undefined) push(d, time, detection(state, id));
+        const l = lostPoints.get(id);
+        if (l !== undefined) push(l, time, outOfCorrespondence(state, id));
       }
       const now = new Set(Object.keys(state.trains));
       for (const train of now) {
@@ -154,6 +169,7 @@ export function areaBeliefs(layout: Layout, history: History): ReadonlyMap<AreaI
       readings,
       suspect,
       detected,
+      lostPoints,
       knew: (train) => known.get(train) ?? never,
     });
   }

@@ -1,0 +1,340 @@
+{
+  "version": "5893662+changes",
+  "mode": "chaos",
+  "mix": "lies",
+  "seeds": {
+    "from": 1,
+    "to": 100
+  },
+  "ran": 100,
+  "runs": 110,
+  "ms": 41659,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 2796,
+  "violated": {
+    "noCollision": 13
+  },
+  "failed": 13,
+  "expected": 53,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 9,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on L_T15",
+          "time": 84900,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["L_T15"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T15", "T_T13", "T_T15"]
+          },
+          "why": "L_T15 (since 42.3 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points T_P6 (since 661.6 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 12,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on L_T9",
+          "time": 240900,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["L_T9"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T9", "T_T13"]
+          },
+          "why": "T_T15 (since 569.6 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 19,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b2 striking the obstruction on J_T13",
+          "time": 108500,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T13"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "b2", "u1", "u2", "u4"],
+            "sections": ["J_T1", "J_T13", "L_T2", "T_T13", "T_T15"]
+          },
+          "why": "J_T13 (since 92.2 s), J_T15 (since 92.2 s), J_T16 (since 92.2 s), J_T8 (since 92.2 s), L_T5 (since 108.1 s), L_T6 (since 108.1 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points T_P5 (since 546.7 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 27,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b2 striking the obstruction on J_T15",
+          "time": 127600,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T15"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b2", "u1", "u2", "u4"],
+            "sections": ["J_T15", "L_T5", "T_T13", "T_T7"]
+          },
+          "why": "points T_P2 (since 69.4 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 33,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "Train b2 ran through the obstruction on J_T11",
+          "time": 74300,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T11"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 45,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on T_T10",
+          "time": 482800,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["T_T10"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T10", "T_T13"]
+          },
+          "why": "u1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 46,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on L_T9",
+          "time": 479900,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["L_T9"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T9", "T_T13"]
+          },
+          "why": "L_T9 (since 448.8 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 48,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on J_T1",
+          "time": 5200,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["J_T1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "T_T13", "T_T15"]
+          },
+          "why": "points J_P1 (since 28.6 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 52,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b2 striking the obstruction on J_T11",
+          "time": 60200,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T11"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "b2", "u1", "u2", "u4"],
+            "sections": ["J_T1", "J_T11", "L_T11", "T_T15", "T_T5"]
+          },
+          "why": "points L_P2 (since 389.5 s), T_P5 (since 615.7 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 54,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on J_T14",
+          "time": 520900,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["J_T14"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 76,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b2 striking the obstruction on J_T8",
+          "time": 117500,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T8"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "b2", "u1", "u2", "u4"],
+            "sections": ["J_T1", "J_T8", "L_T5", "T_T13", "T_T15"]
+          },
+          "why": "points L_P2 (since 145.8 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 86,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u1 striking the obstruction on L_T1",
+          "time": 106300,
+          "about": {
+            "trains": ["u1"],
+            "sections": ["L_T1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T1", "T_T13", "T_T15"]
+          },
+          "why": "L_T1 (since 31.3 s), L_T5 (since 420.9 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 93,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b2 striking the obstruction on J_T13",
+          "time": 124600,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T13"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b2", "u1", "u2", "u4"],
+            "sections": ["J_T13", "L_T13", "T_T13", "T_T5"]
+          },
+          "why": "points T_P6 (since 609.8 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    }
+  ]
+}

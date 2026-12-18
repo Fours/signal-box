@@ -110,7 +110,7 @@ describe('a restart', () => {
     const events = await t.events();
     const i = events.findLastIndex((e) => e.type === 'started');
     expect(events.slice(i, i + 2)).toEqual([
-      { type: 'started' },
+      { type: 'started', correspondence: true },
       { type: 'routeCancelled', route: 'S1-S2', setting: 1, approachLocked: true },
     ]);
   });
@@ -321,7 +321,10 @@ describe('snapshots', () => {
     });
     expect(locks(fromEvents)).toEqual(locks(fromSnapshot));
     expect(Object.values(fromEvents.routes).some((r) => r.phase !== 'unset')).toBe(true);
-    expect((await journalOf(copy, t.sim.layout, 'dj')).at(-1)).toEqual({ type: 'started' });
+    expect((await journalOf(copy, t.sim.layout, 'dj')).at(-1)).toEqual({
+      type: 'started',
+      correspondence: true,
+    });
   });
 });
 

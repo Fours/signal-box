@@ -130,9 +130,9 @@ export const DEFAULT_TTL_MS = 60_000;
 export const DEFAULT_SLOWEST_BRAKING = 0.5;
 
 /** The version of `AreaState`'s shape in snapshots. Bump it whenever that shape changes. */
-export const AREA_SNAPSHOT_VERSION = 6;
+export const AREA_SNAPSHOT_VERSION = 7;
 
-const STARTED: InterlockingEvent = { type: 'started' };
+const STARTED: InterlockingEvent = { type: 'started', correspondence: true };
 
 /**
  * What one run of an area knows that its journal doesn't, and a restart forgets: whether it has

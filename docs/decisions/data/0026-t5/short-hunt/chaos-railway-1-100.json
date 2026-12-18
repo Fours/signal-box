@@ -1,0 +1,23 @@
+{
+  "version": "5893662+changes",
+  "mode": "chaos",
+  "mix": "railway",
+  "seeds": {
+    "from": 1,
+    "to": 100
+  },
+  "ran": 100,
+  "runs": 110,
+  "ms": 40454,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 2293,
+  "violated": {},
+  "failed": 0,
+  "expected": 31,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

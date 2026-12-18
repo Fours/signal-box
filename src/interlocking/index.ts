@@ -19,6 +19,7 @@ export {
   shortenEvents,
   type Expected,
 } from './authority.js';
+export { detection, inCorrespondence, outOfCorrespondence } from './correspondence.js';
 export {
   areaModel,
   believed,
@@ -31,6 +32,7 @@ export {
   settingKey,
   staleObjects,
   statusOf,
+  throwsOf,
   type AreaModel,
   type Outputs,
 } from './fold.js';

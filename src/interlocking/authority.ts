@@ -28,6 +28,7 @@ import type {
   RouteSetting,
   TrainAuthority,
 } from './protocol.js';
+import { detection } from './correspondence.js';
 import { passedEvents, releasesOf } from './release.js';
 
 /** The authorities a train may be running on: the current one, and any a shortening replaced. */
@@ -200,8 +201,7 @@ export function approachOf(
     if (!ahead.every((s) => occupancy(state, s) === false)) continue;
     const misplaced = Object.entries(points).some(
       ([id, position]) =>
-        sections.includes(model.points.get(id)?.toe ?? '') &&
-        state.points[id]?.detected !== position,
+        sections.includes(model.points.get(id)?.toe ?? '') && detection(state, id) !== position,
     );
     if (misplaced) continue;
     const taken = Object.entries(state.trains).some(

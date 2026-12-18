@@ -130,8 +130,11 @@ export type InterlockingEvent =
   /**
    * The area started, after replaying its journal. Every section and set of points becomes
    * unknown, so nothing it knew before counts until the field reports it again. Routes are kept.
+   * `correspondence` says the area checks its points' detection against its throws, as every
+   * start since milestone 5's T5 does. A journal from before has none, and is folded as the area
+   * then believed its points: wherever they were detected.
    */
-  | { readonly type: 'started' }
+  | { readonly type: 'started'; readonly correspondence?: true }
   /** The indications that differ from what the area believed. */
   | { readonly type: 'indicated'; readonly values: readonly Indication[] }
   /** Objects the area hasn't heard about for `staleAfterMs`, which become unknown. */
@@ -398,6 +401,31 @@ export interface SectionBelief {
   readonly readings?: DetectorReadings;
 }
 
+/**
+ * Whether a set of points' detection has followed the area's last throw of them (milestone 5, T5,
+ * and decision 0010):
+ * - `thrown`: thrown, and not yet seen to drop out of detection;
+ * - `away`: thrown while the area was away, or before it heard of them, so it may have missed the
+ *   drop-out, and trusts them detected where they were thrown;
+ * - `droppedOut`: seen undetected since the throw, so seen to move;
+ * - `corresponds`: detected where they were thrown, once seen to move;
+ * - `lost`: detected where they weren't thrown, or in the new position without being seen to move.
+ *   Out of correspondence, and counted as undetected, until they're thrown again.
+ */
+export type Correspondence = 'thrown' | 'away' | 'droppedOut' | 'corresponds' | 'lost';
+
+/** What an area believes about one set of points. */
+export interface PointsBelief {
+  /** Where the field last said they're detected, whatever the area makes of it. */
+  readonly detected: Detection | 'unknown';
+  /**
+   * Where the area last threw them, folded from what its routes called for, and kept across a
+   * restart (decision 0009). Normal before its first throw, as the plant starts them.
+   */
+  readonly thrown: PointsPosition;
+  readonly correspondence: Correspondence;
+}
+
 /** A route that's set, and how far through its life it is. */
 export interface RouteLock {
   /** Which setting of the route this is: 1 the first time it's set, 2 the next, and so on. */
@@ -420,8 +448,16 @@ export interface RouteLock {
 export interface AreaState {
   /** What the area believes about each of its sections. Unknown until an indication says. */
   readonly sections: Readonly<Record<SectionId, SectionBelief>>;
-  /** What the area believes about each of its points. Unknown until an indication says. */
-  readonly points: Readonly<Record<PointsId, { readonly detected: Detection | 'unknown' }>>;
+  /**
+   * What the area believes about each of its points: where they're detected, unknown until an
+   * indication says, and whether that follows where it last threw them (milestone 5, T5).
+   */
+  readonly points: Readonly<Record<PointsId, PointsBelief>>;
+  /**
+   * Whether the area checks its points' detection against its throws: since its last `started`
+   * said so. False before any `started`, and on a journal from before milestone 5's T5.
+   */
+  readonly pointsChecked: boolean;
   /** Every route that's set. */
   readonly routes: Readonly<Record<RouteId, RouteLock>>;
   /** How many times each route has been set. */

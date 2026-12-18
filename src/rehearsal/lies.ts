@@ -202,7 +202,9 @@ function unnoticed(
 /**
  * When a stretch's lie went unnoticed for `noticeMs`, or undefined if it never did. The clock
  * starts as the lie begins to hide, and again each time the area starts, since a restarted area
- * knows nothing until the field reports again.
+ * knows nothing until the field reports again. A lie that begins to hide before the area's first
+ * `started` is judged from that start: until then there's no area to notice it (T5). A journal
+ * with no `started` at all, as a hand-written one may be, is judged from the lie.
  */
 function missedIn(
   area: AreaBeliefs,
@@ -211,7 +213,10 @@ function missedIn(
   to: number,
   noticeMs: number,
 ): number | undefined {
-  const starts = [stretch.from, ...area.started.filter((t) => t > stretch.from && t < to)];
+  const first = area.started[0];
+  const begun = first === undefined || first <= stretch.from;
+  const later = area.started.filter((t) => t > stretch.from && t < to);
+  const starts = begun ? [stretch.from, ...later] : later;
   for (const [i, from] of starts.entries()) {
     const deadline = from + noticeMs;
     const next = starts[i + 1] ?? Number.POSITIVE_INFINITY;

@@ -166,6 +166,16 @@ describe('liesNoticed', () => {
     expect(check(lie(7_500), [up, restarted]).map((v) => v.time)).toEqual([7_000]);
   });
 
+  it("judges a lie begun before its area's first start from that start (T5)", () => {
+    // The hunt's seeds 14 and 59 of lies: the lie began before the area had ever run.
+    const first: Append = { time: 4_000, stream: junction, events: [{ type: 'started' }] };
+    expect(check(lie(6_500), [first, { ...up, time: 4_100 }])).toEqual([]);
+    expect(check(lie(7_500), [first, { ...up, time: 4_100 }]).map((v) => v.time)).toEqual([7_000]);
+    // Started before the lie, it's judged from the lie, as ever.
+    const before: Append = { ...first, time: 400 };
+    expect(check(lie(), [before, up]).map((v) => v.time)).toEqual([5_000]);
+  });
+
   it('judges points detected where they do not lie, noticed once they read undetected', () => {
     const stuck: PlantRecord[] = [
       begin(1_000, 1, { kind: 'detectionStuck', points: 'J_P1', position: 'normal' }),

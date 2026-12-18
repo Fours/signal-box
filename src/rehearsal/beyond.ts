@@ -7,7 +7,13 @@
 // switches off a cross-check must still be found as a violation (T7).
 import type { History } from '@kylewillett/troupe/rehearsal';
 import { DEFAULT_SLOWEST_BRAKING } from '../interlocking/index.js';
-import { shortestOverlap, type Layout, type PointsId, type SectionId } from '../layout/index.js';
+import {
+  shortestOverlap,
+  type Layout,
+  type PointsId,
+  type PointsPosition,
+  type SectionId,
+} from '../layout/index.js';
 import { trackOf, type Approaching, type PlantRecord, type TrainId } from '../plant/index.js';
 import { anyIn, areaBeliefs, type AreaBeliefs, type Timeline } from './areas.js';
 import { liesOf, type LieOnRecord, type Stretch } from './lies.js';
@@ -20,6 +26,7 @@ export const LIMITS = [
   'bothDetectors',
   'resetOverTrain',
   'bypassedAndStuck',
+  'stuckMidThrow',
   'insideBraking',
   'onMovingPoints',
   'lateBraking',
@@ -65,6 +72,11 @@ interface Facts {
   readonly resets: ReadonlyMap<SectionId, readonly number[]>;
   /** When each set of points began each throw, from `pointsMoving`. */
   readonly throws: ReadonlyMap<PointsId, readonly number[]>;
+  /**
+   * Each set of points' moves, in order: each throw begun, where to, and when they came to lie
+   * there, from `pointsMoving` and `pointsDetected`.
+   */
+  readonly moves: ReadonlyMap<PointsId, readonly Move[]>;
   /** When each set of points was stuck. */
   readonly stuck: ReadonlyMap<PointsId, readonly Stretch[]>;
   /** Each train's late braking, from the plant's `fault` notes. */
@@ -73,6 +85,14 @@ interface Facts {
   /** How long after a lie stops hiding it may still be the cause: a train stopping from line speed. */
   readonly lookbackMs: number;
   readonly options: BeyondOptions;
+}
+
+/** A throw of a set of points under way: where to, when it began, and when they came to lie. */
+interface Move {
+  readonly to: PointsPosition;
+  readonly began: number;
+  /** When they came to lie where they were thrown, or null if they never did. */
+  readonly lay: number | null;
 }
 
 /** A train's late braking, as the plant noted it: its extra distance, rate, and when it ended. */
@@ -120,6 +140,7 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
   const stuck = new Map<PointsId, Stretch[]>();
   const stuckOpen = new Map<number, { points: PointsId; from: number }>();
   const throws = new Map<PointsId, number[]>();
+  const moves = new Map<PointsId, Move[]>();
   const late = new Map<TrainId, LateBraking[]>();
   const lateOpen = new Map<number, { train: TrainId; index: number }>();
   for (const r of records) record(r);
@@ -137,6 +158,7 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
     unheard: (train) => unheard.get(train) ?? { initial: false, changes: [] },
     resets,
     throws,
+    moves,
     stuck,
     late,
     areas: memo(() => areaBeliefs(layout, history)),
@@ -154,7 +176,17 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
         return;
       case 'pointsMoving':
         throws.set(r.points, [...(throws.get(r.points) ?? []), r.at]);
+        moves.set(r.points, [...(moves.get(r.points) ?? []), { to: r.to, began: r.at, lay: null }]);
         return;
+      case 'pointsDetected': {
+        // The points came to lie: the end of the move under way, if they lie where it went.
+        const list = moves.get(r.points) ?? [];
+        const last = list.at(-1);
+        if (last !== undefined && last.lay === null && last.to === r.position) {
+          list[list.length - 1] = { ...last, lay: r.at };
+        }
+        return;
+      }
       case 'axleCount':
         if (r.cause === 'reset') resets.set(r.section, [...(resets.get(r.section) ?? []), r.at]);
         return;
@@ -386,6 +418,37 @@ function bypassedAndStuck(facts: Facts, v: RailwayViolation): Beyond | undefined
 }
 
 /**
+ * `stuckMidThrow`: detection stuck in the position its points were being thrown to, beginning while
+ * they moved there, and hiding only until they came to lie there. The area saw the drop-out, then
+ * detection in the new position within the motor's time, as working points give it: the detector
+ * reports where the points are about to lie, a moment early, and no interlocking can tell
+ * (milestone 5, T5: the baseline's seed 260). A lie stuck anywhere else, or begun before the throw,
+ * or on points that never got there, isn't this.
+ */
+function stuckMidThrow(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  for (const { lie, stretch } of liesAbout(facts, v)) {
+    if (lie.fault.kind !== 'detectionStuck') continue;
+    const { points, position } = lie.fault;
+    const move = (facts.moves.get(points) ?? []).find(
+      (m) =>
+        m.to === position &&
+        m.began < lie.began &&
+        m.lay !== null &&
+        lie.began < m.lay &&
+        stretch.from >= m.began &&
+        stretch.to !== null &&
+        stretch.to <= m.lay,
+    );
+    if (move === undefined) continue;
+    return {
+      limit: 'stuckMidThrow',
+      why: `points ${points}' detection stuck ${position} ${((lie.began - move.began) / 1_000).toFixed(1)} s into their throw there, so it read as working points would, ${(((move.lay ?? 0) - lie.began) / 1_000).toFixed(1)} s early`,
+    };
+  }
+  return undefined;
+}
+
+/**
  * `insideBraking`: an obstruction appeared inside the distance a train heading for it needed to
  * stop, at its braking rate, from where it was once the area could first have known, `noticeMs`
  * later, at the speed it was going.
@@ -471,6 +534,7 @@ const JUDGES: Readonly<Record<Limit, (facts: Facts, v: RailwayViolation) => Beyo
   bothDetectors,
   resetOverTrain,
   bypassedAndStuck,
+  stuckMidThrow,
   insideBraking,
   onMovingPoints,
   lateBraking,
