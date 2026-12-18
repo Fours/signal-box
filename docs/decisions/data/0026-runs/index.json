@@ -6,6 +6,12 @@
     "message": "Area junction didn't notice, 3.0 s on, that J_T9's track circuit read clear over b2"
   },
   {
+    "name": "crossing-half",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area junction didn't notice, 3.0 s on, that J_T9's track circuit read clear over b2"
+  },
+  {
     "name": "edge-standing",
     "bug": null,
     "invariant": "liesNoticed",

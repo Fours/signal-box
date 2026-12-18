@@ -390,6 +390,35 @@ describe('a train’s report', () => {
   });
 });
 
+describe('a crossing (T8)', () => {
+  // The hunt's seed 29 of heavy: the junction's crossing halves J_T8 and J_T9 share one track
+  // circuit, and b2 on J_T8 was only suspected there, not on J_T9, whose lie it lay under.
+  const network = loadLayout(
+    JSON.parse(readFileSync(new URL('../../layouts/network.json', import.meta.url), 'utf8')),
+  );
+  const junction = areaModel(network, 'junction');
+  const clear = junction.onEvent(junction.initial, {
+    type: 'indicated',
+    values: junction.sections.map((id) => ({ kind: 'section', id, occupied: false })),
+  });
+
+  it('a fresh report on one half makes both suspect', () => {
+    const onT8: HeardReport = {
+      head: { section: 'J_T8', offset: 60, direction: 'down' },
+      speed: 0,
+      length: 50,
+      ageMs: 0,
+    };
+    const doubts = reportedEvents(junction, clear, 'b2', onT8, SLACK_MS);
+    expect(doubts).toEqual(
+      expect.arrayContaining([
+        { type: 'sectionSuspect', section: 'J_T8', why: 'report', train: 'b2' },
+        { type: 'sectionSuspect', section: 'J_T9', why: 'report', train: 'b2' },
+      ]),
+    );
+  });
+});
+
 describe('a restart', () => {
   it('keeps every suspicion, and what came into each section, as it forgets what it knew', () => {
     const lost = run(

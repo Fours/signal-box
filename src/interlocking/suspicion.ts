@@ -517,7 +517,8 @@ function explainedWith(
  * The sections a report leaves a train possibly on: under it, as late as the report may be, and
  * ahead of it along its authority unless it stands under its emergency stop, which it runs no
  * further from until the area lifts it (decision 0025). Not its head's section if it's running off
- * the edge, gone from it whatever its authority says (T8's hunt).
+ * the edge, gone from it whatever its authority says; and with each crossing's other half, since
+ * the two share a track circuit and a train on one fouls the other (T8's hunt).
  */
 function possiblyThere(
   model: AreaModel,
@@ -537,7 +538,7 @@ function possiblyThere(
     ...(standing ? [] : stillAhead(model, state, train, report.head)),
   ]);
   if (off) there.delete(report.head.section);
-  return there;
+  return withPartners(model, there);
 }
 
 /**
@@ -637,7 +638,9 @@ export function reportedEvents(
   const own = new Set(model.sections);
   // Planted: ignores-reports never suspects a section a train's report puts it on.
   const on =
-    model.planted === 'ignores-reports' || off ? [] : surelyOn(model, state, report, slackMs);
+    model.planted === 'ignores-reports' || off
+      ? []
+      : withPartners(model, surelyOn(model, state, report, slackMs));
   for (const section of on) {
     if (own.has(section) && reads(state, section) === false && !(section in state.suspect)) {
       events.push({ type: 'sectionSuspect', section, why: 'report', train });

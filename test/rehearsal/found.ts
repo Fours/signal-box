@@ -802,4 +802,29 @@ export const FOUND: readonly FoundBug[] = [
       "with its crossing's other half.",
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'crossing-half',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 29,
+    invariant: 'liesNoticed',
+    message: "Area junction didn't notice, 3.0 s on, that J_T9's track circuit read clear over b2",
+    faults: 72,
+    shrunkTo: 1,
+    runs: 168,
+    line: 'eyJzZWVkIjoyOSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjEwNzkwMCwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjo4NTEyMCwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UOSJ9fV0sInVudGlsTXMiOjExMDkwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEganVuY3Rpb24gZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgSl9UOSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIyIn0sInNjZW5hcmlvVmVyc2lvbiI6ImFhMGI4NzYiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: 'aa0b876',
+    wrong:
+      'Seed 29 again, once clear-under-tail was fixed. b2 ran down out of J_T8 into J_T13, ' +
+      "and 0.1 s later the crossing's track circuit, which J_T8 and J_T9 share, lay clear " +
+      "under its tail. b2's last report was 2.8 s old, too old to put its tail there, so " +
+      'the area took J_T8 going clear for b2 seen to move on. Its next report, 10 ms later, ' +
+      'put the tail back in J_T8, and J_T8 was suspect, but not J_T9, the half the lie was ' +
+      'on: a report suspected only the sections it put the train on.',
+    fix:
+      'A report that puts a train on one half of a crossing suspects both halves that read ' +
+      'clear, since they share a track circuit and a train on one fouls the other, as a ' +
+      'tail going clear under a train already did.',
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];
