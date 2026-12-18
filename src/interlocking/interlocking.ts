@@ -493,6 +493,10 @@ export function interlocking(
    * overriding: where its head was, and how far it may have run since it was sent, with
    * `staleAfterMs` more for the clocks.
    */
+  /** How far a train may have run past its head in `ms` since a report at `speed`. */
+  const reachOf = (speed: number, ms: number): number =>
+    emergencyReach(speed, ms, acceleration, layout.lineSpeed);
+
   const emergencies = (
     state: AreaState,
     run: Run,
@@ -528,7 +532,9 @@ export function interlocking(
     const known = state.trains[msg.train] !== undefined;
     const lapsing = known && !alive.has(msg.train);
     // What the report says of where the train is comes first, so what it releases sees it.
-    const doubts = lapsing ? [] : reportedEvents(model, state, msg.train, msg, staleAfterMs);
+    const ageMs = now - sentAt(msg, now);
+    const heardNow = { ...msg, ageMs, reach: reachOf(msg.speed, ageMs) };
+    const doubts = lapsing ? [] : reportedEvents(model, state, msg.train, heardNow, staleAfterMs);
     // A section the report clears of suspicion comes known clear, and may release, as it would
     // have when its track circuit went clear.
     const believed = doubts.reduce(model.onEvent, state);
@@ -625,7 +631,12 @@ export function interlocking(
     if (values.length === 0) return ctx.none();
     const indicated: InterlockingEvent = { type: 'indicated', values };
     const heads = new Map([...run.reports].map(([train, r]) => [train, r.head]));
-    const reports = new Map<TrainId, HeardReport>(run.reports);
+    const reports = new Map<TrainId, HeardReport>(
+      [...run.reports].map(([train, r]) => [
+        train,
+        { ...r, ageMs: now - r.at, reach: reachOf(r.speed, now - r.at) },
+      ]),
+    );
     const after = model.onEvent(state, indicated);
     const doubts = clearingEvents(model, state, after, reports, staleAfterMs);
     const doubted = doubts.reduce(model.onEvent, after);

@@ -728,4 +728,29 @@ export const FOUND: readonly FoundBug[] = [
       'releasing, and the route releases behind it from then on.',
     test: 'test/interlocking/authority-fold.test.ts',
   },
+  {
+    name: 'edge-standing',
+    mix: 'lies',
+    mode: 'contract',
+    seed: 78,
+    invariant: 'liesNoticed',
+    message: "Area junction didn't notice, 3.0 s on, that J_T10's track circuit read clear over b1",
+    faults: 31,
+    shrunkTo: 4,
+    runs: 501,
+    line: 'eyJzZWVkIjo3OCwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjkwMDAsIndvcmxkIjoib2JzdHJ1Y3Rpb24iLCJtcyI6MTQ2MzIsImRhdGEiOnsic2VjdGlvbiI6IkpfVDUiLCJvZmZzZXQiOjY2fX0seyJhdCI6ODQ4MDAsInBhcnRpdGlvbiI6W1sibm9kZS0xIl0sWyJub2RlLTIiLCJub2RlLTMiLCJwbGFudCJdXSwibXMiOjMyNDl9LHsiYXQiOjIyMTAwMCwid29ybGQiOiJheGxlQ291bnRlckRpc3R1cmJlZCIsIm1zIjo2MjY1MiwiZGF0YSI6eyJzZWN0aW9uIjoiTF9UMTUifX0seyJhdCI6MzQ3NzAwLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjMxMDksImRhdGEiOnsic2VjdGlvbiI6IkpfVDEwIn19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEganVuY3Rpb24gZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgSl9UMTAncyB0cmFjayBjaXJjdWl0IHJlYWQgY2xlYXIgb3ZlciBiMSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIzNzAxZTRiIiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: '3701e4b',
+    wrong:
+      'b1 ran up into J_T10, the edge section its authority ran off the layout by, and ' +
+      "J_T10's track circuit lay clear under it 3 s before its tail left. The area took the " +
+      "clearing for b1 running off the edge, since nothing but a train's report could say " +
+      "otherwise and b1's last, 2.6 s old, was past the 2 s slack: its next was due 2.4 s " +
+      'later. So the area released the route and forgot b1, with b1 still on the section.',
+    fix:
+      "A train's report, however old, keeps it on an edge section while even the farthest " +
+      'it could have run since, by emergencyReach, leaves its tail short of the edge; a ' +
+      'fresh one does by more than its margin. J_T10 is suspect, vanished, and the route ' +
+      'holds.',
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];

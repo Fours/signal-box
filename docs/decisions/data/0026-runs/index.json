@@ -1,0 +1,20 @@
+[
+  {
+    "name": "clear-under-tail",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area junction didn't notice, 3.0 s on, that J_T9's track circuit read clear over b2"
+  },
+  {
+    "name": "edge-standing",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area junction didn't notice, 3.0 s on, that J_T10's track circuit read clear over b1"
+  },
+  {
+    "name": "unknown-unheeded",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1"
+  }
+]

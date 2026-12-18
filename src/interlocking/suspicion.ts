@@ -23,6 +23,13 @@ export interface HeardReport {
   readonly length: number;
   /** The version of the area's authority the train held, where the rule needs it. */
   readonly holds?: number;
+  /** How old the report is, in ms, where the rule needs it: unknown counts as too old to judge by. */
+  readonly ageMs?: number;
+  /**
+   * How far past its head the train may have run since, in metres, by `emergencyReach` (decision
+   * 0025), where the rule needs it: unknown counts as anywhere.
+   */
+  readonly reach?: number;
 }
 
 /**
@@ -74,20 +81,77 @@ export function seenToMoveOn(
 
 /**
  * Ran off the edge: a train that came in from inside the layout, or one the area knows whose
- * authority ends at the section's edge, left by that end.
+ * authority ends at the section's edge, left by that end. Unless a train's fresh report puts its
+ * tail still in the section: a track circuit lying clear under a train standing at the edge would
+ * otherwise look like the train running off it, with nothing to see it go (T8's hunt).
  */
 export function ranOffTheEdge(
   model: AreaModel,
   state: AreaState,
   section: SectionId,
   entry: Entry | undefined,
+  reports: ReadonlyMap<TrainId, HeardReport> = new Map(),
+  slackMs = 0,
 ): boolean {
   if (!model.edges.has(section)) return false;
+  if ([...reports.values()].some((r) => stillOnAtTheEdge(model, state, section, r, slackMs))) {
+    return false;
+  }
   if ((entry?.from.length ?? 0) > 0) return true;
   const ends = trackOf(model, section)?.ends ?? [];
   return held(state, entry?.train ?? '').some(
     (a) => 'joint' in a.end && ends.includes(a.end.joint),
   );
+}
+
+/**
+ * Whether a report puts a train's tail on an edge section still. However old it is, while its head
+ * is in the section facing the edge and even its reach leaves its tail short of the edge: a report
+ * 2.6 s old, at 20 m/s and 32 m short, has a train that can't be gone, though its next comes 2.4 s
+ * later, past `liesNoticed`'s 3 s (T8's hunt). And for a report no older than `slackMs`, by more
+ * than its margin: its head in the section facing the edge, run off its end by less than its
+ * length less the margin, or facing in; or its head further on with its tail back in the section.
+ */
+function stillOnAtTheEdge(
+  model: AreaModel,
+  state: AreaState,
+  section: SectionId,
+  report: HeardReport,
+  slackMs: number,
+): boolean {
+  const { head } = report;
+  const past = head.section === section ? pastTheEdge(model, report) : undefined;
+  if (past !== undefined && past + (report.reach ?? Infinity) < report.length) return true;
+  if (report.ageMs === undefined || report.ageMs > slackMs) return false;
+  if (head.section !== section) return surelyOn(model, state, report, slackMs).has(section);
+  return past === undefined || past + marginOf(report, slackMs) < report.length;
+}
+
+/**
+ * Whether a report puts a train's tail within its margin of the edge of the layout: its head in an
+ * edge section facing the edge, run off its end by its length less the margin or more. The train
+ * is gone from the section by the time the area could act on the report, so the report neither
+ * puts it on the section nor keeps a suspicion of it there.
+ */
+export function runningOff(model: AreaModel, report: HeardReport, slackMs: number): boolean {
+  const past = pastTheEdge(model, report);
+  return past !== undefined && past + marginOf(report, slackMs) >= report.length;
+}
+
+/**
+ * How far a report's head is past the edge of the layout, in metres, negative short of it: for a
+ * head in an edge section facing the edge, and otherwise none.
+ */
+function pastTheEdge(model: AreaModel, report: HeardReport): number | undefined {
+  const { head } = report;
+  if (!model.edges.has(head.section)) return undefined;
+  const track = trackOf(model, head.section);
+  if (track === undefined) return undefined;
+  // The edge is the end no link leaves by.
+  const links = model.links.get(head.section) ?? [];
+  const edge = track.ends.find((j) => !links.some((l) => l.joint === j));
+  if (edge === undefined || frontOf(track.ends, head.direction) !== edge) return undefined;
+  return head.offset - track.length;
 }
 
 /**
@@ -283,7 +347,10 @@ export function explanation(
   // Planted: no-sequence-check believes a section going clear, explained or not.
   if (model.planted === 'no-sequence-check') return 'sequence';
   if (model.counted.has(section)) return 'detectors';
-  if (seenToMoveOn(model, state, section, entry) || ranOffTheEdge(model, state, section, entry)) {
+  if (
+    seenToMoveOn(model, state, section, entry) ||
+    ranOffTheEdge(model, state, section, entry, reports, slackMs)
+  ) {
     return 'sequence';
   }
   if (reportedPast(model, state, section, entry, reports, slackMs)) return 'report';
@@ -412,6 +479,33 @@ export function clearingEvents(
   return events;
 }
 
+/**
+ * The sections a report leaves a train possibly on: under it, as late as the report may be, and
+ * ahead of it along its authority unless it stands under its emergency stop, which it runs no
+ * further from until the area lifts it (decision 0025). Not its head's section if it's running off
+ * the edge, gone from it whatever its authority says (T8's hunt).
+ */
+function possiblyThere(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainId,
+  report: HeardReport,
+  slackMs: number,
+  off: boolean,
+): Set<SectionId> {
+  const standing = standingUnderStop(state, {
+    train,
+    speed: report.speed,
+    holds: report.holds ?? -1,
+  });
+  const there = new Set([
+    ...possiblyUnder(model, report, slackMs),
+    ...(standing ? [] : stillAhead(model, state, train, report.head)),
+  ]);
+  if (off) there.delete(report.head.section);
+  return there;
+}
+
 /** The other half of the crossing a section is half of, if it is. */
 const crossings = new WeakMap<AreaModel, Map<SectionId, SectionId>>();
 function crossingPartner(model: AreaModel, section: SectionId): SectionId | undefined {
@@ -462,17 +556,8 @@ export function reportedEvents(
 ): InterlockingEvent[] {
   if (state.trains[train] === undefined) return [];
   const events: InterlockingEvent[] = [];
-  // A train standing under its emergency stop runs no further until the area lifts it, so its
-  // report clears what's ahead of it too (decision 0025).
-  const standing = standingUnderStop(state, {
-    train,
-    speed: report.speed,
-    holds: report.holds ?? -1,
-  });
-  const there = new Set([
-    ...possiblyUnder(model, report, slackMs),
-    ...(standing ? [] : stillAhead(model, state, train, report.head)),
-  ]);
+  const off = runningOff(model, report, slackMs);
+  const there = possiblyThere(model, state, train, report, slackMs, off);
   for (const [section, suspicion] of Object.entries(state.suspect)) {
     if (suspicion.train === train && !there.has(section)) {
       events.push({ type: 'suspicionCleared', section, why: 'report' });
@@ -480,7 +565,10 @@ export function reportedEvents(
   }
   const own = new Set(model.sections);
   // Planted: ignores-reports never suspects a section a train's report puts it on.
-  const on = model.planted === 'ignores-reports' ? [] : surelyOn(model, state, report, slackMs);
+  const on =
+    model.planted === 'ignores-reports' || off
+      ? []
+      : surelyOn(model, state, report, slackMs);
   for (const section of on) {
     if (own.has(section) && reads(state, section) === false && !(section in state.suspect)) {
       events.push({ type: 'sectionSuspect', section, why: 'report', train });

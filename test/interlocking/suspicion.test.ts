@@ -87,6 +87,25 @@ function withA(): AreaState {
   );
 }
 
+/** Train A as `withA`, its authority on through S2-J6 to the edge of the layout at J6. */
+function withAToEdge(): AreaState {
+  return fold(
+    withA(),
+    { type: 'routeSet', route: 'S2-J6', setting: 1 },
+    { type: 'signalCleared', route: 'S2-J6', setting: 1 },
+    {
+      type: 'authorityGranted',
+      train: 'A',
+      version: 3,
+      routes: [
+        { route: 'S1-S2', setting: 1 },
+        { route: 'S2-J6', setting: 1 },
+      ],
+      end: { joint: 'J6' },
+    },
+  );
+}
+
 const up = (section: string, offset: number): TrainHead => ({ section, offset, direction: 'up' });
 const report = (head: TrainHead, speed = 0): HeardReport => ({ head, speed, length: 50 });
 
@@ -153,6 +172,63 @@ describe('what explains a section going clear', () => {
       'sectionSuspect',
       'sectionSuspect',
       'sectionSuspect',
+    ]);
+  });
+
+  it('not running off the edge while a fresh report puts the train still in the section (T8)', () => {
+    // A runs through T4 into T5, to the edge, and T5 goes clear: a lie under a train standing in
+    // it, or the train gone, by its report.
+    const inT5 = run(
+      withAToEdge(),
+      { ...CLEAR, T1: true, T2: true },
+      { ...CLEAR, T2: true },
+      { ...CLEAR, T2: true, T3: true },
+      { ...CLEAR, T3: true },
+      { ...CLEAR, T3: true, T4: true },
+      { ...CLEAR, T4: true },
+      { ...CLEAR, T4: true, T5: true },
+      { ...CLEAR, T5: true },
+    ).state;
+    const heard = (head: TrainHead, ageMs: number, speed = 0, reach?: number) =>
+      new Map([['A', { ...report(head, speed), ageMs, ...(reach === undefined ? {} : { reach }) }]]);
+    // Standing 200 m into T5, heard a moment ago: it hasn't gone. Suspect.
+    expect(indicate(inT5, tc(CLEAR), heard(up('T5', 200), 500)).doubts).toEqual([
+      { type: 'sectionSuspect', section: 'T5', why: 'vanished', train: 'A' },
+    ]);
+    // Its head 380 m in at 20 m/s: 20 m to the edge, its tail 70 m short, past the 50 m margin.
+    expect(indicate(inT5, tc(CLEAR), heard(up('T5', 380), 500, 20)).doubts).toHaveLength(1);
+    // Its head run 10 m off the edge at 20 m/s: its tail within the margin of it. Gone.
+    expect(indicate(inT5, tc(CLEAR), heard(up('T5', 410), 500, 20)).doubts).toEqual([]);
+    // Heard longer ago than the slack, or never: it may have run off since.
+    expect(indicate(inT5, tc(CLEAR), heard(up('T5', 200), 2_500)).doubts).toEqual([]);
+    // Unless even its reach since leaves its tail short of the edge: 2.5 s ago, standing 200 m in,
+    // it can't have run 13 m, let alone 250. At 20 m/s, 380 m in, it may have run 60 m, and its
+    // tail still be 10 m short; at the edge, 10 m past it.
+    expect(indicate(inT5, tc(CLEAR), heard(up('T5', 200), 2_500, 0, 13)).doubts).toEqual([
+      { type: 'sectionSuspect', section: 'T5', why: 'vanished', train: 'A' },
+    ]);
+    expect(indicate(inT5, tc(CLEAR), heard(up('T5', 380), 2_500, 20, 60)).doubts).toHaveLength(1);
+    expect(indicate(inT5, tc(CLEAR), heard(up('T5', 400), 2_500, 20, 60)).doubts).toEqual([]);
+    expect(indicate(inT5, tc(CLEAR), new Map([['A', report(up('T5', 200))]])).doubts).toEqual([]);
+    // Facing in, away from the edge, its head in T5: it's there.
+    const down: TrainHead = { section: 'T5', offset: 450, direction: 'down' };
+    expect(indicate(inT5, tc(CLEAR), heard(down, 500, 20)).doubts).toHaveLength(1);
+  });
+
+  it('a report running off the edge clears what was suspected of the train there (T8)', () => {
+    // A's authority on through S2 to the edge; T5 suspect for A, its track circuit lying.
+    const state = fold(run(withAToEdge(), { ...CLEAR, T1: true }).state, {
+      type: 'sectionSuspect',
+      section: 'T5',
+      why: 'vanished',
+      train: 'A',
+    });
+    // Still in T5, or its tail 30 m short of the edge at 5 m/s, past the 20 m margin: it stays.
+    expect(reportedEvents(model, state, 'A', report(up('T5', 200), 5), SLACK_MS)).toEqual([]);
+    expect(reportedEvents(model, state, 'A', report(up('T5', 420), 5), SLACK_MS)).toEqual([]);
+    // Its tail within the margin of the edge: gone from T5, which nothing now suspects.
+    expect(reportedEvents(model, state, 'A', report(up('T5', 440), 5), SLACK_MS)).toEqual([
+      { type: 'suspicionCleared', section: 'T5', why: 'report' },
     ]);
   });
 
