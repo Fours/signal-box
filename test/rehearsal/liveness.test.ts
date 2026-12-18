@@ -444,6 +444,38 @@ describe('noRoutesLeftLocked', () => {
     }
   });
 
+  it('marks a route held over a section suspected from before the faults ended as expected (T8)', () => {
+    // The hunt's seeds 84 and 96 of heavy, in chaos mode: a train's tail vanished from a section
+    // as its area restarted, with its radio cut, so the section stayed suspect and its route held.
+    const ended = dispatched(4_000, { type: 'workingEnded', working: '1T01' });
+    const suspect = (time: number) =>
+      inArea(time, { type: 'sectionSuspect', section: 'J_T3', why: 'vanished', train: 'u1' });
+    const healed = (time: number): HistoryEntry => ({
+      kind: 'fault',
+      time,
+      index: 0,
+      phase: 'end',
+      fault: { at: 0, pause: 'node-1', ms: time },
+    });
+    const judge = (appends: Append[], at: number) =>
+      invariant.check(history({ appends: [started, set, ...appends, ended], extra: [healed(at)] }));
+    expect(judge([suspect(2_500)], 3_000)[0]?.expected).toBe(
+      'J_T3 (since 2.5 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)',
+    );
+    // Suspected only after the faults ended, cleared since, or another section: a bug.
+    const cleared = inArea(3_500, { type: 'suspicionCleared', section: 'J_T3', why: 'report' });
+    const elsewhere = inArea(2_500, { type: 'sectionSuspect', section: 'J_T12', why: 'vanished' });
+    for (const [appends, at] of [
+      [[suspect(2_500)], 2_000],
+      [[suspect(2_500), cleared], 3_000],
+      [[elsewhere], 3_000],
+    ] as const) {
+      const found = judge([...appends], at);
+      expect(found).toHaveLength(1);
+      expect(found[0]?.expected).toBeUndefined();
+    }
+  });
+
   it("finds a neighbour's overlap and a train's lock left held for no working", () => {
     const appends = [
       inArea(1_000, { type: 'fringeLocked', route: 'L_S8-L_S2', setting: 1, by: 'single' }),

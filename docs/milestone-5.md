@@ -286,7 +286,7 @@ Do these in order. Each one ends with passing tests.
 | T4. Cross-checks on occupancy | Done | 5893662 |
 | T5. Cross-checks on points | Done | ddb8678 |
 | T6. The emergency stop | Done | e39e8fa |
-| T7. Planted bugs | Done | |
+| T7. Planted bugs | Done | 3f320b2 |
 | T8. The hunt | | |
 | T9. The panel, the site and the write-up | | |
 

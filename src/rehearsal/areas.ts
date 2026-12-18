@@ -17,6 +17,7 @@ import {
 } from '../interlocking/index.js';
 import type { AreaId, Layout, PointsId, SectionId } from '../layout/index.js';
 import type { TrainId } from '../plant/index.js';
+import { PLANT_MEMBER } from '../sim/members.js';
 import { internalsOf, type PlantedBug } from '../sim/planted.js';
 import { streamEvents } from './journal.js';
 
@@ -65,6 +66,14 @@ export interface AreaBeliefs {
   readonly ran: boolean;
   /** When it journaled `started`, in order. */
   readonly started: readonly number[];
+  /**
+   * When it couldn't notice anything, in order: from a kill or exit of the node it ran on, its actor
+   * failing or stopping, or an append's reply being lost, until it journaled `started` again, or the
+   * end of the history; and through a pause of that node or the plant's, a cut from the database or
+   * a disk hang on either, or a partition between the two (T8). Its journal can't show these: an
+   * area that can't run or journal journals nothing.
+   */
+  readonly away: readonly { readonly from: number; readonly to: number | null }[];
   /** When it journaled `indicationsLost`, for each object it lost. */
   readonly lost: ReadonlyMap<string, readonly number[]>;
   /** What it believed of each of its sections and fringe sections. */
@@ -205,6 +214,7 @@ export function areaBeliefs(
       area,
       ran: events.length > 0,
       started,
+      away: awayOf(history, area, areaStreamId(layout, area), started),
       lost,
       occupied,
       readings,
@@ -216,4 +226,94 @@ export function areaBeliefs(
     });
   }
   return beliefs;
+}
+
+/**
+ * When an area couldn't notice anything, from the history: the node it ran on is the one its
+ * journal was last appended on, since an area journals `started` wherever it starts. A `stop` of
+ * that node, killed or exited, the area's own actor failing or stopping, or the reply to one of its
+ * appends being lost, which leaves it waiting until its persistence timeout fails it, takes it away
+ * until its next `started`; a fault that cuts it off, for the fault.
+ */
+function awayOf(
+  history: History,
+  area: AreaId,
+  stream: string,
+  started: readonly number[],
+): { from: number; to: number | null }[] {
+  const prefix = `${stream}@`;
+  const away: { from: number; to: number | null }[] = [];
+  const untilStarted = (from: number) => ({ from, to: started.find((t) => t > from) ?? null });
+  let host: string | undefined;
+  for (const entry of history) {
+    if (actorGone(entry, area, prefix)) away.push(untilStarted(entry.time));
+    if (entry.kind === 'db' && entry.op === 'journal.append') {
+      if (entry.target.startsWith(prefix) && entry.applied) host = entry.node;
+      continue;
+    }
+    if (host === undefined) continue;
+    if (entry.kind === 'stop' && entry.node === host) {
+      away.push(untilStarted(entry.time));
+      host = undefined;
+      continue;
+    }
+    if (entry.kind === 'fault' && entry.phase === 'begin' && cutsOff(entry.fault, host)) {
+      const { ms } = entry.fault as { ms?: number };
+      if (typeof ms === 'number') away.push({ from: entry.time, to: entry.time + ms });
+    }
+  }
+  return away.sort((a, b) => a.from - b.from);
+}
+
+/** Whether an actor's path is the area's entity: `/system/sharding/area/<shard>/<area>`. */
+const isArea = (path: unknown, area: AreaId): boolean =>
+  typeof path === 'string' &&
+  path.startsWith('/system/sharding/area/') &&
+  path.endsWith(`/${area}`);
+
+/**
+ * Whether a history entry leaves the area's actor gone until it starts again: the actor failed or
+ * was stopped, or the reply to one of its appends was lost, which leaves it waiting on the append,
+ * processing nothing, until its persistence timeout fails it.
+ */
+function actorGone(entry: History[number], area: AreaId, prefix: string): boolean {
+  if (entry.kind === 'db') {
+    return (
+      entry.op === 'journal.append' && entry.target.startsWith(prefix) && entry.reply === 'lost'
+    );
+  }
+  return (
+    entry.kind === 'event' &&
+    (entry.event.type === 'failed' || entry.event.type === 'stopped') &&
+    isArea(entry.event.path, area)
+  );
+}
+
+/**
+ * Whether a fault keeps an area on `host` from noticing anything: the node paused; cut off from
+ * the database, or its disk hung, so it can journal nothing; the plant's node paused, cut off or
+ * its disk hung, so the field sends nothing; or a partition stopping the plant's frames reaching
+ * it, so it hears nothing of the field or the trains.
+ */
+function cutsOff(fault: unknown, host: string): boolean {
+  const f = fault as {
+    pause?: string;
+    cut?: string;
+    disk?: string;
+    node?: string;
+    partition?: readonly [readonly string[], readonly string[]];
+    oneWay?: boolean;
+  };
+  // The plant's node too: the field's shards hold their leases through the database, so the field
+  // holds its indications while that node is paused, cut off or its disk hangs (T8's hunt).
+  const nodes = [host, PLANT_MEMBER];
+  if (nodes.some((n) => f.pause === n || f.cut === n)) return true;
+  if (f.disk === 'hang' && (f.node === undefined || nodes.includes(f.node))) return true;
+  if (f.partition !== undefined) {
+    const [side, other] = f.partition;
+    const fromPlant = side.includes(PLANT_MEMBER) && other.includes(host);
+    const toPlant = side.includes(host) && other.includes(PLANT_MEMBER);
+    return fromPlant || (toPlant && f.oneWay !== true);
+  }
+  return false;
 }

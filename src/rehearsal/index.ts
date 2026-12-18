@@ -97,6 +97,14 @@ export {
   type SampledTrain,
 } from './world.js';
 export { codeOf, readLine, type LineSummary } from './line.js';
+export {
+  addTallies,
+  expectedReasons,
+  lieTally,
+  type LieCount,
+  type LieTally,
+  type OwnReason,
+} from './tally.js';
 export { trimHistory } from './trim.js';
 export { faultsOf, isMix, MIXES, type Mix } from './mixes.js';
 export {
@@ -112,8 +120,10 @@ export {
   isLie,
   LIE_KINDS,
   LIES_NOTICED,
+  liesJudged,
   liesNoticed,
   liesOf,
+  type JudgedLie,
   type LiesNoticedOptions,
   type LieOnRecord,
   type Stretch,

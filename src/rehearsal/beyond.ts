@@ -14,7 +14,13 @@ import {
   type PointsPosition,
   type SectionId,
 } from '../layout/index.js';
-import { trackOf, type Approaching, type PlantRecord, type TrainId } from '../plant/index.js';
+import {
+  DEFAULT_CAB_HOLD_MS,
+  trackOf,
+  type Approaching,
+  type PlantRecord,
+  type TrainId,
+} from '../plant/index.js';
 import type { PlantedBug } from '../sim/planted.js';
 import { anyIn, areaBeliefs, type AreaBeliefs, type Timeline } from './areas.js';
 import { liesOf, type LieOnRecord, type Stretch } from './lies.js';
@@ -85,6 +91,8 @@ interface Facts {
   readonly obstructions: readonly ObstructionOnRecord[];
   /** Each train's radio cut, by hand or by a fault, or its cab held, its computer silent. */
   readonly unheard: (train: TrainId) => Timeline<boolean>;
+  /** Whether a train's span on a section began as it was placed on the railway there. */
+  readonly placed: (o: OnSection) => boolean;
   /** When each section's axle counter was reset. */
   readonly resets: ReadonlyMap<SectionId, readonly number[]>;
   /** When each set of points began each throw, from `pointsMoving`. */
@@ -141,9 +149,15 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
     TrainId,
     { initial: boolean; changes: { time: number; value: boolean }[] }
   >();
-  // Why each train is unheard now: its radio cut by hand, its cut faults, its cab held.
+  // Why each train is unheard now: its radio cut by hand, its cut faults, its cab held. A cab
+  // holds once its computer has sent it nothing for `cabHoldMs`, so the computer was silent from
+  // that long before: a hold is marked from then. Marked in time order once all are known.
   const causes = new Map<TrainId, Set<string>>();
-  const mark = (train: TrainId, cause: string, on_: boolean, at: number): void => {
+  const marks: { train: TrainId; cause: string; on: boolean; at: number }[] = [];
+  const mark = (train: TrainId, cause: string, on: boolean, at: number): void => {
+    marks.push({ train, cause, on, at });
+  };
+  const apply = (train: TrainId, cause: string, on_: boolean, at: number): void => {
     const set = causes.get(train) ?? new Set<string>();
     if (on_) set.add(cause);
     else set.delete(cause);
@@ -160,7 +174,10 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
   const moves = new Map<PointsId, Move[]>();
   const late = new Map<TrainId, LateBraking[]>();
   const lateOpen = new Map<number, { train: TrainId; index: number }>();
+  const placements = new Set<string>();
   for (const r of records) record(r);
+  marks.sort((a, b) => a.at - b.at);
+  for (const m of marks) apply(m.train, m.cause, m.on, m.at);
   for (const { points, from } of stuckOpen.values()) {
     stuck.set(points, [...(stuck.get(points) ?? []), { from, to: null }]);
   }
@@ -173,6 +190,7 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
     on: spansOf(records),
     obstructions: [...obstructions.values()],
     unheard: (train) => unheard.get(train) ?? { initial: false, changes: [] },
+    placed: (o) => placements.has(`${o.train}|${o.section}|${String(o.from)}`),
     resets,
     throws,
     moves,
@@ -189,7 +207,7 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
         mark(r.train, 'byHand', r.cut, r.at);
         return;
       case 'cabHeld':
-        mark(r.train, 'held', r.held, r.at);
+        mark(r.train, 'held', r.held, r.held ? Math.max(0, r.at - DEFAULT_CAB_HOLD_MS) : r.at);
         return;
       case 'pointsMoving':
         throws.set(r.points, [...(throws.get(r.points) ?? []), r.at]);
@@ -203,6 +221,7 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
         return;
       case 'trainPlaced':
         placedOnto(r.train, r.sections);
+        for (const section of r.sections) placements.add(`${r.train}|${section}|${String(r.at)}`);
         return;
       case 'fault':
         fault(r);
@@ -320,6 +339,59 @@ function liesAbout(
   });
 }
 
+/**
+ * `unseenUnheard` for a track circuit lying over an obstruction: for a violation naming no train,
+ * when the lie hid only the obstruction as it went unnoticed; and for a train that ran onto the
+ * section while the lie hid the obstruction, and struck it. The area believed the section clear,
+ * and the train's own report puts it only where it is.
+ */
+function overObstruction(
+  facts: Facts,
+  v: RailwayViolation,
+  sections: readonly SectionId[],
+  stretch: Stretch,
+  trainsThere: boolean,
+): Beyond | undefined {
+  const hidden = facts.obstructions.find(
+    (o) => sections.includes(o.section) && overlap(stretch, { from: o.began, to: o.ended }),
+  );
+  if (hidden === undefined) return undefined;
+  const over = `${hidden.section}'s track circuit read clear over an obstruction, which no train reports and no axle counter counts`;
+  if ((v.about.trains ?? []).length === 0 && (!trainsThere || v.invariant === 'liesNoticed')) {
+    return { limit: 'unseenUnheard', why: over };
+  }
+  const struck = struckUnderTheLie(facts, v, hidden, stretch);
+  return struck === undefined
+    ? undefined
+    : { limit: 'unseenUnheard', why: `${over}, and ${struck} ran onto it under the lie` };
+}
+
+/**
+ * The train a `noCollision` names striking an obstruction, if it ran onto the obstruction's section
+ * after the lie had begun to hide it, and struck it while it still did (T8's hunt).
+ */
+function struckUnderTheLie(
+  facts: Facts,
+  v: RailwayViolation,
+  o: ObstructionOnRecord,
+  stretch: Stretch,
+): TrainId | undefined {
+  if (v.invariant !== 'noCollision') return undefined;
+  const trains = v.about.trains ?? [];
+  const sections = v.about.sections ?? [];
+  if (trains.length !== 1 || sections.length !== 1 || sections[0] !== o.section) return undefined;
+  const [train] = trains as [TrainId];
+  if (stretch.to !== null && v.time > stretch.to) return undefined;
+  const entered = facts.on.find(
+    (s) =>
+      s.train === train &&
+      s.section === o.section &&
+      s.from <= v.time &&
+      (s.to === null || s.to >= v.time),
+  );
+  return entered !== undefined && entered.from >= stretch.from ? train : undefined;
+}
+
 /** The trains on any of the sections during a stretch, each with its span there. */
 function trainsDuring(facts: Facts, sections: readonly SectionId[], s: Stretch): OnSection[] {
   return facts.on.filter((o) => sections.includes(o.section) && overlap(s, o));
@@ -328,11 +400,16 @@ function trainsDuring(facts: Facts, sections: readonly SectionId[], s: Stretch):
 /**
  * `unseenUnheard`: a track circuit lies under a train, on a section with no axle counter, and the
  * area can't hear the train and never saw it arrive. From the train's head entering the section to
- * the violation, the area never believed it occupied, nor suspected it, and it started or lost the section's
- * indications in that time; and from the lie hiding the train, or its entering, whichever is later,
- * the area held no authority for it, and its radio was cut or its cab held, its computer silent.
- * Also a track circuit lying over an obstruction, with no train on its section: nothing on the
- * section reports, and an axle counter wouldn't count it.
+ * the violation, the area never believed it occupied, nor suspected it; and it started or lost the
+ * section's indications in that time, or the train came in under the lie, already lying as it
+ * came: placed on the railway there, or entered from a section its tail still stood in, so no
+ * section went clear behind it (T8). And from the lie hiding the train, or its entering, whichever
+ * is later, the train's radio was cut or its cab held, its computer silent: from `cabHoldMs` before
+ * the hold, since the cab holds once it has heard nothing for that long; and for an area away as it
+ * came, the area held no authority for it.
+ * Also a track circuit lying over an obstruction: nothing on the section reports, and an axle
+ * counter wouldn't count it. For a `liesNoticed` naming no train, and for a train that ran onto
+ * the section while the lie hid the obstruction, and struck it then (T8).
  */
 function unseenUnheard(facts: Facts, v: RailwayViolation): Beyond | undefined {
   const named = new Set(v.about.trains ?? []);
@@ -343,52 +420,77 @@ function unseenUnheard(facts: Facts, v: RailwayViolation): Beyond | undefined {
     const area = facts.areas().get(facts.areaOf.get(lie.fault.section) ?? '');
     if (area === undefined) continue;
     const trains = trainsDuring(facts, sections, stretch);
-    if (trains.length === 0) {
-      const obstruction = facts.obstructions.some(
-        (o) => sections.includes(o.section) && overlap(stretch, { from: o.began, to: o.ended }),
-      );
-      if (!obstruction || named.size > 0) continue;
+    const obstructed = overObstruction(facts, v, sections, stretch, trains.length > 0);
+    if (obstructed !== undefined) return obstructed;
+    for (const o of trains) {
+      if (named.size > 0 && !named.has(o.train)) continue;
+      const how = unseenAndUnheard(facts, area, o, lie, stretch, v);
+      if (how === undefined) continue;
+      const unseen =
+        how === 'away'
+          ? `area ${area.area} was away as it arrived`
+          : `it came in under the lie, with nothing going clear behind it for area ${area.area} to see`;
       return {
         limit: 'unseenUnheard',
-        why: `${lie.fault.section}'s track circuit read clear over an obstruction, which no train reports and no axle counter counts`,
+        why: `${o.section}'s track circuit read clear under ${o.train}, which has no axle counter; ${unseen}, and couldn't hear it`,
       };
     }
-    const o = trains.find(
-      (t) =>
-        (named.size === 0 || named.has(t.train)) && unseenAndUnheard(facts, area, t, stretch, v),
-    );
-    if (o === undefined) continue;
-    return {
-      limit: 'unseenUnheard',
-      why: `${o.section}'s track circuit read clear under ${o.train}, which has no axle counter; area ${area.area} was away as it arrived, and couldn't hear it`,
-    };
   }
   return undefined;
 }
 
 /**
- * Whether the area never saw a train arrive on a section, being away as it came, and couldn't hear
- * it, as `unseenUnheard` says.
+ * How the area never saw a train arrive on a section, and couldn't hear it, as `unseenUnheard`
+ * says: `away` as it came, or the train came `under` the lie. Undefined if it could see or hear it.
  */
 function unseenAndUnheard(
   facts: Facts,
   area: AreaBeliefs,
   o: OnSection,
+  lie: LieOnRecord,
   stretch: Stretch,
   v: RailwayViolation,
-): boolean {
+): 'away' | 'under' | undefined {
   const occupied = area.occupied.get(o.section);
-  if (occupied === undefined) return false;
+  if (occupied === undefined) return undefined;
   const upTo = Math.min(v.time, o.to ?? v.time);
-  if (anyIn(occupied, o.from, upTo, (b) => b === true)) return false;
+  if (anyIn(occupied, o.from, upTo, (b) => b === true)) return undefined;
   // An area that suspected the section had evidence against the lie (T4).
   const suspect = area.suspect.get(o.section);
-  if (suspect !== undefined && anyIn(suspect, o.from, upTo, (b) => b)) return false;
+  if (suspect !== undefined && anyIn(suspect, o.from, upTo, (b) => b)) return undefined;
   const lost = area.lost.get(o.section) ?? [];
-  if (![...area.started, ...lost].some((t) => t >= o.from && t <= v.time)) return false;
+  const away = [...area.started, ...lost].some((t) => t >= o.from && t <= v.time);
+  if (!away && !cameUnderTheLie(facts, o, lie, v)) return undefined;
   const from = Math.max(o.from, stretch.from);
-  if (anyIn(area.knew(o.train), from, v.time, (k) => k)) return false;
-  return !anyIn(facts.unheard(o.train), from, v.time, (u) => !u);
+  // An area away as the train came, holding authority for it, was hearing it lately. One that saw
+  // it come under the lie may hold authority over the section, which bounds where the train may
+  // be but doesn't show it there: only the train's report would, and the plant's record says
+  // whether it could be heard.
+  if (away && anyIn(area.knew(o.train), from, v.time, (k) => k)) return undefined;
+  if (anyIn(facts.unheard(o.train), from, v.time, (u) => !u)) return undefined;
+  return away ? 'away' : 'under';
+}
+
+/**
+ * Whether a train came onto a section its track circuit already lay clear on, in a way no section
+ * going clear behind it could show the area: placed on the railway there, or entered from a
+ * section its tail still stood in at the violation, so the sequence had nothing to judge (T8).
+ */
+function cameUnderTheLie(
+  facts: Facts,
+  o: OnSection,
+  lie: LieOnRecord,
+  v: RailwayViolation,
+): boolean {
+  if (lie.began > o.from) return false;
+  if (facts.placed(o)) return true;
+  return facts.on.some(
+    (b) =>
+      b.train === o.train &&
+      b.section !== o.section &&
+      b.from < o.from &&
+      (b.to === null || b.to > v.time),
+  );
 }
 
 /** `bothDetectors`: a section's track circuit and axle counter lie at once. */

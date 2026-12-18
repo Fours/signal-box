@@ -67,8 +67,12 @@ import {
 } from '@kylewillett/troupe/rehearsal';
 import { loadLayout, loadTimetable } from 'signal-box';
 import {
+  addTallies,
+  expectedReasons,
   isPlantedBug,
+  lieTally,
   LIMITS_ON_THE_AREA,
+  noticeMsOf,
   PLANTED_BUGS,
   plantedOf,
   plantedRow,
@@ -76,7 +80,9 @@ import {
   railwayScenario,
   RUN_MS,
   timingsOf,
+  type LieTally,
   type PlantedBug,
+  type RailwayViolation,
 } from 'signal-box/rehearsal';
 import { recordedEntry, recordRun, type RecordedEntry } from 'signal-box/replay';
 import {
@@ -184,6 +190,10 @@ interface SeedRun {
   readonly counted?: readonly string[];
   /** With a bug planted: the marks of `expected` its run made that the run without it didn't. */
   readonly excused?: readonly Limit[];
+  /** Its lies, counted by kind (T8). */
+  readonly lies: LieTally;
+  /** Each reason its run gave for a violation it expected, as `invariant: reason`, once each. */
+  readonly reasons: readonly string[];
 }
 
 /** A failing seed, shrunk. */
@@ -232,11 +242,26 @@ const limitsOf = (run: Run): Limit[] =>
     };
   });
 
+/** Each reason a run gave for a violation it expected, as `invariant: reason`, once each. */
+const reasonsOf = (run: Run): string[] => [
+  ...new Set(
+    run.expected.flatMap((v) =>
+      expectedReasons(v as RailwayViolation).map((r) => `${v.invariant}: ${r}`),
+    ),
+  ),
+];
+
 /**
  * One seed's run, and if `twice`, its second. Its marks of `expected` are kept with violations,
  * or with `marks` always, for the narrowness check.
  */
-async function runSeed(s: Scenario, seed: number, twice: boolean, marks = false): Promise<SeedRun> {
+async function runSeed(
+  s: Scenario,
+  seed: number,
+  twice: boolean,
+  count: (history: History) => LieTally,
+  marks = false,
+): Promise<SeedRun> {
   const attempt = async (): Promise<{ run: Run | undefined; violations: Found[] }> => {
     try {
       const run = await s.run({ seed });
@@ -262,6 +287,8 @@ async function runSeed(s: Scenario, seed: number, twice: boolean, marks = false)
       ? { limits: limitsOf(first.run) }
       : {}),
     line: first.run?.replay,
+    lies: first.run === undefined ? {} : count(first.run.history),
+    reasons: first.run === undefined ? [] : reasonsOf(first.run),
   };
   if (!twice) return { ...result, runs: 1 };
   // Hashed as it goes, so the first history is gone before the second is made.
@@ -348,6 +375,10 @@ async function worker(settings: HuntSettings, version: string | undefined): Prom
   const bug = plantedBug(settings.planted);
   const { timings } = settings;
   const s = scenarioOf(settings.mode, settings.mix, version, { planted: bug, timings });
+  const count = lieTally(layout, {
+    noticeMs: noticeMsOf(timings),
+    ...(bug === undefined ? {} : { planted: bug }),
+  });
   // The same scenario with no bug planted, whose runs a planted bug's must differ from.
   const baseline =
     bug === undefined ? undefined : scenarioOf(settings.mode, settings.mix, version, { timings });
@@ -373,7 +404,7 @@ async function worker(settings: HuntSettings, version: string | undefined): Prom
     if (msg.t === 'batch') {
       for (let seed = msg.from; seed < msg.from + msg.count; seed++) {
         const twice = settings.determinismEvery > 0 && seed % settings.determinismEvery === 0;
-        const run = await runSeed(s, seed, twice, bug !== undefined);
+        const run = await runSeed(s, seed, twice, count, bug !== undefined);
         send({
           t: 'seed',
           run:
@@ -424,6 +455,12 @@ interface Summary {
   readonly failed: number;
   readonly expected: number;
   readonly checkedTwice: number;
+  /** Seeds with a violation expected for each reason, as `invariant: reason` (T8). */
+  readonly expectedBy: Record<string, number>;
+  /** Every seed's lies, counted by kind (T8). */
+  readonly lies: LieTally;
+  /** Seeds with a lie that hid something while a node fault was under way (open question 8). */
+  readonly liesUnderNodeFaults: number;
   readonly nondeterministic: number[];
   readonly shrunk: Shrunk[];
   /** Every seed with a violation, ignored and known ones included: the first of each invariant. */
@@ -461,6 +498,9 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
   let faults = 0;
   let expected = 0;
   let checkedTwice = 0;
+  const expectedBy: Record<string, number> = {};
+  let lies: LieTally = {};
+  let liesUnderNodeFaults = 0;
   const violated: Record<string, number> = {};
   const nondeterministic: number[] = [];
   const failingSeeds: FailingSeed[] = [];
@@ -515,6 +555,9 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
     runs += run.runs;
     faults += run.faults;
     if (run.expected > 0) expected++;
+    for (const r of run.reasons) expectedBy[r] = (expectedBy[r] ?? 0) + 1;
+    lies = addTallies(lies, run.lies);
+    if (Object.values(run.lies).some((n) => n.underNodeFault > 0)) liesUnderNodeFaults++;
     if (run.deterministic !== undefined) checkedTwice++;
     if (run.deterministic === false) nondeterministic.push(run.seed);
     for (const v of run.violations) violated[v.invariant] = (violated[v.invariant] ?? 0) + 1;
@@ -666,6 +709,11 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
     failed: failed.size,
     expected,
     checkedTwice,
+    expectedBy: Object.fromEntries(
+      Object.entries(expectedBy).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+    lies,
+    liesUnderNodeFaults,
     nondeterministic: [...new Set(nondeterministic)].sort((a, b) => a - b),
     shrunk,
     failingSeeds,
@@ -756,6 +804,19 @@ function report(
     }
   }
   if (settings.ignore.length > 0) console.log(`  ignored: ${settings.ignore.join(', ')}`);
+  for (const [kind, n] of Object.entries(summary.lies)) {
+    const beyond = Object.entries(n.beyond)
+      .map(([limit, k]) => `${limit} ${thousands(k)}`)
+      .join(', ');
+    console.log(
+      `  ${kind}: ${thousands(n.drawn)} drawn, ${thousands(n.hid)} hid something, ${thousands(n.noticed)} noticed, ${beyond === '' ? 'none' : beyond} beyond, ${thousands(n.unnoticed)} unnoticed, ${thousands(n.underNodeFault)} under a node fault`,
+    );
+  }
+  if (Object.keys(summary.lies).length > 0) {
+    console.log(
+      `  ${thousands(summary.liesUnderNodeFaults)} seeds with a lie hiding something under a node fault`,
+    );
+  }
   if (summary.expected > 0)
     console.log(
       `  ${thousands(summary.expected)} seeds with violations expected, as stated limits`,

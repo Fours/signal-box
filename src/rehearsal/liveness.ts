@@ -672,12 +672,37 @@ function heldUnder(
 }
 
 /**
+ * Why a route an area holds over `locked` waits for a signaller, if it does: an area can't release
+ * it over a section it still suspects, and one suspected from before the faults ended until `end`,
+ * the suspicion outlasting them, only a signaller examining the line could clear (decision 0023).
+ * The areas' beliefs are folded once, on the first call.
+ */
+function suspectHolding(
+  layout: Layout,
+  history: History,
+  planted: PlantedBug | undefined,
+  end: number,
+): (area: string, locked: readonly SectionId[]) => string | undefined {
+  const healed = healedAt(history);
+  let beliefs: ReadonlyMap<string, AreaBeliefs> | undefined;
+  return (area, locked) => {
+    beliefs ??= areaBeliefs(layout, history, planted);
+    const suspect = [...(beliefs.get(area)?.suspect ?? [])].filter(([s]) => locked.includes(s));
+    const outlasting = outlastingIn([new Map(suspect)], healed, end);
+    if (outlasting.length === 0) return undefined;
+    const one = outlasting.length === 1;
+    return `${outlasting.join(', ')} ${one ? 'was' : 'were'} still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)`;
+  };
+}
+
+/**
  * When the run ends, every route an area holds, set or releasing, every overlap it holds for a
  * neighbour's route, and every section it holds locked for a train on an approach, is for a
  * working still running, by the dispatcher's journal: one it has started and not ended. Each
  * area's and the dispatcher's events are folded with their own `onEvent`. A route held under a
  * train that overran, standing in it until a signaller sends it on, is `expected`, as its
- * standstill is (T8's hunt).
+ * standstill is (T8's hunt), and so is one over a section its area still suspects from before the
+ * faults ended, which only a signaller examining the line could clear (decision 0023).
  */
 export function noRoutesLeftLocked(
   layout: Layout,
@@ -703,6 +728,9 @@ export function noRoutesLeftLocked(
       const routes = new Set(running.flatMap((w) => w.routes.map((r) => r.id)));
       const trains = new Set(running.map((w) => w.train));
       const found: RailwayViolation[] = [];
+      const heldSuspect = suspectHolding(layout, history, planted, end);
+      const whyHeld = (area: string, locked: readonly SectionId[]) =>
+        heldUnder(overran, locked) ?? heldSuspect(area, locked);
       for (const [area, model] of models) {
         let state: AreaState = model.initial;
         for (const { event } of streamEvents<InterlockingEvent>(
@@ -734,12 +762,11 @@ export function noRoutesLeftLocked(
               sections: sorted(lock.locked),
               ...(signal === undefined ? {} : { signals: [signal] }),
             },
-            heldUnder(overran, lock.locked),
+            whyHeld(area, lock.locked),
           );
         }
         for (const route of sorted(Object.keys(state.fringeLocks))) {
-          if (routes.has(route)) continue;
-          left(`held the overlap of ${route} locked`, {});
+          if (!routes.has(route)) left(`held the overlap of ${route} locked`, {});
         }
         for (const [train, sections] of Object.entries(state.trainLocks)) {
           if (trains.has(train) || sections.length === 0) continue;

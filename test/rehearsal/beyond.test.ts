@@ -162,6 +162,84 @@ describe('unseenUnheard', () => {
     expect(judge(over, appends(false), unnoticed)).toMatchObject({ limit: 'unseenUnheard' });
     expect(judge(over, appends(false), collision('J_T1'))).toBeUndefined();
   });
+
+  it('marks a train that ran onto an obstruction a lie hid, and struck it, and the lie unnoticed (T8)', () => {
+    // The hunt's seed 73 of heavy, in chaos mode: u2 ran onto L_T10, its track circuit lying over
+    // an obstruction, and struck it.
+    const onto = (at: number): PlantRecord[] => [
+      begin(1_000, 1, { kind: 'obstruction', section: 'J_T1', offset: 100 }, { approaching: [] }),
+      begin(2_000, 2, lie),
+      hiding(2_000, 2),
+      placed(500, 'u1', ['J_T2'], 'down'),
+      { at, type: 'trainEntered', train: 'u1', section: 'J_T1', direction: 'down' },
+    ];
+    const struck: RailwayViolation = {
+      invariant: 'noCollision',
+      message: 'The plant recorded train u1 striking the obstruction on J_T1',
+      time: 10_000,
+      about: { trains: ['u1'], sections: ['J_T1'] },
+    };
+    expect(judge(onto(3_000), appends(false), struck)).toEqual({
+      limit: 'unseenUnheard',
+      why: "J_T1's track circuit read clear over an obstruction, which no train reports and no axle counter counts, and u1 ran onto it under the lie",
+    });
+    // The lie unnoticed, naming no train, though u1 came onto the section later.
+    const unnoticed: RailwayViolation = {
+      invariant: 'liesNoticed',
+      message: 'unnoticed',
+      time: 5_000,
+      about: { areas: ['junction'], sections: ['J_T1'] },
+    };
+    expect(judge(onto(3_000), appends(false), unnoticed)).toMatchObject({
+      limit: 'unseenUnheard',
+    });
+    // On the section before the lie began, the area saw it come: not unseenUnheard, though here
+    // it came within noticeMs of the obstruction, alreadyOccupied.
+    expect(judge(onto(1_500), appends(false), struck)?.limit).toBe('alreadyOccupied');
+    // Another section, or another train.
+    expect(
+      judge(onto(3_000), appends(false), {
+        ...struck,
+        about: { ...struck.about, sections: ['J_T2'] },
+      }),
+    ).toBeUndefined();
+    expect(
+      judge(onto(3_000), appends(false), { ...struck, about: { ...struck.about, trains: ['u2'] } }),
+    ).toBeUndefined();
+  });
+
+  it('marks a train that came in under the lie, with the area up, and can not be heard (T8)', () => {
+    // The hunt's seed 68 of heavy: u2 ran onto L_T10 under its lie, its computer silent. Here u1
+    // is placed onto J_T1 after its track circuit began to lie, its radio cut.
+    const under = (at: number, heard = false): PlantRecord[] => [
+      ...(heard ? [] : [radioCut(1_500, 'u1')]),
+      begin(2_000, 1, lie),
+      hiding(2_000, 1),
+      placed(at, 'u1', ['J_T1'], 'up'),
+    ];
+    expect(judge(under(2_500), appends(false), collision('J_T1'))).toEqual({
+      limit: 'unseenUnheard',
+      why: "J_T1's track circuit read clear under u1, which has no axle counter; it came in under the lie, with nothing going clear behind it for area junction to see, and couldn't hear it",
+    });
+    // Heard, or there before the lie began with the area up throughout.
+    expect(judge(under(2_500, true), appends(false), collision('J_T1'))).toBeUndefined();
+    expect(judge(under(1_800), appends(false), collision('J_T1'))).toBeUndefined();
+  });
+
+  it("counts a cab held as unheard from the cab's hold time before it held (T8)", () => {
+    // The cab holds once it has heard nothing for its hold time, so its computer was silent from
+    // then: here 2 s.
+    const held = (at: number): PlantRecord[] => [
+      begin(2_000, 1, lie),
+      hiding(2_000, 1),
+      placed(2_500, 'u1', ['J_T1'], 'up'),
+      { at, type: 'cabHeld', train: 'u1', held: true },
+    ];
+    expect(judge(held(4_500), appends(false), collision('J_T1'))).toMatchObject({
+      limit: 'unseenUnheard',
+    });
+    expect(judge(held(5_000), appends(false), collision('J_T1'))).toBeUndefined();
+  });
 });
 
 describe('bothDetectors', () => {

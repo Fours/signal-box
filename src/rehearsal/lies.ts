@@ -3,6 +3,7 @@
 // a lie hides on the truth each tick (`src/plant/step.ts`), so a lie that hid nothing, such as a
 // track circuit reading clear over clear track, has no stretch. T2 counts them to set the weights,
 // and T3's `liesNoticed` judges each stretch, on the plant's record and the area's journal.
+import type { History } from '@kylewillett/troupe/rehearsal';
 import type { Layout } from '../layout/index.js';
 import type { LieKind, PlantRecord, RailwayFault } from '../plant/index.js';
 import type { PlantedBug } from '../sim/planted.js';
@@ -145,29 +146,75 @@ export interface LiesNoticedOptions {
  * believed (decision 0019).
  */
 export function liesNoticed(layout: Layout, options: LiesNoticedOptions): RailwayInvariant {
+  const judged = liesJudged(layout, options);
+  return {
+    name: LIES_NOTICED,
+    check(history) {
+      return judged(history)
+        .flatMap((j) => j.violations)
+        .sort((a, b) => a.time - b.time);
+    },
+  };
+}
+
+/** A lie on the record, and what `liesNoticed` found of it. */
+export interface JudgedLie {
+  readonly lie: LieOnRecord;
+  /**
+   * Whether it was judged: it hid something, in an area whose journal the history holds and that
+   * ran. A lie that hid nothing isn't judged.
+   */
+  readonly judged: boolean;
+  /** Each stretch its area didn't notice within `noticeMs`, in order. */
+  readonly violations: readonly RailwayViolation[];
+}
+
+/**
+ * Every lie the record begins, each with what `liesNoticed` finds of it, so the hunt can count
+ * lies by kind as well as judge them (T8).
+ * @throws RangeError for a `noticeMs` that isn't above 0.
+ */
+export function liesJudged(
+  layout: Layout,
+  options: LiesNoticedOptions,
+): (history: History) => JudgedLie[] {
   const { noticeMs } = options;
   if (!Number.isFinite(noticeMs) || noticeMs <= 0) {
     throw new RangeError(`liesNoticed's noticeMs must be above 0, not ${String(noticeMs)}`);
   }
   const areaOf = new Map(layout.sections.map((s) => [s.id, s.area]));
   const pointsArea = new Map(layout.points.map((p) => [p.id, areaOf.get(p.section)]));
-  return {
-    name: LIES_NOTICED,
-    check(history) {
-      const records = plantRecords(history);
-      const lies = liesOf(records).filter((l) => l.hid.length > 0);
-      if (lies.length === 0) return [];
-      const areas = areaBeliefs(layout, history, options.planted);
-      const spans = spansOf(records);
-      const end = history.at(-1)?.time ?? records.at(-1)?.at ?? 0;
-      const found = lies.flatMap((lie) => {
-        const { fault } = lie;
-        const id = 'section' in fault ? areaOf.get(fault.section) : pointsArea.get(fault.points);
-        const area = areas.get(id ?? '');
-        return area?.ran === true ? unnoticed(lie, area, spans, end, noticeMs) : [];
-      });
-      return found.sort((a, b) => a.time - b.time);
-    },
+  // A track circuit on a crossing is the two halves', so a lie on it hides a train on either.
+  const partner = new Map<string, string>();
+  for (const { sections } of layout.crossings) {
+    partner.set(sections[0], sections[1]).set(sections[1], sections[0]);
+  }
+  return (history) => {
+    const records = plantRecords(history);
+    const lies = liesOf(records);
+    if (lies.length === 0) return [];
+    let areas: ReadonlyMap<string, AreaBeliefs> | undefined;
+    const spans = spansOf(records);
+    const end = history.at(-1)?.time ?? records.at(-1)?.at ?? 0;
+    return lies.map((lie): JudgedLie => {
+      if (lie.hid.length === 0) return { lie, judged: false, violations: [] };
+      const { fault } = lie;
+      const id = 'section' in fault ? areaOf.get(fault.section) : pointsArea.get(fault.points);
+      areas ??= areaBeliefs(layout, history, options.planted);
+      const area = areas.get(id ?? '');
+      if (area?.ran !== true) return { lie, judged: false, violations: [] };
+      const hides =
+        'section' in fault && fault.kind === 'trackCircuitClear' && partner.has(fault.section)
+          ? [fault.section, partner.get(fault.section) ?? '']
+          : 'section' in fault
+            ? [fault.section]
+            : [];
+      return {
+        lie,
+        judged: true,
+        violations: unnoticed(lie, area, spans, end, noticeMs, hides),
+      };
+    });
   };
 }
 
@@ -178,14 +225,14 @@ function unnoticed(
   spans: readonly OnSection[],
   end: number,
   noticeMs: number,
+  hides: readonly string[],
 ): RailwayViolation[] {
   const { fault } = lie;
   const noticed = noticedBy(area, fault);
   return lie.hid.flatMap((stretch): RailwayViolation[] => {
     const missed = missedIn(area, noticed, stretch, stretch.to ?? end, noticeMs);
     if (missed === undefined) return [];
-    const trains =
-      'section' in fault ? hiddenTrains(spans, fault.section, stretch.from, missed) : [];
+    const trains = hiddenTrains(spans, hides, stretch.from, missed);
     return [
       {
         invariant: LIES_NOTICED,
@@ -206,8 +253,9 @@ function unnoticed(
  * When a stretch's lie went unnoticed for `noticeMs`, or undefined if it never did. The clock
  * starts as the lie begins to hide, and again each time the area starts, since a restarted area
  * knows nothing until the field reports again. A lie that begins to hide before the area's first
- * `started` is judged from that start: until then there's no area to notice it (T5). A journal
- * with no `started` at all, as a hand-written one may be, is judged from the lie.
+ * `started` is judged from that start: until then there's no area to notice it (T5). Nor is the
+ * area judged while it's away, as `AreaBeliefs.away` has it, its node killed or paused, cut off
+ * from the database or the plant: the clock starts again as it comes back (T8). A journal with no `started` at all, as a hand-written one may be, is judged from the lie.
  */
 function missedIn(
   area: AreaBeliefs,
@@ -218,27 +266,40 @@ function missedIn(
 ): number | undefined {
   const first = area.started[0];
   const begun = first === undefined || first <= stretch.from;
-  const later = area.started.filter((t) => t > stretch.from && t < to);
-  const starts = begun ? [stretch.from, ...later] : later;
+  const inside = (t: number) => t > stretch.from && t < to;
+  const awayAt = (t: number) => area.away.some((a) => a.from <= t && (a.to === null || t < a.to));
+  const starts = [
+    ...(begun ? [stretch.from] : []),
+    ...area.started.filter(inside),
+    ...area.away.flatMap((a) => (a.to !== null && inside(a.to) ? [a.to] : [])),
+  ]
+    .filter((t) => !awayAt(t))
+    .sort((a, b) => a - b);
+  const leaves = area.away.map((a) => a.from).filter(inside);
   for (const [i, from] of starts.entries()) {
     const deadline = from + noticeMs;
-    const next = starts[i + 1] ?? Number.POSITIVE_INFINITY;
+    const next = Math.min(
+      starts[i + 1] ?? Number.POSITIVE_INFINITY,
+      ...leaves.filter((t) => t > from),
+    );
     if (deadline > to || deadline >= next) continue;
     if (firstIn(noticed, from, deadline, (n) => n) === undefined) return deadline;
   }
   return undefined;
 }
 
-/** The trains on a section at some moment from `from` to `to`, in id order. */
+/** The trains on any of the sections at some moment from `from` to `to`, in id order. */
 function hiddenTrains(
   spans: readonly OnSection[],
-  section: string,
+  sections: readonly string[],
   from: number,
   to: number,
 ): string[] {
   return sorted(
     spans
-      .filter((s) => s.section === section && s.from <= to && (s.to === null || s.to >= from))
+      .filter(
+        (s) => sections.includes(s.section) && s.from <= to && (s.to === null || s.to >= from),
+      )
       .map((s) => s.train),
   );
 }

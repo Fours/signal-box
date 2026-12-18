@@ -1,13 +1,14 @@
-// The bugs `npm run hunt` found (milestone 4, T8), which found.test.ts replays on the fixed code.
-// Each was found from random seeds and shrunk, and its run recorded for the site at the commit
-// before its fix, from its line, as `npm run hunt -- --replay '<line>' --record <file>` writes it.
-// Recorded from the hunt, never edited by hand. Decision record 0021 tells each one.
+// The bugs `npm run hunt` found (milestone 4, T8, and milestone 5, T8), which found.test.ts replays
+// on the fixed code. Each was found from random seeds and shrunk, and its run recorded for the site
+// at the commit before its fix, from its line, as `npm run hunt -- --replay '<line>' --record <file>`
+// writes it. Recorded from the hunt, never edited by hand. Decision record 0021 tells milestone 4's,
+// in data/0021-runs-2026-12-15/, and 0026 milestone 5's, in data/0026-runs/.
 
 /** A bug the hunt found, shrunk, recorded and fixed. */
 export interface FoundBug {
   /** Its name, which its recorded run is served under, `runs/<name>.json`. */
   readonly name: string;
-  readonly mix: 'all' | 'nodes' | 'network' | 'railway' | 'heavy';
+  readonly mix: 'all' | 'nodes' | 'network' | 'railway' | 'heavy' | 'lies';
   readonly mode: 'contract' | 'chaos';
   /** The seed whose run found it. */
   readonly seed: number;

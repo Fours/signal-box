@@ -1,6 +1,6 @@
-// Milestone 4, T8: every bug the hunt found stays fixed. Each was found from random seeds, shrunk,
-// and its run recorded at the commit before its fix, for the site. Its line replays here on the
-// code as it is now, with every invariant checked, and breaks none. A line printed before a fix
+// Milestone 4, T8, and milestone 5, T8: every bug the hunt found stays fixed. Each was found from
+// random seeds, shrunk, and its run recorded at the commit before its fix, for the site. Its line
+// replays here on the code as it is now, with every invariant checked, and breaks none. A line printed before a fix
 // names the commit it was printed at, so the recorded run, not the line, is what still shows the bug,
 // and the panel draws it to its violation.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -18,9 +18,15 @@ const rush = timetable('network-rush');
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const data = join(root, 'docs/decisions/data');
 
-/** The recorded run of a found bug, from whichever 0021-runs-<date> folder holds it. */
+/**
+ * The recorded run of a found bug, from whichever folder holds it: milestone 4's 0021-runs-<date>,
+ * or milestone 5's 0026-runs.
+ */
 function recordedOf(bug: FoundBug): { file: string; index: unknown[] } | undefined {
-  for (const folder of readdirSync(data).filter((f) => /^0021-runs-\d{4}-\d{2}-\d{2}$/.test(f))) {
+  const folders = readdirSync(data).filter((f) =>
+    /^0021-runs-\d{4}-\d{2}-\d{2}$|^0026-runs$/.test(f),
+  );
+  for (const folder of folders) {
     const file = join(data, folder, `${bug.name}.json`);
     if (existsSync(file)) {
       const index = JSON.parse(readFileSync(join(data, folder, 'index.json'), 'utf8')) as unknown[];
@@ -71,13 +77,14 @@ describe('the bugs the hunt found', () => {
     '$name: its line replays on the fixed code with every invariant, and breaks none',
     async (bug) => {
       const { mode, scenarioVersion } = scenarioOfLine(bug.line);
-      // As the hunt's --replay builds it, with the railway's own kinds of fault, on the line's
-      // timings.
+      // As the hunt's --replay builds it, with every kind of fault, the lies among them, on the
+      // line's timings. A replay runs the line's plan and draws nothing, so the mix changes
+      // nothing else.
       const s = railwayScenario({
         layout: rush.layout,
         timetable: rush,
         mode,
-        mix: 'railway',
+        mix: 'heavy',
         timings: timingsOf(scenarioVersion),
       });
       const run = await s.run({ replay: bug.line });
