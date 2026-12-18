@@ -566,9 +566,7 @@ export function reportedEvents(
   const own = new Set(model.sections);
   // Planted: ignores-reports never suspects a section a train's report puts it on.
   const on =
-    model.planted === 'ignores-reports' || off
-      ? []
-      : surelyOn(model, state, report, slackMs);
+    model.planted === 'ignores-reports' || off ? [] : surelyOn(model, state, report, slackMs);
   for (const section of on) {
     if (own.has(section) && reads(state, section) === false && !(section in state.suspect)) {
       events.push({ type: 'sectionSuspect', section, why: 'report', train });

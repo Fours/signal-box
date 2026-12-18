@@ -13,3 +13,5 @@ docs/decisions/data/0022-baseline/runs/*.json
 !docs/decisions/data/0022-baseline/runs/index.json
 docs/decisions/data/0022-planted/*.json
 !docs/decisions/data/0022-planted/index.json
+docs/decisions/data/0026-runs/*.json
+!docs/decisions/data/0026-runs/index.json

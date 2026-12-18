@@ -190,7 +190,9 @@ describe('what explains a section going clear', () => {
       { ...CLEAR, T5: true },
     ).state;
     const heard = (head: TrainHead, ageMs: number, speed = 0, reach?: number) =>
-      new Map([['A', { ...report(head, speed), ageMs, ...(reach === undefined ? {} : { reach }) }]]);
+      new Map([
+        ['A', { ...report(head, speed), ageMs, ...(reach === undefined ? {} : { reach }) }],
+      ]);
     // Standing 200 m into T5, heard a moment ago: it hasn't gone. Suspect.
     expect(indicate(inT5, tc(CLEAR), heard(up('T5', 200), 500)).doubts).toEqual([
       { type: 'sectionSuspect', section: 'T5', why: 'vanished', train: 'A' },
