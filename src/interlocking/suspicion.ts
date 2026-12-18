@@ -544,8 +544,10 @@ const agreedClear = (model: AreaModel, before: AreaState, now: AreaState): Secti
 /**
  * The suspicion a train's report brings about: each section suspected for this train that the
  * report puts it clear of, behind its tail or ahead of its head, is believed again; and each of the
- * area's sections it puts the train on, that reads clear, is suspect, `report`. Only for a train
- * the area knows, along its authority.
+ * area's sections it puts the train on, that reads clear, is suspect, `report`. A train the area
+ * doesn't know counts too, by a report no older than `slackMs`: one that came onto the railway into
+ * a section already lying clear, or lost its authority there, says where it stands as a driver
+ * would from a signal, and the area has no other word of it (T8's hunt).
  */
 export function reportedEvents(
   model: AreaModel,
@@ -554,7 +556,9 @@ export function reportedEvents(
   report: HeardReport,
   slackMs: number,
 ): InterlockingEvent[] {
-  if (state.trains[train] === undefined) return [];
+  const known = state.trains[train] !== undefined;
+  const fresh = report.ageMs !== undefined && report.ageMs <= slackMs;
+  if (!known && !fresh) return [];
   const events: InterlockingEvent[] = [];
   const off = runningOff(model, report, slackMs);
   const there = possiblyThere(model, state, train, report, slackMs, off);

@@ -351,9 +351,16 @@ describe('a train’s report', () => {
     expect(reportedEvents(model, past, 'A', report(up('T3', 30), 10), SLACK_MS)).toEqual([]);
   });
 
-  it('from a train the area doesn’t know says nothing', () => {
+  it('from a train the area doesn’t know says nothing, unless it’s fresh (T8)', () => {
     const state = indicate(model.initial, tc(CLEAR)).state;
     expect(reportedEvents(model, state, 'B', report(up('T3', 100)), SLACK_MS)).toEqual([]);
+    expect(
+      reportedEvents(model, state, 'B', { ...report(up('T3', 100)), ageMs: 2_500 }, SLACK_MS),
+    ).toEqual([]);
+    // The hunt's seed 46 of heavy: b1 placed onto J_T1 as it lay clear, heard but never known.
+    expect(
+      reportedEvents(model, state, 'B', { ...report(up('T3', 100)), ageMs: 100 }, SLACK_MS),
+    ).toEqual([{ type: 'sectionSuspect', section: 'T3', why: 'report', train: 'B' }]);
   });
 });
 

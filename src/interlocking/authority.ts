@@ -14,6 +14,7 @@ import type { AreaId, Route, RouteId, SectionId, SignalId } from '../layout/inde
 import {
   occupancy,
   overlapHeld,
+  reads,
   routeIsClear,
   sectionsHeld,
   setRoutes,
@@ -153,13 +154,29 @@ function nextGrant(
 }
 
 /**
+ * Whether a section is known occupied by more than a train's own word: its detectors read it
+ * occupied, or the area suspects it for some reason other than that train's report. A train the
+ * area doesn't know makes the sections its fresh report puts it on suspect (T8's hunt), and that
+ * suspicion is no proof it's there to register.
+ */
+function occupiedBesides(state: AreaState, section: SectionId, train: TrainId): boolean {
+  if (occupancy(state, section) !== true) return false;
+  const suspicion = state.suspect[section];
+  return !(
+    suspicion?.why === 'report' &&
+    suspicion.train === train &&
+    reads(state, section) !== true
+  );
+}
+
+/**
  * The signal whose berth a report is from, if the area may register the train there: its head in
  * the section right behind the signal, facing it, the section known occupied, and no other train
- * holding authority over it.
+ * holding authority over it, by more than its own report.
  */
 export function berthOf(model: AreaModel, state: AreaState, report: RadioUplink): SignalId | null {
   const { head } = report;
-  if (occupancy(state, head.section) !== true) return null;
+  if (!occupiedBesides(state, head.section, report.train)) return null;
   const taken = Object.entries(state.trains).some(
     ([id, t]) =>
       id !== report.train && held(t).some((a) => a.steps.some((s) => s.section === head.section)),
@@ -176,7 +193,8 @@ export function berthOf(model: AreaModel, state: AreaState, report: RadioUplink)
  * signal, and the sections from its head's to the berth. Its head is on the approach, facing the
  * signal, and (decision 0011):
  *
- * 1. its head's section is known occupied, and no other train's authority covers it, as at a berth;
+ * 1. its head's section is known occupied, by more than its own report, and no other train's
+ *    authority covers it, as at a berth;
  * 2. every section between its head's and the signal is known clear;
  * 3. none of those sections is locked, except by a route the train is already in: one whose steps
  *    hold its head's section the way it faces, so its entrance is behind it, and through which no
@@ -192,7 +210,7 @@ export function approachOf(
   report: Pick<RadioUplink, 'train' | 'head'>,
 ): { readonly berth: SignalId; readonly sections: readonly SectionId[] } | null {
   const { head } = report;
-  if (occupancy(state, head.section) !== true) return null;
+  if (!occupiedBesides(state, head.section, report.train)) return null;
   // The toe of a set of points is on one approach for each leg, so a train there may register on
   // whichever the points lie for: one approach failing its checks is no reason to refuse the next.
   for (const [signal, { steps, points }] of model.approaches) {

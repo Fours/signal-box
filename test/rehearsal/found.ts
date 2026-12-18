@@ -753,4 +753,29 @@ export const FOUND: readonly FoundBug[] = [
       'holds.',
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'unknown-unheeded',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 46,
+    invariant: 'liesNoticed',
+    message: "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1",
+    faults: 56,
+    shrunkTo: 1,
+    runs: 114,
+    line: 'eyJzZWVkIjo0NiwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjU1MzAwLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjI2Nzg5LCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxIn19XSwidW50aWxNcyI6NTgzMDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJsaWVzTm90aWNlZCIsIm1lc3NhZ2UiOiJBcmVhIGp1bmN0aW9uIGRpZG4ndCBub3RpY2UsIDMuMCBzIG9uLCB0aGF0IEpfVDEncyB0cmFjayBjaXJjdWl0IHJlYWQgY2xlYXIgb3ZlciBiMSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIzNzAxZTRiIiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: '3701e4b',
+    wrong:
+      "b1 came onto the railway standing in J_T1, and J_T1's track circuit lay clear under " +
+      "it from 0.1 s later. Its first report came 10 ms after that, but the area didn't " +
+      'know b1: a train registers by standing at a berth whose section reads occupied, and ' +
+      "a report from a train the area didn't know said nothing. b1's next report was due 5 " +
+      's later, so J_T1 was believed clear with b1 standing in it.',
+    fix:
+      "A fresh report from a train the area doesn't know suspects the sections it puts the " +
+      "train on that read clear, report, as a known train's does. A section suspected only " +
+      "by that train's own report is no proof it stands at a berth, so the train doesn't " +
+      'register on it. The same fix holds seed 46 in chaos mode.',
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];

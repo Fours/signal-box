@@ -222,7 +222,16 @@ describe('registering', () => {
     expect(
       await t.report('A', { head: { section: 'T4', offset: 250, direction: 'up' } }),
     ).toMatchObject({ type: 'noAuthority', why: 'unregistered' });
-    expect(await t.decisions()).toEqual([]);
+    // Its fresh reports put it on T2 and T4, which read clear, so the area suspects them on its
+    // word (T8's hunt). That word is no proof it's there to register.
+    const decisions = await t.decisions();
+    expect(decisions.filter((d) => d.type === 'trainRegistered')).toEqual([]);
+    expect(decisions.filter((d) => d.type === 'sectionSuspect')).toEqual(
+      expect.arrayContaining([
+        { type: 'sectionSuspect', section: 'T2', why: 'report', train: 'A' },
+        { type: 'sectionSuspect', section: 'T4', why: 'report', train: 'A' },
+      ]),
+    );
   });
 
   it('refuses a second train at a berth another train holds authority over', async () => {
