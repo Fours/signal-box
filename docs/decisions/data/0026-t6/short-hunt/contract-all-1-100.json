@@ -1,0 +1,23 @@
+{
+  "version": "ddb8678+changes",
+  "mode": "contract",
+  "mix": "all",
+  "seeds": {
+    "from": 1,
+    "to": 100
+  },
+  "ran": 100,
+  "runs": 110,
+  "ms": 67912,
+  "workers": 6,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 4545,
+  "violated": {},
+  "failed": 0,
+  "expected": 27,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

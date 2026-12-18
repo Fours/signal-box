@@ -217,6 +217,10 @@ function plantLine(r: PlantRecord): string | null {
       return r.held
         ? `train ${r.train}'s cab brakes on its own: nothing drove it`
         : `train ${r.train}'s cab is driven again`;
+    case 'cabEmergency':
+      return r.emergency
+        ? `train ${r.train}'s cab brakes at its emergency rate`
+        : `train ${r.train}'s cab no longer brakes at its emergency rate`;
     case 'endsChanged':
       return `train ${r.train} changes ends, its head now on ${r.head}`;
     case 'changeEndsIgnored':
@@ -294,6 +298,13 @@ function areaLine(event: InterlockingEvent, before: AreaState, starts: number): 
       return `train ${event.train} can't stop short: its authority stands`;
     case 'authorityAcknowledged':
       return `train ${event.train} holds its shortened authority`;
+    case 'emergencyStopped': {
+      const { cause } = event;
+      const what = 'section' in cause ? cause.section : `points ${cause.points}`;
+      return `stops train ${event.train} at once: ${what} ${cause.why} ahead of it`;
+    }
+    case 'emergencyLifted':
+      return `lifts train ${event.train}'s emergency stop: its authority is clear again`;
     case 'trainStopped':
       return `train ${event.train} stands in ${event.route}`;
     case 'trainLeft':

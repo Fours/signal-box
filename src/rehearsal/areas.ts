@@ -79,6 +79,11 @@ export interface AreaBeliefs {
   readonly detected: ReadonlyMap<PointsId, Timeline<Detection | 'unknown'>>;
   /** Whether it held each of its points out of correspondence, until thrown again. */
   readonly lostPoints: ReadonlyMap<PointsId, Timeline<boolean>>;
+  /**
+   * The section each train's emergency stop was for, while the area held it under one for a
+   * section that went occupied, and null otherwise (milestone 5, T6; decision 0025).
+   */
+  readonly stops: ReadonlyMap<TrainId, Timeline<SectionId | null>>;
   /** Whether it knew each train: held authority for it, by its journal. */
   knew(train: TrainId): Timeline<boolean>;
 }
@@ -103,6 +108,14 @@ const sameReadings = (a: DetectorReadings | undefined, b: DetectorReadings | und
     a.disturbed === b.disturbed);
 
 /** Each area's beliefs over the run, folded from its journal in the history. */
+/** The section a train's emergency stop is for, if it's held under one for a section gone occupied. */
+function stoppedFor(state: AreaState, train: TrainId): SectionId | null {
+  const cause = state.trains[train]?.emergency?.cause;
+  return cause !== undefined && 'section' in cause && cause.why === 'occupied'
+    ? cause.section
+    : null;
+}
+
 export function areaBeliefs(layout: Layout, history: History): ReadonlyMap<AreaId, AreaBeliefs> {
   const beliefs = new Map<AreaId, AreaBeliefs>();
   for (const { id: area } of layout.areas) {
@@ -130,6 +143,7 @@ export function areaBeliefs(layout: Layout, history: History): ReadonlyMap<AreaI
       ]),
     );
     const known = new Map<TrainId, Mutable<boolean>>();
+    const stops = new Map<TrainId, Mutable<SectionId | null>>();
     const record = (state: AreaState, time: number): void => {
       for (const [id, belief] of Object.entries(state.sections)) {
         const o = occupied.get(id);
@@ -150,6 +164,12 @@ export function areaBeliefs(layout: Layout, history: History): ReadonlyMap<AreaI
         if (!known.has(train)) known.set(train, { initial: false, changes: [] });
       }
       for (const [train, timeline] of known) push(timeline, time, now.has(train));
+      for (const train of Object.keys(state.trains)) {
+        if (stoppedFor(state, train) !== null && !stops.has(train)) {
+          stops.set(train, { initial: null, changes: [] });
+        }
+      }
+      for (const [train, timeline] of stops) push(timeline, time, stoppedFor(state, train));
     };
     for (const { time, event } of events) {
       if (event.type === 'started') started.push(time);
@@ -170,6 +190,7 @@ export function areaBeliefs(layout: Layout, history: History): ReadonlyMap<AreaI
       suspect,
       detected,
       lostPoints,
+      stops,
       knew: (train) => known.get(train) ?? never,
     });
   }

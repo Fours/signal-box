@@ -24,6 +24,7 @@ export type AreaSimOptions = Pick<
   | 'fringeTimeoutMs'
   | 'ttlMs'
   | 'slowestBraking'
+  | 'fastestAcceleration'
 >;
 
 /** Each train's computer's options a sim takes: its timings. */

@@ -414,7 +414,13 @@ describe('what the computer ignores', () => {
       at: 0,
       head: AT_S1,
       speed: 0,
-      characteristics: { length: 50, maxSpeed: 30, acceleration: 1, braking: 1 },
+      characteristics: {
+        length: 50,
+        maxSpeed: 30,
+        acceleration: 1,
+        braking: 1,
+        emergencyBraking: 1.5,
+      },
       display: null,
     };
     /** The sequence numbers of the reports sent so far. */
@@ -464,7 +470,13 @@ describe('what the computer ignores', () => {
       at: 0,
       head: { section: 'T_T15', offset: 279, direction },
       speed: 0,
-      characteristics: { length: 120, maxSpeed: 25, acceleration: 0.6, braking: 0.7 },
+      characteristics: {
+        length: 120,
+        maxSpeed: 25,
+        acceleration: 0.6,
+        braking: 0.7,
+        emergencyBraking: 1.2,
+      },
       display: null,
     });
     const to = () => radio.messages().flatMap((m) => (m.type === 'uplink' ? [m.to] : []));
@@ -504,7 +516,13 @@ describe('what the computer ignores', () => {
       at: kit.scheduler.now(),
       head: { section, offset, direction: 'down' as const },
       speed: 10,
-      characteristics: { length: 120, maxSpeed: 25, acceleration: 0.6, braking: 0.7 },
+      characteristics: {
+        length: 120,
+        maxSpeed: 25,
+        acceleration: 0.6,
+        braking: 0.7,
+        emergencyBraking: 1.2,
+      },
       display: null,
     });
     // What the radio was told to send since last asked: only reports go up.
@@ -542,6 +560,92 @@ describe('what the computer ignores', () => {
     expect((await p.status()).held).toMatchObject([{ version: 5 }]);
     p.ref.tell({ type: 'noAuthority', area: 'dj', inReplyTo: second, why: 'lapsed' });
     expect((await p.status()).held).toEqual([]);
+  });
+
+  it('brakes at once at its emergency rate on a stop, reports, and stands until a newer authority (milestone 5, T6)', async () => {
+    const p = probed();
+    // The probes give up what they hold once read, so the test keeps them.
+    const drives: CabCommand[] = [];
+    const reports: RadioUplink[] = [];
+    const read = () => {
+      drives.push(...p.cab.messages().filter((m) => m.type === 'drive'));
+      for (const m of p.radio.messages()) if (m.type === 'uplink') reports.push(m.message);
+    };
+    const moving = { ...p.odometry, speed: 10, display: { end: { signal: 'S1' } } };
+    p.ref.tell(moving);
+    await kit.settle();
+    read();
+    const first = reports[0]?.seq ?? 0;
+    p.ref.tell(p.authority(first, 5));
+    await kit.settle();
+    read();
+    const stop = (version: number, inReplyTo = first): TrainMsg => ({
+      type: 'emergencyStop',
+      area: 'dj',
+      inReplyTo,
+      version,
+      at: { section: 'T1', direction: 'up' },
+    });
+    // An older version than it holds, or an answer to a report it never sent, is ignored.
+    const before = { drives: drives.length, reports: reports.length };
+    p.ref.tell(stop(4));
+    p.ref.tell(stop(9, first + 1_000));
+    await kit.settle();
+    read();
+    expect({ drives: drives.length, reports: reports.length }).toEqual(before);
+    p.ref.tell(stop(6));
+    await kit.settle();
+    read();
+    // At once, not on its next cycle: to 0, at the emergency rate, showing nothing.
+    expect(drives.at(-1)).toEqual({
+      type: 'drive',
+      train: 'A',
+      targetSpeed: 0,
+      authority: null,
+      basedOn: 0,
+      emergency: true,
+    });
+    expect((await p.status()).held).toEqual([]);
+    // And it reported, holding the stop's version, refusing nothing.
+    expect(reports.length).toBe(before.reports + 1);
+    expect(reports.at(-1)).toMatchObject({ holds: 6 });
+    expect(reports.at(-1)?.refused).toBeUndefined();
+    // The same stop again, or an authority no newer, changes nothing: it stands.
+    const seq = reports.at(-1)?.seq ?? 0;
+    p.ref.tell(stop(6, seq));
+    p.ref.tell(p.authority(seq, 6));
+    p.ref.tell({ ...moving, speed: 0 });
+    await kit.advance(500);
+    read();
+    expect(drives.at(-1)).toMatchObject({ targetSpeed: 0, emergency: true });
+    // A newer one lifts it: the computer drives on it.
+    p.ref.tell(p.authority(reports.at(-1)?.seq ?? 0, 7));
+    await kit.advance(500);
+    read();
+    expect((await p.status()).held).toMatchObject([{ version: 7 }]);
+    expect(drives.at(-1)).not.toHaveProperty('emergency');
+  });
+
+  it('lets go of a stop once the area says it has no authority for the train (milestone 5, T6)', async () => {
+    const p = probed();
+    p.ref.tell(p.odometry);
+    await kit.settle();
+    const [first] = p.seqs();
+    p.ref.tell({
+      type: 'emergencyStop',
+      area: 'dj',
+      inReplyTo: first ?? 0,
+      version: 3,
+      at: { section: 'T1', direction: 'up' },
+    });
+    await kit.settle();
+    const seq = p.seqs().at(-1) ?? 0;
+    p.cab.messages();
+    p.ref.tell({ type: 'noAuthority', area: 'dj', inReplyTo: seq, why: 'lapsed' });
+    await kit.advance(500);
+    const drives = p.cab.messages().filter((m) => m.type === 'drive');
+    expect(drives.length).toBeGreaterThan(0);
+    expect(drives.at(-1)).not.toHaveProperty('emergency');
   });
 
   it('takes up an authority while standing inside the stand-off, where its room is below 0 (T8)', async () => {

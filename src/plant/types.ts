@@ -34,6 +34,11 @@ export interface TrainSpec {
   readonly acceleration: number;
   /** The service braking rate. */
   readonly braking: number;
+  /**
+   * The emergency braking rate, which its cab brakes at when its computer asks (decision 0025).
+   * At least the service rate. Default: the service rate.
+   */
+  readonly emergencyBraking?: number;
   /** Its tail lies behind it along the track, following the points as they lie. */
   readonly head: TrainHead;
   /** Its speed as it's placed. Default 0. */
@@ -62,6 +67,11 @@ export interface CabState {
   /** Whether the cab has fallen to safe, unheard for `cabHoldMs`, and brakes to a stand. */
   readonly held: boolean;
   /**
+   * Whether the last `drive` asked for the emergency brake (decision 0025). A cab that has fallen
+   * to safe brakes at the service rate, whatever this says.
+   */
+  readonly emergency: boolean;
+  /**
    * Whether the train is moving with nothing on its display, already recorded as an overrun, so
    * it's recorded once until it stands or is given an authority.
    */
@@ -88,6 +98,7 @@ export interface TrainState {
   readonly maxSpeed: number;
   readonly acceleration: number;
   readonly braking: number;
+  readonly emergencyBraking: number;
   /** The sections under the train, from tail to head, along the track it really ran over. */
   readonly steps: readonly Step[];
   /**
@@ -234,6 +245,16 @@ export type Approaching = {
   readonly metres: number;
   readonly speed: number;
   readonly braking: number;
+  /**
+   * The rate its emergency brake gives it, as late braking leaves it then (decision 0025). Absent
+   * from a record made before milestone 5's T6, when no train had one.
+   */
+  readonly emergencyBraking?: number;
+  /**
+   * Whether its head was already in the obstruction's section, so the section read occupied by
+   * the train itself as the obstruction appeared (decision 0025). Absent if not.
+   */
+  readonly headIn?: true;
 };
 
 /** Why a railway fault did nothing: no train on the railway to land on, or its train has gone. */
@@ -357,6 +378,11 @@ export type PlantRecord = { readonly at: number } & (
   | { readonly type: 'cabDisplay'; readonly train: TrainId; readonly display: CabAuthority }
   /** A cab fell to safe, unheard for `cabHoldMs`, or a `drive` released it. */
   | { readonly type: 'cabHeld'; readonly train: TrainId; readonly held: boolean }
+  /**
+   * A `drive` asked for the emergency brake, or one after it no longer did (decision 0025). A cab
+   * braking under an emergency stop shows nothing, and that's no overrun.
+   */
+  | { readonly type: 'cabEmergency'; readonly train: TrainId; readonly emergency: boolean }
   /** A standing train changed ends: its head is now where its tail was, facing `direction`. */
   | {
       readonly type: 'endsChanged';

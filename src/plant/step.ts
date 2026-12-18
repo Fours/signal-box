@@ -167,9 +167,8 @@ function moveTrains(draft: Draft, elapsed: number): void {
     signals: draft.signals,
   };
   const trains: Record<TrainId, TrainState> = {};
-  const late = lateRates(draft.faults);
   for (const [id, train] of Object.entries(draft.trains)) {
-    const braking = late.get(id) ?? train.braking;
+    const braking = brakingOf(draft, train);
     const moved = moveTrain(around, train, elapsed / 1_000, draft.at, draft.changes, braking);
     if (moved !== null) trains[id] = moved;
   }
@@ -567,14 +566,35 @@ function throwReal(
   );
 }
 
-/** The rate each train braking late brakes at: the lowest, if more than one fault is on it. */
-function lateRates(faults: readonly ActiveFault[]): Map<TrainId, number> {
-  const rates = new Map<TrainId, number>();
-  for (const { train, rate } of faults) {
-    if (train === undefined || rate === undefined) continue;
-    rates.set(train, Math.min(rate, rates.get(train) ?? Infinity));
+/**
+ * The rate a train brakes at now: its emergency rate while its cab asks for it and hasn't fallen
+ * to safe, and its service rate otherwise (decision 0025). Late braking lowers either, needing the
+ * fault's extra distance more to stop: the lowest rate, if more than one fault is on it.
+ */
+function brakingOf(draft: Draft, train: TrainState): number {
+  const { driver } = train;
+  const emergency = driver.kind === 'cab' && driver.emergency && !driver.held;
+  return emergency ? emergencyRateOf(draft, train) : serviceRateOf(draft.faults, train);
+}
+
+/** A train's service rate, as late braking leaves it. */
+function serviceRateOf(faults: readonly ActiveFault[], train: TrainState): number {
+  let rate = train.braking;
+  for (const f of faults) {
+    if (f.train === train.id && f.rate !== undefined) rate = Math.min(rate, f.rate);
   }
-  return rates;
+  return rate;
+}
+
+/** A train's emergency rate, as late braking leaves it: lowered by the same extra distance. */
+function emergencyRateOf(draft: Draft, train: TrainState): number {
+  let rate = train.emergencyBraking;
+  const speed = Math.min(draft.ctx.layout.lineSpeed, train.maxSpeed);
+  for (const { fault, train: on } of draft.faults) {
+    if (on !== train.id || fault.kind !== 'lateBraking') continue;
+    rate = Math.min(rate, lateRate(speed, train.emergencyBraking, fault.extraM));
+  }
+  return rate;
 }
 
 /** Whether a `pointsStuck` is under way on the points, so a throw doesn't move them. */
@@ -648,7 +668,17 @@ function approaching(draft: Draft, section: SectionId, offset: number): Approach
       );
       const metres = over ? 0 : distanceAhead(draft, train, section, offset);
       if (metres === null) return [];
-      return [{ train: train.id, metres, speed: train.speed, braking: train.braking }];
+      const headIn = train.steps.at(-1)?.section === section;
+      return [
+        {
+          train: train.id,
+          metres,
+          speed: train.speed,
+          braking: train.braking,
+          emergencyBraking: emergencyRateOf(draft, train),
+          ...(headIn ? { headIn: true as const } : {}),
+        },
+      ];
     });
 }
 
@@ -774,9 +804,18 @@ function drive(draft: Draft, input: Extract<PlantInput, { type: 'drive' }>): voi
     targetSpeed: input.targetSpeed,
     drivenAt: input.basedOn,
     held: false,
+    emergency: input.emergency === true,
   };
   if (train.driver.held) {
     draft.changes.push({ at: draft.at, type: 'cabHeld', train: train.id, held: false });
+  }
+  if (train.driver.emergency !== cab.emergency) {
+    draft.changes.push({
+      at: draft.at,
+      type: 'cabEmergency',
+      train: train.id,
+      emergency: cab.emergency,
+    });
   }
   show(draft, train, cab, input.authority);
 }

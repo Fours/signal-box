@@ -21,6 +21,17 @@ export {
 } from './authority.js';
 export { detection, inCorrespondence, outOfCorrespondence } from './correspondence.js';
 export {
+  causeAhead,
+  causeUnderTrain,
+  clearAhead,
+  emergencyEvents,
+  liftEvents,
+  emergencyReach,
+  standingUnderStop,
+  type CauseAhead,
+  type Whereabouts,
+} from './emergency.js';
+export {
   areaModel,
   believed,
   changedIndications,
@@ -41,6 +52,7 @@ export {
   areaStreamId,
   DEFAULT_APPROACH_RELEASE_MS,
   DEFAULT_AREA_CYCLE_MS,
+  DEFAULT_FASTEST_ACCELERATION,
   DEFAULT_FRINGE_TIMEOUT_MS,
   DEFAULT_OVERLAP_RELEASE_MS,
   DEFAULT_SLOWEST_BRAKING,

@@ -21,6 +21,7 @@ export function checkTimetable(timetable: Timetable, layout: Layout): TimetableP
     return problems;
   }
   problems.push(...checkIds(timetable));
+  problems.push(...checkBrakes(timetable));
   const routes = new Map(layout.routeTable.map((r) => [r.id, r]));
   const byHeadcode = new Map(timetable.workings.map((w) => [w.headcode, w]));
   const trains = new Map(timetable.trains.map((t) => [t.id, t]));
@@ -71,6 +72,16 @@ function checkRepeats(timetable: Timetable): TimetableProblem[] {
     }
   }
   return problems;
+}
+
+/** Each train's emergency brake stops it at least as hard as its service brake (decision 0025). */
+function checkBrakes(timetable: Timetable): TimetableProblem[] {
+  return timetable.trains
+    .filter((t) => t.emergencyBraking < t.braking)
+    .map((t) => ({
+      object: `train ${t.id}`,
+      message: `has an emergencyBraking of ${String(t.emergencyBraking)} m/s², below its braking of ${String(t.braking)} m/s²`,
+    }));
 }
 
 /** Train ids and headcodes are unique. */

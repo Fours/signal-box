@@ -35,6 +35,11 @@ export type CabControl =
        * holds the train as if no drive had come (decision 0010).
        */
       readonly basedOn: number;
+      /**
+       * Brake at the train's emergency rate, not its service rate, toward `targetSpeed`: the
+       * computer's answer to an emergency stop (decision 0025). Absent for a service brake.
+       */
+      readonly emergency?: true;
     }
   /** Turns a standing train: its tail becomes its head. Ignored on a moving train. */
   | { readonly type: 'changeEnds'; readonly train: TrainId };
@@ -46,6 +51,11 @@ export interface TrainCharacteristics {
   readonly acceleration: number;
   /** The service braking rate, which the cab brakes at when it falls to safe. */
   readonly braking: number;
+  /**
+   * The emergency braking rate, at least the service rate, which the cab brakes at when its
+   * computer asks for it in `drive` (decision 0025).
+   */
+  readonly emergencyBraking: number;
 }
 
 /** Plant to computer: where the train is, or that it has gone. */

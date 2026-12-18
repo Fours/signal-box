@@ -294,6 +294,11 @@ button[aria-pressed='true'] {
   font-variant-numeric: tabular-nums;
 }
 
+/* Drawn over the track, it leaves clicks to the sections under it: only the train opens its radio. */
+.train .authority {
+  pointer-events: none;
+}
+
 .train .authority line {
   stroke: var(--authority);
   stroke-width: 0.08;

@@ -360,9 +360,17 @@ describe('an obstruction', () => {
     // Where A was as the tick carried the fault out: trains move first.
     const a = t.train('A');
     const begun = faults(t.plant.record).find((r) => r.id === id && r.phase === 'begin');
-    // B is beyond it, and the track ahead of B never comes back to it.
+    // B is beyond it, and the track ahead of B never comes back to it. A's head is in T1, the
+    // obstruction's section, already (milestone 5, T6).
     expect(begun?.approaching).toEqual([
-      { train: 'A', metres: 300 - a.offset, speed: a.speed, braking: a.braking },
+      {
+        train: 'A',
+        metres: 300 - a.offset,
+        speed: a.speed,
+        braking: a.braking,
+        emergencyBraking: a.braking,
+        headIn: true,
+      },
     ]);
   });
 
@@ -383,6 +391,9 @@ describe('an obstruction', () => {
     const [behind] = begun(ahead) ?? [];
     expect(behind?.metres).toBeCloseTo(t1 - 100 + 50, 0);
     expect(behind?.speed).toBe(first?.speed);
+    // Its head is in T1, not T2: no `headIn` there.
+    expect(behind?.headIn).toBeUndefined();
+    expect(first?.headIn).toBe(true);
   });
 });
 

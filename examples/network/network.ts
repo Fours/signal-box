@@ -503,6 +503,13 @@ function areaLine(
     case 'authorityLapsed':
       holding.delete(key(event.train));
       return `train ${event.train}'s authority lapses unrenewed`;
+    case 'emergencyStopped': {
+      const { cause } = event;
+      const what = 'section' in cause ? cause.section : `points ${cause.points}`;
+      return `stops train ${event.train} at once: ${what} ${cause.why} ahead of it`;
+    }
+    case 'emergencyLifted':
+      return `lifts train ${event.train}'s emergency stop: its authority is clear again`;
     default:
       return null;
   }

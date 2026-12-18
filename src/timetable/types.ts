@@ -19,6 +19,8 @@ export interface TimetableTrain {
   readonly acceleration: number;
   /** The service braking rate. */
   readonly braking: number;
+  /** The emergency braking rate, at least the service rate (decision 0025). */
+  readonly emergencyBraking: number;
 }
 
 /**

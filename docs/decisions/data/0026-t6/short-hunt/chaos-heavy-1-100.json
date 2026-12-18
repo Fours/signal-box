@@ -1,0 +1,223 @@
+{
+  "version": "ddb8678+changes",
+  "mode": "chaos",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 100
+  },
+  "ran": 100,
+  "runs": 110,
+  "ms": 66548,
+  "workers": 6,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 6617,
+  "violated": {
+    "noRoutesLeftLocked": 2,
+    "liesNoticed": 5,
+    "noCollision": 1
+  },
+  "failed": 7,
+  "expected": 51,
+  "checkedTwice": 10,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 32,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
+          "time": 1200000,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T10"],
+            "signals": ["J_S4"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T7"]
+          },
+          "why": "J_T10 (since 182.3 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points J_P3 (since 186.4 s), J_P4 (since 224.6 s), T_P6 (since 10.0 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 46,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over u1",
+          "time": 22800,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T1"],
+            "trains": ["u1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 730.2 s to 1150.2 s, 420.0 s after a train last moved the timetable on: b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1150200,
+          "about": {
+            "trains": ["b2", "u1", "u2", "u4"],
+            "sections": ["J_T13", "L_T13", "T_T15", "T_T5"]
+          },
+          "why": "points L_P2 (since 564.7 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010), and b2 (J_T13, since 113.9 s) stood under an emergency stop from before the faults ended, for the section it stands in, which only a signaller examining the line could lift (decision 0025)"
+        }
+      ]
+    },
+    {
+      "seed": 59,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that J_T11's track circuit read clear over b2",
+          "time": 63200,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T11"],
+            "trains": ["b2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 69,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that points T_P5 read detected reverse where they didn't lie",
+          "time": 577700,
+          "about": {
+            "areas": ["terminus"],
+            "points": ["T_P5"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T9", "T_T13"]
+          },
+          "why": "points T_P2 (since 278.0 s), T_P5 (since 580.8 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 73,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on L_T10",
+          "time": 362800,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["L_T10"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that L_T10's track circuit read clear over an obstruction",
+          "time": 345300,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T10"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T10", "L_T5", "T_T5"]
+          },
+          "why": "u2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 84,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+          "time": 1200000,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T13"],
+            "signals": ["J_S6"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T13", "L_T5", "T_T13"]
+          },
+          "why": "J_T13 (since 140.9 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points L_P2 (since 449.8 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    },
+    {
+      "seed": 86,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that L_T9's track circuit read clear over u2",
+          "time": 620100,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T9"],
+            "trains": ["u2"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S8",
+          "time": 110800,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S8"]
+          },
+          "why": "the train was braking late, needing up to 157 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T9", "T_T13"]
+          },
+          "why": "u2 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    }
+  ]
+}

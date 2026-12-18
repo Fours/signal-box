@@ -358,7 +358,13 @@ describe('the cab’s view of the plant', () => {
       at: 100,
       head: { section: 'T1', offset: 100, direction: 'up' },
       speed: 0,
-      characteristics: { length: 50, maxSpeed: 30, acceleration: 1, braking: 1 },
+      characteristics: {
+        length: 50,
+        maxSpeed: 30,
+        acceleration: 1,
+        braking: 1,
+        emergencyBraking: 1,
+      },
       display: null,
     });
   });
@@ -442,6 +448,88 @@ describe('the cab’s view of the plant', () => {
           cabs: { holdMs },
         }),
       ).toThrow(RangeError);
+    }
+  });
+});
+
+describe('an emergency stop (milestone 5, T6; decision 0025)', () => {
+  /**
+   * A cab train at 20 m/s on T1, braking at 1 m/s² and 2 m/s² in an emergency, driven to a stand
+   * at 1,000 ms with `emergency` as given: how far its head goes from then, and the plant.
+   */
+  function stopping(emergency: boolean, late?: number) {
+    const t = setup();
+    t.plant.placeTrain(
+      train(
+        'A',
+        { section: 'T1', offset: 60, direction: 'up' },
+        {
+          driver: 'cab',
+          speed: 20,
+          emergencyBraking: 2,
+        },
+      ),
+    );
+    if (late !== undefined) t.plant.beginFault({ kind: 'lateBraking', train: 0, extraM: late });
+    driving(t, 'A', 20, toJoint('J6'), 1_000);
+    const from = t.train('A').offset;
+    for (let at = 1_000; at < 30_000; at += 500) {
+      t.to(at);
+      t.plant.cab.command({
+        type: 'drive',
+        basedOn: t.scheduler.now(),
+        train: 'A',
+        targetSpeed: 0,
+        authority: null,
+        ...(emergency ? { emergency: true as const } : {}),
+      });
+    }
+    t.to(30_000);
+    return { t, distance: t.train('A').offset - from };
+  }
+
+  it('brakes at the emergency rate, recorded, and is no overrun though the cab shows nothing', () => {
+    // 100 m from 20 m/s at 2 m/s², against 200 m at the service rate, and up to a 100 ms tick at
+    // 20 m/s before the brake takes effect.
+    const { t, distance } = stopping(true);
+    expect(distance).toBeGreaterThanOrEqual(100);
+    expect(distance).toBeLessThanOrEqual(102.01);
+    expect(t.entries('cabEmergency')).toEqual([
+      { at: 1_100, type: 'cabEmergency', train: 'A', emergency: true },
+    ]);
+    expect(overruns(t)).toEqual([]);
+    expect(t.plant.cab.read('A')).toMatchObject({
+      characteristics: { braking: 1, emergencyBraking: 2 },
+    });
+  });
+
+  it('brakes at the service rate without it, and moving with nothing shown is an overrun', () => {
+    const { t, distance } = stopping(false);
+    expect(distance).toBeGreaterThan(195);
+    expect(t.entries('cabEmergency')).toEqual([]);
+    expect(overruns(t)).toHaveLength(1);
+  });
+
+  it('is lowered by late braking, by the same extra distance from line speed', () => {
+    // The double junction's line speed is 20 m/s: 100 m becomes 150 m.
+    const { distance } = stopping(true, 50);
+    expect(distance).toBeGreaterThanOrEqual(150);
+    expect(distance).toBeLessThanOrEqual(152.01);
+  });
+
+  it('defaults to the service rate, and refuses one below it, or not finite, when placed', () => {
+    const t = setup();
+    t.plant.placeTrain(
+      train('A', { section: 'T1', offset: 100, direction: 'up' }, { driver: 'cab' }),
+    );
+    t.to(100);
+    expect(t.train('A').emergencyBraking).toBe(1);
+    for (const bad of [0.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => {
+        t.plant.placeTrain(
+          train('B', { section: 'T5', offset: 100, direction: 'up' }, { emergencyBraking: bad }),
+        );
+      }).toThrow(/emergencyBraking must be at least its braking/);
     }
   });
 });

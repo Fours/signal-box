@@ -19,6 +19,9 @@ const train = z
     maxSpeed: positive('Its highest speed, in m/s.'),
     acceleration: positive('Its acceleration, in m/s².'),
     braking: positive('Its service braking rate, in m/s².'),
+    emergencyBraking: positive(
+      'Its emergency braking rate, in m/s², at least its service rate (decision 0025).',
+    ),
   })
   .describe('A train the timetable runs.');
 

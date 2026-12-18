@@ -3,7 +3,16 @@
   "id": "one-trip",
   "layout": "network",
   "description": "One train to the terminus and back.",
-  "trains": [{ "id": "u1", "length": 120, "maxSpeed": 25, "acceleration": 0.6, "braking": 0.7 }],
+  "trains": [
+    {
+      "id": "u1",
+      "length": 120,
+      "maxSpeed": 25,
+      "acceleration": 0.6,
+      "braking": 0.7,
+      "emergencyBraking": 1.2
+    }
+  ],
   "workings": [
     {
       "headcode": "1T01",

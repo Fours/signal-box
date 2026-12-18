@@ -84,7 +84,9 @@ function authoritySetup(options: SimSetupOptions['interlocking'] = {}) {
           log.push(
             msg.type === 'authority'
               ? `heard ${id} authority ${String(msg.version)}`
-              : `heard ${id} noAuthority ${msg.why}`,
+              : msg.type === 'emergencyStop'
+                ? `heard ${id} emergencyStop ${String(msg.version)}`
+                : `heard ${id} noAuthority ${msg.why}`,
           );
           return state;
         },
@@ -122,6 +124,7 @@ function authoritySetup(options: SimSetupOptions['interlocking'] = {}) {
       type: 'report',
       train: id,
       seq,
+      sentAt: kit.scheduler.now(),
       head: now.type === 'odometry' ? now.head : AT_S1,
       speed: now.type === 'odometry' ? now.speed : 0,
       length: 50,
@@ -572,6 +575,54 @@ describe('stopping', () => {
     await t.report('A', { length: 300 });
     expect(await t.phase('S2-J6')).toBe('unset');
     t.plant.occupyByHand('T3', false);
+  });
+});
+
+describe('an emergency stop (milestone 5, T6; decision 0025)', () => {
+  /** A granted S1-S4, its authority over T1, T2, T3 and T9, at 8 s. */
+  const granted = async () => {
+    const t = authoritySetup();
+    t.place('A');
+    await t.to(1_000);
+    await t.report('A');
+    expect(await t.set('S1-S4')).toEqual({ ok: true });
+    await t.to(8_000);
+    expect(t.lastAuthority('A')?.version).toBe(2);
+    return t;
+  };
+  const stops = async (t: Awaited<ReturnType<typeof granted>>) =>
+    (await t.decisions()).filter((e) => e.type === 'emergencyStopped');
+
+  it('judges how far a train may have run from when its report was sent, not when it came', async () => {
+    const t = await granted();
+    // A report that waited 40 s in a buffer, as through a failover, of A at 20 m/s short of T2.
+    const old = { head: AT_S1, speed: 20, sentAt: kit.scheduler.now() - 40_000 };
+    expect((await t.report('A', old)).type).toBe('authority');
+    // Something stands in T3, 150 m ahead of where A was: A may be in T3 itself by now.
+    t.place('B', { section: 'T3', offset: 50, direction: 'up' });
+    await t.to(10_000);
+    expect(await stops(t)).toEqual([]);
+    // Sent just now, T3 is beyond where A could have got to: it stops.
+    const fresh = await t.report('A', { ...old, sentAt: kit.scheduler.now() });
+    expect(fresh).toMatchObject({ type: 'emergencyStop', version: 3 });
+    expect(await stops(t)).toMatchObject([
+      { train: 'A', cause: { section: 'T3', why: 'occupied' } },
+    ]);
+  });
+
+  it("takes a report as sent no later than it came, whatever the train's clock says", async () => {
+    const t = await granted();
+    // A at 20 m/s, 20 m short of T2, by a clock a minute fast.
+    const fast = {
+      head: { ...AT_S1, offset: 380 },
+      speed: 20,
+      sentAt: kit.scheduler.now() + 60_000,
+    };
+    expect((await t.report('A', fast)).type).toBe('authority');
+    // T2 going occupied may be A's own head, come into it.
+    t.place('B', { section: 'T2', offset: 50, direction: 'up' });
+    await t.to(9_000);
+    expect(await stops(t)).toEqual([]);
   });
 });
 

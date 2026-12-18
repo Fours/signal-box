@@ -1,0 +1,2763 @@
+[
+  {
+    "seed": 1,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "section occupied",
+        "at": 76707,
+        "ended": "lifted",
+        "ms": 28505
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 54101,
+        "ended": "lifted",
+        "ms": 17014
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 434671,
+        "ended": "lifted",
+        "ms": 11840
+      }
+    ],
+    "longestStillMs": 252600,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 2,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 479269,
+        "ended": "lifted",
+        "ms": 15243
+      }
+    ],
+    "longestStillMs": 256000,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 3,
+    "stops": [
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 613729,
+        "ended": "lifted",
+        "ms": 20378
+      }
+    ],
+    "longestStillMs": 226400,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 4,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 82289,
+        "ended": "lifted",
+        "ms": 8618
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 63758,
+        "ended": "lifted",
+        "ms": 18723
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 225026,
+        "ended": "lifted",
+        "ms": 9076
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 64236,
+        "ended": "lifted",
+        "ms": 18405
+      }
+    ],
+    "longestStillMs": 241800,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 5,
+    "stops": [],
+    "longestStillMs": 224000,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 6,
+    "stops": [],
+    "longestStillMs": 936800,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 7,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section occupied",
+        "at": 107207,
+        "ended": "never",
+        "ms": 1092793
+      }
+    ],
+    "longestStillMs": 1048800,
+    "violations": [],
+    "expected": ["timetableRecovers: 0025"]
+  },
+  {
+    "seed": 8,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 118089,
+        "ended": "lifted",
+        "ms": 16922
+      }
+    ],
+    "longestStillMs": 209100,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 9,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 600213,
+        "ended": "lifted",
+        "ms": 73058
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 408628,
+        "ended": "lifted",
+        "ms": 11181
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 434306,
+        "ended": "lifted",
+        "ms": 102829
+      }
+    ],
+    "longestStillMs": 297900,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 10,
+    "stops": [],
+    "longestStillMs": 911300,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 11,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 109865,
+        "ended": "lifted",
+        "ms": 16343
+      },
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 478310,
+        "ended": "lifted",
+        "ms": 18302
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 348406,
+        "ended": "lifted",
+        "ms": 61669
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 568778,
+        "ended": "lifted",
+        "ms": 18532
+      }
+    ],
+    "longestStillMs": 249900,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 12,
+    "stops": [],
+    "longestStillMs": 932400,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 13,
+    "stops": [
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 21207,
+        "ended": "lifted",
+        "ms": 13925
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "section occupied",
+        "at": 35708,
+        "ended": "lifted",
+        "ms": 104404
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 608092,
+        "ended": "lifted",
+        "ms": 24206
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 632404,
+        "ended": "lifted",
+        "ms": 63546
+      }
+    ],
+    "longestStillMs": 226000,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 14,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 494851,
+        "ended": "lifted",
+        "ms": 17256
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 285995,
+        "ended": "lifted",
+        "ms": 9914
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 494852,
+        "ended": "lifted",
+        "ms": 17956
+      }
+    ],
+    "longestStillMs": 262300,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 15,
+    "stops": [],
+    "longestStillMs": 886300,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 16,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 125727,
+        "ended": "lifted",
+        "ms": 18586
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 73658,
+        "ended": "lifted",
+        "ms": 16952
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 126157,
+        "ended": "lifted",
+        "ms": 16952
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 365317,
+        "ended": "lifted",
+        "ms": 5592
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 658357,
+        "ended": "lifted",
+        "ms": 4603
+      }
+    ],
+    "longestStillMs": 229800,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 17,
+    "stops": [
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 529513,
+        "ended": "lifted",
+        "ms": 17000
+      }
+    ],
+    "longestStillMs": 242700,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 18,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 26171,
+        "ended": "lifted",
+        "ms": 9139
+      },
+      {
+        "area": "single",
+        "train": "u4",
+        "why": "section occupied",
+        "at": 719004,
+        "ended": "lifted",
+        "ms": 17004
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 26169,
+        "ended": "lifted",
+        "ms": 1840
+      }
+    ],
+    "longestStillMs": 225500,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 19,
+    "stops": [
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "section occupied",
+        "at": 80407,
+        "ended": "lifted",
+        "ms": 17004
+      }
+    ],
+    "longestStillMs": 1047500,
+    "violations": [],
+    "expected": ["timetableRecovers: 0023"]
+  },
+  {
+    "seed": 20,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 71709,
+        "ended": "lifted",
+        "ms": 113522
+      },
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 630306,
+        "ended": "lifted",
+        "ms": 26104
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section occupied",
+        "at": 293308,
+        "ended": "lifted",
+        "ms": 86920
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 534772,
+        "ended": "lifted",
+        "ms": 16540
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "section occupied",
+        "at": 61008,
+        "ended": "lifted",
+        "ms": 94144
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 534821,
+        "ended": "lifted",
+        "ms": 17819
+      }
+    ],
+    "longestStillMs": 289600,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 21,
+    "stops": [],
+    "longestStillMs": 994800,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 22,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 575621,
+        "ended": "lifted",
+        "ms": 19091
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 575766,
+        "ended": "lifted",
+        "ms": 19042
+      }
+    ],
+    "longestStillMs": 251100,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 23,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 478342,
+        "ended": "lifted",
+        "ms": 5971
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section occupied",
+        "at": 467743,
+        "ended": "lifted",
+        "ms": 16474
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 419413,
+        "ended": "lifted",
+        "ms": 47131
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 478329,
+        "ended": "lifted",
+        "ms": 14780
+      }
+    ],
+    "longestStillMs": 258600,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 24,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 19391,
+        "ended": "lifted",
+        "ms": 6221
+      },
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "section unknown",
+        "at": 279987,
+        "ended": "lifted",
+        "ms": 18223
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 80505,
+        "ended": "lifted",
+        "ms": 83063
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 385205,
+        "ended": "lifted",
+        "ms": 11360
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 19390,
+        "ended": "lifted",
+        "ms": 1319
+      }
+    ],
+    "longestStillMs": 226800,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 25,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "section occupied",
+        "at": 670706,
+        "ended": "lifted",
+        "ms": 53318
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 362548,
+        "ended": "never",
+        "ms": 837452
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 696921,
+        "ended": "lifted",
+        "ms": 21087
+      }
+    ],
+    "longestStillMs": 345900,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 26,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 407588,
+        "ended": "lifted",
+        "ms": 10322
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 407588,
+        "ended": "lifted",
+        "ms": 16923
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "section occupied",
+        "at": 37407,
+        "ended": "lifted",
+        "ms": 58721
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "section occupied",
+        "at": 442113,
+        "ended": "lifted",
+        "ms": 8997
+      }
+    ],
+    "longestStillMs": 244200,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 27,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "section occupied",
+        "at": 16206,
+        "ended": "lifted",
+        "ms": 64922
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 369043,
+        "ended": "lifted",
+        "ms": 2470
+      }
+    ],
+    "longestStillMs": 261600,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 28,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 286576,
+        "ended": "lifted",
+        "ms": 7361
+      }
+    ],
+    "longestStillMs": 236400,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 29,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 288177,
+        "ended": "lifted",
+        "ms": 13721
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 316136,
+        "ended": "lifted",
+        "ms": 8777
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 504079,
+        "ended": "lifted",
+        "ms": 16932
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 53506,
+        "ended": "lifted",
+        "ms": 15338
+      }
+    ],
+    "longestStillMs": 249300,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 30,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 541371,
+        "ended": "lifted",
+        "ms": 17839
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 418852,
+        "ended": "lifted",
+        "ms": 23159
+      }
+    ],
+    "longestStillMs": 279600,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 31,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 34258,
+        "ended": "lifted",
+        "ms": 10501
+      },
+      {
+        "area": "single",
+        "train": "u4",
+        "why": "section unknown",
+        "at": 700051,
+        "ended": "lifted",
+        "ms": 17157
+      }
+    ],
+    "longestStillMs": 181900,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 32,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 125443,
+        "ended": "lifted",
+        "ms": 15967
+      },
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 604590,
+        "ended": "lifted",
+        "ms": 12820
+      },
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 617708,
+        "ended": "lifted",
+        "ms": 30091
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 426745,
+        "ended": "lifted",
+        "ms": 16967
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section occupied",
+        "at": 389244,
+        "ended": "never",
+        "ms": 810756
+      }
+    ],
+    "longestStillMs": 477500,
+    "violations": [],
+    "expected": ["timetableRecovers: 0011"]
+  },
+  {
+    "seed": 33,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 17786,
+        "ended": "lifted",
+        "ms": 6124
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 535726,
+        "ended": "lifted",
+        "ms": 16984
+      }
+    ],
+    "longestStillMs": 222500,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 34,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 56977,
+        "ended": "lifted",
+        "ms": 16932
+      },
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "points undetected",
+        "at": 189448,
+        "ended": "lifted",
+        "ms": 6561
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 232889,
+        "ended": "lifted",
+        "ms": 10521
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 362490,
+        "ended": "lifted",
+        "ms": 12421
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 504945,
+        "ended": "lifted",
+        "ms": 20065
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 661606,
+        "ended": "lifted",
+        "ms": 49962
+      }
+    ],
+    "longestStillMs": 253200,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 35,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "points undetected",
+        "at": 155054,
+        "ended": "lifted",
+        "ms": 9857
+      },
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 155054,
+        "ended": "lifted",
+        "ms": 17255
+      },
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "points undetected",
+        "at": 180551,
+        "ended": "lifted",
+        "ms": 10560
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section occupied",
+        "at": 131907,
+        "ended": "lifted",
+        "ms": 28338
+      }
+    ],
+    "longestStillMs": 224400,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 36,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section occupied",
+        "at": 312225,
+        "ended": "never",
+        "ms": 887775
+      }
+    ],
+    "longestStillMs": 888700,
+    "violations": [],
+    "expected": ["timetableRecovers: 0025"]
+  },
+  {
+    "seed": 37,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 85242,
+        "ended": "lifted",
+        "ms": 16969
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 71466,
+        "ended": "lifted",
+        "ms": 14348
+      }
+    ],
+    "longestStillMs": 866900,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 38,
+    "stops": [],
+    "longestStillMs": 899100,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 39,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 466546,
+        "ended": "lapsed",
+        "ms": 124981
+      },
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 623041,
+        "ended": "lifted",
+        "ms": 5670
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section occupied",
+        "at": 466544,
+        "ended": "lapsed",
+        "ms": 124990
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 529998,
+        "ended": "lifted",
+        "ms": 17485
+      }
+    ],
+    "longestStillMs": 393000,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 40,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 30533,
+        "ended": "lifted",
+        "ms": 13077
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 79712,
+        "ended": "lifted",
+        "ms": 89885
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 226976,
+        "ended": "lifted",
+        "ms": 16932
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 402198,
+        "ended": "lifted",
+        "ms": 17015
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 402198,
+        "ended": "lifted",
+        "ms": 17512
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 30531,
+        "ended": "lifted",
+        "ms": 4980
+      }
+    ],
+    "longestStillMs": 181100,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 41,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 469005,
+        "ended": "lifted",
+        "ms": 31683
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 686291,
+        "ended": "lifted",
+        "ms": 16923
+      }
+    ],
+    "longestStillMs": 266400,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 42,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 122509,
+        "ended": "lifted",
+        "ms": 17002
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 421300,
+        "ended": "lifted",
+        "ms": 19412
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 432607,
+        "ended": "lifted",
+        "ms": 74960
+      }
+    ],
+    "longestStillMs": 254500,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 43,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 19285,
+        "ended": "lifted",
+        "ms": 4627
+      },
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "points undetected",
+        "at": 166296,
+        "ended": "lifted",
+        "ms": 5714
+      }
+    ],
+    "longestStillMs": 967400,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 44,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "section unknown",
+        "at": 90814,
+        "ended": "lifted",
+        "ms": 16898
+      },
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "section unknown",
+        "at": 125693,
+        "ended": "lifted",
+        "ms": 20106
+      },
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "section unknown",
+        "at": 263107,
+        "ended": "lifted",
+        "ms": 17003
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 52988,
+        "ended": "lifted",
+        "ms": 10521
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "section occupied",
+        "at": 587800,
+        "ended": "lifted",
+        "ms": 13512
+      }
+    ],
+    "longestStillMs": 180400,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 45,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 79205,
+        "ended": "lifted",
+        "ms": 118018
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 77806,
+        "ended": "lifted",
+        "ms": 17004
+      }
+    ],
+    "longestStillMs": 895800,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 46,
+    "stops": [
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 703014,
+        "ended": "lifted",
+        "ms": 17897
+      }
+    ],
+    "longestStillMs": 226500,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 47,
+    "stops": [
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 50906,
+        "ended": "lifted",
+        "ms": 17004
+      }
+    ],
+    "longestStillMs": 180900,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 48,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 192754,
+        "ended": "lifted",
+        "ms": 7559
+      }
+    ],
+    "longestStillMs": 882200,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 49,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 83265,
+        "ended": "lifted",
+        "ms": 11846
+      },
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "section unknown",
+        "at": 115762,
+        "ended": "lifted",
+        "ms": 13748
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 115758,
+        "ended": "lifted",
+        "ms": 17049
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 141814,
+        "ended": "lifted",
+        "ms": 12995
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 83263,
+        "ended": "lifted",
+        "ms": 18350
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 717924,
+        "ended": "lifted",
+        "ms": 15688
+      }
+    ],
+    "longestStillMs": 290600,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 50,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 477608,
+        "ended": "lifted",
+        "ms": 27500
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 18207,
+        "ended": "lifted",
+        "ms": 66918
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 694593,
+        "ended": "lifted",
+        "ms": 20785
+      }
+    ],
+    "longestStillMs": 321600,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 51,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 605183,
+        "ended": "lifted",
+        "ms": 9427
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 605255,
+        "ended": "lifted",
+        "ms": 2153
+      }
+    ],
+    "longestStillMs": 305800,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 52,
+    "stops": [],
+    "longestStillMs": 225700,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 53,
+    "stops": [
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 465662,
+        "ended": "lifted",
+        "ms": 22731
+      }
+    ],
+    "longestStillMs": 233300,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 54,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 479408,
+        "ended": "lifted",
+        "ms": 68748
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 48561,
+        "ended": "lifted",
+        "ms": 8247
+      }
+    ],
+    "longestStillMs": 298700,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 55,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 125705,
+        "ended": "lifted",
+        "ms": 17004
+      },
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "section occupied",
+        "at": 515925,
+        "ended": "lifted",
+        "ms": 12889
+      }
+    ],
+    "longestStillMs": 253000,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 56,
+    "stops": [
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "section unknown",
+        "at": 602631,
+        "ended": "lifted",
+        "ms": 17375
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 634220,
+        "ended": "lifted",
+        "ms": 9491
+      }
+    ],
+    "longestStillMs": 228000,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 57,
+    "stops": [],
+    "longestStillMs": 897200,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 58,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "points undetected",
+        "at": 171324,
+        "ended": "lifted",
+        "ms": 8986
+      },
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 171324,
+        "ended": "lifted",
+        "ms": 14286
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section occupied",
+        "at": 138107,
+        "ended": "never",
+        "ms": 1061893
+      }
+    ],
+    "longestStillMs": 962000,
+    "violations": [],
+    "expected": ["timetableRecovers: 0025"]
+  },
+  {
+    "seed": 59,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 370396,
+        "ended": "lifted",
+        "ms": 5394
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 411711,
+        "ended": "lifted",
+        "ms": 10801
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 411711,
+        "ended": "lifted",
+        "ms": 19400
+      }
+    ],
+    "longestStillMs": 249500,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 60,
+    "stops": [],
+    "longestStillMs": 992800,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 61,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 32177,
+        "ended": "lifted",
+        "ms": 12133
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 181275,
+        "ended": "lifted",
+        "ms": 6634
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 192652,
+        "ended": "lifted",
+        "ms": 3456
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 204154,
+        "ended": "lifted",
+        "ms": 3557
+      }
+    ],
+    "longestStillMs": 181900,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 62,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 21644,
+        "ended": "lifted",
+        "ms": 6867
+      },
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 47201,
+        "ended": "lifted",
+        "ms": 9510
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 47203,
+        "ended": "lifted",
+        "ms": 8305
+      }
+    ],
+    "longestStillMs": 920800,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 63,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 302972,
+        "ended": "lifted",
+        "ms": 6140
+      }
+    ],
+    "longestStillMs": 860500,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 64,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "section occupied",
+        "at": 180632,
+        "ended": "never",
+        "ms": 1019368
+      }
+    ],
+    "longestStillMs": 402400,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 65,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 62252,
+        "ended": "lifted",
+        "ms": 33357
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 248513,
+        "ended": "lifted",
+        "ms": 9399
+      }
+    ],
+    "longestStillMs": 229500,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 66,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 418193,
+        "ended": "lifted",
+        "ms": 9617
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 418193,
+        "ended": "lifted",
+        "ms": 16916
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 551219,
+        "ended": "lifted",
+        "ms": 15389
+      },
+      {
+        "area": "single",
+        "train": "u4",
+        "why": "section suspect",
+        "at": 672012,
+        "ended": "lifted",
+        "ms": 48215
+      }
+    ],
+    "longestStillMs": 317000,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 67,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 502106,
+        "ended": "lifted",
+        "ms": 102916
+      },
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 626372,
+        "ended": "lifted",
+        "ms": 5335
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 51510,
+        "ended": "lifted",
+        "ms": 16998
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 54504,
+        "ended": "lifted",
+        "ms": 85604
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 490844,
+        "ended": "lifted",
+        "ms": 16965
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 626372,
+        "ended": "lifted",
+        "ms": 76325
+      }
+    ],
+    "longestStillMs": 320300,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 68,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 113816,
+        "ended": "lifted",
+        "ms": 15397
+      },
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "points undetected",
+        "at": 178122,
+        "ended": "lifted",
+        "ms": 7993
+      },
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 569826,
+        "ended": "lifted",
+        "ms": 140065
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section occupied",
+        "at": 148799,
+        "ended": "lifted",
+        "ms": 20210
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 261342,
+        "ended": "lifted",
+        "ms": 12170
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 569825,
+        "ended": "lifted",
+        "ms": 17986
+      }
+    ],
+    "longestStillMs": 272100,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 69,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 314530,
+        "ended": "lifted",
+        "ms": 12681
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 314530,
+        "ended": "lifted",
+        "ms": 18522
+      }
+    ],
+    "longestStillMs": 199900,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 70,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 552617,
+        "ended": "lifted",
+        "ms": 15192
+      },
+      {
+        "area": "single",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 686613,
+        "ended": "lifted",
+        "ms": 18695
+      }
+    ],
+    "longestStillMs": 310700,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 71,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 496209,
+        "ended": "lifted",
+        "ms": 124232
+      }
+    ],
+    "longestStillMs": 296200,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 72,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "points undetected",
+        "at": 152154,
+        "ended": "lifted",
+        "ms": 6755
+      },
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "points undetected",
+        "at": 179655,
+        "ended": "lifted",
+        "ms": 24153
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section occupied",
+        "at": 481423,
+        "ended": "never",
+        "ms": 718577
+      }
+    ],
+    "longestStillMs": 594300,
+    "violations": [],
+    "expected": ["timetableRecovers: 0025"]
+  },
+  {
+    "seed": 73,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "section unknown",
+        "at": 95518,
+        "ended": "lifted",
+        "ms": 18894
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 51412,
+        "ended": "lifted",
+        "ms": 44109
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 95526,
+        "ended": "lifted",
+        "ms": 218
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 492150,
+        "ended": "lifted",
+        "ms": 17761
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 492354,
+        "ended": "lifted",
+        "ms": 19354
+      }
+    ],
+    "longestStillMs": 262200,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 74,
+    "stops": [],
+    "longestStillMs": 238800,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 75,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "section unknown",
+        "at": 102393,
+        "ended": "lifted",
+        "ms": 17017
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 452627,
+        "ended": "lifted",
+        "ms": 5185
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 524607,
+        "ended": "lifted",
+        "ms": 88734
+      }
+    ],
+    "longestStillMs": 224800,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 76,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 24369,
+        "ended": "lifted",
+        "ms": 8240
+      },
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "points undetected",
+        "at": 172394,
+        "ended": "lifted",
+        "ms": 2246
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 436433,
+        "ended": "lifted",
+        "ms": 13375
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 24367,
+        "ended": "lifted",
+        "ms": 213
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 630707,
+        "ended": "lifted",
+        "ms": 91736
+      }
+    ],
+    "longestStillMs": 250200,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 77,
+    "stops": [
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 439860,
+        "ended": "lifted",
+        "ms": 16948
+      }
+    ],
+    "longestStillMs": 294100,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 78,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 17206,
+        "ended": "lifted",
+        "ms": 42994
+      }
+    ],
+    "longestStillMs": 223000,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 79,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 547107,
+        "ended": "lifted",
+        "ms": 17106
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 392906,
+        "ended": "lifted",
+        "ms": 64107
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 21606,
+        "ended": "lifted",
+        "ms": 34409
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 67166,
+        "ended": "lifted",
+        "ms": 1845
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 547063,
+        "ended": "lifted",
+        "ms": 40384
+      }
+    ],
+    "longestStillMs": 236800,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 80,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section occupied",
+        "at": 151905,
+        "ended": "never",
+        "ms": 1048095
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 67724,
+        "ended": "lifted",
+        "ms": 18389
+      }
+    ],
+    "longestStillMs": 1042800,
+    "violations": [],
+    "expected": ["timetableRecovers: 0025"]
+  },
+  {
+    "seed": 81,
+    "stops": [
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 607498,
+        "ended": "lifted",
+        "ms": 12894
+      }
+    ],
+    "longestStillMs": 229000,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 82,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 217588,
+        "ended": "lifted",
+        "ms": 15120
+      }
+    ],
+    "longestStillMs": 764400,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 83,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "section occupied",
+        "at": 79206,
+        "ended": "lifted",
+        "ms": 95989
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 640709,
+        "ended": "lifted",
+        "ms": 28463
+      }
+    ],
+    "longestStillMs": 230200,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 84,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "section unknown",
+        "at": 70260,
+        "ended": "lifted",
+        "ms": 7951
+      },
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "points undetected",
+        "at": 243506,
+        "ended": "lifted",
+        "ms": 53126
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 69744,
+        "ended": "lifted",
+        "ms": 18665
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 70243,
+        "ended": "lifted",
+        "ms": 21867
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 624705,
+        "ended": "lifted",
+        "ms": 16909
+      }
+    ],
+    "longestStillMs": 203400,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 85,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 209512,
+        "ended": "lifted",
+        "ms": 29972
+      },
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "points undetected",
+        "at": 655133,
+        "ended": "lifted",
+        "ms": 17177
+      }
+    ],
+    "longestStillMs": 226500,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 86,
+    "stops": [],
+    "longestStillMs": 994800,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 87,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 567270,
+        "ended": "lifted",
+        "ms": 16542
+      },
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 600771,
+        "ended": "lifted",
+        "ms": 9740
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 567266,
+        "ended": "lifted",
+        "ms": 16943
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 600770,
+        "ended": "lifted",
+        "ms": 13242
+      }
+    ],
+    "longestStillMs": 273100,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 88,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b1",
+        "why": "points undetected",
+        "at": 249269,
+        "ended": "lifted",
+        "ms": 8539
+      },
+      {
+        "area": "junction",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 606406,
+        "ended": "lifted",
+        "ms": 43519
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 155531,
+        "ended": "lifted",
+        "ms": 16976
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 488555,
+        "ended": "lifted",
+        "ms": 33635
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 532970,
+        "ended": "lifted",
+        "ms": 4537
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section unknown",
+        "at": 521234,
+        "ended": "lifted",
+        "ms": 16475
+      }
+    ],
+    "longestStillMs": 312400,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 89,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 16698,
+        "ended": "lifted",
+        "ms": 4414
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section suspect",
+        "at": 63008,
+        "ended": "lifted",
+        "ms": 21703
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 206364,
+        "ended": "lifted",
+        "ms": 4098
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 586640,
+        "ended": "lifted",
+        "ms": 4873
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 586640,
+        "ended": "lifted",
+        "ms": 18115
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "section occupied",
+        "at": 600405,
+        "ended": "lifted",
+        "ms": 49053
+      }
+    ],
+    "longestStillMs": 294100,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 90,
+    "stops": [],
+    "longestStillMs": 893200,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 91,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 34531,
+        "ended": "lifted",
+        "ms": 5181
+      },
+      {
+        "area": "single",
+        "train": "u4",
+        "why": "section suspect",
+        "at": 603610,
+        "ended": "lifted",
+        "ms": 34668
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 34724,
+        "ended": "lifted",
+        "ms": 16484
+      }
+    ],
+    "longestStillMs": 185600,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 92,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 121052,
+        "ended": "lifted",
+        "ms": 15671
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 137762,
+        "ended": "lifted",
+        "ms": 42048
+      },
+      {
+        "area": "single",
+        "train": "u4",
+        "why": "section unknown",
+        "at": 714366,
+        "ended": "lifted",
+        "ms": 17443
+      }
+    ],
+    "longestStillMs": 231200,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 93,
+    "stops": [
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 111006,
+        "ended": "lifted",
+        "ms": 99359
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 468112,
+        "ended": "lifted",
+        "ms": 26898
+      },
+      {
+        "area": "single",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 610809,
+        "ended": "lifted",
+        "ms": 26191
+      }
+    ],
+    "longestStillMs": 327700,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 94,
+    "stops": [],
+    "longestStillMs": 221400,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 95,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 91981,
+        "ended": "lifted",
+        "ms": 16827
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section unknown",
+        "at": 92740,
+        "ended": "lifted",
+        "ms": 16971
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 58777,
+        "ended": "lifted",
+        "ms": 23256
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 489541,
+        "ended": "lifted",
+        "ms": 18468
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "section occupied",
+        "at": 513208,
+        "ended": "lifted",
+        "ms": 83436
+      },
+      {
+        "area": "terminus",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 626223,
+        "ended": "lifted",
+        "ms": 18786
+      }
+    ],
+    "longestStillMs": 226900,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 96,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "b2",
+        "why": "points undetected",
+        "at": 116325,
+        "ended": "lifted",
+        "ms": 16987
+      }
+    ],
+    "longestStillMs": 899300,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 97,
+    "stops": [
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "section occupied",
+        "at": 564309,
+        "ended": "lifted",
+        "ms": 106291
+      }
+    ],
+    "longestStillMs": 211500,
+    "violations": [],
+    "expected": []
+  },
+  {
+    "seed": 98,
+    "stops": [
+      {
+        "area": "junction",
+        "train": "u1",
+        "why": "points undetected",
+        "at": 26642,
+        "ended": "lifted",
+        "ms": 14568
+      },
+      {
+        "area": "single",
+        "train": "u1",
+        "why": "section occupied",
+        "at": 94105,
+        "ended": "never",
+        "ms": 1105895
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 26585,
+        "ended": "lifted",
+        "ms": 6527
+      },
+      {
+        "area": "terminus",
+        "train": "u2",
+        "why": "points undetected",
+        "at": 76012,
+        "ended": "lifted",
+        "ms": 15399
+      }
+    ],
+    "longestStillMs": 1034700,
+    "violations": [],
+    "expected": ["timetableRecovers: 0011"]
+  },
+  {
+    "seed": 99,
+    "stops": [],
+    "longestStillMs": 882200,
+    "violations": [],
+    "expected": ["noOverrun: lateBraking", "timetableRecovers: 0011"]
+  },
+  {
+    "seed": 100,
+    "stops": [
+      {
+        "area": "terminus",
+        "train": "u4",
+        "why": "section unknown",
+        "at": 617671,
+        "ended": "lifted",
+        "ms": 21940
+      }
+    ],
+    "longestStillMs": 227000,
+    "violations": [],
+    "expected": []
+  }
+]

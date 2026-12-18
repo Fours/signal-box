@@ -44,3 +44,4 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0022](0022-any-one-lie-and-what-is-beyond.md) | Signal Box defends against any one lie it has evidence against, and names each limit beyond the interlocking, marked `expected` by narrow rules | Proposed | 5 |
 | [0023](0023-a-section-is-believed-clear-only-when-its-clearing-is-explained.md) | A section is believed clear only when its clearing is explained; suspicion is journaled, and survives a restart | Proposed | 5 |
 | [0024](0024-axle-counters-sit-beside-track-circuits.md) | Axle counters sit beside track circuits on chosen sections; either reading occupied counts, and a reset needs the other to agree | Proposed | 5 |
+| [0025](0025-the-emergency-stop.md) | An area stops a train at once when its way ahead goes bad, at its emergency rate; the stop can't be refused, keeps its routes locked, and is lifted once the train stands with its way clear | Proposed | 5 |

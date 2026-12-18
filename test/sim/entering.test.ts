@@ -26,6 +26,7 @@ const plan = loadTimetable(
       maxSpeed: 25,
       acceleration: 0.8,
       braking: 0.8,
+      emergencyBraking: 1.2,
     })),
     workings: [branch('1B01', 'b1'), branch('1B02', 'b2')],
   },

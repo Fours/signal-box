@@ -2,7 +2,13 @@
 // go. Pure, as the rest of the fold is (decision 0009).
 import type { TrainId } from '../field/index.js';
 import type { Route, RouteId, SectionId, SignalId, Step } from '../layout/index.js';
-import type { AreaState, Authority, TrainAuthority, TrainEvent } from './protocol.js';
+import type {
+  AreaState,
+  Authority,
+  EmergencyStop,
+  TrainAuthority,
+  TrainEvent,
+} from './protocol.js';
 
 /** What the train fold needs of the area's model. */
 export interface TrainFoldModel {
@@ -38,15 +44,16 @@ export function onTrainEvent(
       return refused(state, event);
     case 'authorityAcknowledged':
       return acknowledged(state, event);
+    case 'emergencyStopped':
+    case 'emergencyLifted':
+      return emergency(state, event);
     case 'trainStopped':
       // A record of why the releases that follow it were due. They change the state.
       return state;
     case 'trainLeft':
       return withoutTrain(state, event.train);
     case 'authorityLapsed':
-      return state.trains[event.train]?.version === event.version
-        ? withoutTrain(state, event.train)
-        : state;
+      return lapsed(state, event);
   }
 }
 
@@ -202,7 +209,57 @@ function shortened(
     steps: at === -1 ? [] : train.steps.slice(0, at),
     end: event.end,
     replaced: train.replaced ?? authorityOf(train),
+    ...stopOf(train),
   });
+}
+
+/** The emergency stop a train is under, to keep through a change of its authority. */
+const stopOf = (train: TrainAuthority): { emergency?: EmergencyStop } =>
+  train.emergency === undefined ? {} : { emergency: train.emergency };
+
+/**
+ * An emergency stop: the train is told to stand, under a new version. What it holds is kept, its
+ * routes still locked, since it can't be refused and the train may not stop short (decision 0025).
+ */
+function emergencyStopped(state: AreaState, event: Event<'emergencyStopped'>): AreaState {
+  const train = state.trains[event.train];
+  if (train === undefined) return state;
+  return withTrain(versioned(state, event.version), event.train, {
+    ...train,
+    version: event.version,
+    emergency: { at: event.at, cause: event.cause },
+  });
+}
+
+/** An emergency stop lifted: the authority the train had is current again, under a new version. */
+function emergencyLifted(state: AreaState, event: Event<'emergencyLifted'>): AreaState {
+  const train = state.trains[event.train];
+  if (train?.emergency === undefined) return state;
+  const { routes, steps, end, replaced } = train;
+  return withTrain(versioned(state, event.version), event.train, {
+    version: event.version,
+    routes,
+    steps,
+    end,
+    replaced,
+  });
+}
+
+/** An emergency stop, put in place or lifted. */
+function emergency(
+  state: AreaState,
+  event: Event<'emergencyStopped'> | Event<'emergencyLifted'>,
+): AreaState {
+  return event.type === 'emergencyStopped'
+    ? emergencyStopped(state, event)
+    : emergencyLifted(state, event);
+}
+
+/** A lapsed authority, if it's still the one the train has: the train is let go. */
+function lapsed(state: AreaState, event: Event<'authorityLapsed'>): AreaState {
+  return state.trains[event.train]?.version === event.version
+    ? withoutTrain(state, event.train)
+    : state;
 }
 
 /** The train holds its shortened authority, so what it replaced is let go. */
@@ -221,6 +278,7 @@ function refused(state: AreaState, event: Event<'shorteningRefused'>): AreaState
     ...train.replaced,
     version,
     replaced: null,
+    ...stopOf(train),
   });
 }
 

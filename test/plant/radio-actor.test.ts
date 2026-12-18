@@ -54,6 +54,7 @@ function setup(options: RadioActorOptions = {}) {
           type: 'report',
           train: 'A',
           seq,
+          sentAt: kit.scheduler.now(),
           head: { section: 'T1', offset: 100, direction: 'up' },
           speed: 0,
           length: 50,

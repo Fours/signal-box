@@ -58,6 +58,10 @@ export function recordText(r: PlantRecord): string {
       return `${r.train}'s cab shows ${authorityText(r.display)}`;
     case 'cabHeld':
       return r.held ? `${r.train}'s cab brakes: nothing drove it` : `${r.train}'s cab driven again`;
+    case 'cabEmergency':
+      return r.emergency
+        ? `${r.train}'s cab brakes at its emergency rate`
+        : `${r.train}'s emergency brake released`;
     case 'endsChanged':
       return `${r.train} changes ends, head on ${r.head}`;
     case 'changeEndsIgnored':

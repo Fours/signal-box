@@ -96,6 +96,8 @@ export function grantEvents(model: AreaModel, state: AreaState): InterlockingEve
   const events: InterlockingEvent[] = [];
   let now = state;
   for (const [id, train] of sortedTrains(state)) {
+    // A train under an emergency stop stands until it's lifted (decision 0025).
+    if (train.emergency !== undefined) continue;
     const granted = grantedKeys(now);
     const routes: RouteSetting[] = [];
     let end = train.end;
@@ -793,7 +795,8 @@ export function downlinkOf(
 
 /**
  * An authority as the train hears it: the steps from its head's section on, if it's on them, and
- * whether the next area has accepted it, for one that ends at a boundary.
+ * whether the next area has accepted it, for one that ends at a boundary. A train under an
+ * emergency stop hears the stop instead, every time, until it's lifted (decision 0025).
  */
 export function authorityDownlink(
   model: AreaModel,
@@ -804,6 +807,16 @@ export function authorityDownlink(
   ttlMs: number,
   accepted = false,
 ): RadioDownlink {
+  const { emergency } = train as Partial<TrainAuthority>;
+  if (emergency !== undefined) {
+    return {
+      type: 'emergencyStop',
+      area: model.area,
+      inReplyTo,
+      version: train.version,
+      at: emergency.at,
+    };
+  }
   const at = head === null ? -1 : train.steps.findIndex((s) => s.section === head.section);
   return {
     type: 'authority',

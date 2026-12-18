@@ -265,6 +265,25 @@ describe('loadTimetable', () => {
       { object: 'train u1', message: expect.stringMatching(/^length: /) as string },
     ],
     [
+      'has a train whose emergency brake is weaker than its service brake (milestone 5, T6)',
+      (j) => {
+        j.trains[0] = { ...j.trains[0], emergencyBraking: 0.5 };
+      },
+      {
+        object: 'train u1',
+        message: 'has an emergencyBraking of 0.5 m/s², below its braking of 0.7 m/s²',
+      },
+    ],
+    [
+      'has a train with no emergency rate (milestone 5, T6)',
+      (j) => {
+        const first = { ...j.trains[0] };
+        delete first['emergencyBraking'];
+        j.trains[0] = first;
+      },
+      { object: 'train u1', message: expect.stringMatching(/^emergencyBraking: /) as string },
+    ],
+    [
       'has an id that is not kebab-case',
       (j) => {
         j.id = 'One Trip';

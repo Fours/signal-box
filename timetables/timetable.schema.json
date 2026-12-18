@@ -53,9 +53,14 @@
             "type": "number",
             "exclusiveMinimum": 0,
             "description": "Its service braking rate, in m/s²."
+          },
+          "emergencyBraking": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Its emergency braking rate, in m/s², at least its service rate (decision 0025)."
           }
         },
-        "required": ["id", "length", "maxSpeed", "acceleration", "braking"],
+        "required": ["id", "length", "maxSpeed", "acceleration", "braking", "emergencyBraking"],
         "additionalProperties": false,
         "description": "A train the timetable runs."
       }

@@ -20,13 +20,14 @@ const rush = timetable('network-rush');
 
 /**
  * The lies the cross-checks answer: about occupancy, T4's (decision 0023), and about points,
- * T5's (decision 0010).
+ * T5's (decision 0010); and obstructions, which T6's emergency stop answers (decision 0025).
  */
 const ANSWERED_LIES: readonly string[] = [
   'trackCircuitClear',
   'axleCounterClear',
   'detectionStuck',
   'detectionBypassed',
+  'obstruction',
 ];
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const runs = join(root, 'docs/decisions/data/0022-baseline/runs');

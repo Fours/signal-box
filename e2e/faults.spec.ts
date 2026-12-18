@@ -3,9 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 // Faults on the panel in Chromium (milestone 3, T6): killing a node greys its areas and drops their
 // signals, and they come back on another node, with the log saying where; a train whose radio is
 // cut stops, and restored, starts again, at a berth and between berths; a failed track circuit
-// flashes and holds the train behind it, and repaired, it goes on. After each, the run carries on,
-// and the plant records no incident. On seed 1, 1T01 is the first train of the hour: it runs from
-// J1 over the junction onto the single line, and with the dispatcher off, waits at J1.
+// flashes and holds the train behind it, and repaired, it goes on; and one failing ahead of a
+// running train stops it (milestone 5, T6). After each, the run carries on, and the plant records no
+// incident. On seed 1, 1T01 is the first train of the hour: it runs from J1 over the junction onto
+// the single line, and with the dispatcher off, waits at J1.
 
 // Each runs several minutes of railway time, some of it at 1×.
 test.describe.configure({ timeout: 120_000 });
@@ -52,16 +53,17 @@ async function carriesOn(page: Page, errors: string[]) {
 }
 
 /**
- * Clicks a section three quarters of the way along, past a train waiting at the signal before it.
+ * Clicks a section `along` the way, by default three quarters, past a train waiting at the signal
+ * before it.
  * A straight section's client box has no height, which Playwright takes for hidden, so it's
  * forced, at the middle of its stroke.
  */
-async function clickSection(page: Page, id: string) {
+async function clickSection(page: Page, id: string, along = 0.75) {
   const hit = panel(page).locator(`[data-section-hit="${id}"]`);
   const box = await hit.boundingBox();
   await hit.click({
     force: true,
-    position: { x: (box?.width ?? 0) * 0.75, y: (box?.height ?? 0) / 2 },
+    position: { x: (box?.width ?? 0) * along, y: (box?.height ?? 0) / 2 },
   });
 }
 
@@ -202,5 +204,46 @@ test('a failed track circuit flashes and holds the train behind it, and repaired
   await expect(signal(page, 'J_S1')).toHaveAttribute('data-lamp', 'proceed', { timeout: 30_000 });
   await expect(train).toHaveAttribute('data-moving', '', { timeout: 30_000 });
   await page.getByRole('switch', { name: 'Dispatcher' }).click();
+  await carriesOn(page, errors);
+});
+
+test('a track circuit failing ahead of a running train stops it short, and repaired, it goes (milestone 5, T6)', async ({
+  page,
+}) => {
+  // Milestone 3's case: before the emergency stop, the train ran on into a section of its route
+  // that had gone occupied, on the authority it held (decision 0025).
+  const errors: string[] = [];
+  await open(page, errors);
+  const train = t1T01(page);
+  // The single line gives 1T01 authority to L3, over L_T3, as it sets off from J1, well before it
+  // reaches the line.
+  await expect(train).toHaveAttribute('aria-label', /with authority to signal L3\b/, {
+    timeout: 60_000,
+  });
+  await speed(page, '1×');
+  const lt3 = panel(page).locator('[data-section="L_T3"]');
+  await expect(lt3.locator('title')).toContainText(/Locked in route .*L_S1-L_S3/);
+  await expect(train).toHaveAttribute('data-moving', '');
+
+  await clickSection(page, 'L_T3', 0.5);
+  const dialog = page.getByRole('dialog', { name: 'Track circuit' });
+  await dialog.getByRole('button', { name: 'Fail the track circuit' }).click();
+  await expect(lt3).toHaveAttribute('data-failed', '');
+  // 1T01 brakes at once, its cab showing no authority, and stands, far short of L_T3, for as long
+  // as L_T3 is failed: the stop is renewed while the single line hears it (decision 0025).
+  await speed(page, '16×');
+  await expect(train).toHaveAttribute('data-standing', '', { timeout: 30_000 });
+  await wait(page, 60);
+  await expect(train).toHaveAttribute('data-standing', '');
+  await expect(lt3.locator('title')).toContainText('The plant has nothing on it.');
+
+  // Repaired, it goes on.
+  await clickSection(page, 'L_T3', 0.5);
+  await dialog.getByRole('button', { name: 'Repair the track circuit' }).click();
+  await expect(lt3).not.toHaveAttribute('data-failed');
+  await expect(train).toHaveAttribute('aria-label', /with authority to signal L3\b/, {
+    timeout: 30_000,
+  });
+  await expect(train).toHaveAttribute('data-moving', '', { timeout: 30_000 });
   await carriesOn(page, errors);
 });

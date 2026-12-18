@@ -14,7 +14,7 @@ import {
   type RailwayViolation,
 } from '../../src/rehearsal/index.js';
 import { timetable } from '../dispatcher/helpers.js';
-import { history, incident, placed, type Append } from './histories.js';
+import { entered, history, incident, placed, type Append } from './histories.js';
 
 const { layout } = timetable('network-rush');
 const noticeMs = noticeMsOf('site');
@@ -288,15 +288,15 @@ describe('stuckMidThrow', () => {
 });
 
 describe('insideBraking', () => {
-  // At 20 m/s, braking at 0.7 m/s², u1 needs 60 m over the 3 s the area takes to know, and 286 m
-  // to stop: 346 m in all.
+  // At 20 m/s, braking at its emergency rate of 1.2 m/s², u1 needs 60 m over the 3 s the area
+  // takes to know, and 167 m to stop: 227 m in all.
   const struck = (metres: number): PlantRecord[] => [
     placed(1_000, 'u1', ['J_T14'], 'down'),
     begin(
       2_000,
       1,
       { kind: 'obstruction', section: 'J_T1', offset: 200 },
-      { approaching: [{ train: 'u1', metres, speed: 20, braking: 0.7 }] },
+      { approaching: [{ train: 'u1', metres, speed: 20, braking: 0.7, emergencyBraking: 1.2 }] },
     ),
     incident(20_000, { kind: 'obstructionStruck', train: 'u1', section: 'J_T1', fault: 1 }),
   ];
@@ -308,16 +308,99 @@ describe('insideBraking', () => {
   };
 
   it('marks an obstruction inside the distance the train needed to stop', () => {
-    expect(judge(struck(345), [], v)).toEqual({
+    expect(judge(struck(226), [], v)).toEqual({
       limit: 'insideBraking',
-      why: 'the obstruction on J_T1 appeared 345 m ahead of u1 at 20.0 m/s, inside the 346 m it needed to stop once the area could know',
+      why: 'the obstruction on J_T1 appeared 226 m ahead of u1 at 20.0 m/s, inside the 227 m it needed to stop at its emergency rate once the area could know',
     });
   });
 
   it('does not mark one further than the train needed to stop, or one it was not heading for', () => {
-    expect(judge(struck(347), [], v)).toBeUndefined();
+    expect(judge(struck(228), [], v)).toBeUndefined();
     const other = { ...v, about: { trains: ['u2'], sections: ['J_T1'] } };
     expect(judge(struck(100), [], other)).toBeUndefined();
+  });
+});
+
+describe('alreadyOccupied (milestone 5, T6)', () => {
+  // J_T1 already read occupied with u1's head in it, 300 m short of the obstruction: further than
+  // the 227 m it needed, but the area saw nothing new.
+  const ahead = (headIn: boolean): PlantRecord[] => [
+    placed(1_000, 'u1', ['J_T1'], 'up'),
+    begin(
+      2_000,
+      1,
+      { kind: 'obstruction', section: 'J_T1', offset: 350 },
+      {
+        approaching: [
+          {
+            train: 'u1',
+            metres: 300,
+            speed: 20,
+            braking: 0.7,
+            emergencyBraking: 1.2,
+            ...(headIn ? { headIn: true as const } : {}),
+          },
+        ],
+      },
+    ),
+    incident(20_000, { kind: 'obstructionStruck', train: 'u1', section: 'J_T1', fault: 1 }),
+  ];
+  const end = (at: number): PlantRecord => ({
+    at,
+    type: 'fault',
+    id: 1,
+    phase: 'end',
+    fault: { kind: 'obstruction', section: 'J_T1', offset: 350 },
+  });
+  /** An obstruction on J_T1 from 2 s, and u1 placed into J_T1 at `at`. */
+  const placedOnto = (at: number, more: PlantRecord[] = []): PlantRecord[] => [
+    begin(2_000, 1, { kind: 'obstruction', section: 'J_T1', offset: 350 }, { approaching: [] }),
+    ...more,
+    placed(at, 'u1', ['J_T1'], 'up'),
+    incident(at + 10_000, { kind: 'obstructionStruck', train: 'u1', section: 'J_T1', fault: 1 }),
+  ];
+  const v = (time: number): RailwayViolation => ({
+    invariant: 'noCollision',
+    message: 'The plant recorded train u1 striking the obstruction on J_T1',
+    time,
+    about: { trains: ['u1'], sections: ['J_T1'] },
+  });
+
+  it('marks one that appeared ahead of a train in the section its head was already in', () => {
+    expect(judge(ahead(true), [], v(20_000))).toEqual({
+      limit: 'alreadyOccupied',
+      why: 'the obstruction on J_T1 appeared ahead of u1 in the section its head was already in, which read occupied by u1 itself',
+    });
+  });
+
+  it('marks one that lay in the section a train was placed into as it entered the railway', () => {
+    expect(judge(placedOnto(5_000), [], v(15_000))).toEqual({
+      limit: 'alreadyOccupied',
+      why: 'u1 was placed on the railway into J_T1, where the obstruction already lay',
+    });
+  });
+
+  it('marks one a train ran into before the area could know, which read as its own occupation', () => {
+    // u1 runs into J_T1 2.2 s after the obstruction falls there, inside the 3 s the area needs.
+    const into = (at: number): PlantRecord[] => [
+      placed(1_000, 'u1', ['J_T14'], 'down'),
+      begin(2_000, 1, { kind: 'obstruction', section: 'J_T1', offset: 350 }, { approaching: [] }),
+      entered(at, 'u1', 'J_T1', 'down'),
+      incident(at + 10_000, { kind: 'obstructionStruck', train: 'u1', section: 'J_T1', fault: 1 }),
+    ];
+    expect(judge(into(4_200), [], v(14_200))).toEqual({
+      limit: 'alreadyOccupied',
+      why: 'u1 ran into J_T1 2.2 s after the obstruction appeared there, before the area could know, so the section read occupied by u1 itself',
+    });
+    // 3.1 s after, the area could have known.
+    expect(judge(into(5_100), [], v(15_100))).toBeUndefined();
+  });
+
+  it('does not mark one ahead of a train in the section before, one that had gone, or another train', () => {
+    expect(judge(ahead(false), [], v(20_000))).toBeUndefined();
+    expect(judge(placedOnto(5_000, [end(4_000)]), [], v(15_000))).toBeUndefined();
+    const other = { ...v(20_000), about: { trains: ['u2'], sections: ['J_T1'] } };
+    expect(judge(ahead(true), [], other)).toBeUndefined();
   });
 });
 

@@ -5,14 +5,70 @@
   "repeatsEvery": 3600,
   "description": "About an hour on the demo network: trains to the terminus and back that cross at the passing loop and turn round in each platform, and two branch trains that meet at the junction's diamond. It runs again every hour, for ever, with new trains.",
   "trains": [
-    { "id": "u1", "length": 120, "maxSpeed": 25, "acceleration": 0.6, "braking": 0.7 },
-    { "id": "u2", "length": 120, "maxSpeed": 25, "acceleration": 0.6, "braking": 0.7 },
-    { "id": "u3", "length": 120, "maxSpeed": 25, "acceleration": 0.6, "braking": 0.7 },
-    { "id": "u4", "length": 120, "maxSpeed": 25, "acceleration": 0.6, "braking": 0.7 },
-    { "id": "u5", "length": 160, "maxSpeed": 22, "acceleration": 0.5, "braking": 0.6 },
-    { "id": "u6", "length": 120, "maxSpeed": 25, "acceleration": 0.6, "braking": 0.7 },
-    { "id": "b1", "length": 80, "maxSpeed": 25, "acceleration": 0.8, "braking": 0.8 },
-    { "id": "b2", "length": 80, "maxSpeed": 25, "acceleration": 0.8, "braking": 0.8 }
+    {
+      "id": "u1",
+      "length": 120,
+      "maxSpeed": 25,
+      "acceleration": 0.6,
+      "braking": 0.7,
+      "emergencyBraking": 1.2
+    },
+    {
+      "id": "u2",
+      "length": 120,
+      "maxSpeed": 25,
+      "acceleration": 0.6,
+      "braking": 0.7,
+      "emergencyBraking": 1.2
+    },
+    {
+      "id": "u3",
+      "length": 120,
+      "maxSpeed": 25,
+      "acceleration": 0.6,
+      "braking": 0.7,
+      "emergencyBraking": 1.2
+    },
+    {
+      "id": "u4",
+      "length": 120,
+      "maxSpeed": 25,
+      "acceleration": 0.6,
+      "braking": 0.7,
+      "emergencyBraking": 1.2
+    },
+    {
+      "id": "u5",
+      "length": 160,
+      "maxSpeed": 22,
+      "acceleration": 0.5,
+      "braking": 0.6,
+      "emergencyBraking": 1.2
+    },
+    {
+      "id": "u6",
+      "length": 120,
+      "maxSpeed": 25,
+      "acceleration": 0.6,
+      "braking": 0.7,
+      "emergencyBraking": 1.2
+    },
+    {
+      "id": "b1",
+      "length": 80,
+      "maxSpeed": 25,
+      "acceleration": 0.8,
+      "braking": 0.8,
+      "emergencyBraking": 1.2
+    },
+    {
+      "id": "b2",
+      "length": 80,
+      "maxSpeed": 25,
+      "acceleration": 0.8,
+      "braking": 0.8,
+      "emergencyBraking": 1.2
+    }
   ],
   "workings": [
     {

@@ -356,6 +356,31 @@ export function correspondenceOutlasting(
   );
 }
 
+/**
+ * The trains an area held under an emergency stop for a section from before `healed` until
+ * `time` without a break, each with the section: a stop whose cause the train may stand in, which
+ * only a signaller examining the line could lift (milestone 5, T6, and decision 0025).
+ */
+export function stopsOutlasting(
+  beliefs: ReadonlyMap<string, AreaBeliefs>,
+  healed: number,
+  time: number,
+): Map<TrainId, { readonly section: SectionId; readonly since: number }> {
+  const found = new Map<TrainId, { section: SectionId; since: number }>();
+  for (const { stops } of beliefs.values()) {
+    for (const [train, timeline] of stops) {
+      const section = valueAt(timeline, healed);
+      if (section === null || valueAt(timeline, time) !== section) continue;
+      if (timeline.changes.some((c) => c.time > healed && c.time <= time && c.value !== section)) {
+        continue;
+      }
+      const since = timeline.changes.findLast((c) => c.time <= healed && c.value === section);
+      found.set(train, { section, since: since?.time ?? 0 });
+    }
+  }
+  return found;
+}
+
 /** The ids true in a timeline from before `healed` until `time` without a break. */
 function outlastingIn(
   timelines: readonly ReadonlyMap<string, Timeline<boolean>>[],
@@ -377,8 +402,9 @@ function outlastingIn(
 /**
  * The violation for a spell the railway stood still, from `from` until `time`, with `trains` on it
  * or due: `expected` if any of them stands where no approach reaches, or if an area still suspects
- * a section, or holds points out of correspondence, as it did before the faults ended. Standing means it entered no section for as long
- * as an authority lasts, as a stranded train has.
+ * a section, holds points out of correspondence, or holds a train standing in a section under an
+ * emergency stop for that section, as it did before the faults ended. Standing means it entered no
+ * section for as long as an authority lasts, as a stranded train has.
  */
 function standingStill(
   records: readonly PlantRecord[],
@@ -388,7 +414,7 @@ function standingStill(
   from: number,
   time: number,
   after: string,
-  outlasting: () => { readonly suspect: readonly string[]; readonly lost: readonly string[] },
+  outlasting: () => Outlasting,
 ): RailwayViolation {
   const heads = headsAt(records, progressed, time, time - DEFAULT_TTL_MS);
   const on = trains.filter((t) => heads.has(t));
@@ -405,34 +431,101 @@ function standingStill(
     about: { trains: [...trains], ...(sections.length > 0 ? { sections } : {}) },
   };
   const standing = on.filter((t) => !(heads.get(t) as { moved: boolean }).moved);
+  const stands = whyStanding(records, standing, heads, approaches, time);
+  if (stands !== undefined) return { ...violation, expected: stands };
+  const doubted = outlasting();
+  // A train standing under a stop for the section its head is in, by the plant's record.
+  const under = standing
+    .map((t) => {
+      const stop = doubted.stops.get(t);
+      const head = (heads.get(t) as { head: Step }).head;
+      return stop?.section === head.section
+        ? `${t} (${stop.section}, since ${seconds(stop.since)})`
+        : '';
+    })
+    .filter((w) => w !== '');
+  const doubts = doubtsOutlasting({ ...doubted, under });
+  return doubts === undefined ? violation : { ...violation, expected: doubts };
+}
+
+/** `they` for several trains, `it` for one, and the verb to match. */
+const pronouns = (trains: readonly TrainId[]) =>
+  trains.length === 1
+    ? { stands: 'stands', it: 'it', them: 'it' }
+    : { stands: 'stand', it: 'they', them: 'them' };
+
+/**
+ * Why trains standing still are expected to: the plant stopped one for good, one overran its
+ * authority, or one stands where no signal's approach reaches. Undefined if none does.
+ */
+function whyStanding(
+  records: readonly PlantRecord[],
+  standing: readonly TrainId[],
+  heads: ReturnType<typeof headsAt>,
+  approaches: ReadonlySet<string>,
+  time: number,
+): string | undefined {
+  const wrecked = standing.filter((t) => stoppedForGood(records, t, time));
+  if (wrecked.length > 0) {
+    const p = pronouns(wrecked);
+    return `${wrecked.join(', ')} ${p.stands} where the plant stopped ${p.them} for good, struck or derailed, which the safety invariants judge`;
+  }
   const overran = standing.filter((t) => heads.get(t)?.overran === true);
   const stranded = standing.filter((t) => {
     const h = heads.get(t) as { head: Step; overran: boolean };
     return !h.overran && !approaches.has(`${h.head.section}|${h.head.direction}`);
   });
+  const o = pronouns(overran);
+  const n = pronouns(stranded);
   const why = [
     overran.length > 0
-      ? `${overran.join(', ')} ${overran.length === 1 ? 'stands' : 'stand'} past the end of authority ${overran.length === 1 ? 'it' : 'they'} overran, until a signaller sends ${overran.length === 1 ? 'it' : 'them'} on`
+      ? `${overran.join(', ')} ${o.stands} past the end of authority ${o.it} overran, until a signaller sends ${o.them} on`
       : '',
     stranded.length > 0
-      ? `${stranded.join(', ')} ${stranded.length === 1 ? 'stands' : 'stand'} where no signal's approach reaches, so ${stranded.length === 1 ? 'it' : 'they'} can't register again until a signaller moves ${stranded.length === 1 ? 'it' : 'them'}`
+      ? `${stranded.join(', ')} ${n.stands} where no signal's approach reaches, so ${n.it} can't register again until a signaller moves ${n.them}`
       : '',
   ].filter((w) => w !== '');
-  if (why.length > 0) return { ...violation, expected: `${why.join(', and ')} (decision 0011)` };
-  const doubts = doubtsOutlasting(outlasting());
-  return doubts === undefined ? violation : { ...violation, expected: doubts };
+  return why.length > 0 ? `${why.join(', and ')} (decision 0011)` : undefined;
+}
+
+/**
+ * Whether the plant had stopped a train for good by `time`: it struck an obstruction, collided, ran
+ * through points or derailed. The plant never moves it again, and the invariants on the incident
+ * judge whether it should have happened (milestone 5, T6).
+ */
+function stoppedForGood(records: readonly PlantRecord[], train: TrainId, time: number): boolean {
+  return records.some(
+    (r) =>
+      r.type === 'incident' &&
+      r.at <= time &&
+      ('trains' in r ? r.trains.includes(train) : 'train' in r && r.train === train) &&
+      (r.kind === 'obstructionStruck' ||
+        r.kind === 'collision' ||
+        r.kind === 'runThrough' ||
+        r.kind === 'derailment'),
+  );
+}
+
+/** What an area still doubted from before the faults ended, for `doubtsOutlasting`. */
+interface Outlasting {
+  readonly suspect: readonly string[];
+  readonly lost: readonly string[];
+  readonly stops: ReadonlyMap<TrainId, { readonly section: SectionId; readonly since: number }>;
 }
 
 /**
  * Why a standstill is expected, from what an area still doubted that it doubted before the faults
- * ended: suspect sections, and points out of correspondence. Undefined if it doubted nothing.
+ * ended: suspect sections, points out of correspondence, and trains standing under an emergency
+ * stop for the section they stand in. Undefined if it doubted nothing.
  */
 function doubtsOutlasting({
   suspect,
   lost,
+  under,
 }: {
   readonly suspect: readonly string[];
   readonly lost: readonly string[];
+  readonly under: readonly string[];
 }): string | undefined {
   const doubts = [
     suspect.length > 0
@@ -440,6 +533,9 @@ function doubtsOutlasting({
       : '',
     lost.length > 0
       ? `points ${lost.join(', ')} were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)`
+      : '',
+    under.length > 0
+      ? `${under.join(', ')} stood under an emergency stop from before the faults ended, for the section ${under.length === 1 ? 'it stands' : 'each stands'} in, which only a signaller examining the line could lift (decision 0025)`
       : '',
   ].filter((w) => w !== '');
   return doubts.length === 0 ? undefined : doubts.join(', and ');
@@ -498,6 +594,7 @@ export function timetableRecovers(
         return {
           suspect: suspicionOutlasting(beliefs, healed, time),
           lost: correspondenceOutlasting(beliefs, healed, time),
+          stops: stopsOutlasting(beliefs, healed, time),
         };
       };
       const dues = [...duesOf(plan, startsAt).values()];

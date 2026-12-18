@@ -72,4 +72,4 @@ jobs:
       - run: >-
           npm run hunt -- --seeds 1..100 --mix ${{ matrix.mix }} --mode ${{ matrix.mode }}
           --determinism-every 10 --max-shrink-runs 0
-          ${{ (matrix.mix == 'heavy' || matrix.mix == 'lies') && format('--known docs/decisions/data/0026-t5/short-hunt/{0}-{1}-1-100.json', matrix.mode, matrix.mix) || '' }}
+          ${{ (matrix.mix == 'heavy' || matrix.mix == 'lies') && format('--known docs/decisions/data/0026-t6/short-hunt/{0}-{1}-1-100.json', matrix.mode, matrix.mix) || '' }}

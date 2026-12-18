@@ -69,6 +69,7 @@ function driven(layout: Layout, area: string) {
         type: 'report',
         train,
         seq: 1,
+        sentAt: 0,
         head,
         speed,
         length: 50,
@@ -109,7 +110,16 @@ function trustedField(a: ReturnType<typeof driven>, occupied: Readonly<Record<st
 
 /** A report from train A, 50 m long, standing. */
 const reportOf = (head: TrainHead): RadioUplink =>
-  ({ type: 'report', train: 'A', seq: 1, head, speed: 0, length: 50, holds: 0 }) as RadioUplink;
+  ({
+    type: 'report',
+    train: 'A',
+    seq: 1,
+    sentAt: 0,
+    head,
+    speed: 0,
+    length: 50,
+    holds: 0,
+  }) as RadioUplink;
 
 /** What milestone 4 decided on A's report, believing every clearing. */
 const trustedReport = (a: ReturnType<typeof driven>, head: TrainHead) =>

@@ -49,6 +49,7 @@
     "deploy": "bash scripts/deploy.sh",
     "measure:run": "npm run build --silent && node scripts/measure-run.ts",
     "measure:lies": "npm run build --silent && node --max-old-space-size=1024 scripts/measure-lies.ts",
+    "measure:stops": "npm run build --silent && node --max-old-space-size=1024 scripts/measure-stops.ts",
     "hunt": "npm run build --silent && node scripts/hunt.ts"
   },
   "dependencies": {

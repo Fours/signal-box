@@ -10,6 +10,12 @@ export interface RadioUplink {
   readonly type: 'report';
   readonly train: TrainId;
   readonly seq: number;
+  /**
+   * When the computer sent it, in ms on its clock: how old the area judges the report to be, since
+   * a message can wait in a buffer while a node fails over (decision 0025). Assumes the train's
+   * clock and the area's agree, as in-cab radio's timestamps do.
+   */
+  readonly sentAt: number;
   readonly head: TrainHead;
   readonly speed: number;
   readonly length: number;
@@ -62,6 +68,19 @@ export type RadioDownlink =
        * hunt, decision 0011), and for one that ends at a joint.
        */
       readonly overlap?: true;
+    }
+  /**
+   * Stop at once (decision 0025): something the area didn't expect lies inside the authority
+   * ahead of the train. The train brakes at its emergency rate, can't refuse it, and stands until
+   * the area gives it a new authority. `at` is where the area last knew the train's head: the
+   * authority now runs no further.
+   */
+  | {
+      readonly type: 'emergencyStop';
+      readonly area: AreaId;
+      readonly inReplyTo: number;
+      readonly version: number;
+      readonly at: Step;
     }
   | {
       readonly type: 'noAuthority';

@@ -65,7 +65,13 @@ describe('the cab actor', () => {
         at: 100,
         head: { section: 'T1', offset: 100, direction: 'up' },
         speed: 0,
-        characteristics: { length: 50, maxSpeed: 30, acceleration: 1, braking: 1 },
+        characteristics: {
+          length: 50,
+          maxSpeed: 30,
+          acceleration: 1,
+          braking: 1,
+          emergencyBraking: 1,
+        },
         display: null,
       },
     ]);

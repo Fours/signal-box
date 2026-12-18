@@ -1,0 +1,277 @@
+// The emergency stop (milestone 5, T6; decision 0025): an occupation the area didn't expect inside
+// a train's authority, ahead of it, stops the train, and the stop can't be refused. Each rule is a
+// function of its own, named for what it checks, so milestone 7's mutation testing can break one
+// at a time. All of it is pure, like the fold (decision 0009): the actor hands it the trains' last
+// reports, which it keeps per run, and persists what it returns.
+import type { RadioUplink, TrainHead, TrainId } from '../field/index.js';
+import type { Route, SectionId, Step } from '../layout/index.js';
+import { detection, outOfCorrespondence } from './correspondence.js';
+import { occupancy, reads, type AreaModel } from './fold.js';
+import type { AreaState, EmergencyCause, InterlockingEvent, TrainAuthority } from './protocol.js';
+
+/** A step of a train's authority ahead of its head, and how far beyond the head it begins. */
+interface Ahead {
+  readonly step: Step;
+  /** How far the head is from where the step begins, in metres: 0 for the head's own. */
+  readonly from: number;
+  /** Whether it's the head's own section. */
+  readonly own: boolean;
+}
+
+/** What the area knows of where a train is: its last report's head, and how far it may be past. */
+export interface Whereabouts {
+  readonly head: TrainHead;
+  /**
+   * How far past its reported head the train may have run by now, in metres: since the report
+   * came, and as long again as a report may take to come, by `emergencyReach`.
+   */
+  readonly reach: number;
+}
+
+/**
+ * How far a train may have run in `ms` from a report at `speed`, in metres: accelerating at
+ * `acceleration` all the while, but never faster than `lineSpeed`, and 10 m more, as a report's
+ * margin is (decision 0023). The train itself may be anywhere in it, so nothing there is a cause.
+ */
+export function emergencyReach(
+  speed: number,
+  ms: number,
+  acceleration: number,
+  lineSpeed: number,
+): number {
+  const t = ms / 1_000;
+  const accelerating = speed * t + (acceleration * t * t) / 2;
+  return 10 + Math.min(accelerating, Math.max(speed, lineSpeed) * t);
+}
+
+/**
+ * The steps of a train's current authority from its head's on, or none if the head isn't on it,
+ * facing the way it runs: a train accepted from a neighbour and not yet here, or one that has run
+ * on past the boundary its authority ends at.
+ */
+export function stepsAhead(model: AreaModel, train: TrainAuthority, head: TrainHead): Ahead[] {
+  const at = train.steps.findIndex(
+    (s) => s.section === head.section && s.direction === head.direction,
+  );
+  if (at === -1) return [];
+  const length = (s: SectionId) => model.lengths.get(s) ?? 0;
+  let from = length(head.section) - head.offset;
+  return train.steps.slice(at).map((step, i) => {
+    if (i === 0) return { step, from: 0, own: true };
+    const ahead = { step, from, own: false };
+    from += length(step.section);
+    return ahead;
+  });
+}
+
+/**
+ * Whether a step's points are ahead of a head in it: on its own section, only those at the joint
+ * it runs toward. A train's own section's points behind it may be under it.
+ */
+function pointsAhead(model: AreaModel, ahead: Ahead): string[] {
+  const { section, direction } = ahead.step;
+  const ends = model.layout.sections.find((s) => s.id === section)?.ends ?? [];
+  const front = direction === 'up' ? ends[1] : ends[0];
+  return [...model.points.values()]
+    .filter((p) => p.section === section && (!ahead.own || p.joint === front))
+    .map((p) => p.id);
+}
+
+/**
+ * Occupied ahead: a section of the authority beyond the head's that reads occupied or unknown, or
+ * that the area suspects of anything but this train, which isn't a cause: a suspicion about the
+ * train itself is about where it may be (decision 0023). Unknown counts only once the area has had
+ * its field's first full report since it started: before that, every section is unknown, and a
+ * restart would stop every train for a field cycle.
+ */
+export function occupiedAhead(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainId,
+  section: SectionId,
+  reported: boolean,
+): EmergencyCause | null {
+  if (!model.sections.includes(section)) return null;
+  const suspicion = state.suspect[section];
+  if (suspicion !== undefined && suspicion.train !== train) return { section, why: 'suspect' };
+  const read = reads(state, section);
+  if (read === true) return { section, why: 'occupied' };
+  if (read === 'unknown' && reported) return { section, why: 'unknown' };
+  return null;
+}
+
+/**
+ * Points ahead not where the route needs them: a set of points the authority's route runs over,
+ * on a step ahead of the head, that the area believes undetected there, or holds out of
+ * correspondence (decision 0010). Unknown counts as occupancy does, once the area has had a full
+ * report.
+ */
+export function misplacedAhead(
+  model: AreaModel,
+  state: AreaState,
+  routes: readonly Route[],
+  ahead: Ahead,
+  reported: boolean,
+): EmergencyCause | null {
+  const ids = new Set(pointsAhead(model, ahead));
+  for (const route of routes) {
+    if (!route.steps.some((s) => s.section === ahead.step.section)) continue;
+    for (const [points, position] of Object.entries(route.points)) {
+      if (!ids.has(points)) continue;
+      const detected = detection(state, points);
+      if (detected === position || (detected === 'unknown' && !reported)) continue;
+      return {
+        points,
+        why: outOfCorrespondence(state, points) ? 'outOfCorrespondence' : 'undetected',
+      };
+    }
+  }
+  return null;
+}
+
+/** The first cause ahead of a train's head on its authority, and where its head was. */
+export interface CauseAhead {
+  readonly at: Step;
+  readonly cause: EmergencyCause;
+}
+
+/**
+ * What would stop a train now: the first section of its current authority ahead of where it may
+ * be by now that reads occupied or unknown or is suspect, or the first set of points on its way
+ * that isn't where its route needs it, by `occupiedAhead` and `misplacedAhead`. A section beginning
+ * within the train's reach of its reported head may be the train itself, its head come into it,
+ * so it's no cause: once it's beyond the reach, the train's own report would have said so.
+ * Points are never the train. Null for a train under a stop already, one the area doesn't know,
+ * or one whose head isn't on its authority.
+ */
+export function causeAhead(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainId,
+  where: Whereabouts,
+  reported: boolean,
+): CauseAhead | null {
+  const { head } = where;
+  const authority = state.trains[train];
+  if (authority?.emergency !== undefined || authority === undefined) return null;
+  const routes = authority.routes
+    .map((r) => model.routes.get(r.route))
+    .filter((r): r is Route => r !== undefined);
+  const at: Step = { section: head.section, direction: head.direction };
+  for (const ahead of stepsAhead(model, authority, head)) {
+    const misplaced = misplacedAhead(model, state, routes, ahead, reported);
+    if (misplaced !== null) return { at, cause: misplaced };
+    if (ahead.own || ahead.from <= where.reach) continue;
+    const occupied = occupiedAhead(model, state, train, ahead.step.section, reported);
+    if (occupied !== null) return { at, cause: occupied };
+  }
+  return null;
+}
+
+/**
+ * The emergency stops due: each train the area knows, in id order, with a cause ahead of where it
+ * may be by its last report. Each under a new version.
+ */
+export function emergencyEvents(
+  model: AreaModel,
+  state: AreaState,
+  whereabouts: ReadonlyMap<TrainId, Whereabouts>,
+  reported: boolean,
+): InterlockingEvent[] {
+  const events: InterlockingEvent[] = [];
+  let version = state.authorityVersion;
+  for (const train of Object.keys(state.trains).sort()) {
+    const where = whereabouts.get(train);
+    if (where === undefined) continue;
+    const found = causeAhead(model, state, train, where, reported);
+    if (found === null) continue;
+    version += 1;
+    events.push({ type: 'emergencyStopped', train, version, at: found.at, cause: found.cause });
+  }
+  return events;
+}
+
+/**
+ * Whether a report shows a train standing under the emergency stop it holds: still, holding the
+ * stop's version, which the area hasn't lifted. Its computer moves it no further until the area
+ * gives it a new authority, so nothing ahead of its head is where it may have run to since.
+ */
+export function standingUnderStop(
+  state: AreaState,
+  report: Pick<RadioUplink, 'train' | 'speed' | 'holds'>,
+): boolean {
+  const train = state.trains[report.train];
+  return train?.emergency !== undefined && report.speed === 0 && report.holds === train.version;
+}
+
+/**
+ * Clear ahead: every section of the train's authority beyond its head's known clear and not
+ * suspect, every set of points on its way detected where its route needs them, and every route of
+ * it over a section beyond the head's still locked for the setting it was granted over. A route the
+ * train has run through has released behind it, and so has the route a train stands at the end of
+ * (`trainStopped`). As a train standing under its stop reports exactly where it is, nothing ahead of
+ * its own section is taken for the train.
+ */
+export function clearAhead(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainAuthority,
+  head: TrainHead,
+): boolean {
+  const ahead = stepsAhead(model, train, head);
+  if (ahead.length === 0) return false;
+  const beyond = new Set(ahead.filter((a) => !a.own).map((a) => a.step.section));
+  const over = (r: { readonly route: string }, sections: ReadonlySet<SectionId>): boolean =>
+    model.routes.get(r.route)?.steps.some((s) => sections.has(s.section)) ?? false;
+  const isLocked = (r: { readonly route: string; readonly setting: number }): boolean =>
+    state.routes[r.route]?.setting === r.setting;
+  if (!train.routes.filter((r) => over(r, beyond)).every(isLocked)) return false;
+  // The points on the way are judged against the routes still locked over any step ahead.
+  const all = new Set(ahead.map((a) => a.step.section));
+  const routes = train.routes
+    .filter((r) => over(r, all) && isLocked(r))
+    .flatMap((r) => model.routes.get(r.route) ?? []);
+  return ahead.every(
+    (a) =>
+      misplacedAhead(model, state, routes, a, true) === null &&
+      (a.own ||
+        !model.sections.includes(a.step.section) ||
+        occupancy(state, a.step.section) === false),
+  );
+}
+
+/**
+ * Whether a stop's cause in the section the train's head stands in is still there, as far as the
+ * area can tell. A section that went occupied reads occupied for as long as the train is there,
+ * whatever else is, so it's never seen to go. One that was unknown or suspect has gone once the
+ * area knows it again and suspects nothing of it but the train. A cause ahead is judged by
+ * `clearAhead`, and one the train has run through while braking is behind it.
+ */
+export function causeUnderTrain(state: AreaState, train: TrainId, head: TrainHead): boolean {
+  const cause = state.trains[train]?.emergency?.cause;
+  if (cause === undefined || !('section' in cause) || cause.section !== head.section) return false;
+  if (cause.why === 'occupied') return true;
+  const suspicion = state.suspect[cause.section];
+  return (
+    reads(state, cause.section) === 'unknown' ||
+    (suspicion !== undefined && suspicion.train !== train)
+  );
+}
+
+/**
+ * The lift a train's report brings about: a train standing under its stop, with its cause gone
+ * and its authority clear ahead of it again, has it back, under a new version (decision 0025). A
+ * section that went occupied ahead of it, and that it braked into, is never seen to go, so that
+ * stop is never lifted.
+ */
+export function liftEvents(
+  model: AreaModel,
+  state: AreaState,
+  report: Pick<RadioUplink, 'train' | 'speed' | 'holds' | 'head'>,
+): InterlockingEvent[] {
+  const train = state.trains[report.train];
+  if (train?.emergency === undefined || !standingUnderStop(state, report)) return [];
+  if (causeUnderTrain(state, report.train, report.head)) return [];
+  if (!clearAhead(model, state, train, report.head)) return [];
+  return [{ type: 'emergencyLifted', train: report.train, version: state.authorityVersion + 1 }];
+}

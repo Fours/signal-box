@@ -9,35 +9,40 @@
       "length": 120,
       "maxSpeed": 25,
       "acceleration": 0.6,
-      "braking": 0.7
+      "braking": 0.7,
+      "emergencyBraking": 1.2
     },
     {
       "id": "u2",
       "length": 120,
       "maxSpeed": 25,
       "acceleration": 0.6,
-      "braking": 0.7
+      "braking": 0.7,
+      "emergencyBraking": 1.2
     },
     {
       "id": "u4",
       "length": 120,
       "maxSpeed": 25,
       "acceleration": 0.6,
-      "braking": 0.7
+      "braking": 0.7,
+      "emergencyBraking": 1.2
     },
     {
       "id": "b1",
       "length": 80,
       "maxSpeed": 25,
       "acceleration": 0.8,
-      "braking": 0.8
+      "braking": 0.8,
+      "emergencyBraking": 1.2
     },
     {
       "id": "b2",
       "length": 80,
       "maxSpeed": 25,
       "acceleration": 0.8,
-      "braking": 0.8
+      "braking": 0.8,
+      "emergencyBraking": 1.2
     }
   ],
   "workings": [

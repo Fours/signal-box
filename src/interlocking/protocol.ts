@@ -327,6 +327,24 @@ export type TrainEvent =
   /** The train holds the shortened authority, so the one it replaced no longer reaches anywhere. */
   | { readonly type: 'authorityAcknowledged'; readonly train: TrainId; readonly version: number }
   /**
+   * Something the area didn't expect lies inside the train's authority ahead of it (decision
+   * 0025), so it's sent an emergency stop, under a new version: it may run no further than `at`,
+   * where the area last knew its head. It can't be refused, so the authority it had is kept, and
+   * its routes stay locked, until the train stands and the stop is lifted.
+   */
+  | {
+      readonly type: 'emergencyStopped';
+      readonly train: TrainId;
+      readonly version: number;
+      readonly at: Step;
+      readonly cause: EmergencyCause;
+    }
+  /**
+   * The train stands under its emergency stop, and nothing ahead of it on its authority would stop
+   * it again: the authority it had is current again, under a new version.
+   */
+  | { readonly type: 'emergencyLifted'; readonly train: TrainId; readonly version: number }
+  /**
    * The train reported standing still where a route's overlap, or an approach-locked route, needn't
    * wait for its timer. The releases follow in the same append.
    */
@@ -346,6 +364,22 @@ export type TrainEvent =
    * it. A train that reports again registers again, from a berth.
    */
   | { readonly type: 'authorityLapsed'; readonly train: TrainId; readonly version: number };
+
+/**
+ * What made the area stop a train (decision 0025): a section of its authority ahead of it that
+ * reads occupied or unknown, or that the area suspects of something other than this train; or a
+ * set of points on its way there that isn't detected where its route needs it, or is out of
+ * correspondence.
+ */
+export type EmergencyCause =
+  | { readonly section: SectionId; readonly why: 'occupied' | 'unknown' | 'suspect' }
+  | { readonly points: PointsId; readonly why: 'undetected' | 'outOfCorrespondence' };
+
+/** An emergency stop a train is under: where it may run no further than, and why. */
+export interface EmergencyStop {
+  readonly at: Step;
+  readonly cause: EmergencyCause;
+}
 
 /** How far a train may go: the track it covers, the routes it runs through, and where it ends. */
 export interface Authority {
@@ -368,6 +402,11 @@ export interface TrainAuthority extends Authority {
    * may still be running on. Null otherwise.
    */
   readonly replaced: Authority | null;
+  /**
+   * The emergency stop the train is under, if it is (decision 0025): the area tells it to stand,
+   * whatever the rest says, which is kept for when the stop is lifted.
+   */
+  readonly emergency?: EmergencyStop;
 }
 
 /**

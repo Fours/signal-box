@@ -4,8 +4,22 @@
   "layout": "network",
   "description": "Two trains whose routes cross at the junction's diamond, due within one poll of each other.",
   "trains": [
-    { "id": "b1", "length": 80, "maxSpeed": 25, "acceleration": 0.8, "braking": 0.8 },
-    { "id": "b2", "length": 80, "maxSpeed": 25, "acceleration": 0.8, "braking": 0.8 }
+    {
+      "id": "b1",
+      "length": 80,
+      "maxSpeed": 25,
+      "acceleration": 0.8,
+      "braking": 0.8,
+      "emergencyBraking": 1.2
+    },
+    {
+      "id": "b2",
+      "length": 80,
+      "maxSpeed": 25,
+      "acceleration": 0.8,
+      "braking": 0.8,
+      "emergencyBraking": 1.2
+    }
   ],
   "workings": [
     {

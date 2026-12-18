@@ -175,6 +175,61 @@ describe('timetableRecovers', () => {
     ).toBeUndefined();
   });
 
+  it('marks a standstill as expected while a train stands under a stop for the section it is in, from before the faults ended (milestone 5, T6)', () => {
+    // u1 stands in L_T5, under an emergency stop for L_T5 itself, which reads occupied by u1
+    // whatever else is in it, so nothing but a signaller can lift it (decision 0025).
+    const single = areaStreamId(layout, 'single');
+    const stop = (time: number, section: string): Append => ({
+      time,
+      stream: single,
+      events: [
+        { type: 'trainRegistered', train: 'u1', berth: 'L_S3' },
+        {
+          type: 'emergencyStopped',
+          train: 'u1',
+          version: 2,
+          at: { section: 'L_T5', direction: 'up' },
+          cause: { section, why: 'occupied' },
+        },
+      ],
+    });
+    const lifted: Append = {
+      time: 500_000,
+      stream: single,
+      events: [{ type: 'emergencyLifted', train: 'u1', version: 3 }],
+    };
+    const records = [...trip1.slice(0, 2), until(1_200_000)];
+    const judged = (appends: Append[]) =>
+      recovers.check(history({ records, appends, extra: [healed(400_000)] }));
+    const found = judged([stop(300_000, 'L_T5')]);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.expected).toBe(
+      'u1 (L_T5, since 300.0 s) stood under an emergency stop from before the faults ended, for the section it stands in, which only a signaller examining the line could lift (decision 0025)',
+    );
+    // A stop for a section ahead, one lifted before the standstill was judged, and one put in
+    // place only after the faults ended, are violations.
+    expect(judged([stop(300_000, 'L_T4')])[0]?.expected).toBeUndefined();
+    expect(judged([stop(300_000, 'L_T5'), lifted])[0]?.expected).toBeUndefined();
+    expect(judged([stop(450_000, 'L_T5')])[0]?.expected).toBeUndefined();
+  });
+
+  it('marks a standstill as expected while a train the plant stopped for good stands (milestone 5, T6)', () => {
+    // An obstruction fell under u1 standing in L_T5, which the plant stops it at for good. Whether
+    // it should have struck is noCollision's to judge.
+    const struck = (train: string) =>
+      incident(300_000, { kind: 'obstructionStruck', train, section: 'L_T5', fault: 1 });
+    const judged = (records: PlantRecord[]) =>
+      recovers.check(history({ records, extra: [healed(400_000)] }));
+    const found = judged([...trip1.slice(0, 2), struck('u1'), until(1_200_000)]);
+    expect(found[0]?.expected).toBe(
+      'u1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge',
+    );
+    // One struck that isn't on the railway standing still is no reason.
+    expect(
+      judged([...trip1.slice(0, 2), struck('u9'), until(1_200_000)])[0]?.expected,
+    ).toBeUndefined();
+  });
+
   it('marks a train stranded where no approach reaches as expected', () => {
     const approaches = new Set(
       layout.areas.flatMap((a) =>

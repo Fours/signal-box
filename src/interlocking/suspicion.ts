@@ -5,6 +5,7 @@
 // run, and persists the suspicion it returns.
 import type { TrainHead, TrainId } from '../field/index.js';
 import type { Direction, JointId, SectionId, Step } from '../layout/index.js';
+import { standingUnderStop } from './emergency.js';
 import { passable, reads, sameTrain, trainOver, type AreaModel, type Link } from './fold.js';
 import type {
   AreaState,
@@ -20,6 +21,8 @@ export interface HeardReport {
   readonly head: TrainHead;
   readonly speed: number;
   readonly length: number;
+  /** The version of the area's authority the train held, where the rule needs it. */
+  readonly holds?: number;
 }
 
 /**
@@ -458,9 +461,16 @@ export function reportedEvents(
 ): InterlockingEvent[] {
   if (state.trains[train] === undefined) return [];
   const events: InterlockingEvent[] = [];
+  // A train standing under its emergency stop runs no further until the area lifts it, so its
+  // report clears what's ahead of it too (decision 0025).
+  const standing = standingUnderStop(state, {
+    train,
+    speed: report.speed,
+    holds: report.holds ?? -1,
+  });
   const there = new Set([
     ...possiblyUnder(model, report, slackMs),
-    ...stillAhead(model, state, train, report.head),
+    ...(standing ? [] : stillAhead(model, state, train, report.head)),
   ]);
   for (const [section, suspicion] of Object.entries(state.suspect)) {
     if (suspicion.train === train && !there.has(section)) {

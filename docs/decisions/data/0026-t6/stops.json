@@ -1,0 +1,39 @@
+{
+  "command": "npm run measure:stops -- 100 all",
+  "node": "v26.12.1",
+  "mix": "all",
+  "mode": "contract",
+  "seeds": 100,
+  "seedsWithStops": 85,
+  "stops": 247,
+  "byCause": {
+    "section occupied": 28,
+    "section unknown": 45,
+    "points undetected": 171,
+    "section suspect": 3
+  },
+  "byEnd": {
+    "lifted": 236,
+    "never": 9,
+    "lapsed": 2
+  },
+  "stopMs": {
+    "median": 17002,
+    "p90": 88734,
+    "max": 1105895
+  },
+  "longestStillMs": {
+    "median": 262200,
+    "max": 1048800
+  },
+  "longestStillFaultFreeMs": 230000,
+  "recoveryMs": 420000,
+  "seedsFailing": [],
+  "seedsWithExpected": 27,
+  "expected": {
+    "noOverrun: lateBraking": 19,
+    "timetableRecovers: 0011": 21,
+    "timetableRecovers: 0025": 5,
+    "timetableRecovers: 0023": 1
+  }
+}

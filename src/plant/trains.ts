@@ -218,7 +218,8 @@ function checkCab(
 ): Driver {
   const { driver } = train;
   if (driver.kind !== 'cab') return driver;
-  if (driver.display !== null || (!moved && speed === 0)) {
+  // A cab braking under an emergency stop shows nothing, as it should (decision 0025).
+  if (driver.display !== null || driver.emergency || (!moved && speed === 0)) {
     return driver.movingWithNone ? { ...driver, movingWithNone: false } : driver;
   }
   if (!moved || driver.movingWithNone) return driver;
@@ -290,6 +291,7 @@ export function placed(
     maxSpeed: spec.maxSpeed,
     acceleration: spec.acceleration,
     braking: spec.braking,
+    emergencyBraking: spec.emergencyBraking ?? spec.braking,
     steps,
     offset: head.offset,
     speed: spec.speed ?? 0,
@@ -302,6 +304,7 @@ export function placed(
             drivenAt: null,
             turnedAt: null,
             held: true,
+            emergency: false,
             movingWithNone: false,
           }
         : { kind: 'lineside' },

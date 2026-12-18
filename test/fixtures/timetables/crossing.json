@@ -4,8 +4,22 @@
   "layout": "network",
   "description": "Two trains that both use the loop's main line from opposite ends, so without single-line claims they meet head-on at the loop and wait for each other for ever.",
   "trains": [
-    { "id": "up", "length": 120, "maxSpeed": 25, "acceleration": 0.6, "braking": 0.7 },
-    { "id": "down", "length": 120, "maxSpeed": 25, "acceleration": 0.6, "braking": 0.7 }
+    {
+      "id": "up",
+      "length": 120,
+      "maxSpeed": 25,
+      "acceleration": 0.6,
+      "braking": 0.7,
+      "emergencyBraking": 1.2
+    },
+    {
+      "id": "down",
+      "length": 120,
+      "maxSpeed": 25,
+      "acceleration": 0.6,
+      "braking": 0.7,
+      "emergencyBraking": 1.2
+    }
   ],
   "workings": [
     {

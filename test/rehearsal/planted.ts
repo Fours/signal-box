@@ -8,7 +8,11 @@ export interface FoundPlanted {
   readonly bug: PlantedBug;
   readonly mix: 'all' | 'nodes' | 'network' | 'railway' | 'heavy';
   readonly mode: 'contract' | 'chaos';
-  /** The lowest seed whose run broke the invariant with the bug, and not without it. */
+  /**
+   * The lowest seed whose run broke the invariant with the bug, and nothing before it, and not
+   * without it. The site stops a run at its first violation, so one that breaks something else
+   * first won't show the bug (milestone 5, T6: `clears-on-occupied`'s seed 34 stood still first).
+   */
   readonly seed: number;
   /** How many seeds the hunt ran to find it. */
   readonly seedsRun: number;
@@ -64,14 +68,14 @@ export const PLANTED_RUNS: readonly (FoundPlanted | ToleratedPlanted)[] = [
     bug: 'clears-on-occupied',
     mix: 'railway',
     mode: 'contract',
-    seed: 13,
-    seedsRun: 40,
+    seed: 93,
+    seedsRun: 93,
     invariant: 'noUnsafeAuthority',
-    message: "Train b1's cab shows authority to signal L_S3 over L_T5, where train u1 is",
-    faults: 22,
-    shrunkTo: 1,
-    runs: 38,
-    line: 'eyJzZWVkIjoxMywibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjY0NDg1Niwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo3NTE0MywiZGF0YSI6eyJ0cmFpbiI6MX19XSwidW50aWxNcyI6ODI5MjAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9VbnNhZmVBdXRob3JpdHkiLCJtZXNzYWdlIjoiVHJhaW4gYjEncyBjYWIgc2hvd3MgYXV0aG9yaXR5IHRvIHNpZ25hbCBMX1MzIG92ZXIgTF9UNSwgd2hlcmUgdHJhaW4gdTEgaXMifSwic2NlbmFyaW9WZXJzaW9uIjoiZDJjMDRiNytjaGFuZ2VzK3BsYW50ZWQ9Y2xlYXJzLW9uLW9jY3VwaWVkIiwidmVyc2lvbiI6IjEuOC4wIn0',
+    message: "Train b1's cab shows authority to signal L_S3 over L_T1, where train u1 is",
+    faults: 21,
+    shrunkTo: 2,
+    runs: 201,
+    line: 'eyJzZWVkIjo5MywibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjYwMTAwLCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjo5MjI4OSwiZGF0YSI6eyJ0cmFpbiI6OSwibG9zcyI6MC44N319LHsiYXQiOjEwNTEwMCwid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6MTYyNDEsImRhdGEiOnsidHJhaW4iOjMsImxvc3MiOjAuMTJ9fV0sInVudGlsTXMiOjEyNDYwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vVW5zYWZlQXV0aG9yaXR5IiwibWVzc2FnZSI6IlRyYWluIGIxJ3MgY2FiIHNob3dzIGF1dGhvcml0eSB0byBzaWduYWwgTF9TMyBvdmVyIExfVDEsIHdoZXJlIHRyYWluIHUxIGlzIn0sInNjZW5hcmlvVmVyc2lvbiI6ImRkYjg2NzgrY2hhbmdlcytwbGFudGVkPWNsZWFycy1vbi1vY2N1cGllZCIsInZlcnNpb24iOiIxLjguMCJ9',
   },
   {
     bug: 'releases-at-head',

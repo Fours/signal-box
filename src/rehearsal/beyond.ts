@@ -28,6 +28,7 @@ export const LIMITS = [
   'bypassedAndStuck',
   'stuckMidThrow',
   'insideBraking',
+  'alreadyOccupied',
   'onMovingPoints',
   'lateBraking',
 ] as const;
@@ -48,13 +49,17 @@ export interface BeyondOptions {
   readonly noticeMs: number;
 }
 
-/** An `obstruction` on the record, with the trains heading for it as it appeared. */
+/**
+ * An `obstruction` on the record, with the trains heading for it as it appeared, and the trains
+ * placed on the railway into its section while it lay there.
+ */
 interface ObstructionOnRecord {
   readonly id: number;
   readonly section: SectionId;
   readonly began: number;
   readonly ended: number | null;
   readonly approaching: readonly Approaching[];
+  readonly placed: readonly TrainId[];
 }
 
 /** The facts the limits judge on, from the plant's record and the areas' journals. */
@@ -178,17 +183,14 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
         throws.set(r.points, [...(throws.get(r.points) ?? []), r.at]);
         moves.set(r.points, [...(moves.get(r.points) ?? []), { to: r.to, began: r.at, lay: null }]);
         return;
-      case 'pointsDetected': {
-        // The points came to lie: the end of the move under way, if they lie where it went.
-        const list = moves.get(r.points) ?? [];
-        const last = list.at(-1);
-        if (last !== undefined && last.lay === null && last.to === r.position) {
-          list[list.length - 1] = { ...last, lay: r.at };
-        }
+      case 'pointsDetected':
+        pointsLay(r);
         return;
-      }
       case 'axleCount':
         if (r.cause === 'reset') resets.set(r.section, [...(resets.get(r.section) ?? []), r.at]);
+        return;
+      case 'trainPlaced':
+        placedOnto(r.train, r.sections);
         return;
       case 'fault':
         fault(r);
@@ -207,10 +209,33 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
     if (f.kind === 'lateBraking') lateBrakingFault(r, f.extraM);
   }
 
+  /** The points came to lie: the end of the move under way, if they lie where it went. */
+  function pointsLay(r: Extract<PlantRecord, { type: 'pointsDetected' }>): void {
+    const list = moves.get(r.points) ?? [];
+    const last = list.at(-1);
+    if (last !== undefined && last.lay === null && last.to === r.position) {
+      list[list.length - 1] = { ...last, lay: r.at };
+    }
+  }
+
+  /** A train placed on the railway into the section of an obstruction lying there. */
+  function placedOnto(train: TrainId, sections: readonly SectionId[]): void {
+    for (const o of obstructions.values()) {
+      if (o.ended === null && sections.includes(o.section)) o.placed = [...o.placed, train];
+    }
+  }
+
   function obstruction(r: Extract<PlantRecord, { type: 'fault' }>, section: SectionId): void {
     if (r.phase === 'begin') {
       const approaching = r.approaching ?? [];
-      obstructions.set(r.id, { id: r.id, section, began: r.at, ended: null, approaching });
+      obstructions.set(r.id, {
+        id: r.id,
+        section,
+        began: r.at,
+        ended: null,
+        approaching,
+        placed: [],
+      });
       return;
     }
     const o = obstructions.get(r.id);
@@ -450,8 +475,8 @@ function stuckMidThrow(facts: Facts, v: RailwayViolation): Beyond | undefined {
 
 /**
  * `insideBraking`: an obstruction appeared inside the distance a train heading for it needed to
- * stop, at its braking rate, from where it was once the area could first have known, `noticeMs`
- * later, at the speed it was going.
+ * stop, at its emergency rate (decision 0025), from where it was once the area could first have
+ * known, `noticeMs` later, at the speed it was going.
  */
 function insideBraking(facts: Facts, v: RailwayViolation): Beyond | undefined {
   if (v.invariant !== 'noCollision') return undefined;
@@ -464,12 +489,60 @@ function insideBraking(facts: Facts, v: RailwayViolation): Beyond | undefined {
     if (o.section !== sections[0] || o.began > v.time) continue;
     const a = o.approaching.find((x) => x.train === train);
     if (a === undefined) continue;
-    const needs = a.speed * noticeS + (a.speed * a.speed) / (2 * a.braking);
+    const rate = a.emergencyBraking ?? a.braking;
+    const needs = a.speed * noticeS + (a.speed * a.speed) / (2 * rate);
     if (a.metres > needs) continue;
     return {
       limit: 'insideBraking',
-      why: `the obstruction on ${o.section} appeared ${a.metres.toFixed(0)} m ahead of ${train} at ${a.speed.toFixed(1)} m/s, inside the ${needs.toFixed(0)} m it needed to stop once the area could know`,
+      why: `the obstruction on ${o.section} appeared ${a.metres.toFixed(0)} m ahead of ${train} at ${a.speed.toFixed(1)} m/s, inside the ${needs.toFixed(0)} m it needed to stop at its emergency rate once the area could know`,
     };
+  }
+  return undefined;
+}
+
+/**
+ * `alreadyOccupied`: an obstruction appeared ahead of a train whose head was already in its
+ * section, or that ran into it within `noticeMs`, before the area could know, so the section read
+ * occupied by the train itself; or it lay in a section a train was placed into as it entered the
+ * railway. No interlocking sees it: the section was occupied already, or the train came from
+ * beyond the railway (decision 0025).
+ */
+function alreadyOccupied(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  if (v.invariant !== 'noCollision') return undefined;
+  const trains = v.about.trains ?? [];
+  const sections = v.about.sections ?? [];
+  if (trains.length !== 1 || sections.length !== 1) return undefined;
+  const [train] = trains as [TrainId];
+  for (const o of facts.obstructions) {
+    if (o.section !== sections[0] || o.began > v.time) continue;
+    if (o.ended !== null && o.ended < v.time) continue;
+    if (o.approaching.some((a) => a.train === train && a.headIn === true)) {
+      return {
+        limit: 'alreadyOccupied',
+        why: `the obstruction on ${o.section} appeared ahead of ${train} in the section its head was already in, which read occupied by ${train} itself`,
+      };
+    }
+    if (o.placed.includes(train)) {
+      return {
+        limit: 'alreadyOccupied',
+        why: `${train} was placed on the railway into ${o.section}, where the obstruction already lay`,
+      };
+    }
+    const entered = facts.on.find(
+      (s) =>
+        s.train === train &&
+        s.section === o.section &&
+        s.from >= o.began &&
+        s.from - o.began <= facts.options.noticeMs &&
+        s.from <= v.time &&
+        (s.to === null || s.to >= v.time),
+    );
+    if (entered !== undefined) {
+      return {
+        limit: 'alreadyOccupied',
+        why: `${train} ran into ${o.section} ${((entered.from - o.began) / 1_000).toFixed(1)} s after the obstruction appeared there, before the area could know, so the section read occupied by ${train} itself`,
+      };
+    }
   }
   return undefined;
 }
@@ -536,6 +609,7 @@ const JUDGES: Readonly<Record<Limit, (facts: Facts, v: RailwayViolation) => Beyo
   bypassedAndStuck,
   stuckMidThrow,
   insideBraking,
+  alreadyOccupied,
   onMovingPoints,
   lateBraking,
 };

@@ -193,6 +193,7 @@ export function createPlant(options: PlantOptions): Plant {
             maxSpeed: train.maxSpeed,
             acceleration: train.acceleration,
             braking: train.braking,
+            emergencyBraking: train.emergencyBraking,
           },
           display: train.driver.kind === 'cab' ? train.driver.display : null,
         };
@@ -391,6 +392,12 @@ function checkTrain(spec: TrainSpec): void {
     if (!Number.isFinite(value) || value <= 0) {
       throw new RangeError(`Train ${spec.id}'s ${name} must be positive, got ${String(value)}`);
     }
+  }
+  const emergency = spec.emergencyBraking ?? spec.braking;
+  if (!Number.isFinite(emergency) || emergency < spec.braking) {
+    throw new RangeError(
+      `Train ${spec.id}'s emergencyBraking must be at least its braking, ${String(spec.braking)}, got ${String(emergency)}`,
+    );
   }
   const speed = spec.speed ?? 0;
   if (!Number.isFinite(speed) || speed < 0 || speed > spec.maxSpeed) {

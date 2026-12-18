@@ -75,6 +75,7 @@ export function radioActor(
           return onAir({ type: 'deliverUp', to: msg.to, message: { ...msg.message, replyTo } });
         }
         case 'authority':
+        case 'emergencyStop':
         case 'noAuthority':
           return onAir({ type: 'deliverDown', message: msg });
         case 'deliverUp':

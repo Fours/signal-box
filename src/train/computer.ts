@@ -106,6 +106,12 @@ export interface TrainComputerState {
   readonly sent: readonly { readonly seq: number; readonly at: number }[];
   /** A shortened version from an area that the train couldn't accept, until it's answered. */
   readonly refused: Readonly<Record<AreaId, number>>;
+  /**
+   * Each area's emergency stop the train is under (decision 0025): its version, and the report it
+   * answered. What the train held from the area is dropped with it, and the train stands until the
+   * area gives it a newer authority, or says it has none.
+   */
+  readonly stopped: Readonly<Record<AreaId, { readonly version: number; readonly seq: number }>>;
   /** Whether to report as soon as the cab next says where the train is. */
   readonly reportNext: boolean;
   /**
@@ -178,6 +184,11 @@ export function trainTimings(
   };
 }
 
+/** A record without one key. */
+function without<V>(record: Readonly<Record<string, V>>, key: string): Record<string, V> {
+  return Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
+}
+
 /**
  * How far a train may have run in `ms` since its odometry: at its speed then, accelerating all the
  * while.
@@ -233,7 +244,7 @@ export function trainComputer(
     // A clock reading, kept rising, so an answer to a report from an earlier run of the computer
     // matches none of this run's unless it was sent at the same reading.
     const seq = Math.max(state.seq + 1, Math.floor(at));
-    const to = new Set(state.held.map((h) => h.area));
+    const to = new Set([...state.held.map((h) => h.area), ...Object.keys(state.stopped)]);
     for (const h of state.held) if (h.accepted && 'boundary' in h.end) to.add(h.end.next);
     const here = areaOf(track, odometry.head.section);
     if (here !== undefined) to.add(here);
@@ -247,10 +258,12 @@ export function trainComputer(
         type: 'report',
         train,
         seq,
+        sentAt: at,
         head: odometry.head,
         speed: odometry.speed,
         length: odometry.characteristics.length,
-        holds: state.held.find((h) => h.area === area)?.version ?? 0,
+        holds:
+          state.stopped[area]?.version ?? state.held.find((h) => h.area === area)?.version ?? 0,
         ...(refused === undefined ? {} : { refused }),
         replyTo: me(ctx),
       };
@@ -284,6 +297,19 @@ export function trainComputer(
     const now = ctx.now();
     if (odometry === null) return;
     const basedOn = odometry.at;
+    // Under an emergency stop, from any area: brake at the emergency rate, and stand, showing
+    // nothing, until the area gives the train a new authority (decision 0025).
+    if (Object.keys(state.stopped).length > 0) {
+      cab.tell({
+        type: 'drive',
+        train,
+        targetSpeed: 0,
+        authority: null,
+        basedOn,
+        emergency: true,
+      });
+      return;
+    }
     if (run === null || run.deadline <= now) {
       // A train still running on no authority this computer holds is left undriven: its cab
       // holds and brakes on its own, under the display it shows, as the curve allows for, rather
@@ -343,6 +369,18 @@ export function trainComputer(
   };
 
   /**
+   * Whether an authority may take the train on, as far as an emergency stop goes: with no stop in
+   * place from its area, or one newer than the stop, since the area has lifted it.
+   */
+  const liftedBy = (
+    state: TrainComputerState,
+    msg: Extract<RadioDownlink, { type: 'authority' }>,
+  ): boolean => {
+    const stop = state.stopped[msg.area];
+    return stop === undefined || msg.version > stop.version;
+  };
+
+  /**
    * An authority from an area. An answer to a report the computer didn't send, or an older version
    * than it holds, is ignored. The same version renews the deadline, and if it newly says the next
    * area has accepted the train, the train reports there at once. A new one is taken up if it
@@ -361,6 +399,8 @@ export function trainComputer(
     const deadline = from + msg.ttlMs - marginMs;
     const before = state.held.find((h) => h.area === msg.area);
     if (before !== undefined && msg.version < before.version) return state;
+    if (!liftedBy(state, msg)) return state;
+    state = { ...state, stopped: without(state.stopped, msg.area) };
     const part: Held = {
       area: msg.area,
       version: msg.version,
@@ -379,9 +419,7 @@ export function trainComputer(
         : { ...state, held };
     }
     const takes = takesUp(state, held);
-    const refused = Object.fromEntries(
-      Object.entries(state.refused).filter(([a]) => a !== msg.area),
-    );
+    const refused = without(state.refused, msg.area);
     if (takes) return report({ ...state, held, refused }, ctx);
     // Refused already, and said so: the next renewal says it again. Reporting at once would answer
     // an area that repeats the version with no wait between the two, for as long as it repeats it.
@@ -391,6 +429,38 @@ export function trainComputer(
       version: msg.version,
     });
     return report({ ...state, refused: { ...refused, [msg.area]: msg.version } }, ctx);
+  };
+
+  /**
+   * An emergency stop from an area (decision 0025): answers to reports the computer didn't send,
+   * and versions older than it holds from the area, are ignored. Otherwise it can't be refused:
+   * what the train held from the area goes, it brakes at once at its emergency rate, and it
+   * reports, so the area hears it has the stop.
+   */
+  const emergencyStop = (
+    state: TrainComputerState,
+    msg: Extract<RadioDownlink, { type: 'emergencyStop' }>,
+    ctx: Ctx,
+  ): TrainComputerState => {
+    if (!state.sent.some((s) => s.seq === msg.inReplyTo)) return state;
+    state = { ...state, heard: true };
+    const before = state.held.find((h) => h.area === msg.area);
+    const stop = state.stopped[msg.area];
+    if (before !== undefined && msg.version < before.version) return state;
+    if (stop !== undefined && msg.version <= stop.version) {
+      return msg.version === stop.version && msg.inReplyTo > stop.seq
+        ? { ...state, stopped: { ...state.stopped, [msg.area]: { ...stop, seq: msg.inReplyTo } } }
+        : state;
+    }
+    ctx.log.warn('Emergency stop', { area: msg.area, version: msg.version });
+    const next: TrainComputerState = {
+      ...state,
+      held: state.held.filter((h) => h.area !== msg.area),
+      refused: without(state.refused, msg.area),
+      stopped: { ...state.stopped, [msg.area]: { version: msg.version, seq: msg.inReplyTo } },
+    };
+    drive(next, ctx);
+    return report(next, ctx);
   };
 
   /** Turns the train round, if it stands with nothing ahead of it, and registers it again. */
@@ -442,6 +512,11 @@ export function trainComputer(
     if (!state.heard && state.sent.some((s) => s.seq === msg.inReplyTo)) {
       state = { ...state, heard: true };
     }
+    // An area that has forgotten the train can't lift its stop, so the stop goes with it.
+    const stop = state.stopped[msg.area];
+    if (stop !== undefined && msg.inReplyTo >= stop.seq) {
+      state = { ...state, stopped: without(state.stopped, msg.area) };
+    }
     const before = state.held.find((h) => h.area === msg.area);
     if (before === undefined || msg.inReplyTo < before.seq) return state;
     return { ...state, held: state.held.filter((h) => h.area !== msg.area) };
@@ -479,6 +554,8 @@ export function trainComputer(
         return state;
       case 'authority':
         return authority({ ...state, radioHeardAt: ctx.now() }, msg, ctx);
+      case 'emergencyStop':
+        return emergencyStop({ ...state, radioHeardAt: ctx.now() }, msg, ctx);
       case 'noAuthority':
         return noAuthority({ ...state, radioHeardAt: ctx.now() }, msg);
       case 'changeEnds':
@@ -518,6 +595,7 @@ export function trainComputer(
         seq: 0,
         sent: [],
         refused: {},
+        stopped: {},
         reportNext: true,
         heard: false,
         cabHeardAt: ctx.now(),

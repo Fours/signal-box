@@ -64,6 +64,7 @@ import {
   releasesOf,
   timersOf,
 } from './release.js';
+import { emergencyEvents, liftEvents, emergencyReach, type Whereabouts } from './emergency.js';
 import {
   clearingEvents,
   detectorsDisagree,
@@ -118,6 +119,13 @@ export interface InterlockingOptions {
   readonly ttlMs?: number;
   /** The service braking rate of the slowest-braking train that will run, in m/s². Default 0.5. */
   readonly slowestBraking?: number;
+  /**
+   * The acceleration of the fastest-accelerating train that will run, in m/s² (decision 0025):
+   * how far a train may have run since its last report, so an occupation that far ahead may be
+   * the train itself and stops nothing. A train that accelerates faster is only stopped sooner
+   * than it need be. Default 1.
+   */
+  readonly fastestAcceleration?: number;
 }
 
 export const DEFAULT_AREA_CYCLE_MS = 500;
@@ -128,9 +136,10 @@ export const DEFAULT_SNAPSHOT_EVERY = 500;
 export const DEFAULT_FRINGE_TIMEOUT_MS = 2_000;
 export const DEFAULT_TTL_MS = 60_000;
 export const DEFAULT_SLOWEST_BRAKING = 0.5;
+export const DEFAULT_FASTEST_ACCELERATION = 1;
 
 /** The version of `AreaState`'s shape in snapshots. Bump it whenever that shape changes. */
-export const AREA_SNAPSHOT_VERSION = 7;
+export const AREA_SNAPSHOT_VERSION = 8;
 
 const STARTED: InterlockingEvent = { type: 'started', correspondence: true };
 
@@ -164,6 +173,11 @@ interface Run {
       speed: number;
       length: number;
       replyTo: ActorRef<RadioDownlink>;
+      /**
+       * When it was sent, or when it came if that was sooner, on the area's clock: a report that
+       * waited in a buffer through a failover is as old as its sending (decision 0025).
+       */
+      at: number;
     }
   >;
   /** Trains the area forgot this run, and why, for the answer to their next report. */
@@ -300,6 +314,12 @@ export function interlocking(
     options.fringeTimeoutMs ?? DEFAULT_FRINGE_TIMEOUT_MS,
   );
   const ttlMs = ttlOf(layout, options);
+  const acceleration = options.fastestAcceleration ?? DEFAULT_FASTEST_ACCELERATION;
+  if (!Number.isFinite(acceleration) || acceleration <= 0) {
+    throw new RangeError(
+      `fastestAcceleration must be a positive number of m/s², got ${String(acceleration)}`,
+    );
+  }
   const model = areaModel(layout, area, internals.planted ?? null);
   const neighbours = neighboursOf(model, options.neighbours ?? {});
   const node = options.node ?? null;
@@ -461,9 +481,34 @@ export function interlocking(
     });
   };
 
+  /** When a report was sent, by its own reading, or when it came if that was sooner. */
+  const sentAt = (msg: RadioUplink, now: number): number => Math.min(now, msg.sentAt);
+
   /** The trains whose authority is live on the area's clock now. */
   const live = (state: AreaState, run: Run, now: number): Set<TrainId> =>
     new Set(Object.keys(state.trains).filter((t) => (run.renewed.get(t) ?? now) + ttlMs > now));
+
+  /**
+   * The emergency stops due on `state` (decision 0025), by each train's last report, `heard`
+   * overriding: where its head was, and how far it may have run since it was sent, with
+   * `staleAfterMs` more for the clocks.
+   */
+  const emergencies = (
+    state: AreaState,
+    run: Run,
+    now: number,
+    heard: RadioUplink | null = null,
+  ): InterlockingEvent[] => {
+    const where = new Map<TrainId, Whereabouts>();
+    const of = (speed: number, at: number) =>
+      emergencyReach(speed, now - at + staleAfterMs, acceleration, layout.lineSpeed);
+    for (const [train, r] of run.reports)
+      where.set(train, { head: r.head, reach: of(r.speed, r.at) });
+    if (heard !== null) {
+      where.set(heard.train, { head: heard.head, reach: of(heard.speed, sentAt(heard, now)) });
+    }
+    return emergencyEvents(model, state, where, run.reported);
+  };
 
   /** Renews a train's authority: its deadline is `ttlMs` from now. */
   const renew = (train: TrainId, run: Run, ctx: Ctx): void => {
@@ -492,19 +537,25 @@ export function interlocking(
       ? releasesOf(model, state, believed, heads.set(msg.train, msg.head))
       : [];
     const heard = freed.reduce(model.onEvent, believed);
-    const events = [
+    const decided = [
       ...doubts,
       ...freed,
       ...(lapsing
         ? lapseEvents(model, state, msg.train, alive, run.overdue)
         : reportEvents(model, heard, msg, alive, run.overdue)),
     ];
+    // Then the stop it lifts, or the stops due now the area knows where the train is.
+    const after = decided.reduce(model.onEvent, state);
+    const lifted = lapsing ? [] : liftEvents(model, after, msg);
+    const stops = emergencies(lifted.reduce(model.onEvent, after), run, now, msg);
+    const events = [...decided, ...lifted, ...stops];
     run.reports.set(msg.train, {
       seq: msg.seq,
       head: msg.head,
       speed: msg.speed,
       length: msg.length,
       replyTo: msg.replyTo,
+      at: sentAt(msg, now),
     });
     const answer = (s: AreaState): void => {
       const reply = downlinkOf(
@@ -515,7 +566,9 @@ export function interlocking(
         run.gone.get(msg.train),
         isAccepted(s, run, msg.train),
       );
-      if (reply.type === 'authority') renew(msg.train, run, ctx);
+      // A stop is renewed as an authority is, so it lasts while the area hears the train, and
+      // can't lapse and hand the train on past what stopped it (decision 0025).
+      if (reply.type === 'authority' || reply.type === 'emergencyStop') renew(msg.train, run, ctx);
       // A train the area doesn't know leaves no report behind.
       else run.reports.delete(msg.train);
       msg.replyTo.tell(reply);
@@ -575,8 +628,10 @@ export function interlocking(
     const reports = new Map<TrainId, HeardReport>(run.reports);
     const after = model.onEvent(state, indicated);
     const doubts = clearingEvents(model, state, after, reports, staleAfterMs);
-    const releases = releasesOf(model, state, doubts.reduce(model.onEvent, after), heads);
-    return decide(state, [indicated, ...doubts, ...releases], ctx);
+    const doubted = doubts.reduce(model.onEvent, after);
+    const releases = releasesOf(model, state, doubted, heads);
+    const stops = emergencies(releases.reduce(model.onEvent, doubted), run, now);
+    return decide(state, [indicated, ...doubts, ...releases, ...stops], ctx);
   };
 
   type Msg<T extends InterlockingMsg['type']> = Extract<InterlockingMsg, { type: T }>;
@@ -749,8 +804,10 @@ export function interlocking(
     }
     const ids = staleObjects(model, state, run.heard, now, staleAfterMs);
     const lost: InterlockingEvent[] = ids.length === 0 ? [] : [{ type: 'indicationsLost', ids }];
-    const doubts = disagreements(lost.reduce(model.onEvent, state), run, now);
-    return decide(state, [...lost, ...doubts], ctx).thenRun((s) => {
+    const unsure = lost.reduce(model.onEvent, state);
+    const doubts = disagreements(unsure, run, now);
+    const stops = emergencies(doubts.reduce(model.onEvent, unsure), run, now);
+    return decide(state, [...lost, ...doubts, ...stops], ctx).thenRun((s) => {
       resets(s, run, now);
       send(commandsOf(outputsOf(model, s)));
       want(s);
