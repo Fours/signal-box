@@ -778,4 +778,28 @@ export const FOUND: readonly FoundBug[] = [
       'register on it. The same fix holds seed 46 in chaos mode.',
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'clear-under-tail',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 29,
+    invariant: 'liesNoticed',
+    message: "Area junction didn't notice, 3.0 s on, that J_T9's track circuit read clear over b2",
+    faults: 72,
+    shrunkTo: 1,
+    runs: 129,
+    line: 'eyJzZWVkIjoyOSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjEwODcwMCwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjo4NTEyMCwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UOSJ9fV0sInVudGlsTXMiOjExMTcwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEganVuY3Rpb24gZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgSl9UOSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIyIn0sInNjZW5hcmlvVmVyc2lvbiI6IjM3MDFlNGIiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: '3701e4b',
+    wrong:
+      "b2 ran down out of J_T8, one half of the junction's crossing, into J_T13, and " +
+      "reported with its head 2 m in. 0.9 s later the crossing's track circuit, which J_T8 " +
+      "and J_T9 share, lay clear under b2's tail, still 60 m back in J_T8. The area took " +
+      'J_T8 going clear for b2 seen to move on, since J_T13 had gone occupied ahead of it, ' +
+      "and released J_T8 with b2's tail on it for 3 s more.",
+    fix:
+      "A train seen to move on doesn't explain a section going clear while a fresh report " +
+      'still puts its tail there by more than its margin: the section is suspect, report, ' +
+      "with its crossing's other half.",
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];

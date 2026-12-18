@@ -128,6 +128,26 @@ function stillOnAtTheEdge(
 }
 
 /**
+ * The train a fresh report puts surely on a section its head has left: within the slack, its tail
+ * further back than its margin. Its head's own section isn't one: a train seen to move on from the
+ * section its head was in was heard from before it moved.
+ */
+function stillOnBy(
+  model: AreaModel,
+  state: AreaState,
+  section: SectionId,
+  reports: ReadonlyMap<TrainId, HeardReport>,
+  slackMs: number,
+): TrainId | undefined {
+  for (const [train, report] of [...reports].sort(([a], [b]) => a.localeCompare(b))) {
+    if (report.ageMs === undefined || report.ageMs > slackMs) continue;
+    if (report.head.section === section) continue;
+    if (surelyOn(model, state, report, slackMs).has(section)) return train;
+  }
+  return undefined;
+}
+
+/**
  * Whether a report puts a train's tail within its margin of the edge of the layout: its head in an
  * edge section facing the edge, run off its end by its length less the margin or more. The train
  * is gone from the section by the time the area could act on the report, so the report neither
@@ -455,12 +475,12 @@ export function clearingEvents(
   const whys = new Map(
     clearing.map((s) => [s, explanation(model, after, s, before.entered[s], reports, slackMs)]),
   );
+  const underTail = clearUnderTail(model, after, clearing, whys, reports, slackMs);
+  for (const [section, train] of underTail) suspect(section, 'report', train);
   for (const section of clearing) {
+    if (underTail.has(section)) continue;
     const entry = before.entered[section];
-    // The two halves of a crossing share a track circuit, so a train on one occupies both: the
-    // other half going clear with it is explained as that one is.
-    const partner = crossingPartner(model, section);
-    const why = whys.get(section) ?? (partner === undefined ? null : (whys.get(partner) ?? null));
+    const why = explainedWith(model, whys, section);
     if (why === 'nothing') continue;
     if (why !== null) {
       if (now.suspect[section] !== undefined) apply({ type: 'suspicionCleared', section, why });
@@ -477,6 +497,20 @@ export function clearingEvents(
     apply({ type: 'suspicionCleared', section, why: 'detectors' });
   }
   return events;
+}
+
+/**
+ * A section's going clear explained, or else its crossing's other half's: the two halves share a
+ * track circuit, so a train on one occupies both, and the other half going clear with it is
+ * explained as that one is.
+ */
+function explainedWith(
+  model: AreaModel,
+  whys: ReadonlyMap<SectionId, ClearedWhy | 'nothing' | null>,
+  section: SectionId,
+): ClearedWhy | 'nothing' | null {
+  const partner = crossingPartner(model, section);
+  return whys.get(section) ?? (partner === undefined ? null : (whys.get(partner) ?? null));
 }
 
 /**
@@ -504,6 +538,39 @@ function possiblyThere(
   ]);
   if (off) there.delete(report.head.section);
   return there;
+}
+
+/**
+ * The sections going clear that a fresh report still puts a train on, though it was seen to move
+ * on or run off the edge: its track circuit has gone clear under its tail. Each is suspected on the
+ * report, with its crossing's other half, as a report puts a train on a section lying clear, until
+ * a report puts it past (T8's hunt).
+ */
+function clearUnderTail(
+  model: AreaModel,
+  state: AreaState,
+  clearing: readonly SectionId[],
+  whys: ReadonlyMap<SectionId, ClearedWhy | 'nothing' | null>,
+  reports: ReadonlyMap<TrainId, HeardReport>,
+  slackMs: number,
+): Map<SectionId, TrainId> {
+  const under = new Map<SectionId, TrainId>();
+  for (const section of clearing) {
+    if (whys.get(section) !== 'sequence') continue;
+    const still = stillOnBy(model, state, section, reports, slackMs);
+    if (still === undefined) continue;
+    for (const s of withPartners(model, new Set([section]))) under.set(s, still);
+  }
+  return under;
+}
+
+/** A set of sections with the other half of each crossing any of them is half of, added. */
+function withPartners(model: AreaModel, sections: Set<SectionId>): Set<SectionId> {
+  for (const s of [...sections]) {
+    const partner = crossingPartner(model, s);
+    if (partner !== undefined) sections.add(partner);
+  }
+  return sections;
 }
 
 /** The other half of the crossing a section is half of, if it is. */

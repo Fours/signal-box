@@ -123,6 +123,32 @@ describe('what explains a section going clear', () => {
     expect(state.entered).toEqual({ T3: { train: 'A', from: ['T2'], nothing: false } });
   });
 
+  it('not a train seen to move on, while a fresh report still puts its tail in the section (T8)', () => {
+    // The hunt's seed 46 of heavy, in chaos mode: J_T1's track circuit lay clear under u1's tail as
+    // its head ran on, and only its next renewal, 5 s on, told the junction.
+    const moving = run(withA(), { ...CLEAR, T1: true, T2: true }).state;
+    const goneClear = (head: TrainHead, ageMs: number, speed = 5) =>
+      indicate(
+        moving,
+        tc({ ...CLEAR, T2: true }),
+        new Map([['A', { ...report(head, speed), ageMs }]]),
+      ).doubts;
+    // Its tail 40 m back in T1, past its margin of 10 m and 2 s at 5 m/s.
+    expect(goneClear(up('T2', 10), 0)).toEqual([
+      { type: 'sectionSuspect', section: 'T1', why: 'report', train: 'A' },
+    ]);
+    expect(goneClear(up('T2', 10), 2_000)).toHaveLength(1);
+    // Older than the slack, or its tail within its margin of the joint: the train moved on.
+    expect(goneClear(up('T2', 10), 2_500)).toEqual([]);
+    expect(goneClear(up('T2', 35), 0)).toEqual([]);
+    expect(goneClear(up('T2', 10), 0, 20)).toEqual([]);
+    // With no age, as a report from before T8 has, it's no evidence.
+    expect(
+      indicate(moving, tc({ ...CLEAR, T2: true }), new Map([['A', report(up('T2', 10), 5)]]))
+        .doubts,
+    ).toEqual([]);
+  });
+
   it('not a section ahead that went occupied before the train came, nor one behind', () => {
     // T3 went occupied while T2 was clear: whatever is in T3, it isn't the train from T2.
     const ahead = run(
