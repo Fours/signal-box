@@ -943,7 +943,8 @@ function struck(v: RailwayViolation): { train: TrainId; section: SectionId } | u
  * `staleAfterMs` at its speed then (decision 0025). Whatever a report's age, the area's reach of it
  * goes at least that far past where the train could be. From the section's nearer end to the
  * obstruction, as the record doesn't say which end the train came in by, which errs to the narrow
- * side.
+ * side. Never on a section with an axle counter, which counts a train's axles in, so the area could
+ * tell an obstruction there from the train's head (the emergency stop's `uncounted`).
  */
 function shortOf(
   facts: Facts,
@@ -952,7 +953,7 @@ function shortOf(
 ): { short: number; allows: number } | undefined {
   const a = o.approaching.find((x) => x.train === train && x.headIn !== true);
   const length = facts.layout.sections.find((s) => s.id === o.section)?.length;
-  if (a === undefined || length === undefined) return undefined;
+  if (a === undefined || length === undefined || facts.counted.has(o.section)) return undefined;
   const short = a.metres - Math.min(o.offset, length - o.offset);
   const allows = 10 + a.speed * (DEFAULT_STALE_AFTER_MS / 1_000);
   return short >= 0 && short <= allows ? { short, allows } : undefined;

@@ -717,6 +717,18 @@ describe('alreadyOccupied (milestone 5, T6)', () => {
     // Further short than that: the area could tell it from u1. Or u1 never ran into the section.
     expect(judge(short(65.5), [], v(20_000))).toBeUndefined();
     expect(judge(short(62.2, false), [], v(20_000))).toBeUndefined();
+    // Nor on a section with an axle counter, which would count u1's axles in: J_T2.
+    const counted = short(62.2).map((r) =>
+      r.type === 'fault' && r.fault.kind === 'obstruction'
+        ? { ...r, fault: { ...r.fault, section: 'J_T2', offset: 50 } }
+        : r.type === 'trainEntered'
+          ? { ...r, section: 'J_T2' }
+          : r.type === 'incident'
+            ? { ...r, section: 'J_T2' }
+            : r,
+    ) as PlantRecord[];
+    const onJ_T2 = { ...v(20_000), about: { trains: ['u1'], sections: ['J_T2'] } };
+    expect(judge(counted, [], onJ_T2)).toBeUndefined();
   });
 
   it('does not mark one ahead of a train in the section before, one that had gone, or another train', () => {
