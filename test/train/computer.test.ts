@@ -490,6 +490,54 @@ describe('what the computer ignores', () => {
     expect(new Set(to())).toEqual(new Set([terminus.ref]));
   });
 
+  it("reports its head as old as the cab's reading of it, which may have waited in a buffer (T8)", async () => {
+    // The hunt's seed 520 of nodes: u4's computer, started again as its node came back, was handed
+    // the cab's readings of the last 4.6 s at once, and reported the first as now. The terminus,
+    // believing u4 80 m into T_T16, stopped it for T_T15 ahead, where u4's own head was.
+    const layout = builtIn('network');
+    const radio = kit.probe<RadioCommand>('radio');
+    const ref = kit.system.spawn(
+      trainComputer({
+        layout,
+        train: 'u2',
+        cab: kit.probe<CabCommand>('cab').ref,
+        radio: radio.ref,
+        areas: {
+          terminus: kit.probe<RadioUplink>('terminus').ref,
+          single: kit.probe<RadioUplink>('single').ref,
+          junction: kit.probe<RadioUplink>('junction').ref,
+        },
+      }),
+      'train-u2',
+    );
+    await kit.advance(5_000);
+    const read = (section: string, at: number) => ({
+      type: 'odometry' as const,
+      train: 'u2',
+      at,
+      head: { section, offset: 1, direction: 'down' as const },
+      speed: 10,
+      characteristics: {
+        length: 120,
+        maxSpeed: 25,
+        acceleration: 0.6,
+        braking: 0.7,
+        emergencyBraking: 1.2,
+      },
+      display: null,
+    });
+    const sent = () =>
+      radio.messages().flatMap((m) => (m.type === 'uplink' ? [m.message.sentAt] : []));
+    ref.tell(read('T_T16', 400));
+    ref.tell(read('T_T15', 1_500));
+    await kit.settle();
+    expect(new Set(sent())).toEqual(new Set([400, 1_500]));
+    // Read now, it's as old as now.
+    ref.tell(read('L_T9', 5_000));
+    await kit.settle();
+    expect(new Set(sent())).toEqual(new Set([5_000]));
+  });
+
   it('reports at once as its head comes into another section, and not as it runs on in one (milestone 5, T4)', async () => {
     // So the area can check the section's track circuit against the train within a radio round
     // trip, not a renewal later (decision 0023).

@@ -11,9 +11,11 @@ export interface RadioUplink {
   readonly train: TrainId;
   readonly seq: number;
   /**
-   * When the computer sent it, in ms on its clock: how old the area judges the report to be, since
-   * a message can wait in a buffer while a node fails over (decision 0025). Assumes the train's
-   * clock and the area's agree, as in-cab radio's timestamps do.
+   * When the computer sent it, in ms on its clock, or when the cab read the head it gives, if
+   * that's earlier: how old the area judges the report to be, since a message can wait in a buffer
+   * while a node fails over, the cab's readings as well as the report (decision 0025, and T8's
+   * hunt). Assumes the train's clock, the cab's and the area's agree, as in-cab radio's timestamps
+   * do.
    */
   readonly sentAt: number;
   readonly head: TrainHead;

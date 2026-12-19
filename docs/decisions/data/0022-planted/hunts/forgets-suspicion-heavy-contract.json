@@ -1,47 +1,47 @@
 {
-  "version": "c15dd47+changes",
+  "version": "0507a9e+changes",
   "mode": "contract",
   "mix": "heavy",
   "seeds": {
     "from": 1,
     "to": 1000
   },
-  "ran": 97,
-  "runs": 668,
-  "ms": 1378231,
+  "ran": 99,
+  "runs": 663,
+  "ms": 1375467,
   "workers": 8,
   "workerHeapMb": 768,
   "node": "v26.12.1",
-  "faults": 6067,
+  "faults": 6201,
   "violated": {
     "liesNoticed": 1
   },
   "failed": 1,
-  "expected": 68,
+  "expected": 61,
   "checkedTwice": 0,
   "expectedBy": {
     "noCollision: alreadyOccupied": 2,
     "noCollision: insideBraking": 12,
-    "noOverrun: lateBraking": 12,
+    "noOverrun: lateBraking": 13,
     "noPointsUnderTrain: onMovingPoints": 1,
     "timetableRecovers: correspondenceOutlasting": 32,
     "timetableRecovers: overran": 12,
-    "timetableRecovers: stopOutlasting": 16,
+    "timetableRecovers: stopOutlasting": 8,
     "timetableRecovers: stoppedForGood": 13,
-    "timetableRecovers: stranded": 5,
+    "timetableRecovers: stranded": 1,
     "timetableRecovers: suspectOutlasting": 8
   },
   "lies": {
     "trackCircuitClear": {
-      "drawn": 227,
-      "hid": 45,
-      "noticed": 44,
+      "drawn": 232,
+      "hid": 46,
+      "noticed": 45,
       "beyond": {},
       "unnoticed": 1,
-      "underNodeFault": 22
+      "underNodeFault": 21
     },
     "detectionBypassed": {
-      "drawn": 211,
+      "drawn": 215,
       "hid": 0,
       "noticed": 0,
       "beyond": {},
@@ -49,23 +49,23 @@
       "underNodeFault": 0
     },
     "detectionStuck": {
-      "drawn": 227,
-      "hid": 127,
-      "noticed": 127,
+      "drawn": 232,
+      "hid": 130,
+      "noticed": 130,
       "beyond": {},
       "unnoticed": 0,
-      "underNodeFault": 86
+      "underNodeFault": 89
     },
     "axleCounterClear": {
-      "drawn": 227,
-      "hid": 52,
-      "noticed": 52,
+      "drawn": 228,
+      "hid": 54,
+      "noticed": 54,
       "beyond": {},
       "unnoticed": 0,
-      "underNodeFault": 31
+      "underNodeFault": 32
     }
   },
-  "liesUnderNodeFaults": 78,
+  "liesUnderNodeFaults": 80,
   "nondeterministic": [],
   "shrunk": [
     {
@@ -76,7 +76,7 @@
       "shrunkTo": 7,
       "untilMs": 1200000,
       "runs": 503,
-      "line": "eyJzZWVkIjo4OSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjQ0Mzk4LCJwYXVzZSI6Im5vZGUtMSIsIm1zIjo0NDI0fSx7ImF0IjoxNzIzMDAsIndvcmxkIjoiZGV0ZWN0aW9uU3R1Y2siLCJtcyI6MTYxLCJkYXRhIjp7InBvaW50cyI6IkpfUDMiLCJwb3NpdGlvbiI6InJldmVyc2UifX0seyJhdCI6NTQ0NzEzLCJraWxsIjoibm9kZS0xIiwicmVzdGFydEFmdGVyTXMiOjM4ODZ9LHsiYXQiOjYwMDU3OCwiZGlzayI6ImhhbmciLCJtcyI6NzE0Mn0seyJhdCI6NjIwNTk2LCJjdXQiOiJub2RlLTEiLCJtcyI6NzE2NH0seyJhdCI6NjI3OTUwLCJsZWF2ZSI6Im5vZGUtMyIsInJlam9pbkFmdGVyTXMiOjQ3NH0seyJhdCI6NjI4NDQ2LCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjY3NDAyLCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxIn19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEganVuY3Rpb24gZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgSl9UMSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIxIn0sInNjZW5hcmlvVmVyc2lvbiI6ImMxNWRkNDcrY2hhbmdlcytwbGFudGVkPWZvcmdldHMtc3VzcGljaW9uIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "line": "eyJzZWVkIjo4OSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjQ0Mzg3LCJwYXVzZSI6Im5vZGUtMSIsIm1zIjo0NDI0fSx7ImF0IjoxNzIzMDAsIndvcmxkIjoiZGV0ZWN0aW9uU3R1Y2siLCJtcyI6MTYxLCJkYXRhIjp7InBvaW50cyI6IkpfUDMiLCJwb3NpdGlvbiI6InJldmVyc2UifX0seyJhdCI6NTQ0NzEzLCJraWxsIjoibm9kZS0xIiwicmVzdGFydEFmdGVyTXMiOjM4ODZ9LHsiYXQiOjYwMDU3OCwiZGlzayI6ImhhbmciLCJtcyI6NzE0Mn0seyJhdCI6NjIwNTk2LCJjdXQiOiJub2RlLTEiLCJtcyI6NzE2NH0seyJhdCI6NjI3OTkyLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjY3NDAyLCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxIn19LHsiYXQiOjYyODA1OSwibGVhdmUiOiJub2RlLTMiLCJyZWpvaW5BZnRlck1zIjo0NzR9XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEganVuY3Rpb24gZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgSl9UMSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIxIn0sInNjZW5hcmlvVmVyc2lvbiI6IjA1MDdhOWUrY2hhbmdlcytwbGFudGVkPWZvcmdldHMtc3VzcGljaW9uIiwidmVyc2lvbiI6IjEuOC4wIn0",
       "without": [],
       "excused": []
     }
@@ -120,7 +120,7 @@
       "shrunkTo": 7,
       "untilMs": 1200000,
       "runs": 503,
-      "line": "eyJzZWVkIjo4OSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjQ0Mzk4LCJwYXVzZSI6Im5vZGUtMSIsIm1zIjo0NDI0fSx7ImF0IjoxNzIzMDAsIndvcmxkIjoiZGV0ZWN0aW9uU3R1Y2siLCJtcyI6MTYxLCJkYXRhIjp7InBvaW50cyI6IkpfUDMiLCJwb3NpdGlvbiI6InJldmVyc2UifX0seyJhdCI6NTQ0NzEzLCJraWxsIjoibm9kZS0xIiwicmVzdGFydEFmdGVyTXMiOjM4ODZ9LHsiYXQiOjYwMDU3OCwiZGlzayI6ImhhbmciLCJtcyI6NzE0Mn0seyJhdCI6NjIwNTk2LCJjdXQiOiJub2RlLTEiLCJtcyI6NzE2NH0seyJhdCI6NjI3OTUwLCJsZWF2ZSI6Im5vZGUtMyIsInJlam9pbkFmdGVyTXMiOjQ3NH0seyJhdCI6NjI4NDQ2LCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjY3NDAyLCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxIn19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEganVuY3Rpb24gZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgSl9UMSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIxIn0sInNjZW5hcmlvVmVyc2lvbiI6ImMxNWRkNDcrY2hhbmdlcytwbGFudGVkPWZvcmdldHMtc3VzcGljaW9uIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "line": "eyJzZWVkIjo4OSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjQ0Mzg3LCJwYXVzZSI6Im5vZGUtMSIsIm1zIjo0NDI0fSx7ImF0IjoxNzIzMDAsIndvcmxkIjoiZGV0ZWN0aW9uU3R1Y2siLCJtcyI6MTYxLCJkYXRhIjp7InBvaW50cyI6IkpfUDMiLCJwb3NpdGlvbiI6InJldmVyc2UifX0seyJhdCI6NTQ0NzEzLCJraWxsIjoibm9kZS0xIiwicmVzdGFydEFmdGVyTXMiOjM4ODZ9LHsiYXQiOjYwMDU3OCwiZGlzayI6ImhhbmciLCJtcyI6NzE0Mn0seyJhdCI6NjIwNTk2LCJjdXQiOiJub2RlLTEiLCJtcyI6NzE2NH0seyJhdCI6NjI3OTkyLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjY3NDAyLCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxIn19LHsiYXQiOjYyODA1OSwibGVhdmUiOiJub2RlLTMiLCJyZWpvaW5BZnRlck1zIjo0NzR9XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEganVuY3Rpb24gZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgSl9UMSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIxIn0sInNjZW5hcmlvVmVyc2lvbiI6IjA1MDdhOWUrY2hhbmdlcytwbGFudGVkPWZvcmdldHMtc3VzcGljaW9uIiwidmVyc2lvbiI6IjEuOC4wIn0",
       "without": [],
       "excused": []
     },

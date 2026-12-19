@@ -250,6 +250,11 @@ export function trainComputer(
     if (here !== undefined) to.add(here);
     const berth = berthAreaOf(track, odometry.head);
     if (berth !== undefined) to.add(berth);
+    // As old as what it says: the cab's reading of the head, which may have waited in a buffer
+    // while the computer's node failed over, on the plant's clock, which the train's agrees with
+    // (T8's hunt: a computer started again reported its head of 4.6 s before as now, and the area
+    // stopped it for its own head ahead).
+    const sentAt = Math.min(at, odometry.at);
     for (const area of [...to].sort()) {
       const ref = areas[area];
       if (ref === undefined) continue;
@@ -258,7 +263,7 @@ export function trainComputer(
         type: 'report',
         train,
         seq,
-        sentAt: at,
+        sentAt,
         head: odometry.head,
         speed: odometry.speed,
         length: odometry.characteristics.length,

@@ -950,4 +950,31 @@ export const FOUND: readonly FoundBug[] = [
       'lands. Nothing that lets a train move goes before its write.',
     test: 'test/interlocking/authority.test.ts',
   },
+  {
+    name: 'old-reading',
+    mix: 'nodes',
+    mode: 'contract',
+    seed: 520,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+    faults: 42,
+    shrunkTo: 8,
+    runs: 501,
+    line: 'eyJzZWVkIjo1MjAsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0Ijo5MTcwMCwid29ybGQiOiJyYWRpb0RlbGF5IiwibXMiOjQyNDc4LCJkYXRhIjp7InRyYWluIjoxLCJtYXhNcyI6MTg5Mn19LHsiYXQiOjI4NDUzOSwid29ybGQiOiJyYWRpb0RlbGF5IiwibXMiOjUzMTYxLCJkYXRhIjp7InRyYWluIjoxLCJtYXhNcyI6MzIwNn19LHsiYXQiOjM3Mjk2Miwia2lsbCI6Im5vZGUtMyIsInJlc3RhcnRBZnRlck1zIjoyNzYzfSx7ImF0Ijo1MjczOTYsIndvcmxkIjoicmFkaW9EZWxheSIsIm1zIjoyODIyMiwiZGF0YSI6eyJ0cmFpbiI6MCwibWF4TXMiOjU3NjV9fSx7ImF0Ijo2MDk3MTksIndvcmxkIjoicG9pbnRzVW5kZXRlY3RlZCIsIm1zIjoyNjU5NCwiZGF0YSI6eyJwb2ludHMiOiJUX1A2In19LHsiYXQiOjY2MzY5MSwiZGlzayI6ImhhbmciLCJtcyI6NjgyMH0seyJhdCI6NzE4MDk1LCJraWxsIjoibm9kZS0zIiwicmVzdGFydEFmdGVyTXMiOjE5MDV9LHsiYXQiOjcxOTk5OCwicGF1c2UiOiJub2RlLTIiLCJtcyI6MX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA3MjAuMCBzIHRvIDExNDAuMCBzLCA0MjAuMCBzIGFmdGVyIHRoZSBmYXVsdHMgZW5kZWQ6IHUxLCB1NCBvbiBpdCByZWFjaGVkIG5vIGNhbGwgYW5kIGRpZG4ndCBsZWF2ZSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI4OGNhMWUzIiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: '88ca1e3',
+    wrong:
+      "u4's computer restarted on node-3, killed at 718.1 s and back 1.9 s later. The cab's " +
+      'readings of where u4 stood had waited in a buffer through the failover, and the computer ' +
+      'reported each as it came, stamped with the time it was sent, not the time the cab read ' +
+      "it: u4's head 80 m into T_T16 as if just now, when it had long since moved on. The " +
+      "terminus took T_T15, where u4's head was, for a section ahead of it gone occupied, and " +
+      'stopped u4 for it. A stop for the section a train stands in is never lifted, and the ' +
+      'railway stood still.',
+    fix:
+      'A report says when the cab read the head it gives, if that was earlier than its sending, ' +
+      'so the area times the reach from the reading, and a reading held in a buffer is as old ' +
+      'as it is.',
+    test: 'test/train/computer.test.ts',
+  },
 ];

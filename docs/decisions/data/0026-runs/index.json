@@ -24,6 +24,12 @@
     "message": "Area single didn't notice, 3.0 s on, that L_T10's track circuit read clear over u2"
   },
   {
+    "name": "old-reading",
+    "bug": null,
+    "invariant": "timetableRecovers",
+    "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave"
+  },
+  {
     "name": "standing-tail",
     "bug": null,
     "invariant": "noUnsafeAuthority",
