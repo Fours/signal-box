@@ -502,6 +502,57 @@ describe('insideBraking', () => {
   });
 });
 
+describe('areaAway (T8)', () => {
+  // Seed 762 of heavy, shrunk: the junction waited 10 s on an append whose reply was lost, from
+  // 570.4 s until it started again at 580.2 s, and an obstruction fell 246 m ahead of u2 at
+  // 20 m/s 3 s into that, 19 m further than it needed to stop had the area been there to know.
+  const struck = (metres: number): PlantRecord[] => [
+    placed(1_000, 'u2', ['J_T14'], 'down'),
+    begin(
+      5_000,
+      1,
+      { kind: 'obstruction', section: 'J_T1', offset: 200 },
+      { approaching: [{ train: 'u2', metres, speed: 20, braking: 0.7, emergencyBraking: 1.2 }] },
+    ),
+    incident(18_000, { kind: 'obstructionStruck', train: 'u2', section: 'J_T1', fault: 1 }),
+  ];
+  const lost: HistoryEntry = {
+    kind: 'db',
+    time: 2_000,
+    node: 'node-1',
+    op: 'journal.append',
+    target: `${junction}@1+1`,
+    applied: true,
+    ok: true,
+    reply: 'lost',
+  };
+  const back = (at: number): Append => inJunction(at, { type: 'started' });
+  const v: RailwayViolation = {
+    invariant: 'noCollision',
+    message: 'The plant recorded train u2 striking the obstruction on J_T1',
+    time: 18_000,
+    about: { trains: ['u2'], sections: ['J_T1'] },
+  };
+  const at = (metres: number, appends: Append[], extra: HistoryEntry[] = [lost]) =>
+    limitsOf(layout, history({ records: struck(metres), appends, extra }), { noticeMs })(v);
+
+  it('marks an obstruction a train was inside its braking of once the area was back to know', () => {
+    // Back at 12 s, it knows by 15 s, 10 s on: 200 m at 20 m/s, and 167 m to stop.
+    expect(at(360, [back(12_000)])).toEqual({
+      limit: 'areaAway',
+      why: 'the obstruction on J_T1 appeared 360 m ahead of u2 at 20.0 m/s while area junction was away, until 12.0 s, inside what it needed to stop once the area could know',
+    });
+  });
+
+  it('does not mark one further off than that, or one with the area there throughout', () => {
+    expect(at(370, [back(12_000)])).toBeUndefined();
+    // Not away: insideBraking judges it, from the 3 s the area takes to know, and 360 m is room.
+    expect(at(360, [], [])).toBeUndefined();
+    // Back before the obstruction fell.
+    expect(at(360, [back(4_000)])).toBeUndefined();
+  });
+});
+
 describe('stopUnheard (T8)', () => {
   // Seed 897 of heavy, shrunk: u1's radio was cut 29 s before an obstruction appeared 114 m ahead
   // of it at 13 m/s, room enough to stop, and stayed cut until after it struck it.
@@ -634,6 +685,31 @@ describe('alreadyOccupied (milestone 5, T6)', () => {
     });
     // Come onto it 10 s after: the area could have known.
     expect(judge(behind(12_000), [], v(20_000))).toBeUndefined();
+  });
+
+  it('marks one a train was short of by less than its report may be out by, then ran into (T8)', () => {
+    // Contract heavy seed 371, shrunk: an obstruction fell 46 m into T_T6 as u2, at 2.6 m/s, was
+    // 12.2 m short of it, inside the 15.2 m the area allows: the reach of any report from u2 covers
+    // T_T6, so its going occupied read as u2's head, and u2 ran into it 3.1 s later. Here J_T1,
+    // the obstruction 50 m in from its nearer end.
+    const short = (metres: number, enters = true): PlantRecord[] => [
+      placed(1_000, 'u1', ['J_T14'], 'down'),
+      begin(
+        2_000,
+        1,
+        { kind: 'obstruction', section: 'J_T1', offset: 350 },
+        { approaching: [{ train: 'u1', metres, speed: 2.6, braking: 0.7, emergencyBraking: 1.2 }] },
+      ),
+      ...(enters ? [entered(5_100, 'u1', 'J_T1', 'down')] : []),
+      incident(20_000, { kind: 'obstructionStruck', train: 'u1', section: 'J_T1', fault: 1 }),
+    ];
+    expect(judge(short(62.2), [], v(20_000))).toEqual({
+      limit: 'alreadyOccupied',
+      why: 'the obstruction on J_T1 appeared as u1 was 12.2 m short of it, inside the 15.2 m the area allows its report to be out by, so the section read occupied by u1 itself',
+    });
+    // Further short than that: the area could tell it from u1. Or u1 never ran into the section.
+    expect(judge(short(65.5), [], v(20_000))).toBeUndefined();
+    expect(judge(short(62.2, false), [], v(20_000))).toBeUndefined();
   });
 
   it('does not mark one ahead of a train in the section before, one that had gone, or another train', () => {

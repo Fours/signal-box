@@ -6,7 +6,7 @@
 // restarted or lost its indications. Never because a lie was merely under way. A planted bug that
 // switches off a cross-check must still be found as a violation (T7).
 import type { History } from '@kylewillett/troupe/rehearsal';
-import { DEFAULT_SLOWEST_BRAKING } from '../interlocking/index.js';
+import { DEFAULT_SLOWEST_BRAKING, DEFAULT_STALE_AFTER_MS } from '../interlocking/index.js';
 import {
   shortestOverlap,
   type Layout,
@@ -37,6 +37,7 @@ export const LIMITS = [
   'stuckMidThrow',
   'insideBraking',
   'stopUnheard',
+  'areaAway',
   'alreadyOccupied',
   'onMovingPoints',
   'lateBraking',
@@ -50,7 +51,7 @@ export type Limit = (typeof LIMITS)[number];
  * excuse it, and the narrowness check (T7) counts only them. Every other limit is judged on the
  * plant's record alone, the faults and where trains were, whatever the area did.
  */
-export const LIMITS_ON_THE_AREA: readonly Limit[] = ['unseenUnheard', 'resetOverTrain'];
+export const LIMITS_ON_THE_AREA: readonly Limit[] = ['unseenUnheard', 'resetOverTrain', 'areaAway'];
 
 /** A limit a violation hit, and why, in words. */
 export interface Beyond {
@@ -76,6 +77,8 @@ export interface BeyondOptions {
 interface ObstructionOnRecord {
   readonly id: number;
   readonly section: SectionId;
+  /** How far into its section it lay, from the section's first end. */
+  readonly offset: number;
   readonly began: number;
   readonly ended: number | null;
   readonly approaching: readonly Approaching[];
@@ -280,7 +283,7 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
     const radio = f.kind === 'radioCut' || f.kind === 'radioLoss' || f.kind === 'radioDelay';
     if (radio && r.train !== undefined) span(radioFaults, r.train, r);
     if (f.kind === 'trackCircuitFailed') span(failures, f.section, r);
-    if (f.kind === 'obstruction') obstruction(r, f.section);
+    if (f.kind === 'obstruction') obstruction(r, f.section, f.offset);
     if (f.kind === 'pointsStuck') pointsStuck(r, f.points);
     if (f.kind === 'lateBraking') lateBrakingFault(r, f.extraM);
   }
@@ -313,12 +316,17 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
     }
   }
 
-  function obstruction(r: Extract<PlantRecord, { type: 'fault' }>, section: SectionId): void {
+  function obstruction(
+    r: Extract<PlantRecord, { type: 'fault' }>,
+    section: SectionId,
+    offset: number,
+  ): void {
     if (r.phase === 'begin') {
       const approaching = r.approaching ?? [];
       obstructions.set(r.id, {
         id: r.id,
         section,
+        offset,
         began: r.at,
         ended: null,
         approaching,
@@ -787,6 +795,39 @@ function stopUnheard(facts: Facts, v: RailwayViolation): Beyond | undefined {
 }
 
 /**
+ * `areaAway`: an obstruction appeared ahead of a train while the area it lay in was away, its node
+ * killed, paused or cut off, or the area waiting on an append whose reply was lost (`away`), and
+ * by the time the area was back and could know, `noticeMs` after, the train was inside the
+ * distance it needed to stop at its emergency rate, at the speed it was going. An area that can't
+ * run can't stop a train, and a train runs on the authority it holds (decision 0011). It counts
+ * the area's being away, which a bug could bring about, so it's one of `LIMITS_ON_THE_AREA` (T8's
+ * hunt: seed 762 of `heavy`, shrunk, the junction waiting 10 s on a lost reply as an obstruction
+ * fell 246 m ahead of u2 at 20 m/s, 19 m further than it needed).
+ */
+function areaAway(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  const hit = struck(v);
+  const area = facts.areas().get(facts.areaOf.get(hit?.section ?? '') ?? '');
+  if (hit === undefined || area === undefined) return undefined;
+  const { train } = hit;
+  for (const o of facts.obstructions) {
+    if (o.section !== hit.section || o.began > v.time) continue;
+    const a = o.approaching.find((x) => x.train === train);
+    const away = area.away.find((s) => s.from <= o.began && (s.to === null || s.to > o.began));
+    if (a === undefined || away === undefined) continue;
+    const back = away.to ?? Infinity;
+    const knowsS = (back - o.began + facts.options.noticeMs) / 1_000;
+    const rate = a.emergencyBraking ?? a.braking;
+    const needs = a.speed * knowsS + (a.speed * a.speed) / (2 * rate);
+    if (a.metres > needs) continue;
+    return {
+      limit: 'areaAway',
+      why: `the obstruction on ${o.section} appeared ${a.metres.toFixed(0)} m ahead of ${train} at ${a.speed.toFixed(1)} m/s while area ${area.area} was away, ${back === Infinity ? 'for good' : `until ${(back / 1_000).toFixed(1)} s`}, inside what it needed to stop once the area could know`,
+    };
+  }
+  return undefined;
+}
+
+/**
  * `insideBraking`: an obstruction appeared inside the distance a train heading for it needed to
  * stop, at its emergency rate (decision 0025), from where it was once the area could first have
  * known, `noticeMs` later, at the speed it was going.
@@ -820,59 +861,88 @@ function insideBraking(facts: Facts, v: RailwayViolation): Beyond | undefined {
  * railway. No interlocking sees it: the section was occupied already, or the train came from
  * beyond the railway (decision 0025). Also, since T8, a train on the section throughout, from the
  * obstruction appearing to the strike, as one that turns in a platform to run back onto what fell
- * behind it: the section never read anything but occupied by the train.
+ * behind it: the section never read anything but occupied by the train. And a train that ran into
+ * the section from short of it by no more than the area allows its report to be out by, which the
+ * area's reach of any report covers, so it takes the section's going occupied for the train's head
+ * (T8's hunt: seed 371 of `heavy`, shrunk, u2 12.2 m short of T_T6 at 2.6 m/s).
  */
 function alreadyOccupied(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  const hit = struck(v);
+  if (hit === undefined) return undefined;
+  for (const o of facts.obstructions) {
+    if (o.section !== hit.section || o.began > v.time) continue;
+    if (o.ended !== null && o.ended < v.time) continue;
+    const why = readByTrain(facts, o, hit.train, v.time);
+    if (why !== undefined) return { limit: 'alreadyOccupied', why };
+  }
+  return undefined;
+}
+
+/** Why an obstruction's section read occupied by the train that struck it at `time`, if it did. */
+function readByTrain(
+  facts: Facts,
+  o: ObstructionOnRecord,
+  train: TrainId,
+  time: number,
+): string | undefined {
+  if (o.approaching.some((a) => a.train === train && a.headIn === true)) {
+    return `the obstruction on ${o.section} appeared ahead of ${train} in the section its head was already in, which read occupied by ${train} itself`;
+  }
+  if (o.placed.includes(train)) {
+    return `${train} was placed on the railway into ${o.section}, where the obstruction already lay`;
+  }
+  const on = facts.on.filter((s) => s.train === train && s.section === o.section);
+  if (on.some((s) => s.from <= o.began && (s.to === null || s.to >= time))) {
+    return `${train} stood or ran on ${o.section} from before the obstruction appeared there to the strike, so the section read occupied by ${train} itself throughout`;
+  }
+  const entered = on.find(
+    (s) =>
+      s.from >= o.began &&
+      s.from - o.began <= facts.options.noticeMs &&
+      s.from <= time &&
+      (s.to === null || s.to >= time),
+  );
+  if (entered !== undefined) {
+    return `${train} ran into ${o.section} ${((entered.from - o.began) / 1_000).toFixed(1)} s after the obstruction appeared there, before the area could know, so the section read occupied by ${train} itself`;
+  }
+  const near = shortOf(facts, o, train);
+  if (near !== undefined && on.some((s) => s.from >= o.began && s.from <= time)) {
+    return `the obstruction on ${o.section} appeared as ${train} was ${near.short.toFixed(1)} m short of it, inside the ${near.allows.toFixed(1)} m the area allows its report to be out by, so the section read occupied by ${train} itself`;
+  }
+  return undefined;
+}
+
+/** The train and the section a `noCollision` names, if one of each: a train that struck an obstruction. */
+function struck(v: RailwayViolation): { train: TrainId; section: SectionId } | undefined {
   if (v.invariant !== 'noCollision') return undefined;
   const trains = v.about.trains ?? [];
   const sections = v.about.sections ?? [];
-  if (trains.length !== 1 || sections.length !== 1) return undefined;
-  const [train] = trains as [TrainId];
-  for (const o of facts.obstructions) {
-    if (o.section !== sections[0] || o.began > v.time) continue;
-    if (o.ended !== null && o.ended < v.time) continue;
-    if (o.approaching.some((a) => a.train === train && a.headIn === true)) {
-      return {
-        limit: 'alreadyOccupied',
-        why: `the obstruction on ${o.section} appeared ahead of ${train} in the section its head was already in, which read occupied by ${train} itself`,
-      };
-    }
-    if (o.placed.includes(train)) {
-      return {
-        limit: 'alreadyOccupied',
-        why: `${train} was placed on the railway into ${o.section}, where the obstruction already lay`,
-      };
-    }
-    const throughout = facts.on.some(
-      (s) =>
-        s.train === train &&
-        s.section === o.section &&
-        s.from <= o.began &&
-        (s.to === null || s.to >= v.time),
-    );
-    if (throughout) {
-      return {
-        limit: 'alreadyOccupied',
-        why: `${train} stood or ran on ${o.section} from before the obstruction appeared there to the strike, so the section read occupied by ${train} itself throughout`,
-      };
-    }
-    const entered = facts.on.find(
-      (s) =>
-        s.train === train &&
-        s.section === o.section &&
-        s.from >= o.began &&
-        s.from - o.began <= facts.options.noticeMs &&
-        s.from <= v.time &&
-        (s.to === null || s.to >= v.time),
-    );
-    if (entered !== undefined) {
-      return {
-        limit: 'alreadyOccupied',
-        why: `${train} ran into ${o.section} ${((entered.from - o.began) / 1_000).toFixed(1)} s after the obstruction appeared there, before the area could know, so the section read occupied by ${train} itself`,
-      };
-    }
-  }
-  return undefined;
+  const [train] = trains;
+  const [section] = sections;
+  if (trains.length !== 1 || sections.length !== 1 || train === undefined || section === undefined)
+    return undefined;
+  return { train, section };
+}
+
+/**
+ * How far short of an obstruction's section a train heading for it was as it appeared, if no
+ * further than what the area allows a report to be out by: 10 m, and the train's running in
+ * `staleAfterMs` at its speed then (decision 0025). Whatever a report's age, the area's reach of it
+ * goes at least that far past where the train could be. From the section's nearer end to the
+ * obstruction, as the record doesn't say which end the train came in by, which errs to the narrow
+ * side.
+ */
+function shortOf(
+  facts: Facts,
+  o: ObstructionOnRecord,
+  train: TrainId,
+): { short: number; allows: number } | undefined {
+  const a = o.approaching.find((x) => x.train === train && x.headIn !== true);
+  const length = facts.layout.sections.find((s) => s.id === o.section)?.length;
+  if (a === undefined || length === undefined) return undefined;
+  const short = a.metres - Math.min(o.offset, length - o.offset);
+  const allows = 10 + a.speed * (DEFAULT_STALE_AFTER_MS / 1_000);
+  return short >= 0 && short <= allows ? { short, allows } : undefined;
 }
 
 /**
@@ -968,6 +1038,7 @@ const JUDGES: Readonly<Record<Limit, (facts: Facts, v: RailwayViolation) => Beyo
   stuckMidThrow,
   insideBraking,
   stopUnheard,
+  areaAway,
   alreadyOccupied,
   onMovingPoints,
   lateBraking,
