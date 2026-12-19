@@ -925,4 +925,29 @@ export const FOUND: readonly FoundBug[] = [
       'counted in. Shrunk outside the hunt, keeping only plans the fix ran clean.',
     test: 'test/interlocking/emergency.test.ts',
   },
+  {
+    name: 'stop-before-write',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 762,
+    invariant: 'noCollision',
+    message: 'The plant recorded train u2 striking the obstruction on J_T4',
+    faults: 66,
+    shrunkTo: 18,
+    runs: 501,
+    line: 'eyJzZWVkIjo3NjIsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxMjczMTEsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6Mjc1ODksImRhdGEiOnsidHJhaW4iOjV9fSx7ImF0IjoyMTk2NjQsIndvcmxkIjoiYXhsZUNvdW50ZXJEaXN0dXJiZWQiLCJtcyI6MTg4NTQsImRhdGEiOnsic2VjdGlvbiI6IkxfVDgifX0seyJhdCI6Mjc3NzM3LCJwYXVzZSI6Im5vZGUtMiIsIm1zIjoyNTMxfSx7ImF0IjozMDIyMDgsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6MTE4NTM3LCJkYXRhIjp7InNlY3Rpb24iOiJMX1Q4In19LHsiYXQiOjMxMDI1Miwid29ybGQiOiJwb2ludHNTdHVjayIsIm1zIjoxMDI1NjUsImRhdGEiOnsicG9pbnRzIjoiVF9QNCJ9fSx7ImF0IjozNTg5MzAsImRlbGF5IjoicGxhbnQiLCJsYXRlbmN5TXMiOlszNCwzMzldLCJtcyI6NjUyMX0seyJhdCI6MzY2MzY2LCJsZWF2ZSI6Im5vZGUtMSIsInJlam9pbkFmdGVyTXMiOjUwMjV9LHsiYXQiOjM3MjE5MiwicmVvcmRlciI6Im5vZGUtMyIsInBlZXIiOiJwbGFudCIsIndpbmRvd01zIjo4LCJtcyI6NTg3OH0seyJhdCI6NDEyODE3LCJ3b3JsZCI6ImF4bGVDb3VudGVyRGlzdHVyYmVkIiwibXMiOjUwODY2LCJkYXRhIjp7InNlY3Rpb24iOiJMX1QxMyJ9fSx7ImF0Ijo0MjE3MzEsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjE3OTAyLCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxMSJ9fSx7ImF0Ijo0ODcwODUsImN1dCI6Im5vZGUtMSIsIm1zIjoxODkwfSx7ImF0Ijo0OTY5OTYsInBhcnRpdGlvbiI6W1sibm9kZS0yIl0sWyJub2RlLTEiLCJub2RlLTMiLCJwbGFudCJdXSwibXMiOjU2MjF9LHsiYXQiOjU0OTc0Mywid29ybGQiOiJsYXRlQnJha2luZyIsIm1zIjo3MTkzNiwiZGF0YSI6eyJ0cmFpbiI6NCwiZXh0cmFNIjoxNTB9fSx7ImF0Ijo1Njk3MzUsImRpc2siOiJsb3N0UmVwbGllcyIsInJhdGUiOjAuMjQsIm1zIjo0OTA2fSx7ImF0Ijo1NzE1OTIsImxlYXZlIjoibm9kZS0zIiwicmVqb2luQWZ0ZXJNcyI6MjcxNn0seyJhdCI6NTczNDEzLCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjM1MjI4LCJkYXRhIjp7InNlY3Rpb24iOiJKX1Q0Iiwib2Zmc2V0IjoyNTV9fSx7ImF0Ijo2NzgwNDYsIndvcmxkIjoicG9pbnRzVW5kZXRlY3RlZCIsIm1zIjo0MTkzOSwiZGF0YSI6eyJwb2ludHMiOiJUX1A0In19LHsiYXQiOjcxNDA5MiwiZGlzayI6InNsb3ciLCJsYXRlbmN5TXMiOlsyOTcsMjA0Ml0sIm1zIjo1OTA3fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub0NvbGxpc2lvbiIsIm1lc3NhZ2UiOiJUaGUgcGxhbnQgcmVjb3JkZWQgdHJhaW4gdTIgc3RyaWtpbmcgdGhlIG9ic3RydWN0aW9uIG9uIEpfVDQifSwic2NlbmFyaW9WZXJzaW9uIjoiNjQwY2M5YSIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: '640cc9a',
+    wrong:
+      'u2 ran toward the junction on J_S8-J_J7 as J_T4 ahead of it read occupied, an obstruction, ' +
+      "at 573.5 s. The junction wrote the reading, and that write's reply was lost. The stop " +
+      'for u2 waited behind it: the area holds every message until a write lands, and told a ' +
+      "stop only once its own write had. It waited out its journal's 10 s, failed and started " +
+      'again, and could tell u2 only at its next report, at 587.5 s, 14 s on. u2 struck the ' +
+      'obstruction at 603.8 s.',
+    fix:
+      'The area tells each train an emergency stop at once, before the write, and again once ' +
+      'it lands, as it tells any change of authority. A stop is safe whether or not its write ' +
+      'lands. Nothing that lets a train move goes before its write.',
+    test: 'test/interlocking/authority.test.ts',
+  },
 ];

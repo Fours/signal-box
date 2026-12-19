@@ -439,6 +439,26 @@ export function interlocking(
     };
 
   /**
+   * Tells each train an emergency stop among `events` stops, at once, before the events are
+   * persisted: a stop is safe whether or not its write lands, and a write whose answer is lost holds
+   * the area for its journal's timeout, 10 s, as the train runs on (T8's hunt). Nothing that lets a
+   * train move goes before its write. Told again once persisted, as any change of authority is.
+   */
+  const tellStops = (events: readonly InterlockingEvent[], run: Run): void => {
+    for (const event of events) {
+      if (event.type !== 'emergencyStopped') continue;
+      const last = run.reports.get(event.train);
+      last?.replyTo.tell({
+        type: 'emergencyStop',
+        area: model.area,
+        inReplyTo: last.seq,
+        version: event.version,
+        at: event.at,
+      });
+    }
+  };
+
+  /**
    * Tells each train whose authority changed its new one, over the radio it last reported from,
    * except `quiet`, which is about to be answered. Its next report renews it.
    */
@@ -487,6 +507,7 @@ export function interlocking(
     if (events.length === 0) return ctx.none();
     const all = withConsequences(state, events);
     const run = runOf(ctx);
+    tellStops(all, run);
     return ctx.persist(...all).thenRun((s) => {
       for (const event of all) {
         if (event.type === 'trainLeft') run.gone.set(event.train, 'left');

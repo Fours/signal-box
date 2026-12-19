@@ -619,6 +619,21 @@ describe('an emergency stop (milestone 5, T6; decision 0025)', () => {
     ]);
   });
 
+  it('tells the train its stop before writing it, and again once written (T8)', async () => {
+    // The hunt's seed 762 of heavy: the answer to the stop's write was lost, and the area waited
+    // the 10 s of its journal's timeout as the train ran on. A stop is safe whether or not it's
+    // written: nothing that lets a train move goes before its write.
+    const t = await granted();
+    t.log.length = 0;
+    t.place('B', { section: 'T3', offset: 50, direction: 'up' });
+    await t.to(9_000);
+    expect(t.log.filter((l) => l.includes('mergency') || l.includes(' A '))).toEqual([
+      'heard A emergencyStop 3',
+      'persisted emergencyStopped',
+      'heard A emergencyStop 3',
+    ]);
+  });
+
   it("takes a report as sent no later than it came, whatever the train's clock says", async () => {
     const t = await granted();
     // A at 20 m/s, 20 m short of T2, by a clock a minute fast.
