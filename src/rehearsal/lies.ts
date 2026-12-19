@@ -75,7 +75,7 @@ type Lie = LieOnRecord['fault'];
 /**
  * Whether the area has noticed a lie, from what it believes: a section lying clear is suspect, or
  * read occupied by its other detector (T4), and points detected where they don't lie read
- * undetected. T5 adds correspondence.
+ * undetected, or unknown. T5 adds correspondence.
  */
 function noticedBy(area: AreaBeliefs, lie: Lie): Timeline<boolean> {
   const never: Timeline<boolean> = { initial: false, changes: [] };
@@ -109,7 +109,8 @@ function noticedBy(area: AreaBeliefs, lie: Lie): Timeline<boolean> {
       );
     case 'detectionStuck':
     case 'detectionBypassed':
-      return map(area.detected.get(lie.points), (d) => d === 'none');
+      // Unknown, as after indications are lost, is undetected to the area: it's fail safe (T8).
+      return map(area.detected.get(lie.points), (d) => d === 'none' || d === 'unknown');
   }
 }
 

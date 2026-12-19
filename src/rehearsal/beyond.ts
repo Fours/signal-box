@@ -22,6 +22,7 @@ import {
   type TrainId,
 } from '../plant/index.js';
 import type { PlantedBug } from '../sim/planted.js';
+import { DEFAULT_RENEW_MS } from '../train/index.js';
 import { anyIn, areaBeliefs, type AreaBeliefs, type Timeline } from './areas.js';
 import { liesOf, type LieOnRecord, type Stretch } from './lies.js';
 import { plantRecords, spansOf, type OnSection } from './notes.js';
@@ -91,6 +92,16 @@ interface Facts {
   readonly obstructions: readonly ObstructionOnRecord[];
   /** Each train's radio cut, by hand or by a fault, or its cab held, its computer silent. */
   readonly unheard: (train: TrainId) => Timeline<boolean>;
+  /** Whether a report from a train reached an area's actor from `from` to `to` (T8). */
+  readonly reportReached: (area: string, train: TrainId, from: number, to: number) => boolean;
+  /**
+   * When a section's track circuit had failed to occupied, a right-side fault, and the sections
+   * next to it across its joints (T8).
+   */
+  readonly failed: (section: SectionId) => readonly Stretch[];
+  readonly beside: (section: SectionId) => readonly SectionId[];
+  /** Whether a radio cut, loss or delay fault was on a train at any time from `from` to `to`. */
+  readonly radioFaulted: (train: TrainId, from: number, to: number) => boolean;
   /** Whether a train's span on a section began as it was placed on the railway there. */
   readonly placed: (o: OnSection) => boolean;
   /** When each section's axle counter was reset. */
@@ -106,6 +117,8 @@ interface Facts {
   readonly stuck: ReadonlyMap<PointsId, readonly Stretch[]>;
   /** Each train's late braking, from the plant's `fault` notes. */
   readonly late: ReadonlyMap<TrainId, readonly LateBraking[]>;
+  /** When each train ran past the end of its authority, as the plant recorded it (T8). */
+  readonly overruns: (train: TrainId) => readonly number[];
   readonly areas: () => ReadonlyMap<string, AreaBeliefs>;
   /** How long after a lie stops hiding it may still be the cause: a train stopping from line speed. */
   readonly lookbackMs: number;
@@ -175,7 +188,23 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
   const late = new Map<TrainId, LateBraking[]>();
   const lateOpen = new Map<number, { train: TrainId; index: number }>();
   const placements = new Set<string>();
+  const radioFaults = new Map<TrainId, { id: number; from: number; to: number | null }[]>();
+  const failures = new Map<SectionId, { id: number; from: number; to: number | null }[]>();
+  const overruns = new Map<TrainId, number[]>();
   for (const r of records) record(r);
+  // When each report reached each area's actor, from the history's deliveries.
+  const reached = new Map<string, number[]>();
+  for (const entry of history) {
+    if (entry.kind !== 'event' || entry.event.type !== 'delivered') continue;
+    const { path, message } = entry.event as { path?: unknown; message?: unknown };
+    const m = message as { type?: unknown; train?: unknown } | undefined;
+    if (typeof path !== 'string' || !path.startsWith('/system/sharding/area/')) continue;
+    if (m?.type !== 'report' || typeof m.train !== 'string') continue;
+    const key = `${path.slice(path.lastIndexOf('/') + 1)}|${m.train}`;
+    const times = reached.get(key) ?? [];
+    times.push(entry.time);
+    reached.set(key, times);
+  }
   marks.sort((a, b) => a.at - b.at);
   for (const m of marks) apply(m.train, m.cause, m.on, m.at);
   for (const { points, from } of stuckOpen.values()) {
@@ -190,6 +219,17 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
     on: spansOf(records),
     obstructions: [...obstructions.values()],
     unheard: (train) => unheard.get(train) ?? { initial: false, changes: [] },
+    overruns: (train) => overruns.get(train) ?? [],
+    failed: (section) => (failures.get(section) ?? []).map((f) => ({ from: f.from, to: f.to })),
+    beside: (section) => {
+      const ends = layout.sections.find((s) => s.id === section)?.ends ?? [];
+      const all = ends.flatMap((joint) => track.sectionsAt.get(joint) ?? []);
+      return [...new Set(all)].filter((s) => s !== section);
+    },
+    radioFaulted: (train, from, to) =>
+      (radioFaults.get(train) ?? []).some((f) => f.from <= to && (f.to === null || f.to >= from)),
+    reportReached: (area, train, from, to) =>
+      (reached.get(`${area}|${train}`) ?? []).some((t) => t >= from && t <= to),
     placed: (o) => placements.has(`${o.train}|${o.section}|${String(o.from)}`),
     resets,
     throws,
@@ -216,9 +256,6 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
       case 'pointsDetected':
         pointsLay(r);
         return;
-      case 'axleCount':
-        if (r.cause === 'reset') resets.set(r.section, [...(resets.get(r.section) ?? []), r.at]);
-        return;
       case 'trainPlaced':
         placedOnto(r.train, r.sections);
         for (const section of r.sections) placements.add(`${r.train}|${section}|${String(r.at)}`);
@@ -227,7 +264,17 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
         fault(r);
         return;
       default:
-        return;
+        counted(r);
+    }
+  }
+
+  /** A reset of an axle counter, or a train's overrun of its authority. */
+  function counted(r: PlantRecord): void {
+    if (r.type === 'axleCount' && r.cause === 'reset') {
+      resets.set(r.section, [...(resets.get(r.section) ?? []), r.at]);
+    }
+    if (r.type === 'incident' && r.kind === 'authorityOverrun') {
+      overruns.set(r.train, [...(overruns.get(r.train) ?? []), r.at]);
     }
   }
 
@@ -235,9 +282,24 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
     const { fault: f } = r;
     if (f.kind === 'radioCut' && r.train !== undefined)
       mark(r.train, `fault${String(r.id)}`, r.phase === 'begin', r.at);
+    const radio = f.kind === 'radioCut' || f.kind === 'radioLoss' || f.kind === 'radioDelay';
+    if (radio && r.train !== undefined) span(radioFaults, r.train, r);
+    if (f.kind === 'trackCircuitFailed') span(failures, f.section, r);
     if (f.kind === 'obstruction') obstruction(r, f.section);
     if (f.kind === 'pointsStuck') pointsStuck(r, f.points);
     if (f.kind === 'lateBraking') lateBrakingFault(r, f.extraM);
+  }
+
+  /** A fault's stretch on what it's about, a train or a section, begun or ended. */
+  function span(
+    spans: Map<string, { id: number; from: number; to: number | null }[]>,
+    key: string,
+    r: Extract<PlantRecord, { type: 'fault' }>,
+  ): void {
+    const list = spans.get(key) ?? [];
+    spans.set(key, list);
+    if (r.phase === 'begin') list.push({ id: r.id, from: r.at, to: null });
+    else for (const f of list) if (f.id === r.id && f.to === null) f.to = r.at;
   }
 
   /** The points came to lie: the end of the move under way, if they lie where it went. */
@@ -405,10 +467,11 @@ function trainsDuring(facts: Facts, sections: readonly SectionId[], s: Stretch):
  * came: placed on the railway there, or entered from a section its tail still stood in, so no
  * section went clear behind it (T8). And from the lie hiding the train, or its entering, whichever
  * is later, the train's radio was cut or its cab held, its computer silent: from `cabHoldMs` before
- * the hold, since the cab holds once it has heard nothing for that long; and for an area away as it
- * came, the area held no authority for it.
- * Also a track circuit lying over an obstruction: nothing on the section reports, and an axle
- * counter wouldn't count it. For a `liesNoticed` naming no train, and for a train that ran onto
+ * the hold, since the cab holds once it has heard nothing for that long; or a radio loss or delay
+ * under way on it lost or delayed past the violation every report it sent (T8). And for an area
+ * away as it came, the area held no authority for it.
+ * Also a track circuit lying over an obstruction, on any section: nothing on it reports, and an
+ * axle counter doesn't count one. For a `liesNoticed` naming no train, and for a train that ran onto
  * the section while the lie hid the obstruction, and struck it then (T8).
  */
 function unseenUnheard(facts: Facts, v: RailwayViolation): Beyond | undefined {
@@ -416,12 +479,13 @@ function unseenUnheard(facts: Facts, v: RailwayViolation): Beyond | undefined {
   for (const { lie, stretch } of liesAbout(facts, v)) {
     if (lie.fault.kind !== 'trackCircuitClear') continue;
     const sections = lieSections(facts, lie);
+    const trains = trainsDuring(facts, sections, stretch);
+    // An axle counter counts no obstruction, so this holds on a counted section too (T8's hunt).
+    const obstructed = overObstruction(facts, v, sections, stretch, trains.length > 0);
+    if (obstructed !== undefined) return obstructed;
     if (sections.some((s) => facts.counted.has(s))) continue;
     const area = facts.areas().get(facts.areaOf.get(lie.fault.section) ?? '');
     if (area === undefined) continue;
-    const trains = trainsDuring(facts, sections, stretch);
-    const obstructed = overObstruction(facts, v, sections, stretch, trains.length > 0);
-    if (obstructed !== undefined) return obstructed;
     for (const o of trains) {
       if (named.size > 0 && !named.has(o.train)) continue;
       const how = unseenAndUnheard(facts, area, o, lie, stretch, v);
@@ -429,7 +493,9 @@ function unseenUnheard(facts: Facts, v: RailwayViolation): Beyond | undefined {
       const unseen =
         how === 'away'
           ? `area ${area.area} was away as it arrived`
-          : `it came in under the lie, with nothing going clear behind it for area ${area.area} to see`;
+          : how === 'fooled'
+            ? `a track circuit next to it had failed to occupied, so area ${area.area} took it as having moved on`
+            : `it came in under the lie, with nothing going clear behind it for area ${area.area} to see`;
       return {
         limit: 'unseenUnheard',
         why: `${o.section}'s track circuit read clear under ${o.train}, which has no axle counter; ${unseen}, and couldn't hear it`,
@@ -450,25 +516,108 @@ function unseenAndUnheard(
   lie: LieOnRecord,
   stretch: Stretch,
   v: RailwayViolation,
-): 'away' | 'under' | undefined {
+): 'away' | 'under' | 'fooled' | undefined {
   const occupied = area.occupied.get(o.section);
   if (occupied === undefined) return undefined;
   const upTo = Math.min(v.time, o.to ?? v.time);
+  const suspected = (from: number) =>
+    anyIn(area.suspect.get(o.section) ?? NEVER, from, upTo, (b) => b);
+  if (fooledBySequence(facts, o, stretch, v)) {
+    const known = suspected(stretch.from) || heardIn(facts, area, o, stretch.from, v);
+    return known ? undefined : 'fooled';
+  }
   if (anyIn(occupied, o.from, upTo, (b) => b === true)) return undefined;
   // An area that suspected the section had evidence against the lie (T4).
-  const suspect = area.suspect.get(o.section);
-  if (suspect !== undefined && anyIn(suspect, o.from, upTo, (b) => b)) return undefined;
-  const lost = area.lost.get(o.section) ?? [];
-  const away = [...area.started, ...lost].some((t) => t >= o.from && t <= v.time);
+  if (suspected(o.from)) return undefined;
+  const away = [...area.started, ...(area.lost.get(o.section) ?? [])].some(
+    (t) => t >= o.from && t <= v.time,
+  );
   if (!away && !cameUnderTheLie(facts, o, lie, v)) return undefined;
-  const from = Math.max(o.from, stretch.from);
-  // An area away as the train came, holding authority for it, was hearing it lately. One that saw
-  // it come under the lie may hold authority over the section, which bounds where the train may
-  // be but doesn't show it there: only the train's report would, and the plant's record says
-  // whether it could be heard.
+  return unheardSince(facts, area, o, Math.max(o.from, stretch.from), v, away);
+}
+
+/**
+ * How an area that didn't see a train come, away or with it coming under the lie, couldn't hear
+ * it either, or undefined if it could. An area away as the train came, holding authority for it,
+ * was hearing it lately, unless it started since, as `unplacedSinceStart` says. One that saw it
+ * come under the lie may hold authority over the section, which bounds where the train may be but
+ * doesn't show it there: only the train's report would, and the record says whether it could be
+ * heard.
+ */
+function unheardSince(
+  facts: Facts,
+  area: AreaBeliefs,
+  o: OnSection,
+  from: number,
+  v: RailwayViolation,
+  away: boolean,
+): 'away' | 'under' | undefined {
+  if (unplacedSinceStart(facts, area, o, v)) return 'away';
   if (away && anyIn(area.knew(o.train), from, v.time, (k) => k)) return undefined;
-  if (anyIn(facts.unheard(o.train), from, v.time, (u) => !u)) return undefined;
+  if (heardIn(facts, area, o, from, v)) return undefined;
   return away ? 'away' : 'under';
+}
+
+/** A timeline never true. */
+const NEVER: Timeline<boolean> = { initial: false, changes: [] };
+
+/**
+ * Whether an area started since the train came, within a report's interval of the violation, and no
+ * report from the train has reached it since: a restarted area knows where its trains are only from
+ * their next reports, which come `DEFAULT_RENEW_MS` apart (T8's hunt).
+ */
+function unplacedSinceStart(
+  facts: Facts,
+  area: AreaBeliefs,
+  o: OnSection,
+  v: RailwayViolation,
+): boolean {
+  const start = area.started.filter((t) => t >= o.from && t <= v.time).at(-1);
+  if (start === undefined || v.time - start > DEFAULT_RENEW_MS) return false;
+  return !facts.reportReached(area.area, o.train, start, v.time);
+}
+
+/**
+ * Whether the area could have heard a train from `from` to the violation: its radio working and its
+ * cab not held at some time then; and under a radio fault, only if a report actually reached the
+ * area in that time, as one lost, delayed, or not yet sent once the radio came back didn't (T8).
+ */
+function heardIn(
+  facts: Facts,
+  area: AreaBeliefs,
+  o: OnSection,
+  from: number,
+  v: RailwayViolation,
+): boolean {
+  if (!anyIn(facts.unheard(o.train), from, v.time, (u) => !u)) return false;
+  if (!facts.radioFaulted(o.train, from, v.time)) return true;
+  return facts.reportReached(area.area, o.train, from, v.time);
+}
+
+/**
+ * Whether the sequence was fooled, by two faults at once: a train stood on the section from before
+ * the lie began to the violation, and a track circuit next to it failed to occupied after the train
+ * came and before the lie, still failed as it began. To the area that's the train moving on into
+ * the next section, so the lie reading the section clear is its tail leaving, and only the train's
+ * report could show it still there (T8's hunt, chaos `heavy` seed 569).
+ */
+function fooledBySequence(
+  facts: Facts,
+  o: OnSection,
+  stretch: Stretch,
+  v: RailwayViolation,
+): boolean {
+  if (o.from >= stretch.from || (o.to !== null && o.to < v.time)) return false;
+  return facts
+    .beside(o.section)
+    .some((n) =>
+      facts
+        .failed(n)
+        .some(
+          (f) =>
+            f.from > o.from && f.from <= stretch.from && (f.to === null || f.to >= stretch.from),
+        ),
+    );
 }
 
 /**
@@ -619,7 +768,9 @@ function insideBraking(facts: Facts, v: RailwayViolation): Beyond | undefined {
  * section, or that ran into it within `noticeMs`, before the area could know, so the section read
  * occupied by the train itself; or it lay in a section a train was placed into as it entered the
  * railway. No interlocking sees it: the section was occupied already, or the train came from
- * beyond the railway (decision 0025).
+ * beyond the railway (decision 0025). Also, since T8, a train on the section throughout, from the
+ * obstruction appearing to the strike, as one that turns in a platform to run back onto what fell
+ * behind it: the section never read anything but occupied by the train.
  */
 function alreadyOccupied(facts: Facts, v: RailwayViolation): Beyond | undefined {
   if (v.invariant !== 'noCollision') return undefined;
@@ -640,6 +791,19 @@ function alreadyOccupied(facts: Facts, v: RailwayViolation): Beyond | undefined 
       return {
         limit: 'alreadyOccupied',
         why: `${train} was placed on the railway into ${o.section}, where the obstruction already lay`,
+      };
+    }
+    const throughout = facts.on.some(
+      (s) =>
+        s.train === train &&
+        s.section === o.section &&
+        s.from <= o.began &&
+        (s.to === null || s.to >= v.time),
+    );
+    if (throughout) {
+      return {
+        limit: 'alreadyOccupied',
+        why: `${train} stood or ran on ${o.section} from before the obstruction appeared there to the strike, so the section read occupied by ${train} itself throughout`,
       };
     }
     const entered = facts.on.find(
@@ -694,25 +858,55 @@ function onMovingPoints(facts: Facts, v: RailwayViolation): Beyond | undefined {
  * overlap is there for it.
  */
 function lateBraking(facts: Facts, v: RailwayViolation): Beyond | undefined {
-  if (v.invariant !== 'noOverrun') return undefined;
   const [train] = v.about.trains ?? [];
   if (train === undefined) return undefined;
+  if (v.invariant === 'noOverrun') return brakingLate(facts, train, v.time, '');
+  if (v.invariant !== 'noCollision') return undefined;
+  // An obstruction already lying in the section the train overran into, struck there (T8's hunt):
+  // the train ran into it on its own fault, and was in it, reading it occupied itself, from then on.
+  const [section] = v.about.sections ?? [];
+  if (section === undefined) return undefined;
+  const o = facts.on.find(
+    (s) =>
+      s.train === train &&
+      s.section === section &&
+      s.from <= v.time &&
+      (s.to === null || s.to >= v.time),
+  );
+  if (o === undefined) return undefined;
+  const overrun = facts.overruns(train).find((at) => Math.abs(at - o.from) <= TICK_MS);
+  if (overrun === undefined) return undefined;
+  const there = facts.obstructions.some(
+    (x) => x.section === section && x.began <= overrun && (x.ended === null || x.ended >= v.time),
+  );
+  if (!there) return undefined;
+  return brakingLate(
+    facts,
+    train,
+    overrun,
+    `, and overran into ${section}, where an obstruction lay`,
+  );
+}
+
+/** The plant's tick: a train's entering a section and its overrun are recorded on the same one. */
+const TICK_MS = 100;
+
+/** `lateBraking` for a train's overrun at `at`, if it was braking late inside the overlap then. */
+function brakingLate(facts: Facts, train: TrainId, at: number, more: string): Beyond | undefined {
   const bound = Math.floor(shortestOverlap(facts.layout));
   const { lineSpeed } = facts.layout;
   // A fault begun on the overrun's tick was carried out after the trains moved.
   const within = (facts.late.get(train) ?? []).filter(
     (l) =>
-      l.began < v.time &&
+      l.began < at &&
       l.extraM <= bound &&
-      (l.endedAt === null ||
-        l.endedAt > v.time ||
-        v.time - l.endedAt <= (lineSpeed / l.rate) * 1_000),
+      (l.endedAt === null || l.endedAt > at || at - l.endedAt <= (lineSpeed / l.rate) * 1_000),
   );
   if (within.length === 0) return undefined;
   const worst = Math.max(...within.map((l) => l.extraM));
   return {
     limit: 'lateBraking',
-    why: `the train was braking late, needing up to ${String(worst)} m more to stop, inside the shortest overlap of ${String(bound)} m: a fault of the train's own`,
+    why: `the train was braking late, needing up to ${String(worst)} m more to stop, inside the shortest overlap of ${String(bound)} m: a fault of the train's own${more}`,
   };
 }
 

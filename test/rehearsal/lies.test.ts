@@ -184,9 +184,12 @@ describe('liesNoticed', () => {
       hiding(2_000, 1),
       hiding(10_000, 1, false),
     ];
+    // Detected where the lie holds it as it begins: unknown would be undetected to the area (T8).
+    const normal = indicated(800, { kind: 'points', id: 'J_P1', detected: 'normal' });
     const none = indicated(3_000, { kind: 'points', id: 'J_P1', detected: 'none' });
-    expect(check(stuck, [up, none])).toEqual([]);
-    expect(check(stuck, [up])).toEqual([
+    expect(check(stuck, [up, normal, none])).toEqual([]);
+    expect(check(stuck, [up])).toEqual([]);
+    expect(check(stuck, [up, normal])).toEqual([
       expect.objectContaining({
         message:
           "Area junction didn't notice, 3.0 s on, that points J_P1 read detected normal where they didn't lie",
@@ -326,6 +329,23 @@ describe('liesNoticed', () => {
       ]) {
         expect(judge(lie(), [up], [fault(1_500, { ...cut, ms: 4_000 })])).toEqual([5_000]);
       }
+    });
+
+    it('and as a one-way cut from it to the plant ends, if it follows straight on from one away', () => {
+      // Chaos lies seed 181: a partition took the junction's subscription to the field, and a one-way
+      // cut that followed kept its new one from reaching the plant (T8).
+      const both = fault(1_000, { partition: [['plant'], ['node-1']], ms: 2_000 });
+      const oneWay = fault(3_000, { partition: [['node-1'], ['plant']], oneWay: true, ms: 3_000 });
+      expect(judge(lie(8_500), [up], [both, oneWay])).toEqual([]);
+      expect(judge(lie(9_500), [up], [both, oneWay])).toEqual([9_000]);
+      // On its own, or after a break, it leaves the area hearing the field.
+      const later = {
+        ...oneWay,
+        time: 3_500,
+        fault: { ...(oneWay as { fault: object }).fault, at: 3_500 },
+      };
+      expect(judge(lie(), [up], [oneWay])).toEqual([5_000]);
+      expect(judge(lie(9_500), [up], [both, later as HistoryEntry])).toEqual([6_000]);
     });
 
     it('lists the stretches in its beliefs', () => {

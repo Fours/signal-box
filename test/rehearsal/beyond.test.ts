@@ -13,8 +13,10 @@ import {
   safetyInvariants,
   type RailwayViolation,
 } from '../../src/rehearsal/index.js';
+import { shortestOverlap } from '../../src/layout/index.js';
 import { timetable } from '../dispatcher/helpers.js';
-import { entered, history, incident, placed, type Append } from './histories.js';
+import type { HistoryEntry } from '@kylewillett/troupe/rehearsal';
+import { entered, history, incident, lateBraking, placed, type Append } from './histories.js';
 
 const { layout } = timetable('network-rush');
 const noticeMs = noticeMsOf('site');
@@ -55,6 +57,20 @@ const inJunction = (time: number, ...events: InterlockingEvent[]): Append => ({
   time,
   stream: junction,
   events,
+});
+/** A report from a train reaching the junction's actor, as the history records its delivery. */
+const reportIn = (time: number, train: string): HistoryEntry => ({
+  kind: 'event',
+  time,
+  node: 'node-1',
+  inc: 0,
+  event: {
+    type: 'delivered',
+    at: time,
+    path: '/system/sharding/area/5/junction',
+    id: time,
+    message: { type: 'report', train },
+  },
 });
 const clearAt = (id: string): Indication => ({ kind: 'section', id, occupied: false });
 
@@ -117,6 +133,70 @@ describe('unseenUnheard', () => {
     expect(judge(records(), known, collision('J_T1'))).toBeUndefined();
   });
 
+  it('under a radio fault, counts the train heard only if a report reached the area in time (T8)', () => {
+    // Contract lies seed 619: a radioDelay held u2's report of entering J_T15 past 3 s.
+    const delayed = [
+      ...records('J_T1', true),
+      begin(1_500, 3, { kind: 'radioDelay', train: 0, maxMs: 8_000 }, { train: 'u1' }),
+    ];
+    const judgeWith = (extra: HistoryEntry[]) =>
+      limitsOf(layout, history({ records: delayed, appends: appends(), extra }), { noticeMs })(
+        collision('J_T1'),
+      );
+    expect(judgeWith([])).toMatchObject({ limit: 'unseenUnheard' });
+    expect(judgeWith([reportIn(10_000, 'u1')])).toBeUndefined();
+    // Another train's report, or one before the lie, is nothing to it.
+    expect(judgeWith([reportIn(10_000, 'u2'), reportIn(1_000, 'u1')])).toMatchObject({
+      limit: 'unseenUnheard',
+    });
+  });
+
+  it('marks a train the area holds authority for, once restarted, until its next report (T8)', () => {
+    // Heavy contract seed 747: the terminus restarted under a lie as u1's report went to its old
+    // incarnation, and its next came 3.5 s on. Here the area knows u1 and its radio works.
+    const known = [
+      ...appends(),
+      inJunction(1_200, { type: 'trainRegistered', train: 'u1', berth: 'J_S1' }),
+    ];
+    const at = (time: number, extra: HistoryEntry[] = []) =>
+      limitsOf(layout, history({ records: records('J_T1', true), appends: known, extra }), {
+        noticeMs,
+      })(collision('J_T1', time));
+    expect(at(6_000)).toMatchObject({ limit: 'unseenUnheard' });
+    // A report since the start, or a violation more than a report's interval after it: heard.
+    expect(at(6_000, [reportIn(4_000, 'u1')])).toBeUndefined();
+    expect(at(8_001)).toBeUndefined();
+  });
+
+  it('marks a train the sequence took as moved on, a track circuit beside it failed (T8)', () => {
+    // Chaos heavy seed 569: T_T12 failed to occupied beside u4 standing in T_T13, then T_T13's
+    // track circuit lay clear, and the terminus took it as u4's tail leaving.
+    const fooled = (failsAt: number, heard = false): PlantRecord[] => [
+      placed(1_000, 'u1', ['J_T1'], 'up'),
+      ...(heard ? [] : [radioCut(1_200, 'u1')]),
+      begin(failsAt, 2, { kind: 'trackCircuitFailed', section: 'J_T2' }),
+      begin(2_000, 1, lie),
+      hiding(2_000, 1),
+    ];
+    const seen = [
+      indicated(1_100, { kind: 'section', id: 'J_T1', occupied: true }),
+      indicated(2_000, clearAt('J_T1')),
+    ];
+    expect(judge(fooled(1_500), seen, collision('J_T1'))).toEqual({
+      limit: 'unseenUnheard',
+      why: "J_T1's track circuit read clear under u1, which has no axle counter; a track circuit next to it had failed to occupied, so area junction took it as having moved on, and couldn't hear it",
+    });
+    // Heard, or failed before the train came: not fooled.
+    expect(judge(fooled(1_500, true), seen, collision('J_T1'))).toBeUndefined();
+    expect(judge(fooled(500), seen, collision('J_T1'))).toBeUndefined();
+    // Nor once the area suspected the section.
+    const suspected = [
+      ...seen,
+      inJunction(2_500, { type: 'sectionSuspect', section: 'J_T1', why: 'vanished' }),
+    ];
+    expect(judge(fooled(1_500), suspected, collision('J_T1'))).toBeUndefined();
+  });
+
   it('does not mark it on a section with an axle counter', () => {
     expect(judge(records('J_T2'), appends(), collision('J_T2'))).toBeUndefined();
   });
@@ -161,6 +241,14 @@ describe('unseenUnheard', () => {
     };
     expect(judge(over, appends(false), unnoticed)).toMatchObject({ limit: 'unseenUnheard' });
     expect(judge(over, appends(false), collision('J_T1'))).toBeUndefined();
+    // On a section with an axle counter too, which counts no obstruction (T8: heavy contract 297).
+    const counted: PlantRecord[] = [
+      begin(1_000, 1, { kind: 'obstruction', section: 'J_T2', offset: 50 }, { approaching: [] }),
+      begin(2_000, 2, { ...lie, section: 'J_T2' }),
+      hiding(2_000, 2),
+    ];
+    const onJ_T2 = { ...unnoticed, about: { areas: ['junction'], sections: ['J_T2'] } };
+    expect(judge(counted, appends(false), onJ_T2)).toMatchObject({ limit: 'unseenUnheard' });
   });
 
   it('marks a train that ran onto an obstruction a lie hid, and struck it, and the lie unnoticed (T8)', () => {
@@ -401,9 +489,9 @@ describe('insideBraking', () => {
 
 describe('alreadyOccupied (milestone 5, T6)', () => {
   // J_T1 already read occupied with u1's head in it, 300 m short of the obstruction: further than
-  // the 227 m it needed, but the area saw nothing new.
+  // the 227 m it needed, but the area saw nothing new. Or u1 in J_T14, the section before.
   const ahead = (headIn: boolean): PlantRecord[] => [
-    placed(1_000, 'u1', ['J_T1'], 'up'),
+    headIn ? placed(1_000, 'u1', ['J_T1'], 'up') : placed(1_000, 'u1', ['J_T14'], 'down'),
     begin(
       2_000,
       1,
@@ -474,11 +562,65 @@ describe('alreadyOccupied (milestone 5, T6)', () => {
     expect(judge(into(5_100), [], v(15_100))).toBeUndefined();
   });
 
+  it('marks one that fell on a section a train stood on from before it to the strike (T8)', () => {
+    // Contract lies seed 515: an obstruction fell behind u1 in a platform, which changed ends and
+    // struck it, the section reading occupied by u1 throughout.
+    const behind = (enters: number): PlantRecord[] => [
+      placed(1_000, 'u1', enters < 2_000 ? ['J_T1'] : ['J_T14'], enters < 2_000 ? 'up' : 'down'),
+      begin(2_000, 1, { kind: 'obstruction', section: 'J_T1', offset: 350 }, { approaching: [] }),
+      ...(enters < 2_000 ? [] : [entered(enters, 'u1', 'J_T1', 'down')]),
+      incident(20_000, { kind: 'obstructionStruck', train: 'u1', section: 'J_T1', fault: 1 }),
+    ];
+    expect(judge(behind(1_000), [], v(20_000))).toEqual({
+      limit: 'alreadyOccupied',
+      why: 'u1 stood or ran on J_T1 from before the obstruction appeared there to the strike, so the section read occupied by u1 itself throughout',
+    });
+    // Come onto it 10 s after: the area could have known.
+    expect(judge(behind(12_000), [], v(20_000))).toBeUndefined();
+  });
+
   it('does not mark one ahead of a train in the section before, one that had gone, or another train', () => {
     expect(judge(ahead(false), [], v(20_000))).toBeUndefined();
     expect(judge(placedOnto(5_000, [end(4_000)]), [], v(15_000))).toBeUndefined();
     const other = { ...v(20_000), about: { trains: ['u2'], sections: ['J_T1'] } };
     expect(judge(ahead(true), [], other)).toBeUndefined();
+  });
+});
+
+describe('lateBraking, into an obstruction (T8)', () => {
+  // Chaos heavy seed 817: u1, braking late, overran J_S2 into J_T5, where an obstruction lay, and
+  // struck it once given authority on through it.
+  const bound = Math.floor(shortestOverlap(layout));
+  const into = (overrunAt: number, fallsAt = 1_000): PlantRecord[] => [
+    placed(100, 'u1', ['J_T4'], 'up'),
+    lateBraking(200, 'begin', 9, 'u1', bound, 0.5),
+    begin(fallsAt, 1, { kind: 'obstruction', section: 'J_T5', offset: 169 }, { approaching: [] }),
+    incident(overrunAt, {
+      kind: 'authorityOverrun',
+      train: 'u1',
+      display: { end: { signal: 'J_S2' } },
+    }),
+    entered(5_000, 'u1', 'J_T5', 'up'),
+    incident(20_000, { kind: 'obstructionStruck', train: 'u1', section: 'J_T5', fault: 1 }),
+  ];
+  const struck: RailwayViolation = {
+    invariant: 'noCollision',
+    message: 'The plant recorded train u1 striking the obstruction on J_T5',
+    time: 20_000,
+    about: { trains: ['u1'], sections: ['J_T5'] },
+  };
+
+  it('marks a strike in the section a train braking late overran into, where it already lay', () => {
+    expect(judge(into(5_000), [], struck)).toEqual({
+      limit: 'lateBraking',
+      why: `the train was braking late, needing up to ${String(bound)} m more to stop, inside the shortest overlap of ${String(bound)} m: a fault of the train's own, and overran into J_T5, where an obstruction lay`,
+    });
+  });
+
+  it('does not mark one it entered other than by its overrun, or another train', () => {
+    expect(judge(into(8_000), [], struck)).toBeUndefined();
+    const other = { ...struck, about: { trains: ['u2'], sections: ['J_T5'] } };
+    expect(judge(into(5_000), [], other)).toBeUndefined();
   });
 });
 

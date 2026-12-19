@@ -455,6 +455,38 @@ describe('noUnsafeAuthority', () => {
     ]);
   });
 
+  it('names the facing points the walk went through as they lay, after the points it ends on (T8)', () => {
+    // Heavy contract seed 543: T_P1, stuck and its detection bypassed, led u4 off its route to T_P6,
+    // which lay against it, and the violation named only T_P6. Here C on T16, through P4 facing:
+    // thrown reverse, it leads to T14, where P3 lies normal against C.
+    const records = [
+      placed(100, 'C', ['T16'], 'up'),
+      display(200, 'C', toSignal('S2')),
+      moving(400, 'P4', 'reverse'),
+      detected(4_400, 'P4', 'reverse'),
+    ];
+    expect(check(invariant, records).map((v) => [v.time, v.message, v.about.points])).toEqual([
+      [
+        400,
+        "Train C's cab shows authority to signal S2 across points P4, which are moving",
+        ['P4'],
+      ],
+      [
+        4_400,
+        "Train C's cab shows authority to signal S2 across points P3, which lie against it",
+        ['P3', 'P4'],
+      ],
+    ]);
+    // A train down the branch the facing points lead to is named with them too.
+    const onT14 = [...records, placed(5_000, 'B', ['T14'], 'down')];
+    expect(check(invariant, onT14).at(-1)?.about).toEqual({
+      trains: ['C', 'B'],
+      sections: ['T14'],
+      signals: ['S2'],
+      points: ['P4'],
+    });
+  });
+
   it('passes authority to a signal with a train just beyond it', () => {
     expect(check(invariant, [...start, placed(300, 'B', ['T5'], 'down')])).toEqual([]);
   });

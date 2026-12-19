@@ -233,7 +233,9 @@ export function areaBeliefs(
  * journal was last appended on, since an area journals `started` wherever it starts. A `stop` of
  * that node, killed or exited, the area's own actor failing or stopping, or the reply to one of its
  * appends being lost, which leaves it waiting until its persistence timeout fails it, takes it away
- * until its next `started`; a fault that cuts it off, for the fault.
+ * until its next `started`; a fault that cuts it off, for the fault. So does a partition cutting it
+ * off from the plant one way only, from it to the plant, that begins while it's away already: the
+ * field sends indications to the areas subscribed, and the area's new subscription can't reach it.
  */
 function awayOf(
   history: History,
@@ -257,12 +259,40 @@ function awayOf(
       host = undefined;
       continue;
     }
-    if (entry.kind === 'fault' && entry.phase === 'begin' && cutsOff(entry.fault, host)) {
-      const { ms } = entry.fault as { ms?: number };
-      if (typeof ms === 'number') away.push({ from: entry.time, to: entry.time + ms });
+    if (entry.kind === 'fault' && entry.phase === 'begin') {
+      const cut = cutFor(entry.fault, entry.time, host, away);
+      if (cut !== undefined) away.push(cut);
     }
   }
   return away.sort((a, b) => a.from - b.from);
+}
+
+/**
+ * The stretch a fault begun at `time` keeps an area on `host` away, if it does. Cut off only from
+ * reaching the plant, it's away if it already was as the cut began: its subscription to the field
+ * is gone, and its next can't get through (T8's hunt).
+ */
+function cutFor(
+  fault: unknown,
+  time: number,
+  host: string,
+  away: readonly { from: number; to: number | null }[],
+): { from: number; to: number } | undefined {
+  const { ms } = fault as { ms?: number };
+  if (typeof ms !== 'number') return undefined;
+  const already = away.some((a) => a.from < time && (a.to === null || a.to >= time));
+  if (cutsOff(fault, host) || (already && cutsOffFromPlant(fault, host))) {
+    return { from: time, to: time + ms };
+  }
+  return undefined;
+}
+
+/** Whether a fault is a partition stopping the frames from `host` to the plant's node, one way. */
+function cutsOffFromPlant(fault: unknown, host: string): boolean {
+  const f = fault as { partition?: readonly [readonly string[], readonly string[]] };
+  if (f.partition === undefined) return false;
+  const [side, other] = f.partition;
+  return side.includes(host) && other.includes(PLANT_MEMBER);
 }
 
 /** Whether an actor's path is the area's entity: `/system/sharding/area/<shard>/<area>`. */

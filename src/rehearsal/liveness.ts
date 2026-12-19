@@ -15,6 +15,7 @@ import {
   areaModel,
   areaStreamId,
   DEFAULT_APPROACH_RELEASE_MS,
+  DEFAULT_AREA_CYCLE_MS,
   DEFAULT_TTL_MS,
   type AreaState,
   type InterlockingEvent,
@@ -390,18 +391,24 @@ export function stopsOutlasting(
   return found;
 }
 
-/** The ids true in a timeline from before `healed` until `time` without a break. */
+/**
+ * The ids true in a timeline from before `healed` until `time` without a break: from before the
+ * area could hear the faults end, that is, within its cycle after, since what the field reports of
+ * a fault's end is what shows it what the fault did (T8's hunt: points whose detection stuck mid
+ * throw read out of correspondence as the lie ended, 6 ms after the faults did).
+ */
 function outlastingIn(
   timelines: readonly ReadonlyMap<string, Timeline<boolean>>[],
   healed: number,
   time: number,
 ): string[] {
   const found: string[] = [];
+  const heard = Math.min(healed + DEFAULT_AREA_CYCLE_MS, time);
   for (const map of timelines) {
     for (const [section, timeline] of map) {
-      if (!valueAt(timeline, healed) || !valueAt(timeline, time)) continue;
-      if (timeline.changes.some((c) => c.time > healed && c.time <= time && !c.value)) continue;
-      const since = timeline.changes.findLast((c) => c.time <= healed && c.value)?.time ?? 0;
+      if (!valueAt(timeline, heard) || !valueAt(timeline, time)) continue;
+      if (timeline.changes.some((c) => c.time > heard && c.time <= time && !c.value)) continue;
+      const since = timeline.changes.findLast((c) => c.time <= heard && c.value)?.time ?? 0;
       found.push(`${section} (since ${seconds(since)})`);
     }
   }
@@ -632,6 +639,50 @@ export function timetableRecovers(
   };
 }
 
+/** The workings the dispatcher had started and not ended when the run ended, by its journal. */
+function runningAtEnd(plan: TimetablePlan, dispatcher: string, history: History): WorkingPlan[] {
+  let working: DispatcherState = INITIAL_DISPATCHER_STATE;
+  for (const { event } of streamEvents<DispatcherEvent>(history, dispatcher)) {
+    working = onDispatcherEvent(working, event);
+  }
+  return Object.entries(working.workings)
+    .filter(([, w]) => w.phase !== 'ended')
+    .map(([headcode]) => plan.workings.get(headcode))
+    .filter((w): w is WorkingPlan => w !== undefined);
+}
+
+/**
+ * Why an overlap an area holds locked for a neighbour's route is expected: as the neighbour's
+ * holding that route is, while it does (T8's hunt). Undefined if it isn't.
+ */
+function overlapHeld(
+  states: ReadonlyMap<string, AreaState>,
+  state: AreaState,
+  route: string,
+  whyHeld: (area: string, locked: readonly SectionId[]) => string | undefined,
+): string | undefined {
+  const by = state.fringeLocks[route]?.by ?? '';
+  const owner = states.get(by)?.routes[route];
+  return owner === undefined ? undefined : whyHeld(by, owner.locked);
+}
+
+/** Each area's state when the run ended, its journal folded with its own `onEvent`. */
+function finalStates(
+  layout: Layout,
+  models: ReadonlyMap<string, ReturnType<typeof plantedAreaModel>>,
+  history: History,
+): Map<string, AreaState> {
+  const states = new Map<string, AreaState>();
+  for (const [area, model] of models) {
+    let state: AreaState = model.initial;
+    for (const { event } of streamEvents<InterlockingEvent>(history, areaStreamId(layout, area))) {
+      state = model.onEvent(state, event);
+    }
+    states.set(area, state);
+  }
+  return states;
+}
+
 /**
  * The trains that, when the run ends, stand past the end of authority they overran, waiting for a
  * signaller, each with the sections under it, by the plant's record.
@@ -702,7 +753,8 @@ function suspectHolding(
  * area's and the dispatcher's events are folded with their own `onEvent`. A route held under a
  * train that overran, standing in it until a signaller sends it on, is `expected`, as its
  * standstill is (T8's hunt), and so is one over a section its area still suspects from before the
- * faults ended, which only a signaller examining the line could clear (decision 0023).
+ * faults ended, which only a signaller examining the line could clear (decision 0023). An overlap
+ * held for a neighbour's route is `expected` as the neighbour's holding that route is.
  */
 export function noRoutesLeftLocked(
   layout: Layout,
@@ -717,28 +769,15 @@ export function noRoutesLeftLocked(
     check(history) {
       const end = history.at(-1)?.time ?? 0;
       const overran = overranAtEnd(layout, points, history, end);
-      let working: DispatcherState = INITIAL_DISPATCHER_STATE;
-      for (const { event } of streamEvents<DispatcherEvent>(history, dispatcher)) {
-        working = onDispatcherEvent(working, event);
-      }
-      const running = Object.entries(working.workings)
-        .filter(([, w]) => w.phase !== 'ended')
-        .map(([headcode]) => plan.workings.get(headcode))
-        .filter((w): w is WorkingPlan => w !== undefined);
+      const running = runningAtEnd(plan, dispatcher, history);
       const routes = new Set(running.flatMap((w) => w.routes.map((r) => r.id)));
       const trains = new Set(running.map((w) => w.train));
       const found: RailwayViolation[] = [];
       const heldSuspect = suspectHolding(layout, history, planted, end);
       const whyHeld = (area: string, locked: readonly SectionId[]) =>
         heldUnder(overran, locked) ?? heldSuspect(area, locked);
-      for (const [area, model] of models) {
-        let state: AreaState = model.initial;
-        for (const { event } of streamEvents<InterlockingEvent>(
-          history,
-          areaStreamId(layout, area),
-        )) {
-          state = model.onEvent(state, event);
-        }
+      const states = finalStates(layout, models, history);
+      for (const [area, state] of states) {
         const left = (
           message: string,
           about: RailwayViolation['about'],
@@ -766,7 +805,12 @@ export function noRoutesLeftLocked(
           );
         }
         for (const route of sorted(Object.keys(state.fringeLocks))) {
-          if (!routes.has(route)) left(`held the overlap of ${route} locked`, {});
+          if (routes.has(route)) continue;
+          left(
+            `held the overlap of ${route} locked`,
+            {},
+            overlapHeld(states, state, route, whyHeld),
+          );
         }
         for (const [train, sections] of Object.entries(state.trainLocks)) {
           if (trains.has(train) || sections.length === 0) continue;

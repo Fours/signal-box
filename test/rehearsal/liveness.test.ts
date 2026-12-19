@@ -462,11 +462,13 @@ describe('noRoutesLeftLocked', () => {
     expect(judge([suspect(2_500)], 3_000)[0]?.expected).toBe(
       'J_T3 (since 2.5 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)',
     );
+    // Within the area's 500 ms cycle after, as it heard the faults end, counts as before (T8).
+    expect(judge([suspect(2_400)], 2_000)[0]?.expected).toContain('J_T3 (since 2.4 s)');
     // Suspected only after the faults ended, cleared since, or another section: a bug.
     const cleared = inArea(3_500, { type: 'suspicionCleared', section: 'J_T3', why: 'report' });
     const elsewhere = inArea(2_500, { type: 'sectionSuspect', section: 'J_T12', why: 'vanished' });
     for (const [appends, at] of [
-      [[suspect(2_500)], 2_000],
+      [[suspect(2_500)], 1_000],
       [[suspect(2_500), cleared], 3_000],
       [[elsewhere], 3_000],
     ] as const) {
@@ -493,6 +495,42 @@ describe('noRoutesLeftLocked', () => {
         .map((v) => v.message),
     ).toEqual([
       `When the run ended, area ${junction} held J_T2 locked for train x9, for no working still running`,
+    ]);
+  });
+
+  it("marks a neighbour's overlap expected as the neighbour's holding of its route is (T8)", () => {
+    // Heavy contract seed 274: single held L_S6-J_S10 over a section it still suspected from
+    // before the faults ended, and the junction held its overlap locked for it.
+    const inSingle = (time: number, ...events: InterlockingEvent[]): Append => ({
+      time,
+      stream: areaStreamId(layout, 'single'),
+      events,
+    });
+    const healed: HistoryEntry = {
+      kind: 'fault',
+      time: 3_000,
+      index: 0,
+      phase: 'end',
+      fault: { at: 0, pause: 'node-1', ms: 3_000 },
+    };
+    const held = (suspected: boolean) => [
+      inSingle(1_000, { type: 'routeSet', route: 'L_S8-L_S2', setting: 1 }),
+      inArea(1_000, { type: 'fringeLocked', route: 'L_S8-L_S2', setting: 1, by: 'single' }),
+      ...(suspected
+        ? [inSingle(2_000, { type: 'sectionSuspect', section: 'L_T9', why: 'vanished' })]
+        : []),
+    ];
+    const judged = (appends: Append[]) =>
+      invariant
+        .check(history({ appends, extra: [healed] }))
+        .map((v) => [v.entity, v.expected !== undefined]);
+    expect(judged(held(true))).toEqual([
+      [`area/${junction}`, true],
+      ['area/single', true],
+    ]);
+    expect(judged(held(false))).toEqual([
+      [`area/${junction}`, false],
+      ['area/single', false],
     ]);
   });
 });

@@ -320,9 +320,11 @@ export function noOverrun(layout: Layout): RailwayInvariant {
 }
 
 /** Something unsafe a cab's authority runs over. */
-type Unsafe =
+/** What's unsafe ahead, and the facing points the walk went through to it, as they lay. */
+type Unsafe = (
   | { readonly kind: 'train'; readonly train: TrainId; readonly section: SectionId }
-  | { readonly kind: 'moving' | 'against'; readonly points: PointsId };
+  | { readonly kind: 'moving' | 'against'; readonly points: PointsId }
+) & { readonly via: readonly PointsId[] };
 
 /**
  * What's unsafe on the track from a cab train's head to the end its cab shows, walking it as the
@@ -339,6 +341,7 @@ function unsafeAhead(
   const { end } = display;
   const found: Unsafe[] = [];
   const visited = new Set<SectionId>([head.section]);
+  const via: PointsId[] = [];
   let step = head;
   for (;;) {
     const joint = aheadOf(track, step);
@@ -353,13 +356,17 @@ function unsafeAhead(
       // The plant's walk counts trailing points that are moving as against the train too.
       const lying = railway.points[next.points]?.lying;
       const kind = lying === 'moving' ? 'moving' : next.kind;
-      return [...found, { kind, points: next.points }];
+      return [...found, { kind, points: next.points, via: [...via] }];
     }
+    const facing = track.pointsAt.get(joint);
+    if (facing !== undefined && facing.toe === step.section) via.push(facing.id);
     step = next.step;
     if (visited.has(step.section)) return [];
     visited.add(step.section);
     for (const other of trainsOn(track, railway, step.section)) {
-      if (other !== id) found.push({ kind: 'train', train: other, section: step.section });
+      if (other !== id) {
+        found.push({ kind: 'train', train: other, section: step.section, via: [...via] });
+      }
     }
   }
 }
@@ -391,7 +398,12 @@ export function noUnsafeAuthority(layout: Layout): RailwayInvariant {
                 invariant: NO_UNSAFE_AUTHORITY,
                 message: `Train ${id}'s cab shows authority to ${to} over ${unsafe.section}, where train ${unsafe.train} is`,
                 time: tick.at,
-                about: { trains: [id, unsafe.train], sections: [unsafe.section], signals },
+                about: {
+                  trains: [id, unsafe.train],
+                  sections: [unsafe.section],
+                  signals,
+                  ...(unsafe.via.length > 0 ? { points: [...unsafe.via] } : {}),
+                },
               }));
             } else {
               const lie = unsafe.kind === 'moving' ? 'are moving' : 'lie against it';
@@ -399,7 +411,7 @@ export function noUnsafeAuthority(layout: Layout): RailwayInvariant {
                 invariant: NO_UNSAFE_AUTHORITY,
                 message: `Train ${id}'s cab shows authority to ${to} across points ${unsafe.points}, which ${lie}`,
                 time: tick.at,
-                about: { trains: [id], points: [unsafe.points], signals },
+                about: { trains: [id], points: [unsafe.points, ...unsafe.via], signals },
               }));
             }
           }
