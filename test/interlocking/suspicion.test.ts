@@ -411,6 +411,30 @@ describe('a train’s report', () => {
   });
 });
 
+describe('a train taken up where nothing came in (T8)', () => {
+  // The hunt's seed 381 of heavy on tight timings: A comes onto the railway on T1 as it reads
+  // clear, so nothing the area knows came in, and registers at S1. Its radio is cut, its
+  // authority lapses, and T1's track circuit lies clear under it.
+  const came = indicate(indicate(model.initial, tc(CLEAR)).state, tc({ ...CLEAR, T1: true })).state;
+  const registered = fold(came, { type: 'trainRegistered', train: 'A', berth: 'S1' });
+  const version = registered.trains['A']?.version ?? 0;
+  const lapsed = fold(registered, { type: 'authorityLapsed', train: 'A', version });
+
+  it('goes occupied with nothing come in, as a train off the edge does before it registers', () => {
+    expect(came.entered['T1']?.nothing).toBe(true);
+    expect(registered.entered['T1']?.nothing).toBe(false);
+  });
+
+  it('makes suspect its section going clear once the area has forgotten the train', () => {
+    expect(lapsed.trains['A']).toBeUndefined();
+    expect(indicate(lapsed, tc(CLEAR)).doubts).toEqual([
+      { type: 'sectionSuspect', section: 'T1', why: 'vanished' },
+    ]);
+    // With no train ever taken up there, it's a failed track circuit, repaired.
+    expect(indicate(came, tc(CLEAR)).doubts).toEqual([]);
+  });
+});
+
 describe('a crossing (T8)', () => {
   // The hunt's seed 29 of heavy: the junction's crossing halves J_T8 and J_T9 share one track
   // circuit, and b2 on J_T8 was only suspected there, not on J_T9, whose lie it lay under.

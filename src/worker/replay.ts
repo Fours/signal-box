@@ -45,6 +45,7 @@ import {
   type RailwayViolation,
   type Sample,
   type TimedEvent,
+  type Timings,
 } from '../rehearsal/index.js';
 import type { TimetablePlan } from '../timetable/index.js';
 import type { NodeView, PanelView, ReplayMark, ReplayViolation } from './protocol.js';
@@ -433,13 +434,18 @@ export function viewAt(history: History, plan: TimetablePlan, time: number): Pan
 /**
  * Every violation the railway's invariants find in `history`, oldest first, each with the objects
  * it's about: none for Troupe's `oneLiveInstance` and `recovers`. They're pure, so this is cheap
- * beside the run.
+ * beside the run. A run on tight timings is judged on them, as the hunt judged it: the site plays
+ * only runs on its own.
  */
-export function violationsOf(history: History, plan: TimetablePlan): ReplayViolation[] {
+export function violationsOf(
+  history: History,
+  plan: TimetablePlan,
+  timings: Timings = 'site',
+): ReplayViolation[] {
   const replay = replayOf(history, plan);
-  const found: (Violation | RailwayViolation)[] = railwayInvariants(plan).flatMap((inv) => [
-    ...inv.check(history),
-  ]);
+  const found: (Violation | RailwayViolation)[] = railwayInvariants(plan, { timings }).flatMap(
+    (inv) => [...inv.check(history)],
+  );
   return found
     .sort((a, b) => a.time - b.time)
     .map((v) => ({

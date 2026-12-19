@@ -7,7 +7,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { railwayInvariants, railwayScenario, timingsOf } from '../../src/rehearsal/index.js';
+import {
+  railwayInvariants,
+  railwayScenario,
+  timingsOf,
+  timingsVersion,
+} from '../../src/rehearsal/index.js';
 import { recordedRunOf } from '../../src/worker/recorded.js';
 import { replayOf, violationsOf } from '../../src/worker/replay.js';
 import { scenarioOfLine } from '../../scripts/hunt-args.ts';
@@ -51,7 +56,9 @@ describe('the bugs the hunt found', () => {
   it.each(FOUND)(
     '$name: its line was printed before its fix, and its run recorded there',
     (bug) => {
-      expect(scenarioOfLine(bug.line).scenarioVersion).toBe(bug.code);
+      // The commit, and the timings it ran on, if not the site's (T8's round on tight timings).
+      const { scenarioVersion } = scenarioOfLine(bug.line);
+      expect(scenarioVersion).toBe(timingsVersion(bug.code, timingsOf(scenarioVersion)));
       const recorded = recordedOf(bug);
       expect(recorded, `a recorded run named ${bug.name}`).toBeDefined();
       const run = recordedRunOf(JSON.parse(readFileSync(recorded?.file ?? '', 'utf8')));
@@ -64,7 +71,7 @@ describe('the bugs the hunt found', () => {
         message: bug.message,
       });
       // And the panel draws it to the moment it went wrong.
-      const v = violationsOf(run.history, rush).find(
+      const v = violationsOf(run.history, rush, timingsOf(scenarioVersion)).find(
         (x) => x.invariant === bug.invariant && x.message === bug.message,
       );
       expect(v, bug.name).toBeDefined();

@@ -246,7 +246,8 @@ export interface Entry {
    * Nothing came in: it went occupied from known clear, with no train able to come in from a
    * neighbour and no train holding authority over it, as a failed track circuit or an obstruction
    * does. Going clear again explains itself, if no train the area knows holds authority over it by
-   * then.
+   * then. A train taken up in it since, registered, accepted or resumed there, came in: then it's
+   * false (T8's hunt).
    */
   readonly nothing: boolean;
   /**

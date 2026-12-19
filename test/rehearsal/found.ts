@@ -25,6 +25,7 @@ export interface FoundBug {
   /**
    * The commit the line was printed at, and its run recorded: one before the fix, where the run
    * broke the invariant. Round 1's finds were printed at 040d4dc, the commit round 1 ran at.
+   * A find on tight timings has the line's version name them too, as `+timings=tight`.
    */
   readonly code: string;
   /** What went wrong. */
@@ -1052,5 +1053,29 @@ export const FOUND: readonly FoundBug[] = [
       'lifts it: an area answers nothing until its write lands, so the area that sent it never wrote ' +
       "the stop. Its answer is the area's word now, and the area derives its stops afresh.",
     test: 'test/train/computer.test.ts',
+  },
+  {
+    name: 'registered-on-nothing',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 381,
+    invariant: 'liesNoticed',
+    message: "Area junction didn't notice, 9.0 s on, that J_T11's track circuit read clear over b2",
+    faults: 60,
+    shrunkTo: 2,
+    runs: 52,
+    line: 'eyJzZWVkIjozODEsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0Ijo2NTM0MSwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo3ODc3NywiZGF0YSI6eyJ0cmFpbiI6MX19LHsiYXQiOjEyMzI1Miwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjo3MDk3MiwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMTEifX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSBqdW5jdGlvbiBkaWRuJ3Qgbm90aWNlLCA5LjAgcyBvbiwgdGhhdCBKX1QxMSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIyIn0sInNjZW5hcmlvVmVyc2lvbiI6IjU0YjkwZDErdGltaW5ncz10aWdodCIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: '54b90d1',
+    wrong:
+      'On tight timings, b2 came onto the railway on J_T11 off the edge of the layout as its radio ' +
+      'was cut, so the junction saw J_T11 go occupied with nothing come in, then took b2 up there. ' +
+      "Its authority lapsed under the cut, and the junction forgot it. When J_T11's track circuit " +
+      'lay clear under b2, nothing coming in explained it, as a failed track circuit repaired, and ' +
+      'the junction believed J_T11 clear with b2 standing on it, unheard.',
+    fix:
+      'A train the area takes up, registered, accepted or resumed, came into the sections it holds ' +
+      'authority over, so none of them goes clear explained by nothing coming in. Once the train is ' +
+      'forgotten, its section going clear is a train lost, and suspect.',
+    test: 'test/interlocking/suspicion.test.ts',
   },
 ];

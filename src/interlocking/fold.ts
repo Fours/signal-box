@@ -274,9 +274,31 @@ export function areaModel(
     if (event.type === 'sectionSuspect' || event.type === 'suspicionCleared') {
       return suspicion(state, event);
     }
-    return isFringeEvent(event)
-      ? onFringe(state, event)
-      : onTrainEvent({ routes, berths, approaches }, state, event);
+    if (isFringeEvent(event)) return onFringe(state, event);
+    const after = onTrainEvent({ routes, berths, approaches }, state, event);
+    return event.type === 'trainRegistered' ||
+      event.type === 'trainAccepted' ||
+      event.type === 'trainResumed'
+      ? cameIn(after)
+      : after;
+  }
+
+  /**
+   * A train the area takes up is in the sections it now holds authority over, so something came
+   * into each: one that went occupied with no train known, as a train coming in off the edge does
+   * before it registers, no longer explains its own clearing. Once the train lapses and the area
+   * forgets it, that clearing is a train lost, not a failed track circuit (T8's hunt: seed 381 of
+   * `heavy` on tight timings, b2 registered on J_T11 with its radio cut, its authority lapsing,
+   * and a lie reading J_T11 clear under it 25 s later).
+   */
+  function cameIn(state: AreaState): AreaState {
+    let entered = state.entered;
+    for (const [id, entry] of Object.entries(state.entered)) {
+      if (entry.nothing && trainOver(state, id) !== null) {
+        entered = { ...entered, [id]: { ...entry, nothing: false } };
+      }
+    }
+    return entered === state.entered ? state : { ...state, entered };
   }
 
   /**
