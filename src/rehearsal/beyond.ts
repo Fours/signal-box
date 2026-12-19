@@ -857,10 +857,19 @@ function resetOverTrain(facts: Facts, v: RailwayViolation): Beyond | undefined {
 
 /**
  * `bypassedAndStuck`: detection bypassed on points whose motor has stuck, the bypass reporting
- * where working points would be while the points lay elsewhere.
+ * where working points would be while the points lay elsewhere. Also detection stuck on those
+ * points that took over from the bypass, beginning before it ended: the bypass showed a throw's
+ * drop-out, and the stuck detection its arrival, as working points give them. Two lies on one set
+ * of points (T8's hunt: seed 807 of `heavy` on tight timings, J_P4 stuck normal as the junction
+ * threw it reverse, its bypass ending as its detection stuck reverse, 0.5 s after the drop-out).
  */
 function bypassedAndStuck(facts: Facts, v: RailwayViolation): Beyond | undefined {
   for (const { lie, stretch } of liesAbout(facts, v)) {
+    if (lie.fault.kind === 'detectionStuck') {
+      const handed = handedOver(facts, lie, stretch);
+      if (handed !== undefined) return handed;
+      continue;
+    }
     if (lie.fault.kind !== 'detectionBypassed') continue;
     const { points } = lie.fault;
     if (!(facts.stuck.get(points) ?? []).some((s) => overlap(s, stretch))) continue;
@@ -870,6 +879,27 @@ function bypassedAndStuck(facts: Facts, v: RailwayViolation): Beyond | undefined
     };
   }
   return undefined;
+}
+
+/** `bypassedAndStuck` for detection stuck on stuck points, taking over from a bypass on them. */
+function handedOver(facts: Facts, lie: LieOnRecord, stretch: Stretch): Beyond | undefined {
+  if (lie.fault.kind !== 'detectionStuck') return undefined;
+  const { points, position } = lie.fault;
+  const stuck = facts.stuck.get(points) ?? [];
+  if (!stuck.some((s) => overlap(s, stretch))) return undefined;
+  const bypass = facts.lies.find(
+    (b) =>
+      b.fault.kind === 'detectionBypassed' &&
+      b.fault.points === points &&
+      b.began < lie.began &&
+      (b.ended === null || lie.began <= b.ended) &&
+      stuck.some((s) => overlap(s, { from: b.began, to: b.ended })),
+  );
+  if (bypass === undefined) return undefined;
+  return {
+    limit: 'bypassedAndStuck',
+    why: `points ${points}' detection was bypassed while their motor was stuck, then stuck ${position} as the bypass ended, so the bypass showed a throw's drop-out and the stuck detection its arrival: two lies at once`,
+  };
 }
 
 /**

@@ -233,7 +233,10 @@ function unnoticed(
   return lie.hid.flatMap((stretch): RailwayViolation[] => {
     const missed = missedIn(area, noticed, stretch, stretch.to ?? end, noticeMs);
     if (missed === undefined) return [];
-    const trains = hiddenTrains(spans, hides, stretch.from, missed);
+    // Only the trains it hid as the clock began: one that came onto the section since has
+    // `noticeMs` of its own (T8's hunt: seed 73 of `heavy` on tight timings, a lie over an
+    // obstruction unnoticed 9 s on, and u2 on the section only the last 0.7 s of it).
+    const trains = hiddenTrains(spans, hides, stretch.from, missed - noticeMs);
     return [
       {
         invariant: LIES_NOTICED,

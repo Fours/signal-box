@@ -227,6 +227,27 @@ describe('liesNoticed', () => {
     expect(check(crossing, [halves, suspect('J_T9')])).toEqual([]);
   });
 
+  it('names only the trains it hid as its clock began: a train come on since has noticeMs of its own (T8)', () => {
+    // The hunt's seed 73 of heavy on tight timings: the lie hid an obstruction on J_T2 from 2 s,
+    // and u1 ran onto it 0.5 s before the area's time was up.
+    const obstruction = (on: number): PlantRecord[] => [
+      begin(2_000, 1, { kind: 'trackCircuitClear', section: 'J_T2' }),
+      hiding(2_000, 1),
+      placed(on, 'u1', ['J_T2'], 'up'),
+      hiding(20_000, 1, false),
+    ];
+    expect(check(obstruction(4_500), [up])).toMatchObject([
+      {
+        message:
+          "Area junction didn't notice, 3.0 s on, that J_T2's track circuit read clear over an obstruction",
+        time: 5_000,
+        about: { areas: ['junction'], sections: ['J_T2'] },
+      },
+    ]);
+    expect(check(obstruction(4_500), [up])[0]?.about.trains).toBeUndefined();
+    expect(check(obstruction(2_000), [up])[0]?.about.trains).toEqual(['u1']);
+  });
+
   describe('while its area is away (T8)', () => {
     // The junction journals on node-1, so that's the node it runs on. Its lie runs from 2 s.
     const restarted = (time: number): Append => ({

@@ -450,6 +450,31 @@ describe('bypassedAndStuck', () => {
     const stuck = records(true, { kind: 'detectionStuck', points: 'J_P1', position: 'normal' });
     expect(judge(stuck, [], runThrough)).toBeUndefined();
   });
+
+  // J_P1's motor sticks at 1 s and its detection is bypassed from 1 s, showing the drop-out of a
+  // throw. The bypass ends, and detection sticks reverse, hiding from then (T8's hunt, seed 807).
+  const handover = (stuckAt: number): PlantRecord[] => {
+    const bypass: RailwayFault = { kind: 'detectionBypassed', points: 'J_P1' };
+    const stuck: RailwayFault = { kind: 'detectionStuck', points: 'J_P1', position: 'reverse' };
+    return [
+      begin(1_000, 1, { kind: 'pointsStuck', points: 'J_P1' }),
+      begin(1_000, 2, bypass),
+      { at: 3_000, type: 'fault', id: 2, phase: 'end', fault: bypass },
+      begin(stuckAt, 3, stuck),
+      hiding(stuckAt, 3),
+    ];
+  };
+
+  it('marks stuck detection taking over from a bypass on stuck points (T8)', () => {
+    expect(judge(handover(3_000), [], runThrough)).toMatchObject({
+      limit: 'bypassedAndStuck',
+      why: expect.stringContaining('then stuck reverse as the bypass ended') as unknown,
+    });
+  });
+
+  it('does not mark stuck detection that began once the bypass had ended', () => {
+    expect(judge(handover(3_500), [], runThrough)).toBeUndefined();
+  });
 });
 
 describe('stuckMidThrow', () => {
