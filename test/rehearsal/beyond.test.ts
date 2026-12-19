@@ -264,6 +264,13 @@ describe('unseenUnheard', () => {
     ];
     const onJ_T2 = { ...unnoticed, about: { areas: ['junction'], sections: ['J_T2'] } };
     expect(judge(counted, appends(false), onJ_T2)).toMatchObject({ limit: 'unseenUnheard' });
+    // Not one the area saw occupied before the lie began, whose going clear it can suspect (T8:
+    // the planted no-sequence-check, seed 137 of lies).
+    const seen = [
+      ...appends(false),
+      indicated(1_500, { kind: 'section', id: 'J_T1', occupied: true }),
+    ];
+    expect(judge(over, seen, unnoticed)).toBeUndefined();
   });
 
   it('marks a train that ran onto an obstruction a lie hid, and struck it, and the lie unnoticed (T8)', () => {

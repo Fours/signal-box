@@ -408,19 +408,22 @@ function liesAbout(
  * `unseenUnheard` for a track circuit lying over an obstruction: for a violation naming no train,
  * when the lie hid only the obstruction as it went unnoticed; and for a train that ran onto the
  * section while the lie hid the obstruction, and struck it. The area believed the section clear,
- * and the train's own report puts it only where it is.
+ * and the train's own report puts it only where it is. Not for an obstruction the area believed
+ * occupied before the lie began: its going clear with nothing to explain it is the evidence the
+ * area suspects it on (T8's hunt: the planted `no-sequence-check`, seed 137 of `lies`).
  */
 function overObstruction(
   facts: Facts,
   v: RailwayViolation,
-  sections: readonly SectionId[],
+  lie: LieOnRecord,
   stretch: Stretch,
   trainsThere: boolean,
 ): Beyond | undefined {
+  const sections = lieSections(facts, lie);
   const hidden = facts.obstructions.find(
     (o) => sections.includes(o.section) && overlap(stretch, { from: o.began, to: o.ended }),
   );
-  if (hidden === undefined) return undefined;
+  if (hidden === undefined || seenBeforeTheLie(facts, hidden, lie)) return undefined;
   const over = `${hidden.section}'s track circuit read clear over an obstruction, which no train reports and no axle counter counts`;
   if ((v.about.trains ?? []).length === 0 && (!trainsThere || v.invariant === 'liesNoticed')) {
     return { limit: 'unseenUnheard', why: over };
@@ -429,6 +432,16 @@ function overObstruction(
   return struck === undefined
     ? undefined
     : { limit: 'unseenUnheard', why: `${over}, and ${struck} ran onto it under the lie` };
+}
+
+/** Whether the area believed an obstruction's section occupied from its beginning to a lie's. */
+function seenBeforeTheLie(facts: Facts, o: ObstructionOnRecord, lie: LieOnRecord): boolean {
+  if (o.began >= lie.began) return false;
+  const occupied = facts
+    .areas()
+    .get(facts.areaOf.get(o.section) ?? '')
+    ?.occupied.get(o.section);
+  return occupied !== undefined && anyIn(occupied, o.began, lie.began, (b) => b === true);
 }
 
 /**
@@ -484,7 +497,7 @@ function unseenUnheard(facts: Facts, v: RailwayViolation): Beyond | undefined {
     const sections = lieSections(facts, lie);
     const trains = trainsDuring(facts, sections, stretch);
     // An axle counter counts no obstruction, so this holds on a counted section too (T8's hunt).
-    const obstructed = overObstruction(facts, v, sections, stretch, trains.length > 0);
+    const obstructed = overObstruction(facts, v, lie, stretch, trains.length > 0);
     if (obstructed !== undefined) return obstructed;
     if (sections.some((s) => facts.counted.has(s))) continue;
     const area = facts.areas().get(facts.areaOf.get(lie.fault.section) ?? '');
