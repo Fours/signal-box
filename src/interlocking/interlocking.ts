@@ -215,6 +215,13 @@ interface Run {
    */
   readonly resettable: Map<SectionId, number>;
   readonly resetAt: Map<SectionId, number>;
+  /**
+   * Each train's last report heard before the field's first full report this run, judged again
+   * once that comes for what it says of the sections: until then every section is unknown, so it
+   * could suspect nothing, and the train's next report may be 5 s away. The report that wakes an
+   * area waits in its mailbox while the journal replays (T8's hunt).
+   */
+  readonly early: Map<TrainId, RadioUplink>;
 }
 
 const acceptedKey = (train: TrainId, at: string): string => `${train}@${at}`;
@@ -533,6 +540,7 @@ export function interlocking(
    */
   const report = (state: AreaState, msg: RadioUplink, run: Run, ctx: Ctx): AreaEffect => {
     const now = ctx.now();
+    if (!run.reported) run.early.set(msg.train, msg);
     const alive = live(state, run, now);
     const known = state.trains[msg.train] !== undefined;
     const lapsing = known && !alive.has(msg.train);
@@ -632,7 +640,10 @@ export function interlocking(
     const now = ctx.now();
     run.fieldHeardAt = now;
     for (const value of report.values) run.heard.set(value.id, now);
+    const first = report.full && !run.reported;
     if (report.full) run.reported = true;
+    const early = first ? [...run.early.values()] : [];
+    run.early.clear();
     const values = changedIndications(state, report.values);
     if (values.length === 0) return ctx.none();
     const indicated: InterlockingEvent = { type: 'indicated', values };
@@ -644,11 +655,36 @@ export function interlocking(
       ]),
     );
     const after = model.onEvent(state, indicated);
-    const doubts = clearingEvents(model, state, after, reports, staleAfterMs);
+    const cleared = clearingEvents(model, state, after, reports, staleAfterMs);
+    const doubts = [...cleared, ...heardEarly(cleared.reduce(model.onEvent, after), early, now)];
     const doubted = doubts.reduce(model.onEvent, after);
     const releases = releasesOf(model, state, doubted, heads);
     const stops = emergencies(releases.reduce(model.onEvent, doubted), run, now);
     return decide(state, [indicated, ...doubts, ...releases, ...stops], ctx);
+  };
+
+  /**
+   * What the reports heard before the field's first full report say of the sections, now they're
+   * known: each in turn, as it would have been heard with the sections known, so a section one
+   * suspects is suspect for the next.
+   */
+  const heardEarly = (
+    state: AreaState,
+    early: readonly RadioUplink[],
+    now: number,
+  ): InterlockingEvent[] => {
+    const events: InterlockingEvent[] = [];
+    let s = state;
+    for (const msg of early) {
+      const ageMs = now - sentAt(msg, now);
+      const heard = { ...msg, ageMs, reach: reachOf(msg.speed, ageMs) };
+      const doubts = reportedEvents(model, s, msg.train, heard, staleAfterMs).filter(
+        (e) => e.type === 'sectionSuspect',
+      );
+      events.push(...doubts);
+      s = doubts.reduce(model.onEvent, s);
+    }
+    return events;
   };
 
   type Msg<T extends InterlockingMsg['type']> = Extract<InterlockingMsg, { type: T }>;
@@ -953,6 +989,11 @@ export function interlocking(
         return ctx.none();
       case 'status':
         return ctx.reply(cmd.replyTo, status(model.onEvent(state, STARTED), run));
+      case 'report':
+        // Unanswered, as before: the train reports again. But what it says of the sections is
+        // heard once the field has reported them.
+        run.early.set(cmd.train, cmd);
+        return ctx.none();
       default:
         // Indications for the run before, and its timers and `clearSignal`s: what they'd act on
         // is forgotten, and whatever is still due follows from state again. A neighbour's wants
@@ -1018,6 +1059,7 @@ export function interlocking(
         disagreeing: new Map(),
         resettable: new Map(),
         resetAt: new Map(),
+        early: new Map(),
       });
       for (const train of Object.keys(state.trains)) {
         ctx.timers.startSingle(`deadline:${train}`, { type: 'deadlinePassed', train }, ttlMs);

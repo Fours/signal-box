@@ -877,4 +877,27 @@ export const FOUND: readonly FoundBug[] = [
       'holds, which it had dropped, so it can tell the train stands under its stop.',
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'waking-report',
+    mix: 'lies',
+    mode: 'contract',
+    seed: 517,
+    invariant: 'liesNoticed',
+    message: "Area terminus didn't notice, 3.0 s on, that T_T7's track circuit read clear over u2",
+    faults: 29,
+    shrunkTo: 1,
+    runs: 123,
+    line: 'eyJzZWVkIjo1MTcsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0Ijo1MjAwLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjEwMjg5LCJkYXRhIjp7InNlY3Rpb24iOiJUX1Q3In19XSwidW50aWxNcyI6ODIzMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEgdGVybWludXMgZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgVF9UNydzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIHUyIn0sInNjZW5hcmlvVmVyc2lvbiI6IjJlMWNhNWYiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: '2e1ca5f',
+    wrong:
+      'The terminus started for the first time at 5.2 s, as u2 was placed on T_T7 and a lie read ' +
+      "T_T7 clear. u2's first report reached it before the field's first full report, while it " +
+      'knew no section, and it dropped the report unanswered. The field then read T_T7 clear, ' +
+      "and u2's next report was 5 s off, past the 3 s the lie had to be noticed in.",
+    fix:
+      "A report heard before the field's first full report of a run is kept, unanswered, and " +
+      'judged once the field has reported the sections, as one heard then would be: a report ' +
+      'putting a train on a section that reads clear makes it suspect.',
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];

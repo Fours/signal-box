@@ -34,5 +34,11 @@
     "bug": null,
     "invariant": "liesNoticed",
     "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1"
+  },
+  {
+    "name": "waking-report",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area terminus didn't notice, 3.0 s on, that T_T7's track circuit read clear over u2"
   }
 ]

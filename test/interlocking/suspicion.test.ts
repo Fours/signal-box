@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { createTestKit, type TestKit } from '@kylewillett/troupe/testkit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Indication, TrainHead } from '../../src/field/index.js';
+import type { Indication, RadioDownlink, TrainHead } from '../../src/field/index.js';
 import {
   areaModel,
   routeIsClear,
@@ -748,6 +748,34 @@ describe('an area on the plant', () => {
     // Heard again after the restart, T4 reads clear, but it's as suspect as it was.
     expect((await t.events()).filter((e) => e.type === 'started')).toHaveLength(2);
     expect((await t.status()).sections.T4).toEqual(before);
+  });
+
+  it('hears a report that came as it started, once the field has reported the sections (T8)', async () => {
+    // The hunt's seed 517 of lies: the terminus started with T_T7's track circuit lying clear
+    // under u2, whose report came before the field's first full report. Every section unknown, the
+    // report could suspect nothing, and u2's next came 5 s on.
+    const t = plantSetup();
+    t.plant.placeTrain(train('A', { section: 'T1', offset: 350, direction: 'up' }, SLOW));
+    t.plant.beginFault({ kind: 'trackCircuitClear', section: 'T1' });
+    const radio = kit.probe<RadioDownlink>('radio-A');
+    t.area.tell({
+      type: 'report',
+      train: 'A',
+      seq: 1,
+      sentAt: kit.scheduler.now(),
+      head: { section: 'T1', offset: 350, direction: 'up' },
+      speed: 0,
+      length: 50,
+      holds: 0,
+      replyTo: radio.ref,
+    });
+    await t.to(1_000);
+    expect((await t.status()).sections.T1).toEqual({
+      occupied: true,
+      lockedBy: [],
+      suspect: 'report',
+    });
+    expect(radio.messages()).toEqual([]);
   });
 
   it('suspects detectors that disagree for two cycles, believes them once they agree, and resets a lost count', async () => {
