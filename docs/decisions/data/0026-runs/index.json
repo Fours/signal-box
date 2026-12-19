@@ -18,6 +18,12 @@
     "message": "Area junction didn't notice, 3.0 s on, that J_T9's track circuit read clear over b2"
   },
   {
+    "name": "crossing-nothing",
+    "bug": null,
+    "invariant": "noUnsafeAuthority",
+    "message": "Train b1's cab shows authority to signal J_S4 over J_T9, where train b2 is"
+  },
+  {
     "name": "edge-standing",
     "bug": null,
     "invariant": "liesNoticed",

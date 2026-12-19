@@ -535,15 +535,23 @@ export function clearingEvents(
 /**
  * A section's going clear explained, or else its crossing's other half's: the two halves share a
  * track circuit, so a train on one occupies both, and the other half going clear with it is
- * explained as that one is.
+ * explained as that one is. Nothing came in only if nothing came into either half: a train that
+ * came into one half came into the track circuit the other reads, so the other's 'nothing' doesn't
+ * explain it (T8's hunt: b2 stood in J_T8 for 10 minutes, a lie read the crossing clear, and the
+ * junction gave b1 authority over it).
  */
 function explainedWith(
   model: AreaModel,
   whys: ReadonlyMap<SectionId, ClearedWhy | 'nothing' | null>,
   section: SectionId,
 ): ClearedWhy | 'nothing' | null {
+  const own = whys.get(section) ?? null;
   const partner = crossingPartner(model, section);
-  return whys.get(section) ?? (partner === undefined ? null : (whys.get(partner) ?? null));
+  if (partner === undefined || !whys.has(partner)) return own;
+  const other = whys.get(partner) ?? null;
+  if (own !== null && own !== 'nothing') return own;
+  if (other !== null && other !== 'nothing') return other;
+  return own === 'nothing' && other === 'nothing' ? 'nothing' : null;
 }
 
 /**

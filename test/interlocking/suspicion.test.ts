@@ -439,6 +439,41 @@ describe('a crossing (T8)', () => {
     );
   });
 
+  it('a train come into one half is lost with both, though nothing came into the other', () => {
+    // The hunt's seed 346 of heavy: b2 stood in J_T8 for 10 minutes, a lie read the crossing
+    // clear, and J_T9's nothing come in explained J_T8 too, so the junction gave b1 authority over
+    // it. b2 here, granted J_S5-J_S6, runs from J_T7 into J_T8, which J_T9 reads occupied with.
+    const all = (occupied: Readonly<Record<string, boolean>>): Indication[] =>
+      junction.sections.map((id) => ({ kind: 'section', id, occupied: occupied[id] ?? false }));
+    const granted = [
+      { type: 'indicated', values: all({ J_T7: true }) },
+      { type: 'trainRegistered', train: 'b2', berth: 'J_S5' },
+      { type: 'routeSet', route: 'J_S5-J_S6', setting: 1 },
+      { type: 'signalCleared', route: 'J_S5-J_S6', setting: 1 },
+      {
+        type: 'authorityGranted',
+        train: 'b2',
+        version: 2,
+        routes: [{ route: 'J_S5-J_S6', setting: 1 }],
+        end: { signal: 'J_S6' },
+      },
+    ] satisfies InterlockingEvent[];
+    let state = granted.reduce(junction.onEvent, junction.initial);
+    const doubts: InterlockingEvent[] = [];
+    for (const values of [{ J_T7: true, J_T8: true, J_T9: true }, { J_T8: true, J_T9: true }, {}]) {
+      const step = indicate(state, all(values), new Map(), junction);
+      state = step.state;
+      doubts.push(...step.doubts);
+    }
+    expect(doubts).toEqual([
+      { type: 'sectionSuspect', section: 'J_T8', why: 'vanished', train: 'b2' },
+      { type: 'sectionSuspect', section: 'J_T9', why: 'vanished' },
+    ]);
+    // Nothing come into either: nothing lost.
+    const empty = indicate(clear, all({ J_T8: true, J_T9: true }), new Map(), junction).state;
+    expect(indicate(empty, all({}), new Map(), junction).doubts).toEqual([]);
+  });
+
   it('a train standing under its stop holds the half its tail is on, however little of it', () => {
     // The hunt's seed 346 of heavy, shrunk: b2 stood under its stop with its head 78.7 m into
     // J_T13 and 1.3 m of its tail on J_T8, inside the margin, and a lie read the crossing clear,

@@ -1002,4 +1002,29 @@ export const FOUND: readonly FoundBug[] = [
       "its own, since its head may be in it by now, and the rest from that section's length on.",
     test: 'test/interlocking/emergency.test.ts',
   },
+  {
+    name: 'crossing-nothing',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 346,
+    invariant: 'noUnsafeAuthority',
+    message: "Train b1's cab shows authority to signal J_S4 over J_T9, where train b2 is",
+    faults: 62,
+    shrunkTo: 7,
+    runs: 114,
+    line: 'eyJzZWVkIjozNDYsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoyOTMxMSwid29ybGQiOiJkZXRlY3Rpb25TdHVjayIsIm1zIjo5OTg2MCwiZGF0YSI6eyJwb2ludHMiOiJKX1A0IiwicG9zaXRpb24iOiJyZXZlcnNlIn19LHsiYXQiOjMwMjM3LCJyZW9yZGVyIjoibm9kZS0zIiwid2luZG93TXMiOjM5LCJtcyI6Njc5M30seyJhdCI6Mzg0Njk4LCJwYXJ0aXRpb24iOltbInBsYW50Il0sWyJub2RlLTEiLCJub2RlLTIiLCJub2RlLTMiXV0sIm9uZVdheSI6dHJ1ZSwibXMiOjUwMTd9LHsiYXQiOjM5NDQ5NCwibGVhdmUiOiJub2RlLTMiLCJyZWpvaW5BZnRlck1zIjo2NDQ5fSx7ImF0Ijo1NTA4OTEsImxlYXZlIjoibm9kZS0yIiwicmVqb2luQWZ0ZXJNcyI6NzA5Mn0seyJhdCI6NTU1Njk5LCJsZWF2ZSI6Im5vZGUtMSIsInJlam9pbkFmdGVyTXMiOjMwNDR9LHsiYXQiOjY5NTU0Niwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjo2MTI4LCJkYXRhIjp7InNlY3Rpb24iOiJKX1Q5In19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vVW5zYWZlQXV0aG9yaXR5IiwibWVzc2FnZSI6IlRyYWluIGIxJ3MgY2FiIHNob3dzIGF1dGhvcml0eSB0byBzaWduYWwgSl9TNCBvdmVyIEpfVDksIHdoZXJlIHRyYWluIGIyIGlzIn0sInNjZW5hcmlvVmVyc2lvbiI6IjcwMzBlZGYiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: '7030edf',
+    wrong:
+      'b2 stood at J_S6 for ten minutes, all of it in J_T8, one half of the crossing, its head ' +
+      '20.4 m short of the end. Its last report was 4.7 s old, so its reach ran past that end, ' +
+      "and no report held it there. A lie on J_T9, the other half, read the crossing's shared " +
+      'track circuit clear. Nothing had come into J_T9, so its clearing was explained as ' +
+      "nothing lost, and the area took that to explain J_T8's too: it believed b2 gone, and " +
+      "gave b1 authority over J_T9. b2's next report, 0.5 s later, came too late.",
+    fix:
+      "A crossing's clearing is explained as nothing come in only if nothing came into either " +
+      'half: a train that came into one half came into the track circuit the other reads. ' +
+      'Shrunk outside the hunt, keeping only plans the fix ran clean.',
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];
