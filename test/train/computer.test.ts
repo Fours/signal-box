@@ -674,6 +674,44 @@ describe('what the computer ignores', () => {
     expect(drives.at(-1)).not.toHaveProperty('emergency');
   });
 
+  it('takes an older authority answering a later report than its stop did, which the area never wrote (T8)', async () => {
+    // Seed 160 of all: the terminus, its node paused, told u4 a stop as version 8 before its write,
+    // which the journal refused, the area having started elsewhere. That area answered u4's next
+    // reports with version 6, and u4 stood under the stop for good.
+    const p = probed();
+    p.ref.tell({ ...p.odometry, speed: 10, display: { end: { signal: 'S1' } } });
+    await kit.settle();
+    const [first] = p.seqs();
+    p.ref.tell(p.authority(first ?? 0, 6));
+    await kit.settle();
+    p.ref.tell({
+      type: 'emergencyStop',
+      area: 'dj',
+      inReplyTo: first ?? 0,
+      version: 8,
+      at: { section: 'T1', direction: 'up' },
+    });
+    await kit.settle();
+    // An older one answering the report the stop answered, or an earlier one, may have been sent
+    // before it: it stands.
+    p.ref.tell(p.authority(first ?? 0, 6));
+    await kit.settle();
+    expect((await p.status()).held).toEqual([]);
+    // Answering the report it made on the stop, the area never wrote it: it drives on that.
+    const after = p.seqs().at(-1) ?? 0;
+    expect(after).toBeGreaterThan(first ?? 0);
+    p.cab.messages();
+    p.ref.tell(p.authority(after, 6));
+    await kit.advance(500);
+    expect((await p.status()).held).toMatchObject([{ version: 6 }]);
+    expect(
+      p.cab
+        .messages()
+        .filter((m) => m.type === 'drive')
+        .at(-1),
+    ).not.toHaveProperty('emergency');
+  });
+
   it('lets go of a stop once the area says it has no authority for the train (milestone 5, T6)', async () => {
     const p = probed();
     p.ref.tell(p.odometry);

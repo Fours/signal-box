@@ -375,14 +375,24 @@ export function trainComputer(
 
   /**
    * Whether an authority may take the train on, as far as an emergency stop goes: with no stop in
-   * place from its area, or one newer than the stop, since the area has lifted it.
+   * place from its area, or one newer than the stop, since the area has lifted it. Or one older,
+   * answering a later report than the stop did: the area that sent it never wrote the stop. An
+   * area tells a stop before its write lands, and answers nothing until it does, so one whose write
+   * failed, or an actor left over from before its area moved, whose write the journal refused, told
+   * a stop the area never decided (T8's hunt: seed 160 of `all`, a terminus on a paused node told
+   * u4 a stop as its area started elsewhere, and u4 stood under it for good). Its answer is the
+   * area's word now, and the area derives its stops afresh.
    */
   const liftedBy = (
     state: TrainComputerState,
     msg: Extract<RadioDownlink, { type: 'authority' }>,
   ): boolean => {
     const stop = state.stopped[msg.area];
-    return stop === undefined || msg.version > stop.version;
+    return (
+      stop === undefined ||
+      msg.version > stop.version ||
+      (msg.version < stop.version && msg.inReplyTo > stop.seq)
+    );
   };
 
   /**

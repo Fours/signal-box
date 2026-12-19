@@ -1027,4 +1027,30 @@ export const FOUND: readonly FoundBug[] = [
       'Shrunk outside the hunt, keeping only plans the fix ran clean.',
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'unwritten-stop',
+    mix: 'all',
+    mode: 'contract',
+    seed: 160,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+    faults: 39,
+    shrunkTo: 6,
+    runs: 65,
+    line: 'eyJzZWVkIjoxNjAsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0Ijo0NzU4NDUsIndvcmxkIjoicG9pbnRzVW5kZXRlY3RlZCIsIm1zIjoxMDY1NTksImRhdGEiOnsicG9pbnRzIjoiVF9QMyJ9fSx7ImF0Ijo1ODM0NDEsInBhcnRpdGlvbiI6W1sibm9kZS0yIiwibm9kZS0zIl0sWyJub2RlLTEiLCJwbGFudCJdXSwibXMiOjQ1NTR9LHsiYXQiOjYwNzIwOSwibGVhdmUiOiJub2RlLTEiLCJyZWpvaW5BZnRlck1zIjo2MTkyfSx7ImF0Ijo2Mzk4NjQsInJlc2V0IjpbInBsYW50Iiwibm9kZS0yIl19LHsiYXQiOjY1MTE1Mywid29ybGQiOiJsYXRlQnJha2luZyIsIm1zIjo2ODg0NywiZGF0YSI6eyJ0cmFpbiI6OSwiZXh0cmFNIjo0fX0seyJhdCI6NjY3MTU2LCJwYXVzZSI6Im5vZGUtMSIsIm1zIjo3OTM0fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJ0aW1ldGFibGVSZWNvdmVycyIsIm1lc3NhZ2UiOiJUaGUgcmFpbHdheSBzdG9vZCBzdGlsbCBmcm9tIDcyMC4wIHMgdG8gMTE0MC4wIHMsIDQyMC4wIHMgYWZ0ZXIgdGhlIGZhdWx0cyBlbmRlZDogdTEsIHU0IG9uIGl0IHJlYWNoZWQgbm8gY2FsbCBhbmQgZGlkbid0IGxlYXZlIn0sInNjZW5hcmlvVmVyc2lvbiI6IjIzNjU1ODEiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: '2365581',
+    wrong:
+      'node-1 paused for 7.9 s as u4 ran through the terminus at 20 m/s, and the terminus started ' +
+      'again on another node. When node-1 woke, the terminus left behind on it told u4, then in ' +
+      'T_T1, a stop as version 8, before its write, as a stop is told. The journal refused ' +
+      'the write, since the area had moved, so the terminus that ran the area never knew of the ' +
+      "stop, and answered u4's reports with its authority at version 6. u4's computer took that for " +
+      'older than the stop, and u4 stood at L_S8, under the stop, for good. u1 stood in T_T5 too.',
+    fix:
+      'An authority older than a stop the train holds, answering a later report than the stop did, ' +
+      'lifts it: an area answers nothing until its write lands, so the area that sent it never wrote ' +
+      "the stop. Its answer is the area's word now, and the area derives its stops afresh.",
+    test: 'test/train/computer.test.ts',
+  },
 ];
