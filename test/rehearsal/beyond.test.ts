@@ -58,6 +58,14 @@ const inJunction = (time: number, ...events: InterlockingEvent[]): Append => ({
   stream: junction,
   events,
 });
+/** The junction's actor starting, as the history records it. */
+const spawnedAt = (time: number): HistoryEntry => ({
+  kind: 'event',
+  time,
+  node: 'node-1',
+  inc: 0,
+  event: { type: 'spawned', at: time, path: '/system/sharding/area/5/junction', seq: 1 },
+});
 /** A report from a train reaching the junction's actor, as the history records its delivery. */
 const reportIn = (time: number, train: string): HistoryEntry => ({
   kind: 'event',
@@ -166,6 +174,13 @@ describe('unseenUnheard', () => {
     // A report since the start, or a violation more than a report's interval after it: heard.
     expect(at(6_000, [reportIn(4_000, 'u1')])).toBeUndefined();
     expect(at(8_001)).toBeUndefined();
+    // Since its actor started, before the journal's started: a report that came as it replayed
+    // reached it (seed 517 of lies, which the area dropped). Not one to the run before.
+    expect(at(6_000, [spawnedAt(2_900), reportIn(2_950, 'u1')])).toBeUndefined();
+    expect(at(6_000, [reportIn(2_950, 'u1')])).toMatchObject({ limit: 'unseenUnheard' });
+    expect(at(6_000, [reportIn(2_800, 'u1'), spawnedAt(2_900)])).toMatchObject({
+      limit: 'unseenUnheard',
+    });
   });
 
   it('marks a train the sequence took as moved on, a track circuit beside it failed (T8)', () => {
@@ -484,6 +499,48 @@ describe('insideBraking', () => {
     expect(judge(struck(228), [], v)).toBeUndefined();
     const other = { ...v, about: { trains: ['u2'], sections: ['J_T1'] } };
     expect(judge(struck(100), [], other)).toBeUndefined();
+  });
+});
+
+describe('stopUnheard (T8)', () => {
+  // Seed 897 of heavy, shrunk: u1's radio was cut 29 s before an obstruction appeared 114 m ahead
+  // of it at 13 m/s, room enough to stop, and stayed cut until after it struck it.
+  const struck = (cuts: PlantRecord[]): PlantRecord[] => [
+    placed(1_000, 'u1', ['J_T14'], 'down'),
+    ...cuts,
+    begin(
+      30_000,
+      1,
+      { kind: 'obstruction', section: 'J_T1', offset: 200 },
+      {
+        approaching: [{ train: 'u1', metres: 114, speed: 13, braking: 0.7, emergencyBraking: 1.2 }],
+      },
+    ),
+    incident(44_000, { kind: 'obstructionStruck', train: 'u1', section: 'J_T1', fault: 1 }),
+  ];
+  const v: RailwayViolation = {
+    invariant: 'noCollision',
+    message: 'The plant recorded train u1 striking the obstruction on J_T1',
+    time: 44_000,
+    about: { trains: ['u1'], sections: ['J_T1'] },
+  };
+
+  it('marks an obstruction struck by a train that heard nothing from its appearing on', () => {
+    expect(judge(struck([radioCut(1_200, 'u1')]), [], v)).toEqual({
+      limit: 'stopUnheard',
+      why: "the obstruction on J_T1 appeared ahead of u1, which couldn't hear the area from then until it struck it",
+    });
+  });
+
+  it('does not mark one struck by a train heard at any time in between, or one it never heard', () => {
+    // The radio back before the strike: a stop could have reached it. Or cut only after the
+    // obstruction appeared, with time for a stop before.
+    expect(
+      judge(struck([radioCut(1_200, 'u1'), radioCut(40_000, 'u1', false)]), [], v),
+    ).toBeUndefined();
+    expect(judge(struck([radioCut(31_000, 'u1')]), [], v)).toBeUndefined();
+    // Heard throughout: the area had every chance.
+    expect(judge(struck([]), [], v)).toBeUndefined();
   });
 });
 

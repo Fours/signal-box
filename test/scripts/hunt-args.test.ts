@@ -301,7 +301,13 @@ describe('the narrowness check', () => {
     // Nor a train braking late in the bug's run and not the other's, as timings part ways.
     expect(excusedBy([mark('noOverrun', 'lateBraking')], [], caughtBy, AREA)).toEqual([]);
     // Nor a limit judged on the plant's record alone, wherever the bug put the train.
-    for (const limit of ['insideBraking', 'alreadyOccupied', 'bothDetectors', 'stuckMidThrow']) {
+    for (const limit of [
+      'insideBraking',
+      'stopUnheard',
+      'alreadyOccupied',
+      'bothDetectors',
+      'stuckMidThrow',
+    ]) {
       expect(excusedBy([mark('noCollision', limit)], [], caughtBy, AREA)).toEqual([]);
     }
   });

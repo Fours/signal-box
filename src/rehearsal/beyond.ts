@@ -36,6 +36,7 @@ export const LIMITS = [
   'bypassedAndStuck',
   'stuckMidThrow',
   'insideBraking',
+  'stopUnheard',
   'alreadyOccupied',
   'onMovingPoints',
   'lateBraking',
@@ -94,6 +95,11 @@ interface Facts {
   readonly unheard: (train: TrainId) => Timeline<boolean>;
   /** Whether a report from a train reached an area's actor from `from` to `to` (T8). */
   readonly reportReached: (area: string, train: TrainId, from: number, to: number) => boolean;
+  /**
+   * When an area's actor last started, at or before `at`: its run takes in what reaches it from
+   * then, the journal's `started` coming after its replay (T8).
+   */
+  readonly spawnedBy: (area: string, at: number) => number | undefined;
   /**
    * When a section's track circuit had failed to occupied, a right-side fault, and the sections
    * next to it across its joints (T8).
@@ -192,19 +198,7 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
   const failures = new Map<SectionId, { id: number; from: number; to: number | null }[]>();
   const overruns = new Map<TrainId, number[]>();
   for (const r of records) record(r);
-  // When each report reached each area's actor, from the history's deliveries.
-  const reached = new Map<string, number[]>();
-  for (const entry of history) {
-    if (entry.kind !== 'event' || entry.event.type !== 'delivered') continue;
-    const { path, message } = entry.event as { path?: unknown; message?: unknown };
-    const m = message as { type?: unknown; train?: unknown } | undefined;
-    if (typeof path !== 'string' || !path.startsWith('/system/sharding/area/')) continue;
-    if (m?.type !== 'report' || typeof m.train !== 'string') continue;
-    const key = `${path.slice(path.lastIndexOf('/') + 1)}|${m.train}`;
-    const times = reached.get(key) ?? [];
-    times.push(entry.time);
-    reached.set(key, times);
-  }
+  const { reached, spawned } = actorEvents(history);
   marks.sort((a, b) => a.at - b.at);
   for (const m of marks) apply(m.train, m.cause, m.on, m.at);
   for (const { points, from } of stuckOpen.values()) {
@@ -230,6 +224,7 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
       (radioFaults.get(train) ?? []).some((f) => f.from <= to && (f.to === null || f.to >= from)),
     reportReached: (area, train, from, to) =>
       (reached.get(`${area}|${train}`) ?? []).some((t) => t >= from && t <= to),
+    spawnedBy: (area, at) => (spawned.get(area) ?? []).findLast((t) => t <= at),
     placed: (o) => placements.has(`${o.train}|${o.section}|${String(o.from)}`),
     resets,
     throws,
@@ -558,13 +553,42 @@ function unheardSince(
   return away ? 'away' : 'under';
 }
 
+/** When each report reached each area's actor, by area and train, and when each actor started. */
+function actorEvents(history: History): {
+  reached: Map<string, number[]>;
+  spawned: Map<string, number[]>;
+} {
+  const reached = new Map<string, number[]>();
+  const spawned = new Map<string, number[]>();
+  for (const entry of history) {
+    if (entry.kind !== 'event') continue;
+    const { type } = entry.event;
+    const { path, message } = entry.event as { path?: unknown; message?: unknown };
+    if (typeof path !== 'string' || !path.startsWith('/system/sharding/area/')) continue;
+    if (type === 'spawned') {
+      const area = path.slice(path.lastIndexOf('/') + 1);
+      spawned.set(area, [...(spawned.get(area) ?? []), entry.time]);
+    }
+    if (type !== 'delivered') continue;
+    const m = message as { type?: unknown; train?: unknown } | undefined;
+    if (m?.type !== 'report' || typeof m.train !== 'string') continue;
+    const key = `${path.slice(path.lastIndexOf('/') + 1)}|${m.train}`;
+    const times = reached.get(key) ?? [];
+    times.push(entry.time);
+    reached.set(key, times);
+  }
+  return { reached, spawned };
+}
+
 /** A timeline never true. */
 const NEVER: Timeline<boolean> = { initial: false, changes: [] };
 
 /**
  * Whether an area started since the train came, within a report's interval of the violation, and no
  * report from the train has reached it since: a restarted area knows where its trains are only from
- * their next reports, which come `DEFAULT_RENEW_MS` apart (T8's hunt).
+ * their next reports, which come `DEFAULT_RENEW_MS` apart (T8's hunt). Since its actor started,
+ * that is, not its journal's `started`, which follows the replay: a report that came as it
+ * replayed reached it (seed 517 of `lies`, the area dropping one).
  */
 function unplacedSinceStart(
   facts: Facts,
@@ -574,7 +598,8 @@ function unplacedSinceStart(
 ): boolean {
   const start = area.started.filter((t) => t >= o.from && t <= v.time).at(-1);
   if (start === undefined || v.time - start > DEFAULT_RENEW_MS) return false;
-  return !facts.reportReached(area.area, o.train, start, v.time);
+  const from = facts.spawnedBy(area.area, start) ?? start;
+  return !facts.reportReached(area.area, o.train, from, v.time);
 }
 
 /**
@@ -731,6 +756,31 @@ function stuckMidThrow(facts: Facts, v: RailwayViolation): Beyond | undefined {
     return {
       limit: 'stuckMidThrow',
       why: `points ${points}' detection stuck ${position} ${((lie.began - move.began) / 1_000).toFixed(1)} s into their throw there, so it read as working points would, ${(((move.lay ?? 0) - lie.began) / 1_000).toFixed(1)} s early`,
+    };
+  }
+  return undefined;
+}
+
+/**
+ * `stopUnheard`: an obstruction appeared ahead of a train that couldn't hear the area, its radio
+ * cut or its computer silent, from the moment the obstruction appeared until the train struck it.
+ * The emergency stop goes by radio, and a train runs on the authority it holds for up to `ttlMs`
+ * when it hears nothing (decision 0011), so nothing the area does reaches it (T8's hunt: seed 897
+ * of `heavy`, shrunk, u1's radio cut for 60 s and an obstruction 114 m ahead of it at 13 m/s).
+ */
+function stopUnheard(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  if (v.invariant !== 'noCollision') return undefined;
+  const trains = v.about.trains ?? [];
+  const sections = v.about.sections ?? [];
+  if (trains.length !== 1 || sections.length !== 1) return undefined;
+  const [train] = trains as [TrainId];
+  for (const o of facts.obstructions) {
+    if (o.section !== sections[0] || o.began > v.time) continue;
+    if (!o.approaching.some((x) => x.train === train)) continue;
+    if (anyIn(facts.unheard(train), o.began, v.time, (u) => !u)) continue;
+    return {
+      limit: 'stopUnheard',
+      why: `the obstruction on ${o.section} appeared ahead of ${train}, which couldn't hear the area from then until it struck it`,
     };
   }
   return undefined;
@@ -917,6 +967,7 @@ const JUDGES: Readonly<Record<Limit, (facts: Facts, v: RailwayViolation) => Beyo
   bypassedAndStuck,
   stuckMidThrow,
   insideBraking,
+  stopUnheard,
   alreadyOccupied,
   onMovingPoints,
   lateBraking,
