@@ -20,8 +20,10 @@ import {
 import {
   clearingEvents,
   detectorsDisagree,
+  occupiedUnder,
   reportedEvents,
   resetsAgreed,
+  stoodOn,
   type HeardReport,
 } from '../../src/interlocking/suspicion.js';
 import { loadLayout, type Layout } from '../../src/layout/index.js';
@@ -432,6 +434,36 @@ describe('a train taken up where nothing came in (T8)', () => {
     ]);
     // With no train ever taken up there, it's a failed track circuit, repaired.
     expect(indicate(came, tc(CLEAR)).doubts).toEqual([]);
+  });
+});
+
+describe('a train that stood between two reports (T8)', () => {
+  // The hunt's seed 759 of heavy on tight timings: A, 50 m long, stands with its head 45 m into
+  // T2 and 5 m of its tail on T1, inside the 10 m margin, as T1's track circuit lies clear.
+  const both = run(withA(), { ...CLEAR, T1: true, T2: true }).state;
+  const standing = report(up('T2', 45));
+  const heard = { head: standing.head, occupied: occupiedUnder(model, both, standing) };
+  const lying = indicate(both, tc({ ...CLEAR, T2: true }));
+
+  it('keeps, with each report, the sections under the train that read occupied', () => {
+    expect(heard.occupied).toEqual(['T1', 'T2']);
+  });
+
+  it('makes suspect a section it stood on that reads clear since its last report', () => {
+    // T1 going clear is A's tail leaving, by its reports' margin, so nothing else suspects it.
+    expect(lying.doubts).toEqual([]);
+    expect(reportedEvents(model, lying.state, 'A', standing, SLACK_MS)).toEqual([]);
+    expect(stoodOn(model, lying.state, 'A', standing, heard)).toEqual([
+      { type: 'sectionSuspect', section: 'T1', why: 'report', train: 'A' },
+    ]);
+  });
+
+  it('says nothing of a train that moved, one with no report before, or a section clear then', () => {
+    expect(stoodOn(model, lying.state, 'A', report(up('T2', 46)), heard)).toEqual([]);
+    expect(stoodOn(model, lying.state, 'A', standing, undefined)).toEqual([]);
+    const clearThen = { ...heard, occupied: occupiedUnder(model, lying.state, standing) };
+    expect(clearThen.occupied).toEqual(['T2']);
+    expect(stoodOn(model, lying.state, 'A', standing, clearThen)).toEqual([]);
   });
 });
 

@@ -761,6 +761,53 @@ export function reportedEvents(
 }
 
 /**
+ * The sections a report puts its train on at all, its head's and those its tail lies over by any
+ * amount, that read occupied as the area hears it. Kept with the report, so the next one can tell
+ * whether the train stood on them (`stoodOn`).
+ */
+export function occupiedUnder(
+  model: AreaModel,
+  state: AreaState,
+  report: HeardReport,
+): SectionId[] {
+  const on = behind(model, state, report, 0);
+  if (trackOf(model, report.head.section) !== undefined) on.add(report.head.section);
+  return [...withPartners(model, on)].filter((s) => reads(state, s) === true).sort();
+}
+
+/**
+ * A train whose report puts its head exactly where its last one did stood still between them: its
+ * odometry ran no further. A section that last report put it on, and that read occupied then, is
+ * one it's still on, however little of it, so one that reads clear now is suspect, `report`. Its
+ * tail can't have left it, and no margin for where the report puts the train makes that doubtful:
+ * the section read occupied under it (T8's hunt: seed 759 of `heavy` on tight timings, b1 standing
+ * with 9.3 m of its tail on J_T1, inside the 10 m margin, as a lie read J_T1 clear between two of
+ * its reports).
+ */
+export function stoodOn(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainId,
+  report: HeardReport,
+  before: { readonly head: TrainHead; readonly occupied: readonly SectionId[] } | undefined,
+): InterlockingEvent[] {
+  if (before === undefined || model.planted === 'ignores-reports') return [];
+  const { head } = report;
+  const same =
+    before.head.section === head.section &&
+    before.head.direction === head.direction &&
+    before.head.offset === head.offset;
+  if (!same) return [];
+  const own = new Set(model.sections);
+  const on = behind(model, state, report, 0);
+  on.add(head.section);
+  const still = withPartners(model, on);
+  return before.occupied
+    .filter((s) => own.has(s) && still.has(s) && reads(state, s) === false && !(s in state.suspect))
+    .map((section) => ({ type: 'sectionSuspect', section, why: 'report', train }));
+}
+
+/**
  * The area's sections with an axle counter whose two detectors disagree now: one reads occupied
  * and the other clear, the counter not disturbed. The actor makes one suspect once it has
  * disagreed for longer than a train takes to pass a joint.

@@ -68,8 +68,10 @@ import { emergencyEvents, liftEvents, emergencyReach, type Whereabouts } from '.
 import {
   clearingEvents,
   detectorsDisagree,
+  occupiedUnder,
   reportedEvents,
   resetsAgreed,
+  stoodOn,
   type HeardReport,
 } from './suspicion.js';
 
@@ -183,6 +185,11 @@ interface Run {
        * waited in a buffer through a failover is as old as its sending (decision 0025).
        */
       at: number;
+      /**
+       * The sections it put the train on that read occupied as the area heard it, so the next
+       * report can tell whether the train stood on them (T8's hunt).
+       */
+      occupied: readonly SectionId[];
     }
   >;
   /** Trains the area forgot this run, and why, for the answer to their next report. */
@@ -580,7 +587,12 @@ export function interlocking(
     // What the report says of where the train is comes first, so what it releases sees it.
     const ageMs = now - sentAt(msg, now);
     const heardNow = { ...msg, ageMs, reach: reachOf(msg.speed, ageMs) };
-    const doubts = lapsing ? [] : reportedEvents(model, state, msg.train, heardNow, staleAfterMs);
+    const reported = lapsing ? [] : reportedEvents(model, state, msg.train, heardNow, staleAfterMs);
+    const last = run.reports.get(msg.train);
+    const stood = lapsing
+      ? []
+      : stoodOn(model, reported.reduce(model.onEvent, state), msg.train, heardNow, last);
+    const doubts = [...reported, ...stood];
     // A section the report clears of suspicion comes known clear, and may release, as it would
     // have when its track circuit went clear.
     const believed = doubts.reduce(model.onEvent, state);
@@ -609,6 +621,7 @@ export function interlocking(
       holds: msg.holds,
       replyTo: msg.replyTo,
       at: sentAt(msg, now),
+      occupied: occupiedUnder(model, state, msg),
     });
     const answer = (s: AreaState): void => {
       const reply = downlinkOf(

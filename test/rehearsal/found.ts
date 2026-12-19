@@ -1078,4 +1078,27 @@ export const FOUND: readonly FoundBug[] = [
       'forgotten, its section going clear is a train lost, and suspect.',
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'stood-still',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 759,
+    invariant: 'liesNoticed',
+    message: "Area junction didn't notice, 9.0 s on, that J_T1's track circuit read clear over b1",
+    faults: 53,
+    shrunkTo: 5,
+    runs: 55,
+    line: 'eyJzZWVkIjo3NTksIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0Ijo3MzQ5LCJraWxsIjoibm9kZS0yIiwicmVzdGFydEFmdGVyTXMiOjM5ODJ9LHsiYXQiOjU3MDA4LCJ3b3JsZCI6ImF4bGVDb3VudGVyRGlzdHVyYmVkIiwibXMiOjkxMDQyLCJkYXRhIjp7InNlY3Rpb24iOiJMX1QzIn19LHsiYXQiOjE1ODkyMSwia2lsbCI6Im5vZGUtMSIsInJlc3RhcnRBZnRlck1zIjo2NzU0fSx7ImF0IjoxNzQzOTksIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjEwOTI2OCwiZGF0YSI6eyJ0cmFpbiI6MCwibG9zcyI6MC42OX19LHsiYXQiOjI3ODU0Miwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjo2MzAwMywiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMSJ9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJsaWVzTm90aWNlZCIsIm1lc3NhZ2UiOiJBcmVhIGp1bmN0aW9uIGRpZG4ndCBub3RpY2UsIDkuMCBzIG9uLCB0aGF0IEpfVDEncyB0cmFjayBjaXJjdWl0IHJlYWQgY2xlYXIgb3ZlciBiMSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI2MDE4NTc4K3RpbWluZ3M9dGlnaHQiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: '6018578',
+    wrong:
+      'On tight timings, b1 stood with its head 70.7 m into J_T2, so 9.3 m of its 80 m lay on J_T1, ' +
+      "inside the 10 m margin a report must place a train by. When J_T1's track circuit lay clear " +
+      "under it, the junction took that for b1's tail leaving, by its report's margin, though b1's " +
+      "reports before and after put its head at the same spot: it hadn't moved.",
+    fix:
+      'A train whose report puts its head exactly where its last one did stood still between them. ' +
+      'A section that last report put it on at all, which read occupied as it was heard, still holds ' +
+      'it, so one that reads clear now is suspect.',
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];

@@ -54,6 +54,12 @@
     "message": "Train b1's cab shows authority to signal J_S4 over J_T9, where train b2 is"
   },
   {
+    "name": "stood-still",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area junction didn't notice, 9.0 s on, that J_T1's track circuit read clear over b1"
+  },
+  {
     "name": "stop-before-write",
     "bug": null,
     "invariant": "noCollision",
