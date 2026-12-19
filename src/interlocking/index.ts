@@ -20,6 +20,7 @@ export {
   type Expected,
 } from './authority.js';
 export { detection, inCorrespondence, outOfCorrespondence } from './correspondence.js';
+export { takenForNothing } from './suspicion.js';
 export {
   causeAhead,
   causeUnderTrain,

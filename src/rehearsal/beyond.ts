@@ -14,6 +14,7 @@ import {
 } from '../interlocking/index.js';
 import {
   shortestOverlap,
+  type Direction,
   type Layout,
   type PointsId,
   type PointsPosition,
@@ -28,7 +29,7 @@ import {
 } from '../plant/index.js';
 import type { PlantedBug } from '../sim/planted.js';
 import { DEFAULT_RENEW_MS } from '../train/index.js';
-import { anyIn, areaBeliefs, type AreaBeliefs, type Timeline } from './areas.js';
+import { anyIn, areaBeliefs, valueAt, type AreaBeliefs, type Timeline } from './areas.js';
 import { liesOf, type LieOnRecord, type Stretch } from './lies.js';
 import { plantRecords, spansOf, type OnSection } from './notes.js';
 import type { RailwayInvariant, RailwayViolation } from './violations.js';
@@ -103,6 +104,15 @@ interface Facts {
   readonly unheard: (train: TrainId) => Timeline<boolean>;
   /** Whether a report from a train reached an area's actor from `from` to `to` (T8). */
   readonly reportReached: (area: string, train: TrainId, from: number, to: number) => boolean;
+  /**
+   * The last report from a train to reach an area's actor at or before `at`, since the actor last
+   * started: when its cab read it, or the computer sent it if that was later, and its speed (T8).
+   */
+  readonly lastReport: (area: string, train: TrainId, at: number) => HeardReport | undefined;
+  /** How far a train ran from `from` to `to`, by its cab's odometry (T8). */
+  readonly ran: (train: TrainId, from: number, to: number) => number;
+  /** The way a train first ran into a section at or after `at`, as the plant recorded it (T8). */
+  readonly enteredBy: (train: TrainId, section: SectionId, at: number) => Direction | undefined;
   /**
    * When an area's actor last started, at or before `at`: its run takes in what reaches it from
    * then, the journal's `started` coming after its replay (T8).
@@ -205,8 +215,9 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
   const radioFaults = new Map<TrainId, { id: number; from: number; to: number | null }[]>();
   const failures = new Map<SectionId, { id: number; from: number; to: number | null }[]>();
   const overruns = new Map<TrainId, number[]>();
+  const entries = new Map<string, { at: number; direction: Direction }[]>();
   for (const r of records) record(r);
-  const { reached, spawned } = actorEvents(history);
+  const { reached, reports, spawned, odometry } = actorEvents(history);
   marks.sort((a, b) => a.at - b.at);
   for (const m of marks) apply(m.train, m.cause, m.on, m.at);
   for (const { points, from } of stuckOpen.values()) {
@@ -232,6 +243,15 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
       (radioFaults.get(train) ?? []).some((f) => f.from <= to && (f.to === null || f.to >= from)),
     reportReached: (area, train, from, to) =>
       (reached.get(`${area}|${train}`) ?? []).some((t) => t >= from && t <= to),
+    lastReport: (area, train, at) => {
+      const since = (spawned.get(area) ?? []).findLast((t) => t <= at) ?? 0;
+      return (reports.get(`${area}|${train}`) ?? []).findLast(
+        (r) => r.time >= since && r.time <= at,
+      );
+    },
+    ran: (train, from, to) => ranBy(odometry.get(train) ?? [], from, to),
+    enteredBy: (train, section, at) =>
+      (entries.get(`${train}|${section}`) ?? []).find((e) => e.at >= at)?.direction,
     spawnedBy: (area, at) => (spawned.get(area) ?? []).findLast((t) => t <= at),
     placed: (o) => placements.has(`${o.train}|${o.section}|${String(o.from)}`),
     resets,
@@ -245,6 +265,10 @@ function factsOf(layout: Layout, history: History, options: BeyondOptions): Fact
   };
 
   function record(r: PlantRecord): void {
+    if (r.type === 'trainEntered') {
+      const key = `${r.train}|${r.section}`;
+      entries.set(key, [...(entries.get(key) ?? []), { at: r.at, direction: r.direction }]);
+    }
     switch (r.type) {
       case 'radioCut':
         mark(r.train, 'byHand', r.cut, r.at);
@@ -428,8 +452,12 @@ function overObstruction(
   const hidden = facts.obstructions.find(
     (o) => sections.includes(o.section) && overlap(stretch, { from: o.began, to: o.ended }),
   );
-  if (hidden === undefined || seenBeforeTheLie(facts, hidden, lie)) return undefined;
-  const over = `${hidden.section}'s track circuit read clear over an obstruction, which no train reports and no axle counter counts`;
+  if (hidden === undefined) return undefined;
+  const nothing = takenForNothing(facts, hidden, lie);
+  if (!nothing && seenBeforeTheLie(facts, hidden, lie)) return undefined;
+  const over = nothing
+    ? `${hidden.section}'s track circuit read clear over an obstruction the area took for nothing come in, as a failed track circuit, which no train reports and no axle counter counts`
+    : `${hidden.section}'s track circuit read clear over an obstruction, which no train reports and no axle counter counts`;
   if ((v.about.trains ?? []).length === 0 && (!trainsThere || v.invariant === 'liesNoticed')) {
     return { limit: 'unseenUnheard', why: over };
   }
@@ -437,6 +465,19 @@ function overObstruction(
   return struck === undefined
     ? undefined
     : { limit: 'unseenUnheard', why: `${over}, and ${struck} ran onto it under the lie` };
+}
+
+/**
+ * Whether the area, as a lie began over an obstruction, would take the section's going clear for
+ * nothing having come in: its clearing explains itself, as a failed track circuit's does, and the
+ * area can't tell the lie from the obstruction going (decision 0023; T8's hunt).
+ */
+function takenForNothing(facts: Facts, o: ObstructionOnRecord, lie: LieOnRecord): boolean {
+  const nothing = facts
+    .areas()
+    .get(facts.areaOf.get(o.section) ?? '')
+    ?.nothing.get(o.section);
+  return nothing !== undefined && valueAt(nothing, lie.began);
 }
 
 /** Whether the area believed an obstruction's section occupied from its beginning to a lie's. */
@@ -579,31 +620,106 @@ function unheardSince(
   return away ? 'away' : 'under';
 }
 
-/** When each report reached each area's actor, by area and train, and when each actor started. */
+/** A train's report as it reached an area's actor. */
+interface HeardReport {
+  /** When it reached the actor. */
+  readonly time: number;
+  /** When the cab read the head it gives, or the computer sent it, if that was earlier. */
+  readonly sentAt: number;
+  readonly speed: number;
+}
+
+/** A cab's reading of its train's speed, as its computer got it. */
+interface Reading {
+  readonly at: number;
+  readonly speed: number;
+}
+
+/** How far a train ran from `from` to `to`, each reading's speed held until the next. */
+function ranBy(readings: readonly Reading[], from: number, to: number): number {
+  let metres = 0;
+  for (const [i, r] of readings.entries()) {
+    const next = readings[i + 1]?.at ?? to;
+    const a = Math.max(r.at, from);
+    const b = Math.min(next, to);
+    if (b > a) metres += (r.speed * (b - a)) / 1_000;
+  }
+  return metres;
+}
+
+/** Appends to a map's list. */
+function add<K, V>(map: Map<K, V[]>, key: K, value: V): void {
+  const list = map.get(key) ?? [];
+  list.push(value);
+  map.set(key, list);
+}
+
+/** A cab's reading in a delivery to a train's computer, if it is one. */
+function readingIn(path: string, message: unknown): (Reading & { train: TrainId }) | undefined {
+  if (!path.startsWith('/system/sharding/train/')) return undefined;
+  const m = message as { type?: unknown; train?: unknown; at?: unknown; speed?: unknown };
+  return m.type === 'odometry' &&
+    typeof m.train === 'string' &&
+    typeof m.at === 'number' &&
+    typeof m.speed === 'number'
+    ? { train: m.train, at: m.at, speed: m.speed }
+    : undefined;
+}
+
+/** A train's report in a delivery to an area's actor, if it is one. */
+function reportIn(
+  message: unknown,
+): { train: TrainId; sentAt: number | undefined; speed: number | undefined } | undefined {
+  const m = message as
+    { type?: unknown; train?: unknown; sentAt?: unknown; speed?: unknown } | undefined;
+  if (m?.type !== 'report' || typeof m.train !== 'string') return undefined;
+  return {
+    train: m.train,
+    sentAt: typeof m.sentAt === 'number' ? m.sentAt : undefined,
+    speed: typeof m.speed === 'number' ? m.speed : undefined,
+  };
+}
+
+/**
+ * When each report reached each area's actor, by area and train, with what it said of its age and
+ * speed; when each actor started; and each train's cab readings, in order.
+ */
 function actorEvents(history: History): {
   reached: Map<string, number[]>;
+  reports: Map<string, HeardReport[]>;
   spawned: Map<string, number[]>;
+  odometry: Map<TrainId, Reading[]>;
 } {
   const reached = new Map<string, number[]>();
+  const reports = new Map<string, HeardReport[]>();
   const spawned = new Map<string, number[]>();
+  const odometry = new Map<TrainId, Reading[]>();
+  const seen = new Set<string>();
   for (const entry of history) {
     if (entry.kind !== 'event') continue;
     const { type } = entry.event;
     const { path, message } = entry.event as { path?: unknown; message?: unknown };
-    if (typeof path !== 'string' || !path.startsWith('/system/sharding/area/')) continue;
-    if (type === 'spawned') {
-      const area = path.slice(path.lastIndexOf('/') + 1);
-      spawned.set(area, [...(spawned.get(area) ?? []), entry.time]);
+    if (typeof path !== 'string') continue;
+    const reading = type === 'delivered' ? readingIn(path, message) : undefined;
+    // The same reading can reach a computer twice, across a failover.
+    if (reading !== undefined && !seen.has(`${reading.train}|${String(reading.at)}`)) {
+      seen.add(`${reading.train}|${String(reading.at)}`);
+      add(odometry, reading.train, { at: reading.at, speed: reading.speed });
     }
-    if (type !== 'delivered') continue;
-    const m = message as { type?: unknown; train?: unknown } | undefined;
-    if (m?.type !== 'report' || typeof m.train !== 'string') continue;
-    const key = `${path.slice(path.lastIndexOf('/') + 1)}|${m.train}`;
-    const times = reached.get(key) ?? [];
-    times.push(entry.time);
-    reached.set(key, times);
+    if (!path.startsWith('/system/sharding/area/')) continue;
+    const area = path.slice(path.lastIndexOf('/') + 1);
+    if (type === 'spawned') add(spawned, area, entry.time);
+    const report = type === 'delivered' ? reportIn(message) : undefined;
+    if (report === undefined) continue;
+    const key = `${area}|${report.train}`;
+    add(reached, key, entry.time);
+    if (report.sentAt !== undefined && report.speed !== undefined) {
+      const sentAt = Math.min(entry.time, report.sentAt);
+      add(reports, key, { time: entry.time, sentAt, speed: report.speed });
+    }
   }
-  return { reached, spawned };
+  for (const readings of odometry.values()) readings.sort((a, b) => a.at - b.at);
+  return { reached, reports, spawned, odometry };
 }
 
 /** A timeline never true. */
@@ -944,14 +1060,17 @@ function struck(v: RailwayViolation): { train: TrainId; section: SectionId } | u
 
 /**
  * How far short of an obstruction's section a train heading for it was as it appeared, if no
- * further than what the area allows a report to be out by: 10 m, and the train's running in
+ * further than what the area allows a report to be out by. That is 10 m, and the train's running in
  * `staleAfterMs` from its speed then, accelerating at the fastest the area allows for, as
  * `emergencyReach` has it (decision 0025; T8: seed 371 of `heavy`, shrunk again, a train 14.96 m
- * short, inside 16.9 m but not the 14.9 m the same without its acceleration). Whatever a report's age, the area's reach of it
- * goes at least that far past where the train could be. From the section's nearer end to the
- * obstruction, as the record doesn't say which end the train came in by, which errs to the narrow
- * side. Never on a section with an axle counter, which counts a train's axles in, so the area could
- * tell an obstruction there from the train's head (the emergency stop's `uncounted`).
+ * short, inside 16.9 m but not the 14.9 m the same without its acceleration): whatever a report's
+ * age, the area's reach of it goes at least that far past where the train could be. Or, if more,
+ * what the reach of the last report the area heard from the train, by its age then, left ahead of
+ * where the train had run to, by its cab's odometry: the radio may have lost the ones since (T8:
+ * seed 612 of `heavy` in chaos mode, u2 last heard 4.6 s before, standing 20 m short). From the
+ * end of the section the train went on to run in by, or if it never did, the nearer end, which errs
+ * to the narrow side. Never on a section with an axle counter, which counts a train's axles in, so
+ * the area could tell an obstruction there from the train's head (the emergency stop's `uncounted`).
  */
 function shortOf(
   facts: Facts,
@@ -961,13 +1080,27 @@ function shortOf(
   const a = o.approaching.find((x) => x.train === train && x.headIn !== true);
   const length = facts.layout.sections.find((s) => s.id === o.section)?.length;
   if (a === undefined || length === undefined || facts.counted.has(o.section)) return undefined;
-  const short = a.metres - Math.min(o.offset, length - o.offset);
-  const allows = emergencyReach(
-    a.speed,
-    DEFAULT_STALE_AFTER_MS,
-    DEFAULT_FASTEST_ACCELERATION,
-    facts.layout.lineSpeed,
-  );
+  // From the end it came in by, if it went on to run into the section, and if not, the nearer.
+  const by = facts.enteredBy(train, o.section, o.began);
+  const into =
+    by === undefined
+      ? Math.min(o.offset, length - o.offset)
+      : by === 'up'
+        ? o.offset
+        : length - o.offset;
+  const short = a.metres - into;
+  const reach = (speed: number, ms: number) =>
+    emergencyReach(speed, ms, DEFAULT_FASTEST_ACCELERATION, facts.layout.lineSpeed);
+  // What the reach of the last report the area heard from the train left ahead of it, by when the
+  // obstruction appeared: a report the radio lost leaves the one before it to go by, older.
+  const area = facts.areaOf.get(o.section);
+  const last = area === undefined ? undefined : facts.lastReport(area, train, o.began);
+  const left =
+    last === undefined
+      ? 0
+      : reach(last.speed, o.began + DEFAULT_STALE_AFTER_MS - last.sentAt) -
+        facts.ran(train, last.sentAt, o.began);
+  const allows = Math.max(reach(a.speed, DEFAULT_STALE_AFTER_MS), left);
   return short >= 0 && short <= allows ? { short, allows } : undefined;
 }
 

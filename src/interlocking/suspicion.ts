@@ -54,6 +54,21 @@ const bothClear = (state: AreaState, section: SectionId): boolean => {
 };
 
 /**
+ * Whether the area would take a section in `state` going clear for nothing having come in, which
+ * explains itself, as a failed track circuit's clearing does. Without an axle counter, an
+ * occupation it saw come from known clear with no train able to come in, while no train it knows
+ * holds authority over the section. With one, any the counter didn't count: both detectors then
+ * read clear, and the counter would have counted a train in. So an obstruction, which no counting
+ * head sees, is believed gone when its track circuit reads clear, lying or not (T8's hunt: seed 550
+ * of `lies`, an obstruction on J_T12 with no train near, and seed 298 of `heavy`, one on L_T3 that
+ * u1 was stopped short of). Rehearsal asks it, to mark that beyond (decision 0022).
+ */
+export function takenForNothing(model: AreaModel, state: AreaState, section: SectionId): boolean {
+  if (model.counted.has(section)) return state.sections[section]?.readings?.axleCounter === false;
+  return state.entered[section]?.nothing === true && trainOver(state, section) === null;
+}
+
+/**
  * Sequence: a train in `section` was seen to move on. A neighbour across one of its joints reads
  * occupied, and went occupied while `section` was, by the same train: the one the area knew
  * entered `section`, or one it doesn't know, or one whose authority covers `section` too. Not back

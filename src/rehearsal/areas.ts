@@ -10,6 +10,7 @@ import {
   areaStreamId,
   detection,
   outOfCorrespondence,
+  takenForNothing,
   type AreaState,
   type DetectorReadings,
   type InterlockingEvent,
@@ -82,6 +83,11 @@ export interface AreaBeliefs {
   readonly readings: ReadonlyMap<SectionId, Timeline<DetectorReadings | undefined>>;
   /** Whether it suspected each of its sections (milestone 5, T4; decision 0023). */
   readonly suspect: ReadonlyMap<SectionId, Timeline<boolean>>;
+  /**
+   * Whether it would take each of its sections going clear for nothing having come in, as a failed
+   * track circuit's clearing is (decision 0023; T8's hunt).
+   */
+  readonly nothing: ReadonlyMap<SectionId, Timeline<boolean>>;
   /**
    * Where it believed each of its points detected: undetected while out of correspondence, or not
    * yet seen to follow a throw (milestone 5, T5).
@@ -158,10 +164,14 @@ export function areaBeliefs(
     const occupied = new Map<SectionId, Mutable<Occupancy>>();
     const readings = new Map<SectionId, Mutable<DetectorReadings | undefined>>();
     const suspect = new Map<SectionId, Mutable<boolean>>();
+    const nothing = new Map<SectionId, Mutable<boolean>>();
     for (const [id, belief] of Object.entries(state.sections)) {
       occupied.set(id, { initial: belief.occupied, changes: [] });
       readings.set(id, { initial: belief.readings, changes: [] });
-      if (model.sections.includes(id)) suspect.set(id, { initial: false, changes: [] });
+      if (model.sections.includes(id)) {
+        suspect.set(id, { initial: false, changes: [] });
+        nothing.set(id, { initial: takenForNothing(model, state, id), changes: [] });
+      }
     }
     const detected = new Map<PointsId, Mutable<Detection | 'unknown'>>(
       Object.keys(state.points).map((id) => [id, { initial: detection(state, id), changes: [] }]),
@@ -174,7 +184,7 @@ export function areaBeliefs(
     );
     const known = new Map<TrainId, Mutable<boolean>>();
     const stops = new Map<TrainId, Mutable<SectionId | null>>();
-    const record = (state: AreaState, time: number): void => {
+    const recordSections = (state: AreaState, time: number): void => {
       for (const [id, belief] of Object.entries(state.sections)) {
         const o = occupied.get(id);
         if (o !== undefined) push(o, time, belief.occupied);
@@ -182,7 +192,12 @@ export function areaBeliefs(
         if (r !== undefined) push(r, time, belief.readings, sameReadings);
         const d = suspect.get(id);
         if (d !== undefined) push(d, time, id in state.suspect);
+        const n = nothing.get(id);
+        if (n !== undefined) push(n, time, takenForNothing(model, state, id));
       }
+    };
+    const record = (state: AreaState, time: number): void => {
+      recordSections(state, time);
       for (const id of Object.keys(state.points)) {
         const d = detected.get(id);
         if (d !== undefined) push(d, time, detection(state, id));
@@ -219,6 +234,7 @@ export function areaBeliefs(
       occupied,
       readings,
       suspect,
+      nothing,
       detected,
       lostPoints,
       stops,
