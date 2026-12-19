@@ -977,4 +977,29 @@ export const FOUND: readonly FoundBug[] = [
       'as it is.',
     test: 'test/train/computer.test.ts',
   },
+  {
+    name: 'approaching-unstopped',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 897,
+    invariant: 'noCollision',
+    message: 'The plant recorded train u1 striking the obstruction on T_T15',
+    faults: 64,
+    shrunkTo: 4,
+    runs: 414,
+    line: 'eyJzZWVkIjo4OTcsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoyNTY1NDIsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjExODc1OCwiZGF0YSI6eyJzZWN0aW9uIjoiTF9UMTEifX0seyJhdCI6NTAwMTAwLCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjg2NjQ0LCJkYXRhIjp7InNlY3Rpb24iOiJUX1QxNSIsIm9mZnNldCI6Nzd9fSx7ImF0Ijo1MTEwMDAsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6MzAwMDQsImRhdGEiOnsidHJhaW4iOjN9fSx7ImF0Ijo3MTk5OTgsImRpc2siOiJoYW5nIiwibXMiOjF9XSwidW50aWxNcyI6NTM1MDAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db2xsaXNpb24iLCJtZXNzYWdlIjoiVGhlIHBsYW50IHJlY29yZGVkIHRyYWluIHUxIHN0cmlraW5nIHRoZSBvYnN0cnVjdGlvbiBvbiBUX1QxNSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIyZTFjYTVmIiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: '2e1ca5f',
+    wrong:
+      "u1 ran up the single line toward the terminus at 20 m/s, on the terminus's authority " +
+      'over T_S7-T_J6, just given. An obstruction fell on T_T15, its first section, 691 m ' +
+      "ahead, room enough to stop. But u1's head was in L_T8, the single line's, off every step " +
+      "of the terminus's authority, and the terminus looks for a cause only from the step a " +
+      "train's head is on. It found nothing to stop u1 for until u1 ran into T_T15 itself, 30 s " +
+      'on, and u1 struck the obstruction 4 s later.',
+    fix:
+      'A train coming in from a neighbour, its head beyond the area and its authority beginning ' +
+      'on a fringe section, has every step of that authority ahead of it: the fringe section as ' +
+      "its own, since its head may be in it by now, and the rest from that section's length on.",
+    test: 'test/interlocking/emergency.test.ts',
+  },
 ];

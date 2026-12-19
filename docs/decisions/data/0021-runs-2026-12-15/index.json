@@ -9,7 +9,7 @@
     "name": "clears-on-occupied",
     "bug": "clears-on-occupied",
     "invariant": "noUnsafeAuthority",
-    "message": "Train b1's cab shows authority to signal L_S3 over L_T1, where train u1 is"
+    "message": "Train b1's cab shows authority to signal L_S3 over L_T5, where train u1 is"
   },
   {
     "name": "drive-before-turn",

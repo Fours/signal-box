@@ -3,7 +3,7 @@
     "name": "clears-before-detection",
     "bug": "clears-before-detection",
     "invariant": "noUnsafeAuthority",
-    "message": "Train u1's cab shows authority to signal L_S1 across points L_P3, which are moving"
+    "message": "Train u1's cab shows authority to signal L_S6 across points L_P2, which are moving"
   },
   {
     "name": "emergency-refusable",

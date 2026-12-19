@@ -65,16 +65,33 @@ function reachTo(where: Whereabouts, occupiedAt: number | undefined): number {
 }
 
 /**
- * The steps of a train's current authority from its head's on, or none if the head isn't on it,
- * facing the way it runs: a train accepted from a neighbour and not yet here, or one that has run
- * on past the boundary its authority ends at.
+ * The steps of a train's current authority from its head's on, facing the way it runs. For a train
+ * coming in from a neighbour, its head beyond this area and its authority beginning on a fringe
+ * section, every step: the fringe section as its own, since the head may be in it by now, and the
+ * rest from that section's length on, the nearest they can be (T8's hunt: a train accepted over a
+ * section gone occupied ran into it, as the area couldn't stop it till its head came in). None if
+ * the head is elsewhere off it, as for one that has run on past the boundary its authority ends at.
  */
 export function stepsAhead(model: AreaModel, train: TrainAuthority, head: TrainHead): Ahead[] {
+  const length = (s: SectionId) => model.lengths.get(s) ?? 0;
+  const first = train.steps[0];
+  const coming =
+    first !== undefined &&
+    model.fringe.includes(first.section) &&
+    head.section !== first.section &&
+    !model.sections.includes(head.section);
+  if (coming) {
+    let from = 0;
+    return train.steps.map((step, i) => {
+      const ahead = { step, from, own: i === 0 };
+      from += length(step.section);
+      return ahead;
+    });
+  }
   const at = train.steps.findIndex(
     (s) => s.section === head.section && s.direction === head.direction,
   );
   if (at === -1) return [];
-  const length = (s: SectionId) => model.lengths.get(s) ?? 0;
   let from = length(head.section) - head.offset;
   return train.steps.slice(at).map((step, i) => {
     if (i === 0) return { step, from: 0, own: true };

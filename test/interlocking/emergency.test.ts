@@ -26,7 +26,9 @@ import {
   type AreaState,
   type InterlockingEvent,
 } from '../../src/interlocking/index.js';
+import { stepsAhead } from '../../src/interlocking/emergency.js';
 import { reportedEvents } from '../../src/interlocking/suspicion.js';
+import type { TrainAuthority } from '../../src/interlocking/protocol.js';
 import { loadLayout } from '../../src/layout/index.js';
 import { inMemoryPersistence } from '@kylewillett/troupe/persistence';
 import { builtIn } from '../plant/helpers.js';
@@ -224,6 +226,46 @@ describe('what stops a train', () => {
     expect(causeAhead(model, occupied, 'A', { head: up('T5', 10), reach: 10 }, true)).toBeNull();
     // Nor a train the area hasn't heard this run.
     expect(emergencyEvents(model, occupied, new Map(), true)).toEqual([]);
+  });
+});
+
+describe('the steps ahead of a train', () => {
+  it('for one coming in from a neighbour, are all of them, the fringe section its own (T8)', () => {
+    // The hunt's seed 897 of heavy: a train accepted over a section gone occupied ran into it, as
+    // the junction couldn't stop it till its head came in. Here u1 comes from single's L_T13 into
+    // the junction's J_T5, 200 m on, and J_T4 beyond it, 400 m more.
+    const network = builtIn('network');
+    const junction = areaModel(network, 'junction');
+    const authority = {
+      version: 2,
+      routes: [],
+      steps: [
+        { section: 'L_T13', direction: 'down' },
+        { section: 'J_T5', direction: 'down' },
+        { section: 'J_T4', direction: 'down' },
+      ],
+      end: { signal: 'J_S2' },
+      replaced: null,
+    } satisfies TrainAuthority;
+    const head = (section: string, offset: number): TrainHead => ({
+      section,
+      offset,
+      direction: 'down',
+    });
+    const from = (h: TrainHead) =>
+      stepsAhead(junction, authority, h).map((a) => [a.step.section, a.from, a.own]);
+    expect(from(head('L_T14', 50))).toEqual([
+      ['L_T13', 0, true],
+      ['J_T5', 200, false],
+      ['J_T4', 600, false],
+    ]);
+    // Its head in: from its head on, as for any train.
+    expect(from(head('J_T5', 100))).toEqual([
+      ['J_T5', 0, true],
+      ['J_T4', 300, false],
+    ]);
+    // Its head on a section of the junction's off its steps: none.
+    expect(from(head('J_T1', 100))).toEqual([]);
   });
 });
 

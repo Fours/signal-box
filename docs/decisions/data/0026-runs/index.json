@@ -1,5 +1,11 @@
 [
   {
+    "name": "approaching-unstopped",
+    "bug": null,
+    "invariant": "noCollision",
+    "message": "The plant recorded train u1 striking the obstruction on T_T15"
+  },
+  {
     "name": "clear-under-tail",
     "bug": null,
     "invariant": "liesNoticed",
