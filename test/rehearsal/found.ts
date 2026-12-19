@@ -827,4 +827,28 @@ export const FOUND: readonly FoundBug[] = [
       'tail going clear under a train already did.',
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'found-standing',
+    mix: 'lies',
+    mode: 'contract',
+    seed: 680,
+    invariant: 'liesNoticed',
+    message: "Area single didn't notice, 3.0 s on, that L_T10's track circuit read clear over u2",
+    faults: 35,
+    shrunkTo: 6,
+    runs: 501,
+    line: 'eyJzZWVkIjo2ODAsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoyMDYwMzIsInBhdXNlIjoibm9kZS0yIiwibXMiOjI5NTJ9LHsiYXQiOjIyMDEwMCwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjoyODUwNywiZGF0YSI6eyJ0cmFpbiI6MX19LHsiYXQiOjMxNzk5Niwia2lsbCI6Im5vZGUtMyIsInJlc3RhcnRBZnRlck1zIjozMDA2fSx7ImF0IjozMjYzMDAsIndvcmxkIjoib2JzdHJ1Y3Rpb24iLCJtcyI6NDY5MjgsImRhdGEiOnsic2VjdGlvbiI6IkxfVDciLCJvZmZzZXQiOjExfX0seyJhdCI6NDE5NjAwLCJ3b3JsZCI6ImxhdGVCcmFraW5nIiwibXMiOjEyNzQ4LCJkYXRhIjp7InRyYWluIjoxLCJleHRyYU0iOjEwNH19LHsiYXQiOjY3MDk4MSwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjo0OTAxOSwiZGF0YSI6eyJzZWN0aW9uIjoiTF9UMTAifX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSBzaW5nbGUgZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgTF9UMTAncyB0cmFjayBjaXJjdWl0IHJlYWQgY2xlYXIgb3ZlciB1MiJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI4OGNhMWUzIiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: '88ca1e3',
+    wrong:
+      'u2, braking late, overran L_S6 into L_T10, where it held no authority, so the single ' +
+      "line didn't take L_T10 going occupied for a train. A lie then read L_T10 clear under it. " +
+      "With no train in it, nothing was lost, and u2's last report was older than the slack, " +
+      "too old to put it there: the line believed L_T10 clear until u2's next report, 4.1 s on.",
+    fix:
+      "A report of any age holds a train on a section by its reach: its head's section while " +
+      'even the farthest it could have run since leaves it short of the end, and those its tail ' +
+      'lies over by more than that. A section it holds that goes clear is suspect `report`, ' +
+      'unless its two detectors agree.',
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];

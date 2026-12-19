@@ -230,10 +230,10 @@ describe('what explains a section going clear', () => {
     // Heard longer ago than the slack, or never: it may have run off since.
     expect(indicate(inT5, tc(CLEAR), heard(up('T5', 200), 2_500)).doubts).toEqual([]);
     // Unless even its reach since leaves its tail short of the edge: 2.5 s ago, standing 200 m in,
-    // it can't have run 13 m, let alone 250. At 20 m/s, 380 m in, it may have run 60 m, and its
-    // tail still be 10 m short; at the edge, 10 m past it.
+    // it can't have run 13 m, let alone 250, and its report holds it there. At 20 m/s, 380 m in, it
+    // may have run 60 m, and its tail still be 10 m short; at the edge, 10 m past it.
     expect(indicate(inT5, tc(CLEAR), heard(up('T5', 200), 2_500, 0, 13)).doubts).toEqual([
-      { type: 'sectionSuspect', section: 'T5', why: 'vanished', train: 'A' },
+      { type: 'sectionSuspect', section: 'T5', why: 'report', train: 'A' },
     ]);
     expect(indicate(inT5, tc(CLEAR), heard(up('T5', 380), 2_500, 20, 60)).doubts).toHaveLength(1);
     expect(indicate(inT5, tc(CLEAR), heard(up('T5', 400), 2_500, 20, 60)).doubts).toEqual([]);
@@ -241,6 +241,27 @@ describe('what explains a section going clear', () => {
     // Facing in, away from the edge, its head in T5: it's there.
     const down: TrainHead = { section: 'T5', offset: 450, direction: 'down' };
     expect(indicate(inT5, tc(CLEAR), heard(down, 500, 20)).doubts).toHaveLength(1);
+  });
+
+  it('not a section found occupied with nothing come in, while a report holds a train on it (T8)', () => {
+    // The hunt's seeds 680 and 101 of lies: u2, braking late, overran L_S6 into L_T10, which it had
+    // no authority over, so the single line took it as nothing come in. Standing there, its track
+    // circuit lay clear. Nothing had come in, so nothing was lost, and its last report was older
+    // than the slack. But no train could have run off it since: its reach holds it there.
+    const found = run(model.initial, CLEAR, { ...CLEAR, T3: true }).state;
+    const heard = (reach?: number) =>
+      new Map([
+        [
+          'A',
+          { ...report(up('T3', 100)), ageMs: 4_000, ...(reach === undefined ? {} : { reach }) },
+        ],
+      ]);
+    expect(indicate(found, tc(CLEAR), heard(5)).doubts).toEqual([
+      { type: 'sectionSuspect', section: 'T3', why: 'report', train: 'A' },
+    ]);
+    // A reach past the section's end, or no reach: it may have gone.
+    expect(indicate(found, tc(CLEAR), heard(250)).doubts).toEqual([]);
+    expect(indicate(found, tc(CLEAR), heard()).doubts).toEqual([]);
   });
 
   it('a report running off the edge clears what was suspected of the train there (T8)', () => {

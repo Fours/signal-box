@@ -285,19 +285,48 @@ export function surelyOn(
   report: HeardReport,
   slackMs: number,
 ): Set<SectionId> {
-  const on = new Set<SectionId>();
-  const margin = marginOf(report, slackMs);
-  const { head } = report;
-  let track = trackOf(model, head.section);
-  if (track === undefined) return on;
   // The head's own section, wherever in it: a report that came late finds the train further on
   // in it, or past it, and the section then reads clear rightly, leaving a suspicion its next
   // report clears.
-  on.add(head.section);
+  const on = behind(model, state, report, marginOf(report, slackMs));
+  if (trackOf(model, report.head.section) !== undefined) on.add(report.head.section);
+  return on;
+}
+
+/**
+ * The sections a report puts its train on now, whatever the report's age, by its reach: its
+ * head's, while even the farthest the train could have run since leaves its head short of the
+ * section's end, and those back along the track its tail lies over by more than that. A report
+ * with no reach puts it on none (T8's hunt).
+ */
+export function reachedOn(model: AreaModel, state: AreaState, report: HeardReport): Set<SectionId> {
+  const { reach, head } = report;
+  const track = trackOf(model, head.section);
+  if (reach === undefined || track === undefined) return new Set();
+  const on = behind(model, state, report, reach);
+  if (head.offset + reach < track.length) on.add(head.section);
+  return on;
+}
+
+/**
+ * The sections back from a report's head's that its train's tail lies over by more than `margin`,
+ * along the track as the points lie. Where the way back isn't known, at points undetected, it
+ * stops there: the tail could be either way.
+ */
+function behind(
+  model: AreaModel,
+  state: AreaState,
+  report: HeardReport,
+  margin: number,
+): Set<SectionId> {
+  const on = new Set<SectionId>();
+  const { head } = report;
+  let track = trackOf(model, head.section);
+  if (track === undefined) return on;
   let section = head.section;
   let rear = otherEnd(track.ends, frontOf(track.ends, head.direction));
-  let behind = report.length - head.offset;
-  while (behind > margin && rear !== undefined) {
+  let tail = report.length - head.offset;
+  while (tail > margin && rear !== undefined) {
     const joint = rear;
     const back = (model.links.get(section) ?? []).filter(
       (l) => l.joint === joint && passable(state, l),
@@ -307,7 +336,7 @@ export function surelyOn(
     section = back[0]?.to ?? section;
     on.add(section);
     rear = otherEnd(track.ends, joint);
-    behind -= track.length;
+    tail -= track.length;
   }
   return on;
 }
@@ -476,9 +505,10 @@ export function clearingEvents(
     clearing.map((s) => [s, explanation(model, after, s, before.entered[s], reports, slackMs)]),
   );
   const underTail = clearUnderTail(model, after, clearing, whys, reports, slackMs);
-  for (const [section, train] of underTail) suspect(section, 'report', train);
+  const held = new Map([...underTail, ...heldByReach(model, after, clearing, whys, reports)]);
+  for (const [section, train] of held) suspect(section, 'report', train);
   for (const section of clearing) {
-    if (underTail.has(section)) continue;
+    if (held.has(section)) continue;
     const entry = before.entered[section];
     const why = explainedWith(model, whys, section);
     if (why === 'nothing') continue;
@@ -539,6 +569,31 @@ function possiblyThere(
   ]);
   if (off) there.delete(report.head.section);
   return withPartners(model, there);
+}
+
+/**
+ * The sections going clear that a report, whatever its age, puts a train on by its reach, with
+ * each crossing's other half, and the train: a clearing no train could have made is no clearing,
+ * however it looks. Not one whose two detectors agree. A train standing where the area found the
+ * section occupied with nothing come in, as it does after losing its indications, is seen only by
+ * its reports (T8's hunt).
+ */
+function heldByReach(
+  model: AreaModel,
+  state: AreaState,
+  clearing: readonly SectionId[],
+  whys: ReadonlyMap<SectionId, ClearedWhy | 'nothing' | null>,
+  reports: ReadonlyMap<TrainId, HeardReport>,
+): Map<SectionId, TrainId> {
+  const held = new Map<SectionId, TrainId>();
+  const trains = [...reports].sort(([a], [b]) => a.localeCompare(b));
+  for (const section of clearing) {
+    if (whys.get(section) === 'detectors') continue;
+    const by = trains.find(([, r]) => reachedOn(model, state, r).has(section))?.[0];
+    if (by === undefined) continue;
+    for (const s of withPartners(model, new Set([section]))) held.set(s, by);
+  }
+  return held;
 }
 
 /**

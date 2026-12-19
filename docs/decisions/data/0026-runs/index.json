@@ -18,6 +18,12 @@
     "message": "Area junction didn't notice, 3.0 s on, that J_T10's track circuit read clear over b1"
   },
   {
+    "name": "found-standing",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area single didn't notice, 3.0 s on, that L_T10's track circuit read clear over u2"
+  },
+  {
     "name": "unknown-unheeded",
     "bug": null,
     "invariant": "liesNoticed",

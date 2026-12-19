@@ -33,7 +33,7 @@
     "name": "no-sequence-check",
     "bug": "no-sequence-check",
     "invariant": "liesNoticed",
-    "message": "Area junction didn't notice, 3.0 s on, that J_T13's track circuit read clear over b2"
+    "message": "Area terminus didn't notice, 3.0 s on, that T_T3's track circuit read clear over u2"
   },
   {
     "name": "trusts-either-detector",
