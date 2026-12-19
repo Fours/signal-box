@@ -222,6 +222,12 @@ interface Run {
    * area waits in its mailbox while the journal replays (T8's hunt).
    */
   readonly early: Map<TrainId, RadioUplink>;
+  /**
+   * When the area first saw each section read occupied this run, from clear or unknown, on its
+   * own clock, until it reads clear again: no later than whatever occupied it got there, so a train
+   * that couldn't have reached it by then isn't what occupies it (T8's hunt).
+   */
+  readonly occupiedAt: Map<SectionId, number>;
 }
 
 const acceptedKey = (train: TrainId, at: string): string => `${train}@${at}`;
@@ -500,15 +506,16 @@ export function interlocking(
   const live = (state: AreaState, run: Run, now: number): Set<TrainId> =>
     new Set(Object.keys(state.trains).filter((t) => (run.renewed.get(t) ?? now) + ttlMs > now));
 
-  /**
-   * The emergency stops due on `state` (decision 0025), by each train's last report, `heard`
-   * overriding: where its head was, and how far it may have run since it was sent, with
-   * `staleAfterMs` more for the clocks.
-   */
   /** How far a train may have run past its head in `ms` since a report at `speed`. */
   const reachOf = (speed: number, ms: number): number =>
     emergencyReach(speed, ms, acceleration, layout.lineSpeed);
 
+  /**
+   * The emergency stops due on `state` (decision 0025), by each train's last report, `heard`
+   * overriding: where its head was, and how far it may have run since it was sent, with
+   * `staleAfterMs` more for the clocks; and how far it may have run by when the area first saw
+   * each section ahead occupied (T8's hunt).
+   */
   const emergencies = (
     state: AreaState,
     run: Run,
@@ -518,12 +525,17 @@ export function interlocking(
     const where = new Map<TrainId, Whereabouts>();
     const of = (speed: number, at: number) =>
       emergencyReach(speed, now - at + staleAfterMs, acceleration, layout.lineSpeed);
-    for (const [train, r] of run.reports)
-      where.set(train, { head: r.head, reach: of(r.speed, r.at) });
+    const whereabouts = (head: TrainHead, speed: number, at: number): Whereabouts => ({
+      head,
+      reach: of(speed, at),
+      // By the area's clock: the train's may run `staleAfterMs` ahead of it.
+      reachBy: (t) => reachOf(speed, Math.max(0, t + staleAfterMs - at)),
+    });
+    for (const [train, r] of run.reports) where.set(train, whereabouts(r.head, r.speed, r.at));
     if (heard !== null) {
-      where.set(heard.train, { head: heard.head, reach: of(heard.speed, sentAt(heard, now)) });
+      where.set(heard.train, whereabouts(heard.head, heard.speed, sentAt(heard, now)));
     }
-    return emergencyEvents(model, state, where, run.reported);
+    return emergencyEvents(model, state, where, run.reported, run.occupiedAt);
   };
 
   /** Renews a train's authority: its deadline is `ttlMs` from now. */
@@ -640,6 +652,11 @@ export function interlocking(
     const now = ctx.now();
     run.fieldHeardAt = now;
     for (const value of report.values) run.heard.set(value.id, now);
+    for (const value of report.values) {
+      if (value.kind !== 'section') continue;
+      if (!value.occupied) run.occupiedAt.delete(value.id);
+      else if (!run.occupiedAt.has(value.id)) run.occupiedAt.set(value.id, now);
+    }
     const first = report.full && !run.reported;
     if (report.full) run.reported = true;
     const early = first ? [...run.early.values()] : [];
@@ -1060,6 +1077,7 @@ export function interlocking(
         resettable: new Map(),
         resetAt: new Map(),
         early: new Map(),
+        occupiedAt: new Map(),
       });
       for (const train of Object.keys(state.trains)) {
         ctx.timers.startSingle(`deadline:${train}`, { type: 'deadlinePassed', train }, ttlMs);

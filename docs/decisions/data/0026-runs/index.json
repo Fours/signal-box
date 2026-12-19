@@ -30,6 +30,12 @@
     "message": "Train b1's cab shows authority to signal J_S4 over J_T9, where train b2 is"
   },
   {
+    "name": "taken-for-the-train",
+    "bug": null,
+    "invariant": "noCollision",
+    "message": "The plant recorded train u2 striking the obstruction on T_T6"
+  },
+  {
     "name": "unknown-unheeded",
     "bug": null,
     "invariant": "liesNoticed",

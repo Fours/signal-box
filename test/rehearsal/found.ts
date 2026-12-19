@@ -900,4 +900,29 @@ export const FOUND: readonly FoundBug[] = [
       'putting a train on a section that reads clear makes it suspect.',
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'taken-for-the-train',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 371,
+    invariant: 'noCollision',
+    message: 'The plant recorded train u2 striking the obstruction on T_T6',
+    faults: 48,
+    shrunkTo: 2,
+    runs: 27,
+    line: 'eyJzZWVkIjozNzEsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxMjc1LCJ3b3JsZCI6InBvaW50c1N0dWNrIiwibXMiOjM0NTI0LCJkYXRhIjp7InBvaW50cyI6IkxfUDMifX0seyJhdCI6MTg1OTAsIndvcmxkIjoib2JzdHJ1Y3Rpb24iLCJtcyI6NDU1NDYsImRhdGEiOnsic2VjdGlvbiI6IlRfVDYiLCJvZmZzZXQiOjU0fX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db2xsaXNpb24iLCJtZXNzYWdlIjoiVGhlIHBsYW50IHJlY29yZGVkIHRyYWluIHUyIHN0cmlraW5nIHRoZSBvYnN0cnVjdGlvbiBvbiBUX1Q2In0sInNjZW5hcmlvVmVyc2lvbiI6ImFjYWIxZDYiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: 'acab1d6',
+    wrong:
+      "An obstruction fell 46 m into T_T6 as u2 ran toward it, 17.3 m short. u2's last report " +
+      'was 2.5 s old, and with 2 s for the clocks its reach, 21.3 m, covered T_T6, so the ' +
+      "terminus took the section going occupied for u2's head. u2's next report put it 14.2 m " +
+      "short, after the section had gone occupied, but the area judged by that report's reach " +
+      'now, which still covered T_T6. u2 ran into it, and struck the obstruction 7 s later.',
+    fix:
+      "What occupies a section ahead is taken for the train only if, by the train's latest " +
+      'report, it could have got there by when the area first saw the section occupied. And ' +
+      "never a section whose axle counter reads clear, since the train's axles would have been " +
+      'counted in. Shrunk outside the hunt, keeping only plans the fix ran clean.',
+    test: 'test/interlocking/emergency.test.ts',
+  },
 ];

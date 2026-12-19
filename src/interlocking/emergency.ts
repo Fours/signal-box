@@ -26,6 +26,11 @@ export interface Whereabouts {
    * came, and as long again as a report may take to come, by `emergencyReach`.
    */
   readonly reach: number;
+  /**
+   * How far past its reported head it may have run by a moment on the area's clock, by
+   * `emergencyReach` from the report's sending, with `staleAfterMs` for the clocks (T8).
+   */
+  readonly reachBy?: (at: number) => number;
 }
 
 /**
@@ -42,6 +47,21 @@ export function emergencyReach(
   const t = ms / 1_000;
   const accelerating = speed * t + (acceleration * t * t) / 2;
   return 10 + Math.min(accelerating, Math.max(speed, lineSpeed) * t);
+}
+
+/**
+ * Whether a section's axle counter reads it clear: no train's axles have come into it, so what
+ * occupies it, however close ahead of a train, isn't the train (T8's hunt: an obstruction 14 m
+ * ahead of a train's report, inside its reach, its track circuit occupied and its counter clear).
+ */
+function uncounted(model: AreaModel, state: AreaState, section: SectionId): boolean {
+  return model.counted.has(section) && state.sections[section]?.readings?.axleCounter === false;
+}
+
+/** How far a train may have run by when a section was first seen occupied, or by now. */
+function reachTo(where: Whereabouts, occupiedAt: number | undefined): number {
+  if (occupiedAt === undefined || where.reachBy === undefined) return where.reach;
+  return Math.min(where.reach, where.reachBy(occupiedAt));
 }
 
 /**
@@ -140,9 +160,14 @@ export interface CauseAhead {
  * be by now that reads occupied or unknown or is suspect, or the first set of points on its way
  * that isn't where its route needs it, by `occupiedAhead` and `misplacedAhead`. A section beginning
  * within the train's reach of its reported head may be the train itself, its head come into it,
- * so it's no cause: once it's beyond the reach, the train's own report would have said so.
- * Points are never the train. Null for a train under a stop already, one the area doesn't know,
- * or one whose head isn't on its authority.
+ * so it's no cause: once it's beyond the reach, the train's own report would have said so. Its
+ * reach, that is, by when the area first saw the section occupied, `occupiedAt`, if it knows: a
+ * train that couldn't have got there by then isn't what occupies it, however near it is now (T8's
+ * hunt: an obstruction 20 m into a stale report's 23 m reach, which the next report put the train
+ * 13 m short of, was taken for the train until it ran onto it). Nor is a section whose axle
+ * counter reads clear, `uncounted`: the train's axles would have been counted in. Points are never
+ * the train. Null for a train under a stop already, one the area doesn't know, or one whose head
+ * isn't on its authority.
  */
 export function causeAhead(
   model: AreaModel,
@@ -150,6 +175,7 @@ export function causeAhead(
   train: TrainId,
   where: Whereabouts,
   reported: boolean,
+  occupiedAt: ReadonlyMap<SectionId, number> = new Map(),
 ): CauseAhead | null {
   const { head } = where;
   const authority = state.trains[train];
@@ -161,7 +187,14 @@ export function causeAhead(
   for (const ahead of stepsAhead(model, authority, head)) {
     const misplaced = misplacedAhead(model, state, routes, ahead, reported);
     if (misplaced !== null) return { at, cause: misplaced };
-    if (ahead.own || ahead.from <= where.reach) continue;
+    const { section } = ahead.step;
+    if (ahead.own) continue;
+    if (
+      ahead.from <= reachTo(where, occupiedAt.get(section)) &&
+      !uncounted(model, state, section)
+    ) {
+      continue;
+    }
     const occupied = occupiedAhead(model, state, train, ahead.step.section, reported);
     if (occupied !== null) return { at, cause: occupied };
   }
@@ -177,13 +210,14 @@ export function emergencyEvents(
   state: AreaState,
   whereabouts: ReadonlyMap<TrainId, Whereabouts>,
   reported: boolean,
+  occupiedAt: ReadonlyMap<SectionId, number> = new Map(),
 ): InterlockingEvent[] {
   const events: InterlockingEvent[] = [];
   let version = state.authorityVersion;
   for (const train of Object.keys(state.trains).sort()) {
     const where = whereabouts.get(train);
     if (where === undefined) continue;
-    const found = causeAhead(model, state, train, where, reported);
+    const found = causeAhead(model, state, train, where, reported, occupiedAt);
     if (found === null) continue;
     version += 1;
     events.push({ type: 'emergencyStopped', train, version, at: found.at, cause: found.cause });

@@ -4,6 +4,7 @@
 // test/rehearsal/emergency.test.ts.
 //
 // The plain line runs T1 (400 m), S1▸, T2, T3, T4 (300 m each), S2▸, T5 (400 m) to the edge at J6.
+import { readFileSync } from 'node:fs';
 import { createTestKit } from '@kylewillett/troupe/testkit';
 import { describe, expect, it } from 'vitest';
 import type { Indication, TrainHead } from '../../src/field/index.js';
@@ -26,6 +27,7 @@ import {
   type InterlockingEvent,
 } from '../../src/interlocking/index.js';
 import { reportedEvents } from '../../src/interlocking/suspicion.js';
+import { loadLayout } from '../../src/layout/index.js';
 import { inMemoryPersistence } from '@kylewillett/troupe/persistence';
 import { builtIn } from '../plant/helpers.js';
 import { plainLine } from './helpers.js';
@@ -41,22 +43,27 @@ const foldIn = (m: AreaModel, state: AreaState, ...events: InterlockingEvent[]):
   events.reduce(m.onEvent, state);
 const fold = (state: AreaState, ...events: InterlockingEvent[]) => foldIn(model, state, ...events);
 
+/** Train A registered at S1 and granted S1-S2, its authority over T1 to T4, to S2. */
+const withA_decisions: InterlockingEvent[] = [
+  { type: 'trainRegistered', train: 'A', berth: 'S1' },
+  { type: 'routeSet', route: 'S1-S2', setting: 1 },
+  { type: 'signalCleared', route: 'S1-S2', setting: 1 },
+  {
+    type: 'authorityGranted',
+    train: 'A',
+    version: 2,
+    routes: [{ route: 'S1-S2', setting: 1 }],
+    end: { signal: 'S2' },
+  },
+];
+
 /** Train A granted S1-S2, its authority over T1 to T4, to S2, with its head in T2. */
 function withA(): AreaState {
   return fold(
     model.initial,
     { type: 'started', correspondence: true },
     { type: 'indicated', values: tc({ ...CLEAR, T1: true }) },
-    { type: 'trainRegistered', train: 'A', berth: 'S1' },
-    { type: 'routeSet', route: 'S1-S2', setting: 1 },
-    { type: 'signalCleared', route: 'S1-S2', setting: 1 },
-    {
-      type: 'authorityGranted',
-      train: 'A',
-      version: 2,
-      routes: [{ route: 'S1-S2', setting: 1 }],
-      end: { signal: 'S2' },
-    },
+    ...withA_decisions,
     { type: 'indicated', values: tc({ ...CLEAR, T1: true, T2: true }) },
   );
 }
@@ -100,6 +107,60 @@ describe('what stops a train', () => {
     const occupied = fold(withA(), { type: 'indicated', values: tc({ T3: true }) });
     expect(ahead(occupied, 199)?.cause).toEqual({ section: 'T3', why: 'occupied' });
     expect(ahead(occupied, 200)).toBeNull();
+  });
+
+  it('but one it could not have reached by when the area first saw it occupied (T8)', () => {
+    // The hunt's seeds 371, 691 and 485 of heavy: an obstruction 20 m into a stale report's 23 m
+    // reach, which the next report put the train 13 m short of, was taken for the train until it
+    // ran onto it. Here A may have run 250 m by now, but 100 m by when T3 went occupied.
+    const occupied = fold(withA(), { type: 'indicated', values: tc({ T3: true }) });
+    const where = { ...at(250), reachBy: (t: number) => t / 10 };
+    const when = (ms: number) => new Map([['T3', ms]]);
+    expect(causeAhead(model, occupied, 'A', where, true, when(1_000))?.cause).toEqual({
+      section: 'T3',
+      why: 'occupied',
+    });
+    // By 2 s it could have been in T3, 200 m on; and not knowing when, it may be now.
+    expect(causeAhead(model, occupied, 'A', where, true, when(2_000))).toBeNull();
+    expect(causeAhead(model, occupied, 'A', where, true)).toBeNull();
+    expect(causeAhead(model, occupied, 'A', at(250), true, when(1_000))).toBeNull();
+  });
+
+  it('nor one whose axle counter reads it clear: the train would have been counted in (T8)', () => {
+    // The hunt's seed 485 of heavy: an obstruction 14 m ahead of a train's report, inside its
+    // reach, its track circuit occupied and its counter clear. Here T3 has a counter.
+    const file = new URL('../fixtures/layouts/plain-line.json', import.meta.url);
+    const spec = JSON.parse(readFileSync(file, 'utf8')) as { sections: { id: string }[] };
+    const m = areaModel(
+      loadLayout({
+        ...spec,
+        sections: spec.sections.map((s) => (s.id === 'T3' ? { ...s, axleCounter: true } : s)),
+      }),
+      'line',
+    );
+    const counter = (occupied: boolean): Indication => ({
+      kind: 'axleCounter',
+      id: 'T3',
+      occupied,
+      disturbed: false,
+    });
+    const granted = foldIn(
+      m,
+      m.initial,
+      { type: 'started', correspondence: true },
+      { type: 'indicated', values: [...tc({ ...CLEAR, T1: true }), counter(false)] },
+      ...withA_decisions,
+      { type: 'indicated', values: tc({ T2: true }) },
+    );
+    const where = at(250);
+    const reads = (ac: boolean) =>
+      foldIn(m, granted, { type: 'indicated', values: [...tc({ T3: true }), counter(ac)] });
+    expect(causeAhead(m, reads(false), 'A', where, true)?.cause).toEqual({
+      section: 'T3',
+      why: 'occupied',
+    });
+    // Counted in: it may be A.
+    expect(causeAhead(m, reads(true), 'A', where, true)).toBeNull();
   });
 
   it('not an unknown section before the field has given its first full report since a start', () => {
