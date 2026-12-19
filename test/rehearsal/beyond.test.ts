@@ -696,7 +696,7 @@ describe('alreadyOccupied (milestone 5, T6)', () => {
 
   it('marks one a train was short of by less than its report may be out by, then ran into (T8)', () => {
     // Contract heavy seed 371, shrunk: an obstruction fell 46 m into T_T6 as u2, at 2.6 m/s, was
-    // 12.2 m short of it, inside the 15.2 m the area allows: the reach of any report from u2 covers
+    // 12.2 m short of it, inside the 17.2 m the area allows: the reach of any report from u2 covers
     // T_T6, so its going occupied read as u2's head, and u2 ran into it 3.1 s later. Here J_T1,
     // the obstruction 50 m in from its nearer end.
     const short = (metres: number, enters = true): PlantRecord[] => [
@@ -712,10 +712,12 @@ describe('alreadyOccupied (milestone 5, T6)', () => {
     ];
     expect(judge(short(62.2), [], v(20_000))).toEqual({
       limit: 'alreadyOccupied',
-      why: 'the obstruction on J_T1 appeared as u1 was 12.2 m short of it, inside the 15.2 m the area allows its report to be out by, so the section read occupied by u1 itself',
+      why: 'the obstruction on J_T1 appeared as u1 was 12.2 m short of it, inside the 17.2 m the area allows its report to be out by, so the section read occupied by u1 itself',
     });
+    // As far short as that allows, with the train's acceleration in it (seed 371, shrunk again).
+    expect(judge(short(67), [], v(20_000))).toMatchObject({ limit: 'alreadyOccupied' });
     // Further short than that: the area could tell it from u1. Or u1 never ran into the section.
-    expect(judge(short(65.5), [], v(20_000))).toBeUndefined();
+    expect(judge(short(67.5), [], v(20_000))).toBeUndefined();
     expect(judge(short(62.2, false), [], v(20_000))).toBeUndefined();
     // Nor on a section with an axle counter, which would count u1's axles in: J_T2.
     const counted = short(62.2).map((r) =>

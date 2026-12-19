@@ -6,7 +6,12 @@
 // restarted or lost its indications. Never because a lie was merely under way. A planted bug that
 // switches off a cross-check must still be found as a violation (T7).
 import type { History } from '@kylewillett/troupe/rehearsal';
-import { DEFAULT_SLOWEST_BRAKING, DEFAULT_STALE_AFTER_MS } from '../interlocking/index.js';
+import {
+  DEFAULT_FASTEST_ACCELERATION,
+  DEFAULT_SLOWEST_BRAKING,
+  DEFAULT_STALE_AFTER_MS,
+  emergencyReach,
+} from '../interlocking/index.js';
 import {
   shortestOverlap,
   type Layout,
@@ -940,7 +945,9 @@ function struck(v: RailwayViolation): { train: TrainId; section: SectionId } | u
 /**
  * How far short of an obstruction's section a train heading for it was as it appeared, if no
  * further than what the area allows a report to be out by: 10 m, and the train's running in
- * `staleAfterMs` at its speed then (decision 0025). Whatever a report's age, the area's reach of it
+ * `staleAfterMs` from its speed then, accelerating at the fastest the area allows for, as
+ * `emergencyReach` has it (decision 0025; T8: seed 371 of `heavy`, shrunk again, a train 14.96 m
+ * short, inside 16.9 m but not the 14.9 m the same without its acceleration). Whatever a report's age, the area's reach of it
  * goes at least that far past where the train could be. From the section's nearer end to the
  * obstruction, as the record doesn't say which end the train came in by, which errs to the narrow
  * side. Never on a section with an axle counter, which counts a train's axles in, so the area could
@@ -955,7 +962,12 @@ function shortOf(
   const length = facts.layout.sections.find((s) => s.id === o.section)?.length;
   if (a === undefined || length === undefined || facts.counted.has(o.section)) return undefined;
   const short = a.metres - Math.min(o.offset, length - o.offset);
-  const allows = 10 + a.speed * (DEFAULT_STALE_AFTER_MS / 1_000);
+  const allows = emergencyReach(
+    a.speed,
+    DEFAULT_STALE_AFTER_MS,
+    DEFAULT_FASTEST_ACCELERATION,
+    facts.layout.lineSpeed,
+  );
   return short >= 0 && short <= allows ? { short, allows } : undefined;
 }
 
