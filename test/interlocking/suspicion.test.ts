@@ -438,6 +438,61 @@ describe('a crossing (T8)', () => {
       ]),
     );
   });
+
+  it('a train standing under its stop holds the half its tail is on, however little of it', () => {
+    // The hunt's seed 346 of heavy, shrunk: b2 stood under its stop with its head 78.7 m into
+    // J_T13 and 1.3 m of its tail on J_T8, inside the margin, and a lie read the crossing clear,
+    // which the sequence took as its tail leaving.
+    const all = (occupied: Readonly<Record<string, boolean>>): Indication[] =>
+      junction.sections.map((id) => ({ kind: 'section', id, occupied: occupied[id] ?? false }));
+    const granted = [
+      { type: 'indicated', values: all({ J_T8: true, J_T9: true }) },
+      { type: 'trainRegistered', train: 'b2', berth: 'J_S6' },
+      { type: 'routeSet', route: 'J_S6-J_S7', setting: 1 },
+      { type: 'signalCleared', route: 'J_S6-J_S7', setting: 1 },
+      {
+        type: 'authorityGranted',
+        train: 'b2',
+        version: 2,
+        routes: [{ route: 'J_S6-J_S7', setting: 1 }],
+        end: { signal: 'J_S7' },
+      },
+    ] satisfies InterlockingEvent[];
+    const entered = indicate(
+      granted.reduce(junction.onEvent, junction.initial),
+      all({ J_T8: true, J_T9: true, J_T13: true }),
+      new Map(),
+      junction,
+    ).state;
+    const stopped = junction.onEvent(entered, {
+      type: 'emergencyStopped',
+      train: 'b2',
+      version: 3,
+      at: { section: 'J_T13', direction: 'down' },
+      cause: { points: 'J_P4', why: 'outOfCorrespondence' },
+    });
+    const standing = (holds: number): Map<string, HeardReport> =>
+      new Map([
+        [
+          'b2',
+          {
+            head: { section: 'J_T13', offset: 78.7, direction: 'down' },
+            speed: 0,
+            length: 80,
+            holds,
+            ageMs: 3_000,
+            reach: 10,
+          },
+        ],
+      ]);
+    expect(indicate(stopped, all({ J_T13: true }), standing(3), junction).doubts).toEqual([
+      { type: 'sectionSuspect', section: 'J_T8', why: 'report', train: 'b2' },
+      { type: 'sectionSuspect', section: 'J_T9', why: 'report', train: 'b2' },
+    ]);
+    // Not yet standing under it, holding the authority before: it may have run on, and its tail
+    // off the crossing.
+    expect(indicate(stopped, all({ J_T13: true }), standing(2), junction).doubts).toEqual([]);
+  });
 });
 
 describe('a restart', () => {

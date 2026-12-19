@@ -24,6 +24,12 @@
     "message": "Area single didn't notice, 3.0 s on, that L_T10's track circuit read clear over u2"
   },
   {
+    "name": "standing-tail",
+    "bug": null,
+    "invariant": "noUnsafeAuthority",
+    "message": "Train b1's cab shows authority to signal J_S4 over J_T9, where train b2 is"
+  },
+  {
     "name": "unknown-unheeded",
     "bug": null,
     "invariant": "liesNoticed",

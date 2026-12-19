@@ -506,6 +506,9 @@ export function clearingEvents(
   );
   const underTail = clearUnderTail(model, after, clearing, whys, reports, slackMs);
   const held = new Map([...underTail, ...heldByReach(model, after, clearing, whys, reports)]);
+  for (const [s, t] of heldStanding(model, after, clearing, whys, reports)) {
+    if (!held.has(s)) held.set(s, t);
+  }
   for (const [section, train] of held) suspect(section, 'report', train);
   for (const section of clearing) {
     if (held.has(section)) continue;
@@ -592,6 +595,36 @@ function heldByReach(
     const by = trains.find(([, r]) => reachedOn(model, state, r).has(section))?.[0];
     if (by === undefined) continue;
     for (const s of withPartners(model, new Set([section]))) held.set(s, by);
+  }
+  return held;
+}
+
+/**
+ * The sections going clear that a train standing under its emergency stop is on by its report,
+ * with each crossing's other half, and the train. It runs no further until the area lifts the stop
+ * (decision 0025), so its report puts it exactly where it is, whatever the report's age and
+ * however little of it is on the section. Not one whose two detectors agree (T8's hunt: seed 346
+ * of `heavy`, shrunk, b2 standing with 1.3 m of its tail on the crossing, inside the margin, and a
+ * lie there taken for its tail leaving).
+ */
+function heldStanding(
+  model: AreaModel,
+  state: AreaState,
+  clearing: readonly SectionId[],
+  whys: ReadonlyMap<SectionId, ClearedWhy | 'nothing' | null>,
+  reports: ReadonlyMap<TrainId, HeardReport>,
+): Map<SectionId, TrainId> {
+  const held = new Map<SectionId, TrainId>();
+  const standing = [...reports]
+    .filter(([train, r]) =>
+      standingUnderStop(state, { train, speed: r.speed, holds: r.holds ?? -1 }),
+    )
+    .sort(([a], [b]) => a.localeCompare(b));
+  for (const section of clearing) {
+    if (whys.get(section) === 'detectors') continue;
+    const by = standing.find(([, r]) => reachedOn(model, state, { ...r, reach: 0 }).has(section));
+    if (by === undefined) continue;
+    for (const s of withPartners(model, new Set([section]))) held.set(s, by[0]);
   }
   return held;
 }

@@ -851,4 +851,30 @@ export const FOUND: readonly FoundBug[] = [
       'unless its two detectors agree.',
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'standing-tail',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 346,
+    invariant: 'noUnsafeAuthority',
+    message: "Train b1's cab shows authority to signal J_S4 over J_T9, where train b2 is",
+    faults: 62,
+    shrunkTo: 2,
+    runs: 154,
+    line: 'eyJzZWVkIjozNDYsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxMDI2MDAsIndvcmxkIjoiZGV0ZWN0aW9uU3R1Y2siLCJtcyI6OTcsImRhdGEiOnsicG9pbnRzIjoiSl9QNCIsInBvc2l0aW9uIjoicmV2ZXJzZSJ9fSx7ImF0Ijo3MTM4NzEsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6NjEyOCwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UOSJ9fV0sInVudGlsTXMiOjcyMDIwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vVW5zYWZlQXV0aG9yaXR5IiwibWVzc2FnZSI6IlRyYWluIGIxJ3MgY2FiIHNob3dzIGF1dGhvcml0eSB0byBzaWduYWwgSl9TNCBvdmVyIEpfVDksIHdoZXJlIHRyYWluIGIyIGlzIn0sInNjZW5hcmlvVmVyc2lvbiI6Ijg4Y2ExZTMiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: '88ca1e3',
+    wrong:
+      'b2 stood under an emergency stop for ten minutes, its head 78.7 m into J_T13 and 1.3 m ' +
+      'of its 80 m tail on J_T8, one half of the crossing. A lie on J_T9, the other half, read ' +
+      "the crossing's track circuit clear, and the junction took it for b2's tail leaving: 1.3 m " +
+      'is inside the 10 m a report must put a train on a section by. It set J_S1-J_S4 over ' +
+      'J_T9 and gave b1 authority over it.',
+    fix:
+      'A train standing under its emergency stop runs no further until the area lifts it, so ' +
+      'its report holds it exactly where it is, however little of it is on a section and ' +
+      "however old the report. A section it's on that goes clear, with its crossing's other " +
+      'half, is suspect `report`. The area now keeps the version each report says the train ' +
+      'holds, which it had dropped, so it can tell the train stands under its stop.',
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];

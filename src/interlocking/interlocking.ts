@@ -172,6 +172,11 @@ interface Run {
       head: TrainHead;
       speed: number;
       length: number;
+      /**
+       * The version of the area's authority it held, so a train standing under its stop is seen
+       * to (T8's hunt).
+       */
+      holds: number;
       replyTo: ActorRef<RadioDownlink>;
       /**
        * When it was sent, or when it came if that was sooner, on the area's clock: a report that
@@ -560,6 +565,7 @@ export function interlocking(
       head: msg.head,
       speed: msg.speed,
       length: msg.length,
+      holds: msg.holds,
       replyTo: msg.replyTo,
       at: sentAt(msg, now),
     });
