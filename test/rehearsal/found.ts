@@ -1252,4 +1252,30 @@ export const FOUND: readonly FoundBug[] = [
       "one cause doesn't show the next.",
     test: 'test/interlocking/emergency.test.ts',
   },
+  {
+    name: 'resumed-further-on',
+    mix: 'heavy',
+    mode: 'chaos',
+    seed: 2336,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+    faults: 70,
+    shrunkTo: 6,
+    runs: 96,
+    line: 'eyJzZWVkIjoyMzM2LCJtb2RlIjoiY2hhb3MiLCJwbGFuIjpbeyJhdCI6MTMxNDUsImN1dCI6Im5vZGUtMSIsIm1zIjo3ODE5fSx7ImF0IjoyMTUwOSwia2lsbCI6Im5vZGUtMSIsInJlc3RhcnRBZnRlck1zIjo0ODE2fSx7ImF0IjozMjYwOCwid29ybGQiOiJ0cmFja0NpcmN1aXRGYWlsZWQiLCJtcyI6OTM5MjQsImRhdGEiOnsic2VjdGlvbiI6IkpfVDIifX0seyJhdCI6MTAxMzAyLCJwYXVzZSI6Im5vZGUtMSIsIm1zIjo3NDc3fSx7ImF0IjoxMDYwNzYsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6Njk3MjYsImRhdGEiOnsidHJhaW4iOjd9fSx7ImF0Ijo3MTQyNDIsIndvcmxkIjoiZGV0ZWN0aW9uU3R1Y2siLCJtcyI6NTc1OCwiZGF0YSI6eyJwb2ludHMiOiJUX1A2IiwicG9zaXRpb24iOiJub3JtYWwifX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA3MjAuMCBzIHRvIDExNDAuMCBzLCA0MjAuMCBzIGFmdGVyIHRoZSBmYXVsdHMgZW5kZWQ6IHUxLCB1MiwgdTQgb24gaXQgcmVhY2hlZCBubyBjYWxsIGFuZCBkaWRuJ3QgbGVhdmUifSwic2NlbmFyaW9WZXJzaW9uIjoiZmQ2YzM2NiIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: 'fd6c366',
+    wrong:
+      'u1 ran under a radio cut from 106.1 s to 175.9 s, through L_S7-L_S1 and into L_S1-L_S3, ' +
+      "standing in L_T4. The single line's authority for it lapsed at 161.1 s, and at 161.5 s the " +
+      'junction, still holding u1, asked the single to expect it at L_S7 again. A train due at a ' +
+      "signal was taken up only in a route from that signal, so once u1's radio came back the " +
+      'single never took it up in L_S1-L_S3, and u1 stood there, the railway behind it, until the ' +
+      'run ended.',
+    fix:
+      'A train due at a signal, holding no route, is taken up in any route it has entered and ' +
+      'stands in, not only one from that signal: it may have run on through more than one before ' +
+      'it stopped, and only the train that entered a route can stand in it.',
+    test: 'test/interlocking/authority-fold.test.ts',
+  },
 ];

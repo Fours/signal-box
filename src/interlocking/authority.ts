@@ -376,12 +376,15 @@ function takenUp(
 }
 
 /**
- * A train the area knows only as due at a signal, holding no route, that stands inside a route
- * from that signal which it has entered, taken up again there by `resumeOf`; or that stands still
- * at the berth of another of the area's signals, registered there. Its authority lapsed there
- * under a long radio cut, and the area behind, still holding its tail, asked this one to expect it
- * at the signal it had passed (T8's hunt). So may a train handed on that holds routes, given it
- * once it was due, while it stood at such a berth off every step of its authority.
+ * A train the area knows only as due at a signal, holding no route, that stands inside a route it
+ * has entered, taken up again there by `resumeOf`; or that stands still at the berth of another of
+ * the area's signals, registered there. Its authority lapsed there under a long radio cut, and the
+ * area behind, still holding its tail, asked this one to expect it at the signal it had passed
+ * (T8's hunt). Any route it has entered, not only one from that signal: it may have run on through
+ * more than one before it stopped, and only the train that entered a route can stand in it (T8's
+ * last round: seed 2336 of chaos `heavy`, u1 due at L_S7 for good while it stood in L_S1-L_S3). So
+ * may a train handed on that holds routes, given it once it was due, while it stood at such a berth
+ * off every step of its authority.
  */
 function resumedPast(
   model: AreaModel,
@@ -398,9 +401,7 @@ function resumedPast(
   );
   const without = { ...state, trains: others };
   const resume = routed ? null : resumeOf(model, without, report);
-  if (resume !== null && model.routes.get(resume.route)?.entrance === signal) {
-    return { type: 'trainResumed', train: report.train, ...resume };
-  }
+  if (resume !== null) return { type: 'trainResumed', train: report.train, ...resume };
   const berth = report.speed === 0 ? berthOf(model, without, report) : null;
   return berth === null || berth === signal
     ? null

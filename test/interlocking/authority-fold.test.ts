@@ -506,13 +506,11 @@ describe('taking a train up again inside a route (T8)', () => {
       steps: ['T3', 'T4'].map((section) => ({ section, direction: 'up' })),
       end: { signal: 'S2' },
     });
-    // Not one due at another signal.
+    // And one due at another signal: it may have run on through more than one route before it
+    // stopped, and only the train that entered a route stands in it (T8's last round: seed 2336
+    // of chaos `heavy`, u1 due at L_S7 for good while it stood in L_S1-L_S3).
     const elsewhere = fold(model, [{ type: 'trainRegistered', train: 'A', berth: 'S2' }], stood);
-    expect(
-      reportEvents(model, elsewhere, report('T3'), new Set(['A']), none).filter(
-        (e) => e.type === 'trainResumed',
-      ),
-    ).toEqual([]);
+    expect(reportEvents(model, elsewhere, report('T3'), new Set(['A']), none)[0]).toEqual(resumed);
   });
 
   it('registers a train it knows only as due behind it, standing at a berth further on (T8)', () => {
