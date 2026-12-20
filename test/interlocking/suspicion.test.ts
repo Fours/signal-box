@@ -25,6 +25,7 @@ import {
   resetsAgreed,
   stoodOn,
   type HeardReport,
+  type Seen,
 } from '../../src/interlocking/suspicion.js';
 import { loadLayout, type Layout } from '../../src/layout/index.js';
 import type { TrainSpec } from '../../src/plant/index.js';
@@ -308,6 +309,78 @@ describe('what explains a section going clear', () => {
     );
     expect(through.doubts).toEqual([{ type: 'suspicionCleared', section: 'T3', why: 'sequence' }]);
     expect(Object.keys(through.state.suspect)).toEqual(['T4']);
+  });
+});
+
+describe('a train that couldn’t have gone yet (T8)', () => {
+  // The line's speed is 20 m/s: no train runs faster, so one can only have moved on, or run off the
+  // edge, if it had time to since the area saw the sections go occupied, the field's cycle allowed.
+  const seen = (occupiedMs: Record<string, number>, length = 50): Seen => ({
+    occupiedMs: new Map(Object.entries(occupiedMs)),
+    lengths: new Map([['A', length]]),
+  });
+  const doubtsOf = (state: AreaState, values: Indication[], s: Seen) =>
+    clearingEvents(
+      model,
+      state,
+      model.onEvent(state, { type: 'indicated', values }),
+      new Map(),
+      SLACK_MS,
+      s,
+    );
+
+  it('hasn’t run off the edge: the section and its own length more in the time it has read occupied', () => {
+    // T8's last round: seed 1905 of chaos heavy, b1 on J_T10, 400 m, under a radio cut, 21.2 s
+    // after it ran onto it. Here A runs onto T5, 400 m, to the edge, and T5 goes clear.
+    const inT5 = run(
+      withAToEdge(),
+      { ...CLEAR, T1: true, T2: true },
+      { ...CLEAR, T2: true },
+      { ...CLEAR, T2: true, T3: true },
+      { ...CLEAR, T3: true },
+      { ...CLEAR, T3: true, T4: true },
+      { ...CLEAR, T4: true },
+      { ...CLEAR, T4: true, T5: true },
+      { ...CLEAR, T5: true },
+    ).state;
+    // 1 s, and 2 s for the cycle: 70 m at most, not the 450 m T5 and A's 50 m need.
+    expect(doubtsOf(inT5, tc(CLEAR), seen({ T5: 1_000 }))).toContainEqual({
+      type: 'sectionSuspect',
+      section: 'T5',
+      why: 'vanished',
+      train: 'A',
+    });
+    // 21 s: 470 m, the margin with it. It may have gone.
+    expect(doubtsOf(inT5, tc(CLEAR), seen({ T5: 21_000 }))).toEqual([]);
+    // With no time seen, or no length heard, it may have too.
+    expect(doubtsOf(inT5, tc(CLEAR), seen({}))).toEqual([]);
+    expect(
+      doubtsOf(inT5, tc(CLEAR), { occupiedMs: new Map([['T5', 1_000]]), lengths: new Map() }),
+    ).toEqual([]);
+  });
+
+  it('hasn’t moved on: its tail can’t have run its length since the next section went occupied', () => {
+    // T8's last round: seed 1217 of chaos heavy, b1's head just into J_T10, and a lie read J_T9
+    // clear 3.5 s before its tail could have left. Here A's head is into T3 and T2 goes clear.
+    const into = run(
+      withA(),
+      { ...CLEAR, T1: true, T2: true },
+      { ...CLEAR, T2: true },
+      {
+        ...CLEAR,
+        T2: true,
+        T3: true,
+      },
+    ).state;
+    const clear = tc({ ...CLEAR, T3: true });
+    // 200 m long, its tail needs 9.5 s to run 190 m: T3 has read occupied 1 s, 3 s with the cycle.
+    expect(doubtsOf(into, clear, seen({ T3: 1_000 }, 200)).map((e) => e.type)).toContain(
+      'sectionSuspect',
+    );
+    // 8 s, 10 s with the cycle: it may have.
+    expect(doubtsOf(into, clear, seen({ T3: 8_000 }, 200))).toEqual([]);
+    // 50 m long, it needs 2 s: the cycle alone allows it.
+    expect(doubtsOf(into, clear, seen({ T3: 0 }, 50))).toEqual([]);
   });
 });
 

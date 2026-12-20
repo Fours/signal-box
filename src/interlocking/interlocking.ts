@@ -41,6 +41,7 @@ import {
   refusalToCancel,
   refusalToSet,
   routesToClear,
+  reads,
   settingKey,
   staleObjects,
   statusOf,
@@ -199,6 +200,8 @@ interface Run {
    * released once no live authority does.
    */
   readonly overdue: Set<string>;
+  /** Each train's length, by any report the area heard from it: it never changes (T8). */
+  readonly lengths: Map<TrainId, number>;
   /**
    * The trains the next area has said it accepted, each at the boundary signal its authority
    * ends at, as `<train>@<signal>`. Asked for again every cycle until it says so, and again after
@@ -235,6 +238,8 @@ interface Run {
    * that couldn't have reached it by then isn't what occupies it (T8's hunt).
    */
   readonly occupiedAt: Map<SectionId, number>;
+  /** The sections in `occupiedAt` not seen going occupied from clear, as found when it started. */
+  readonly foundOccupied: Set<SectionId>;
 }
 
 const acceptedKey = (train: TrainId, at: string): string => `${train}@${at}`;
@@ -585,6 +590,7 @@ export function interlocking(
     const known = state.trains[msg.train] !== undefined;
     const lapsing = known && !alive.has(msg.train);
     // What the report says of where the train is comes first, so what it releases sees it.
+    run.lengths.set(msg.train, msg.length);
     const ageMs = now - sentAt(msg, now);
     const heardNow = { ...msg, ageMs, reach: reachOf(msg.speed, ageMs) };
     const reported = lapsing ? [] : reportedEvents(model, state, msg.train, heardNow, staleAfterMs);
@@ -686,10 +692,23 @@ export function interlocking(
     const now = ctx.now();
     run.fieldHeardAt = now;
     for (const value of report.values) run.heard.set(value.id, now);
+    // How long each section read occupied up to this report, as the area saw it, those that went
+    // occupied in it for none: a train runs no faster than the line allows, so one can only have
+    // moved on, or run off the edge, if it had time to (T8's last round).
+    // One found occupied, as the area started, has read occupied for longer than it knows.
+    const occupiedFor = new Map(
+      [...run.occupiedAt].filter(([s]) => !run.foundOccupied.has(s)).map(([s, t]) => [s, now - t]),
+    );
     for (const value of report.values) {
       if (value.kind !== 'section') continue;
-      if (!value.occupied) run.occupiedAt.delete(value.id);
-      else if (!run.occupiedAt.has(value.id)) run.occupiedAt.set(value.id, now);
+      if (!value.occupied) {
+        run.occupiedAt.delete(value.id);
+        run.foundOccupied.delete(value.id);
+      } else if (!run.occupiedAt.has(value.id)) {
+        run.occupiedAt.set(value.id, now);
+        if (reads(state, value.id) === false) occupiedFor.set(value.id, 0);
+        else run.foundOccupied.add(value.id);
+      }
     }
     const first = report.full && !run.reported;
     if (report.full) run.reported = true;
@@ -706,7 +725,10 @@ export function interlocking(
       ]),
     );
     const after = model.onEvent(state, indicated);
-    const cleared = clearingEvents(model, state, after, reports, staleAfterMs);
+    const cleared = clearingEvents(model, state, after, reports, staleAfterMs, {
+      occupiedMs: occupiedFor,
+      lengths: run.lengths,
+    });
     const doubts = [...cleared, ...heardEarly(cleared.reduce(model.onEvent, after), early, now)];
     const doubted = doubts.reduce(model.onEvent, after);
     const releases = releasesOf(model, state, doubted, heads);
@@ -1103,6 +1125,7 @@ export function interlocking(
         // Every authority counts as granted now, as it can't know when it last renewed one.
         renewed: new Map(Object.keys(state.trains).map((t) => [t, ctx.now()])),
         reports: new Map(),
+        lengths: new Map(),
         gone: new Map(),
         overdue: new Set(),
         accepted: new Set(),
@@ -1112,6 +1135,7 @@ export function interlocking(
         resetAt: new Map(),
         early: new Map(),
         occupiedAt: new Map(),
+        foundOccupied: new Set(),
       });
       for (const train of Object.keys(state.trains)) {
         ctx.timers.startSingle(`deadline:${train}`, { type: 'deadlinePassed', train }, ttlMs);

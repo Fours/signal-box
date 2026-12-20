@@ -1101,4 +1101,29 @@ export const FOUND: readonly FoundBug[] = [
       'it, so one that reads clear now is suspect.',
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'too-soon',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 1968,
+    invariant: 'liesNoticed',
+    message: "Area junction didn't notice, 3.0 s on, that J_T10's track circuit read clear over b1",
+    faults: 74,
+    shrunkTo: 3,
+    runs: 44,
+    line: 'eyJzZWVkIjoxOTY4LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MTQzOTE4LCJwYXVzZSI6Im5vZGUtMyIsIm1zIjo0OTQ2fSx7ImF0IjoxNjA1NzYsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NzQyMjQsImRhdGEiOnsidHJhaW4iOjR9fSx7ImF0IjoyMDg5NjEsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6NTU1OTQsImRhdGEiOnsic2VjdGlvbiI6IkpfVDEwIn19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEganVuY3Rpb24gZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgSl9UMTAncyB0cmFjayBjaXJjdWl0IHJlYWQgY2xlYXIgb3ZlciBiMSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJmZDZjMzY2IiwidmVyc2lvbiI6IjEuOC4wIn0',
+    code: 'fd6c366',
+    wrong:
+      'b1 ran onto J_T10, 400 m long at the edge of the layout, at 187.6 s, under a radio cut ' +
+      'since 160.6 s. At 209.0 s a lie read J_T10 clear, 21.4 s after it went occupied, and the ' +
+      'junction took it for b1 running off the edge, released the section and let b1 go. At the ' +
+      "line's 20 m/s, b1, 80 m long, needed 23.5 s to run off it.",
+    fix:
+      'A train runs no faster than the line speed. It has run off the edge only if, since the area ' +
+      "saw the section go occupied, and a field cycle more, it could have run the section's length " +
+      'and its own, less the 10 m margin; and moved on only if its tail could have run its length ' +
+      'less the margin since each section it moved into went occupied. Its length is by any report ' +
+      'the area heard from it, kept for the run, since it never changes.',
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];

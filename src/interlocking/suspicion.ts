@@ -107,15 +107,103 @@ export function ranOffTheEdge(
   entry: Entry | undefined,
   reports: ReadonlyMap<TrainId, HeardReport> = new Map(),
   slackMs = 0,
+  seen: Seen = NOTHING_SEEN,
 ): boolean {
   if (!model.edges.has(section)) return false;
   if ([...reports.values()].some((r) => stillOnAtTheEdge(model, state, section, r, slackMs))) {
     return false;
   }
+  if (tooSoonToLeave(model, state, section, entry, slackMs, seen)) return false;
   if ((entry?.from.length ?? 0) > 0) return true;
   const ends = trackOf(model, section)?.ends ?? [];
   return held(state, entry?.train ?? '').some(
     (a) => 'joint' in a.end && ends.includes(a.end.joint),
+  );
+}
+
+/**
+ * What the actor saw that the journal doesn't keep, for judging a section going clear: how long
+ * each section read occupied up to the report, and each train's length, by any report it heard.
+ */
+export interface Seen {
+  readonly occupiedMs: ReadonlyMap<SectionId, number>;
+  readonly lengths: ReadonlyMap<TrainId, number>;
+}
+const NOTHING_SEEN: Seen = { occupiedMs: new Map(), lengths: new Map() };
+
+/**
+ * Whether the train seen to move on from a section can't have left it yet: in the time each
+ * section it moved into has read occupied, and `slackMs` more for the field's cycle, even at the
+ * line's speed its tail couldn't have run its length less the 10 m margin. As for an edge, its
+ * length is by any report the area heard, and with none, or no neighbour it moved into still
+ * reading occupied, it may have (T8's last round: seed 1217 of chaos `heavy`, b1 80 m long, its
+ * head just into J_T10, as a lie read J_T9 and the crossing's J_T8 clear 3.5 s before its tail
+ * left).
+ */
+function tooSoonToMoveOn(
+  model: AreaModel,
+  state: AreaState,
+  section: SectionId,
+  entry: Entry | undefined,
+  slackMs: number,
+  seen: Seen,
+): boolean {
+  const train = entry?.train ?? null;
+  const own = train === null ? undefined : seen.lengths.get(train);
+  if (own === undefined) return false;
+  const into = (model.links.get(section) ?? [])
+    .map((l) => l.to)
+    .filter(
+      (n) =>
+        reads(state, n) === true &&
+        state.entered[n]?.from.includes(section) === true &&
+        sameTrain(state, train, state.entered[n].train, section),
+    );
+  const need = ((own - 10) * 1_000) / model.layout.lineSpeed;
+  return (
+    into.length > 0 &&
+    into.every((n) => {
+      const ms = seen.occupiedMs.get(n);
+      return ms !== undefined && ms + slackMs < need;
+    })
+  );
+}
+
+/**
+ * Whether the train on an edge section can't have run off it yet: since the area saw the section
+ * go occupied, and `slackMs` more for the field's cycle, even at the line's speed it couldn't have
+ * run the section's length and its own, the 10 m margin allowed. A train's length doesn't change,
+ * so it's known by any report the area heard, though the area has let the train go since. The
+ * train is the one the area saw come in, or else each whose authority ends at the section's edge;
+ * with no length heard, or no time known, it may have (T8's last round:
+ * seed 1905 of chaos `heavy`, b1 on J_T10, 400 m, under a radio cut, 21.2 s after it ran onto
+ * it, as a lie read it clear, and the junction took it for b1 running off the edge).
+ */
+function tooSoonToLeave(
+  model: AreaModel,
+  state: AreaState,
+  section: SectionId,
+  entry: Entry | undefined,
+  slackMs: number,
+  seen: Seen,
+): boolean {
+  const occupiedMs = seen.occupiedMs.get(section);
+  const length = model.lengths.get(section);
+  if (occupiedMs === undefined || length === undefined) return false;
+  const ends = trackOf(model, section)?.ends ?? [];
+  const trains =
+    entry?.train !== null && entry?.train !== undefined
+      ? [entry.train]
+      : Object.keys(state.trains).filter((t) =>
+          held(state, t).some((a) => 'joint' in a.end && ends.includes(a.end.joint)),
+        );
+  const ran = 10 + (model.layout.lineSpeed * (occupiedMs + slackMs)) / 1_000;
+  return (
+    trains.length > 0 &&
+    trains.every((t) => {
+      const own = seen.lengths.get(t);
+      return own !== undefined && ran < length + own;
+    })
   );
 }
 
@@ -407,13 +495,15 @@ export function explanation(
   entry: Entry | undefined,
   reports: ReadonlyMap<TrainId, HeardReport>,
   slackMs: number,
+  seen: Seen = NOTHING_SEEN,
 ): ClearedWhy | 'nothing' | null {
   // Planted: no-sequence-check believes a section going clear, explained or not.
   if (model.planted === 'no-sequence-check') return 'sequence';
   if (model.counted.has(section)) return 'detectors';
   if (
-    seenToMoveOn(model, state, section, entry) ||
-    ranOffTheEdge(model, state, section, entry, reports, slackMs)
+    (seenToMoveOn(model, state, section, entry) &&
+      !tooSoonToMoveOn(model, state, section, entry, slackMs, seen)) ||
+    ranOffTheEdge(model, state, section, entry, reports, slackMs, seen)
   ) {
     return 'sequence';
   }
@@ -504,6 +594,7 @@ export function clearingEvents(
   after: AreaState,
   reports: ReadonlyMap<TrainId, HeardReport>,
   slackMs: number,
+  seen: Seen = NOTHING_SEEN,
 ): InterlockingEvent[] {
   const events: InterlockingEvent[] = [];
   let now = after;
@@ -517,13 +608,12 @@ export function clearingEvents(
   };
   const clearing = model.sections.filter((s) => wentClear(before, after, s));
   const whys = new Map(
-    clearing.map((s) => [s, explanation(model, after, s, before.entered[s], reports, slackMs)]),
+    clearing.map((s) => [
+      s,
+      explanation(model, after, s, before.entered[s], reports, slackMs, seen),
+    ]),
   );
-  const underTail = clearUnderTail(model, after, clearing, whys, reports, slackMs);
-  const held = new Map([...underTail, ...heldByReach(model, after, clearing, whys, reports)]);
-  for (const [s, t] of heldStanding(model, after, clearing, whys, reports)) {
-    if (!held.has(s)) held.set(s, t);
-  }
+  const held = heldOn(model, after, clearing, whys, reports, slackMs);
   for (const [section, train] of held) suspect(section, 'report', train);
   for (const section of clearing) {
     if (held.has(section)) continue;
@@ -545,6 +635,26 @@ export function clearingEvents(
     apply({ type: 'suspicionCleared', section, why: 'detectors' });
   }
   return events;
+}
+
+/**
+ * The sections going clear that a train's report still holds it on, each with the train: under
+ * its tail by a fresh report, by any report's reach, or standing under its stop.
+ */
+function heldOn(
+  model: AreaModel,
+  after: AreaState,
+  clearing: readonly SectionId[],
+  whys: ReadonlyMap<SectionId, ClearedWhy | 'nothing' | null>,
+  reports: ReadonlyMap<TrainId, HeardReport>,
+  slackMs: number,
+): Map<SectionId, TrainId> {
+  const underTail = clearUnderTail(model, after, clearing, whys, reports, slackMs);
+  const held = new Map([...underTail, ...heldByReach(model, after, clearing, whys, reports)]);
+  for (const [s, t] of heldStanding(model, after, clearing, whys, reports)) {
+    if (!held.has(s)) held.set(s, t);
+  }
+  return held;
 }
 
 /**
