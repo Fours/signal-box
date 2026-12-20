@@ -12,6 +12,7 @@ import {
   modeOfLine,
   parseHunt,
   parseSeeds,
+  limitReplayed,
   scenarioOfLine,
   seedCount,
   takeSeeds,
@@ -206,15 +207,46 @@ describe('scenarioOfLine', () => {
     const version = 'abc1234+planted=points-unlocked';
     expect(
       scenarioOfLine(lineOf({ seed: 1, mode: 'chaos', plan: [], scenarioVersion: version })),
-    ).toEqual({ mode: 'chaos', scenarioVersion: version });
+    ).toEqual({ mode: 'chaos', scenarioVersion: version, violation: undefined });
     expect(scenarioOfLine(lineOf({ seed: 1, mode: 'contract', plan: [] }))).toEqual({
       mode: 'contract',
       scenarioVersion: undefined,
+      violation: undefined,
     });
     expect(
       scenarioOfLine(lineOf({ seed: 1, mode: 'contract', plan: [], scenarioVersion: 7 }))
         .scenarioVersion,
     ).toBeUndefined();
+  });
+
+  it('reads the violation a line was recorded for, if it names one whole', () => {
+    const violation = { invariant: 'noCollision', message: 'u1 struck it' };
+    expect(
+      scenarioOfLine(lineOf({ seed: 1, mode: 'contract', plan: [], violation })).violation,
+    ).toEqual(violation);
+    expect(
+      scenarioOfLine(
+        lineOf({ seed: 1, mode: 'contract', plan: [], violation: { invariant: 'noCollision' } }),
+      ).violation,
+    ).toBeUndefined();
+  });
+});
+
+describe('limitReplayed', () => {
+  const own = { invariant: 'noCollision', message: 'u1 struck it' };
+  const marked = { ...own, expected: 'it fell too close', limit: 'insideBraking' };
+
+  it("finds the line's own violation among those marked expected as a limit", () => {
+    expect(limitReplayed(own, [marked])).toEqual({
+      limit: 'insideBraking',
+      why: 'it fell too close',
+    });
+  });
+
+  it('is undefined for no violation named, another one marked, or one marked by no limit', () => {
+    expect(limitReplayed(undefined, [marked])).toBeUndefined();
+    expect(limitReplayed({ ...own, message: 'u2 struck it' }, [marked])).toBeUndefined();
+    expect(limitReplayed(own, [{ ...own, expected: 'waiting for a signaller' }])).toBeUndefined();
   });
 });
 

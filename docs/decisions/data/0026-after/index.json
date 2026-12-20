@@ -1,0 +1,26 @@
+[
+  {
+    "name": "detection-stuck-authority-after",
+    "bug": null,
+    "invariant": null,
+    "message": null
+  },
+  {
+    "name": "detection-stuck-unnoticed-after",
+    "bug": null,
+    "invariant": null,
+    "message": null
+  },
+  {
+    "name": "obstruction-struck-after",
+    "bug": null,
+    "invariant": null,
+    "message": null
+  },
+  {
+    "name": "track-circuit-clear-unnoticed-after",
+    "bug": null,
+    "invariant": null,
+    "message": null
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "name": "already-occupied",
+    "bug": null,
+    "invariant": "noCollision",
+    "message": "The plant recorded train u1 striking the obstruction on L_T1"
+  },
+  {
+    "name": "area-away",
+    "bug": null,
+    "invariant": "noUnsafeAuthority",
+    "message": "Train b2's cab shows authority to signal J_S6 across points J_P2, which lie against it"
+  },
+  {
+    "name": "both-detectors",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area terminus didn't notice, 3.0 s on, that T_T15's track circuit read clear over u1"
+  },
+  {
+    "name": "bypassed-and-stuck",
+    "bug": null,
+    "invariant": "noRunThrough",
+    "message": "Train b2 ran through trailing points J_P2"
+  },
+  {
+    "name": "inside-braking",
+    "bug": null,
+    "invariant": "noCollision",
+    "message": "The plant recorded train u2 striking the obstruction on L_T2"
+  },
+  {
+    "name": "on-moving-points",
+    "bug": null,
+    "invariant": "noPointsUnderTrain",
+    "message": "Points J_P1 are moving with J_T3 occupied"
+  },
+  {
+    "name": "reset-over-train",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area terminus didn't notice, 3.0 s on, that T_T15's track circuit read clear over u2"
+  },
+  {
+    "name": "stop-unheard",
+    "bug": null,
+    "invariant": "noCollision",
+    "message": "The plant recorded train u2 striking the obstruction on T_T16"
+  },
+  {
+    "name": "stuck-mid-throw",
+    "bug": null,
+    "invariant": "noUnsafeAuthority",
+    "message": "Train u2's cab shows authority to signal J_S8 across points J_P4, which are moving"
+  },
+  {
+    "name": "unseen-unheard",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area terminus didn't notice, 3.0 s on, that T_T10's track circuit read clear over an obstruction"
+  }
+]

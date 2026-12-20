@@ -15,6 +15,7 @@ import { timetable } from '../dispatcher/helpers.js';
 const rush = timetable('network-rush');
 const RUNS = new URL('../../docs/decisions/data/0021-runs-2026-12-15/', import.meta.url);
 const PLANTED_5 = new URL('../../docs/decisions/data/0022-planted/', import.meta.url);
+const RUNS_5 = new URL('../../docs/decisions/data/0026-runs/', import.meta.url);
 
 /** A line of a short run with a kill and a railway fault, from code at `version`. */
 async function lineOf(version?: string): Promise<string> {
@@ -182,6 +183,21 @@ describe('a recorded run with a bug in its area’s fold', () => {
     pasted.run.receive({ type: 'replay', line: file.line });
     const again = (await pasted.until('replayed')) as Replayed;
     expect(again.violations.filter((v) => v.invariant === 'liesNoticed')).toEqual([]);
+  }, 120_000);
+});
+
+describe('a recorded run found on tight timings', () => {
+  it('is judged on them, as the hunt judged it', async () => {
+    // stood-still was found on tight timings, where a lie must be noticed within 9 s; on the
+    // site's it would have 3 s, and the junction's miss would fall on another moment.
+    const s = setup(undefined, RUNS_5);
+    s.run.receive({ type: 'recorded', url: 'stood-still.json' });
+    const replayed = (await s.until('replayed')) as Replayed;
+    expect(replayed.violations.map((v) => [v.invariant, v.message])).toContainEqual([
+      'liesNoticed',
+      "Area junction didn't notice, 9.0 s on, that J_T1's track circuit read clear over b1",
+    ]);
+    expect(replayed.marks.some((m) => m.kind === 'violation')).toBe(true);
   }, 120_000);
 });
 

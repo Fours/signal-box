@@ -206,8 +206,170 @@
       <p>
         The hunt ran the railway 281,000 times and found 28 bugs, none of them a collision. Each is
         fixed, and each can be watched failing, from a run recorded before its fix. The last round,
-        100,000 runs on the fixed code, broke no invariant.
+        100,000 runs on the fixed code, broke no invariant. Milestone 5's hunt, of lies, is
+        <a href="#lies">below</a>.
         <a href="/hunt/">See what the hunt found</a>
+      </p>
+
+      <h2 id="lies">When the railway lies</h2>
+      <p>
+        At 08:10 on 12 December 1988, just south of Clapham Junction in London, a crowded commuter
+        train ran into the back of a train standing ahead of it, then struck a third coming the
+        other way. 35 people were killed and nearly 500 injured. Two weeks before, during
+        resignalling work, a technician had disconnected an old wire at one end only, and left it in
+        place. Other work the day before the crash disturbed it, and it touched its old terminal.
+        The false current it carried kept signal WF138 showing proceed with a train standing on the
+        track it protected.
+        <a href="https://www.railwaysarchive.co.uk/documents/DoT_Hidden001.pdf"
+          >Hidden report, 1989, paragraphs 1.1 and 1.35 to 1.41</a
+        >
+      </p>
+      <p>
+        That is a <strong>wrong-side failure</strong>: in the words of UK law, a failure of the
+        signalling resulting in information "less restrictive than that demanded".
+        <a href="https://legislation.gov.uk/uksi/2006/599/schedule/3/paragraph/4n1/2015-10-16"
+          >SI 2006/599, schedule 3</a
+        >
+        Signalling is built so that a failure falls to the safe side instead: a track circuit with
+        no current, or with a broken rail, shows the track occupied, and its signal can show nothing
+        but red.
+        <a href="https://www.railwaysarchive.co.uk/documents/DoT_Hidden001.pdf"
+          >Hidden report, paragraphs 1.12 and 1.22</a
+        >,
+        <a
+          href="https://assets.digital.cabinet-office.gov.uk/media/547c906140f0b602410001b1/R272006_061220_Urchfont.pdf"
+          >RAIB report 27/2006</a
+        >
+        The inquiry's recommendations, among them that redundant wires be cut back, insulated and
+        secured, and that new work be tested by an engineer independent of those who built it,
+        reformed how British signalling is designed, installed and tested.
+        <a href="https://www.railwaysarchive.co.uk/documents/DoT_Hidden001.pdf"
+          >Hidden report, recommendations 1, 4 and 11</a
+        >,
+        <a
+          href="https://assets.publishing.service.gov.uk/media/5bf28782e5274a2aeeae93bb/R192018_181119_Waterloo.pdf"
+          >RAIB report 19/2018, paragraphs 186 to 188</a
+        >
+      </p>
+      <p>
+        Signal Box takes that line, and makes it something the hunt can judge. Any one lie must be
+        caught whenever the area had evidence against it: a sensor, a train's report, or the order
+        it saw things in. A lie it had no evidence against at all is a named
+        <strong>limit</strong>, beyond any interlocking, and the hunt marks it expected only when
+        the run's record shows exactly that case.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0022-any-one-lie-and-what-is-beyond.md"
+          >Decision 0022</a
+        >
+      </p>
+      <p>
+        The plant can lie four ways. A track circuit can read clear with a train on it, as on real
+        railways when leaves, rust or other contamination keep a train's wheels from shorting it.
+        <a
+          href="https://www.rssb.co.uk/track-record-library/maximise-track-circuit-performance-for-a-safer-and-more-reliable-service"
+          >RSSB, research project T1222</a
+        >,
+        <a
+          href="https://www.rssb.co.uk/about-rssb/insights-and-news/blogs/preventing-disruption-from-autumn-leaves"
+          >RSSB, preventing disruption from autumn leaves</a
+        >
+        An axle counter can read clear too. Points' detection can stick in one position, or be
+        bypassed, so the area is told the points lie where they don't. And something that isn't a
+        train can fall on the line. Each is a fault the hunt draws, and one you can make on the
+        panel: click a section or a set of points for its faults.
+      </p>
+      <p>Each cross-check stands for a real practice, or does what one does:</p>
+      <ul>
+        <li>
+          <strong>A section going clear must be explained.</strong> A train doesn't vanish. If the
+          area saw one come into a section, it must see it move on into the next, or hear it report
+          itself clear of the section, before it believes the section clear. Otherwise the section
+          is <strong>suspect</strong>, and counts as occupied, as a failed track circuit does. A
+          train that reports itself on a section that reads clear makes the section suspect too.
+          <a
+            href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0023-a-section-is-believed-clear-only-when-its-clearing-is-explained.md"
+            >Decision 0023</a
+          >
+        </li>
+        <li>
+          <strong>Axle counters beside track circuits.</strong> An axle counter counts wheelsets
+          into and out of its section, and reports it clear only when the counts match, but it
+          misses anything on the line that has no wheels to count. Where contamination keeps failing
+          track circuits, RSSB suggests considering axle counters instead. Before a counter that has
+          lost its count is reset, the line must be examined, which a train sent through it may do.
+          <a
+            href="https://www.gov.uk/government/publications/safety-digest-062026-queens-park/collision-between-a-passenger-train-and-rail-handling-trolleys-at-queens-park-9-may-2026"
+            >RAIB safety digest 06/2026</a
+          >,
+          <a
+            href="https://www.rssb.co.uk/about-rssb/insights-and-news/blogs/preventing-disruption-from-autumn-leaves"
+            >RSSB</a
+          >,
+          <a
+            href="https://www.tectraining.co.uk/doc/TS11_-_Failure_of,_or_work_on,_signalling_equipment_-_signallers_regulations_v7.pdf"
+            >Rule Book GERT8000-TS11, regulation 21</a
+          >
+          On the demo network the single lines have both, since a head-on meeting there is the worst
+          a lie can cause. Either reading occupied counts, and the area asks for a reset only once
+          the track circuit beside the counter agrees the section is clear.
+          <a
+            href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0024-axle-counters-sit-beside-track-circuits.md"
+            >Decision 0024</a
+          >
+        </li>
+        <li>
+          <strong>Correspondence.</strong> Detection proves points are locked in a position, and the
+          interlocking lets a signal clear over them only when they're detected where its route
+          needs them.
+          <a
+            href="https://assets.publishing.service.gov.uk/media/5bf28782e5274a2aeeae93bb/R192018_181119_Waterloo.pdf"
+            >RAIB report 19/2018, paragraphs 56 and 88 to 91</a
+          >
+          The area also keeps where it last sent each set of points, and points detected anywhere
+          else count as undetected.
+        </li>
+        <li>
+          <strong>The emergency stop.</strong> When the way ahead of a train goes bad, an
+          obstruction, a suspect section, or points not where its route needs them, the area tells
+          the train to stop at once, and it brakes at its emergency rate. On real railways a Railway
+          Emergency Call over the GSM-R radio tells every train nearby to stop.
+          <a href="https://www.rssb.co.uk/services-and-resources/case-study-library/gsmr-failure"
+            >RSSB case study, GSM-R failure</a
+          >
+          <a
+            href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0025-the-emergency-stop.md"
+            >Decision 0025</a
+          >
+        </li>
+      </ul>
+      <p>
+        What no interlocking can catch, Signal Box names, each with what would. A track circuit
+        lying under a train the area can neither see nor hear needs a second detector of another
+        kind. Both detectors lying at once Signal Box counts as two independent failures, made rare
+        by keeping the detectors independent. A counter reset over a train while its track circuit
+        lies needs the line examined first, as above. An obstruction too close to stop for needs
+        lower speeds or longer overlaps, and one ahead of a train that can't hear its stop needs a
+        train that brakes once it has heard nothing for a while. In-cab signalling can do that:
+        under ETCS, a train that hears no safe message from the control centre for a set time reacts
+        as its network decides, braking among the choices.
+        <a href="https://www.era.europa.eu/assets/driver-manual/content/DEG.html"
+          >ERA, ETCS driver's handbook, degraded situations</a
+        >
+      </p>
+      <p>
+        Two lies Signal Box leaves out. A train's own measure of how far it has run builds up error,
+        and ETCS measures its position from the last balise, a beacon in the track, so each one
+        passed resets the error. And radio messages can be corrupted on the way, which ETCS guards
+        against with EuroRadio, a safety layer of its own over the radio.
+        <a href="https://www.era.europa.eu/system/files/2023-09/index003_-_SUBSET-023_v400.pdf"
+          >ERA, ERTMS/ETCS glossary, SUBSET-023</a
+        >
+      </p>
+      <p>
+        The hunt ran the lies about 200,000 times, with milestone 4's faults beside them, and found
+        23 bugs. Each lie plays on the panel before and after its fix, each bug before its fix, and
+        each limit the run that hit it.
+        <a href="/hunt/#wrong-side">See the wrong-side failures</a>
       </p>
 
       <h2 id="key">Reading the panel</h2>
@@ -283,6 +445,55 @@
           <span
             ><strong>Greyed out</strong>, an area has no interlocking running for it, for example
             while it fails over.</span
+          >
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <line class="k-track k-suspect" x1="2" y1="6" x2="38" y2="6" />
+          </svg>
+          <span
+            ><strong>Broken violet</strong> is suspect: the area couldn't explain the track going
+            clear, so it treats it as occupied.</span
+          >
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <line class="k-track k-hidden" x1="2" y1="6" x2="38" y2="6" />
+            <rect class="k-train k-unseen" x="12" y="2" width="16" height="8" rx="1.5" />
+          </svg>
+          <span
+            ><strong>A pink glow</strong> is a lie that hides something from the area, and a train
+            outlined in pink is one its area can't see. The colour under the glow is what the area
+            believes.</span
+          >
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <line class="k-track" x1="2" y1="6" x2="38" y2="6" />
+            <line class="k-counter" x1="6" y1="1" x2="6" y2="11" />
+            <line class="k-counter" x1="34" y1="1" x2="34" y2="11" />
+          </svg>
+          <span
+            ><strong>Short bars</strong> across a section's ends are its axle counter's heads: amber
+            when it has lost its count, pink when it lies.</span
+          >
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <line class="k-track" x1="2" y1="6" x2="38" y2="6" />
+            <line class="k-obstruction" x1="16" y1="2" x2="24" y2="10" />
+            <line class="k-obstruction" x1="16" y1="10" x2="24" y2="2" />
+          </svg>
+          <span><strong>A red cross</strong> is something on the line that isn't a train.</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 40 12" aria-hidden="true">
+            <rect class="k-train" x="12" y="2" width="16" height="8" rx="1.5" />
+            <text class="k-stop" x="20" y="9.5">!</text>
+          </svg>
+          <span
+            ><strong>A red !</strong> on a train is an emergency stop: something is wrong on its way
+            ahead.</span
           >
         </li>
       </ul>

@@ -67,7 +67,7 @@ test('the how-it-works page reads on a phone', async ({ page }) => {
 
   // The key and the glossary, and a way back to the panel.
   await expect(page.getByRole('heading', { name: 'Reading the panel' })).toBeVisible();
-  await expect(page.locator('.key li')).toHaveCount(9);
+  await expect(page.locator('.key li')).toHaveCount(14);
   await expect(page.getByRole('heading', { name: 'Glossary' })).toBeVisible();
   await expect(page.getByRole('link', { name: '← The signalling panel' })).toHaveAttribute(
     'href',
@@ -90,7 +90,7 @@ test('the hunt page reads on a phone, and each "Watch it" says the panel needs a
   expect(outside).toBe(0);
 
   const watches = page.locator('.watch');
-  await expect(watches).toHaveCount(33);
+  await expect(watches).toHaveCount(81);
   for (const watching of await watches.all()) {
     await expect(watching.getByRole('link', { name: 'Watch it' })).toBeVisible();
     await expect(watching).toContainText('the panel needs a wider screen');

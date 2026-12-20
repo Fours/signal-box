@@ -105,6 +105,40 @@ strong {
   animation: flash 0.8s steps(2, jump-none) infinite;
 }
 
+.k-suspect {
+  stroke: var(--suspect);
+  stroke-dasharray: 3 1.5;
+  stroke-linecap: butt;
+}
+
+.k-hidden {
+  filter: drop-shadow(0 0 1px var(--lie)) drop-shadow(0 0 1px var(--lie));
+}
+
+.k-unseen {
+  stroke: var(--lie);
+  stroke-width: 1;
+  stroke-dasharray: 2 1;
+}
+
+.k-counter {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.k-obstruction {
+  stroke: var(--danger);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.k-stop {
+  fill: var(--danger);
+  font-size: 9px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
 .k-lamp.k-proceed {
   fill: var(--proceed);
 }

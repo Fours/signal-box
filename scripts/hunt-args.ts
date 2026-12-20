@@ -244,6 +244,8 @@ export interface LineScenario {
   readonly mode: HuntMode;
   /** The scenario's version, which names a planted bug as `+planted=<bug>`, if it gave one. */
   readonly scenarioVersion: string | undefined;
+  /** The violation the line was recorded for, if it names one. */
+  readonly violation: { readonly invariant: string; readonly message: string } | undefined;
 }
 
 /**
@@ -258,17 +260,51 @@ export function scenarioOfLine(line: string): LineScenario {
   } catch {
     throw new HuntUsageError("--replay needs a replay line, as the hunt prints one, in '…'");
   }
-  const { mode, scenarioVersion } = (decoded ?? {}) as {
+  const { mode, scenarioVersion, violation } = (decoded ?? {}) as {
     mode?: unknown;
     scenarioVersion?: unknown;
+    violation?: { invariant?: unknown; message?: unknown };
   };
   if (mode !== 'contract' && mode !== 'chaos') {
     throw new HuntUsageError('--replay needs a replay line, and this one names no network mode');
   }
+  const { invariant, message } = violation ?? {};
   return {
     mode,
     scenarioVersion: typeof scenarioVersion === 'string' ? scenarioVersion : undefined,
+    violation:
+      typeof invariant === 'string' && typeof message === 'string'
+        ? { invariant, message }
+        : undefined,
   };
+}
+
+/** A violation a run marked `expected`, as Troupe gives it, with the limit Signal Box names. */
+export interface ExpectedViolation {
+  readonly invariant: string;
+  readonly message: string;
+  readonly expected?: string;
+  readonly limit?: string;
+}
+
+/**
+ * The stated limit a replay's line's own violation happened as, if it did. Troupe counts an
+ * expected violation as not found, so a line recorded to show a limit replays as not
+ * reproduced, though its violation happened, marked as the limit it was found for (milestone 5,
+ * T9). Undefined for a line that names no violation, or one that didn't happen as a limit.
+ */
+export function limitReplayed(
+  violation: LineScenario['violation'],
+  expected: readonly ExpectedViolation[],
+): { readonly limit: string; readonly why: string } | undefined {
+  if (violation === undefined) return undefined;
+  const own = expected.find(
+    (v) =>
+      v.invariant === violation.invariant &&
+      v.message === violation.message &&
+      v.limit !== undefined,
+  );
+  return own?.limit === undefined ? undefined : { limit: own.limit, why: own.expected ?? '' };
 }
 
 /**

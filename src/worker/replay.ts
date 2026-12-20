@@ -452,8 +452,9 @@ export type RulesKept = PlantedBug | undefined;
 /**
  * Every violation the railway's invariants find in `history`, oldest first, each with the objects
  * it's about: none for Troupe's `oneLiveInstance` and `recovers`. They're pure, so this is cheap
- * beside the run. A run on tight timings is judged on them, as the hunt judged it: the site plays
- * only runs on its own. Each area's journal is read with the `rules` it kept, as `replayOf`'s are.
+ * beside the run. A run on tight timings is judged on them, as the hunt judged it, the worker
+ * passing the timings its line names. Each area's journal is read with the `rules` it kept, as
+ * `replayOf`'s are.
  */
 export function violationsOf(
   history: History,

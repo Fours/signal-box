@@ -92,6 +92,7 @@ import {
   HuntUsageError,
   knownFrom,
   parseHunt,
+  limitReplayed,
   scenarioOfLine,
   seedCount,
   takeSeeds,
@@ -150,6 +151,9 @@ function scenarioOf(
     ...(timings === 'site' ? {} : { timings }),
   });
 }
+
+/** How many seeds the summary names for each reason a violation was expected. */
+const EXPECTED_SEEDS = 10;
 
 /** Every invariant's name, and `stall`, for shrinking a planted bug's run for one alone. */
 const INVARIANT_NAMES = [...railwayInvariants(rush).map((i) => i.name), 'stall'];
@@ -463,6 +467,11 @@ interface Summary {
   readonly checkedTwice: number;
   /** Seeds with a violation expected for each reason, as `invariant: reason` (T8). */
   readonly expectedBy: Record<string, number>;
+  /**
+   * The first seeds, lowest first, with a violation expected for each reason, at most
+   * `EXPECTED_SEEDS` of them: where to find a run that hit a limit, to record it (T9).
+   */
+  readonly expectedSeeds: Record<string, number[]>;
   /** Every seed's lies, counted by kind (T8). */
   readonly lies: LieTally;
   /** Seeds with a lie that hid something while a node fault was under way (open question 8). */
@@ -505,6 +514,7 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
   let expected = 0;
   let checkedTwice = 0;
   const expectedBy: Record<string, number> = {};
+  const expectedSeeds: Record<string, number[]> = {};
   let lies: LieTally = {};
   let liesUnderNodeFaults = 0;
   const violated: Record<string, number> = {};
@@ -561,7 +571,10 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
     runs += run.runs;
     faults += run.faults;
     if (run.expected > 0) expected++;
-    for (const r of run.reasons) expectedBy[r] = (expectedBy[r] ?? 0) + 1;
+    for (const r of run.reasons) {
+      expectedBy[r] = (expectedBy[r] ?? 0) + 1;
+      (expectedSeeds[r] ??= []).push(run.seed);
+    }
     lies = addTallies(lies, run.lies);
     if (Object.values(run.lies).some((n) => n.underNodeFault > 0)) liesUnderNodeFaults++;
     if (run.deterministic !== undefined) checkedTwice++;
@@ -718,6 +731,11 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
     expectedBy: Object.fromEntries(
       Object.entries(expectedBy).sort(([a], [b]) => a.localeCompare(b)),
     ),
+    expectedSeeds: Object.fromEntries(
+      Object.entries(expectedSeeds)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([r, seeds]) => [r, seeds.sort((a, b) => a - b).slice(0, EXPECTED_SEEDS)]),
+    ),
     lies,
     liesUnderNodeFaults,
     nondeterministic: [...new Set(nondeterministic)].sort((a, b) => a - b),
@@ -843,6 +861,7 @@ function record(
   version: string | undefined,
   planted: PlantedBug | undefined,
   result: Awaited<ReturnType<typeof replay>>,
+  asLimit: { readonly limit: string; readonly why: string } | undefined,
 ): void {
   if (result.run === undefined)
     throw new HuntUsageError(`The run stalled, so there's nothing to record: ${result.message}`);
@@ -851,8 +870,11 @@ function record(
     line,
     code: version ?? 'unknown',
     bug: planted ?? null,
-    reproduced: result.reproduced,
-    message: result.message,
+    reproduced: result.reproduced || asLimit !== undefined,
+    message:
+      asLimit === undefined
+        ? result.message
+        : `reproduced, as the stated limit ${asLimit.limit}: ${asLimit.why}`,
     history: result.run.history,
   });
   writeFileSync(file, `${JSON.stringify(run)}\n`);
@@ -872,7 +894,7 @@ async function replayLine(
   version: string | undefined,
   recordTo: string | undefined,
 ): Promise<number> {
-  const { mode, scenarioVersion } = scenarioOfLine(line);
+  const { mode, scenarioVersion, violation } = scenarioOfLine(line);
   // A line found with a planted bug, or on tight timings, replays with them: its version names them.
   let planted: PlantedBug | undefined;
   let timings: HuntTimings;
@@ -897,8 +919,17 @@ async function replayLine(
     `seed ${String(result.run?.seed ?? '?')} in ${mode} mode${plan === undefined ? '' : `, ${String(plan.length)} faults: ${JSON.stringify(plan)}`}`,
   );
   console.log(`${result.reproduced ? '✓' : '✗'} ${result.message}`);
-  if (recordTo !== undefined) record(recordTo, line, version, planted, result);
-  return result.reproduced ? 0 : 1;
+  // A line found to show a limit reproduces when its violation happens, marked as that limit.
+  const asLimit = result.reproduced
+    ? undefined
+    : limitReplayed(violation, result.run?.expected ?? []);
+  if (asLimit !== undefined) {
+    console.log(
+      `✓ but its violation happened, as the stated limit ${asLimit.limit}: ${asLimit.why}`,
+    );
+  }
+  if (recordTo !== undefined) record(recordTo, line, version, planted, result, asLimit);
+  return result.reproduced || asLimit !== undefined ? 0 : 1;
 }
 
 try {

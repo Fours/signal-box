@@ -72,13 +72,11 @@ export function replayLog(replayed: Replayed, at: number): PageLogEntry[] {
   for (const m of replayed.marks) {
     if (m.at <= at) note(m.at, m.kind === 'violation' ? `Violation: ${m.text}` : m.text);
   }
-  // A recorded run's own violation, which the site's invariants have since come to expect.
+  // A recorded run's own violation, which the site's invariants expect: a bug's they've since come
+  // to expect, or a stated limit's, recorded to show it (milestone 5, T9).
   for (const v of replayed.violations) {
     if (v.expected !== undefined && v.at <= at) {
-      note(
-        v.at,
-        `It was recorded as a violation. The site's invariants now expect it: ${v.expected}`,
-      );
+      note(v.at, `The site's invariants expect this one: ${v.expected}`);
     }
   }
   const wanted = replayed.recordedViolation;

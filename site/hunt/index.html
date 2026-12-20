@@ -6,7 +6,7 @@
     <title>What the hunt found · Signal Box</title>
     <meta
       name="description"
-      content="Signal Box's hunt: 281,000 seeded runs of a railway and its cluster under faults, the 28 bugs they found, and each one failing on the signalling panel."
+      content="Signal Box's hunt: seeded runs of a railway and its cluster under faults and lies, the 51 bugs they found, the limits no interlocking can catch, and each one playing on the signalling panel."
     />
     <link rel="canonical" href="https://signalbox.kylewillett.com/hunt/" />
     <meta property="og:title" content="What the hunt found · Signal Box" />
@@ -31,7 +31,9 @@
         drawn from a <strong>seed</strong>, and judging every run on the railway's own record of
         what really happened. It ran the railway 281,000 times and found 28 bugs. None of them was a
         collision. Each is fixed, and you can watch each one fail on the signalling panel, from a
-        run recorded before its fix.
+        run recorded before its fix. Then the railway was made to lie, and the hunt ran about
+        200,000 times more and found 23 more: the <a href="#wrong-side">wrong-side failures</a>,
+        below.
       </p>
       <p>
         How the hunt works is on the <a href="/how-it-works/#rehearsal">how-it-works page</a>, and
@@ -962,6 +964,1383 @@
           </p>
         </li>
       </ul>
+
+      <h2 id="wrong-side">Wrong-side failures</h2>
+      <p>
+        On a real railway, a failure that leaves things less safe than they look is a
+        <strong>wrong-side failure</strong>: a track circuit that reads clear with a train on it, or
+        points detected where they don't lie. Milestone 5 gave the plant faults that lie like that,
+        and obstructions that fall on the line, and taught the cluster to check what it's told
+        against what else it knows. A section's clearing must be explained, by its train seen to
+        move on or by a report; the single lines' sections have axle counters beside their track
+        circuits; the area keeps where it sent each set of points; and it stops a train at once, by
+        emergency stop, when its way ahead goes bad.
+      </p>
+      <p>
+        No interlocking can catch every lie. One it has no evidence against at all is beyond it, a
+        <strong>limit</strong>, and the hunt marks those as expected, narrowly, so they can't hide a
+        real bug. Any other lie the area misses, or any train that strikes what lies in its way,
+        fails the seed. The hunt ran the railway about 200,000 times under lies and milestone 4's
+        faults together, and found 23 bugs. In six of them a train struck an obstruction, and no two
+        trains ever met. Each is fixed, and each can be watched failing, from a run recorded before
+        its fix. The full record is
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0026-the-hunt-for-wrong-side-failures.md"
+          >decision 0026</a
+        >.
+      </p>
+      <p>
+        The last round ran seeds 1 to 5,000 of every mix in both modes on the fixed code, the
+        <code>lies</code> mix among them, which draws the lies and obstructions with the railway's
+        other faults, and kills, pauses and partitions of the nodes, since a lie under a restart is
+        what the cross-checks find hardest. <code>heavy</code> draws them too, with everything else.
+        Every violation in it was marked expected, a limit, but one.
+      </p>
+      <div class="numbers">
+        <table data-round="5">
+          <thead>
+            <tr>
+              <th>Mix</th>
+              <th>Mode</th>
+              <th>Seeds</th>
+              <th>Faults</th>
+              <th>Violations</th>
+              <th>Expected</th>
+              <th>Hours</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-summary-5="contract-all">
+              <td>all</td>
+              <td>contract</td>
+              <td>5,000</td>
+              <td>230,523</td>
+              <td>0</td>
+              <td>1,013</td>
+              <td>0.6</td>
+            </tr>
+            <tr data-summary-5="contract-nodes">
+              <td>nodes</td>
+              <td>contract</td>
+              <td>5,000</td>
+              <td>193,089</td>
+              <td>0</td>
+              <td>1,126</td>
+              <td>0.7</td>
+            </tr>
+            <tr data-summary-5="contract-network">
+              <td>network</td>
+              <td>contract</td>
+              <td>5,000</td>
+              <td>158,443</td>
+              <td>0</td>
+              <td>1,184</td>
+              <td>0.6</td>
+            </tr>
+            <tr data-summary-5="contract-railway">
+              <td>railway</td>
+              <td>contract</td>
+              <td>5,000</td>
+              <td>117,035</td>
+              <td>0</td>
+              <td>1,311</td>
+              <td>0.6</td>
+            </tr>
+            <tr data-summary-5="contract-heavy">
+              <td>heavy</td>
+              <td>contract</td>
+              <td>5,000</td>
+              <td>313,366</td>
+              <td>1</td>
+              <td>3,168</td>
+              <td>0.7</td>
+            </tr>
+            <tr data-summary-5="contract-lies">
+              <td>lies</td>
+              <td>contract</td>
+              <td>5,000</td>
+              <td>139,569</td>
+              <td>0</td>
+              <td>2,806</td>
+              <td>0.7</td>
+            </tr>
+            <tr data-summary-5="chaos-all">
+              <td>all</td>
+              <td>chaos</td>
+              <td>5,000</td>
+              <td>240,037</td>
+              <td>0</td>
+              <td>886</td>
+              <td>0.7</td>
+            </tr>
+            <tr data-summary-5="chaos-nodes">
+              <td>nodes</td>
+              <td>chaos</td>
+              <td>5,000</td>
+              <td>193,089</td>
+              <td>0</td>
+              <td>1,126</td>
+              <td>0.7</td>
+            </tr>
+            <tr data-summary-5="chaos-network">
+              <td>network</td>
+              <td>chaos</td>
+              <td>5,000</td>
+              <td>176,423</td>
+              <td>0</td>
+              <td>1,113</td>
+              <td>0.6</td>
+            </tr>
+            <tr data-summary-5="chaos-railway">
+              <td>railway</td>
+              <td>chaos</td>
+              <td>5,000</td>
+              <td>117,035</td>
+              <td>0</td>
+              <td>1,311</td>
+              <td>0.6</td>
+            </tr>
+            <tr data-summary-5="chaos-heavy">
+              <td>heavy</td>
+              <td>chaos</td>
+              <td>5,000</td>
+              <td>330,336</td>
+              <td>0</td>
+              <td>3,147</td>
+              <td>0.7</td>
+            </tr>
+            <tr data-summary-5="chaos-lies">
+              <td>lies</td>
+              <td>chaos</td>
+              <td>5,000</td>
+              <td>139,569</td>
+              <td>0</td>
+              <td>2,824</td>
+              <td>0.6</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td></td>
+              <td></td>
+              <td>60,000</td>
+              <td>2,348,514</td>
+              <td>1</td>
+              <td>21,015</td>
+              <td>7.8</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p>
+        The one violation was seed 2886 of <code>heavy</code> in contract mode: a train's computer
+        ran on two nodes at once for 6&nbsp;ms, as a node woke from a pause after its clock had
+        jumped past the lease's margin. That is Troupe's to mark, and Troupe 1.9.0 does, so the same
+        5,005 runs on it broke nothing.
+      </p>
+      <p>
+        And each kind of lie in the last round: how many hid something, and what became of those.
+      </p>
+      <div class="numbers">
+        <table data-lies="5">
+          <thead>
+            <tr>
+              <th>Lie</th>
+              <th>Drawn</th>
+              <th>Hid something</th>
+              <th>Noticed</th>
+              <th>Beyond, a limit</th>
+              <th>Unnoticed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-lie="trackCircuitClear">
+              <td><code>trackCircuitClear</code></td>
+              <td>41,035</td>
+              <td>7,439</td>
+              <td>7,231</td>
+              <td>208</td>
+              <td>0</td>
+            </tr>
+            <tr data-lie="axleCounterClear">
+              <td><code>axleCounterClear</code></td>
+              <td>40,316</td>
+              <td>9,406</td>
+              <td>9,406</td>
+              <td>0</td>
+              <td>0</td>
+            </tr>
+            <tr data-lie="detectionStuck">
+              <td><code>detectionStuck</code></td>
+              <td>40,571</td>
+              <td>21,749</td>
+              <td>21,747</td>
+              <td>2</td>
+              <td>0</td>
+            </tr>
+            <tr data-lie="detectionBypassed">
+              <td><code>detectionBypassed</code></td>
+              <td>40,716</td>
+              <td>44</td>
+              <td>43</td>
+              <td>1</td>
+              <td>0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Try one yourself: on the panel, click a section or a set of points for its faults, and make
+        it lie.
+      </p>
+
+      <h2 id="lies-before-and-after">The lies, before and after</h2>
+      <p>
+        Before any cross-check was built, the hunt ran 1,000 seeds of the <code>lies</code> mix on
+        milestone 4's interlocking, to see what each lie did. Each kind it caught is here, on
+        milestone 4's code, and then run again on the fixed code. Two kinds caught nothing: an axle
+        counter lying alone was always outvoted by the track circuit beside it, and bypassed
+        detection alone hides nothing. Each does harm only with a second failure beside it, which is
+        a limit: <a href="#reset-over-train"><code>resetOverTrain</code></a> and
+        <a href="#bypassed-and-stuck"><code>bypassedAndStuck</code></a
+        >, below.
+      </p>
+
+      <article class="bug" id="track-circuit-clear-unnoticed">
+        <h3>
+          A track circuit lying clear under a train, believed
+          <code>track-circuit-clear-unnoticed</code>
+        </h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 1 of the <code>lies</code> mix in contract
+          mode, on milestone 4's code: 26 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> L_T5's track circuit read clear for 49.5 s with u4
+          standing on it. L_T5 is one of the single line's loop sections, with no axle counter, and
+          milestone 4's interlocking had no other way to doubt a reading of clear. So the single
+          line believed L_T5 clear while u4 stood there, and could have set any route over it.
+        </p>
+        <p>
+          <strong>The fix.</strong> A section going clear is believed only if something explains it:
+          its train seen to move on into the next section, a report that puts the train clear of it,
+          both its detectors reading clear, or nothing having come into it. Otherwise it's suspect,
+          and a suspect section counts as occupied until the train is seen elsewhere. A train
+          reporting itself on a section that reads clear makes the section suspect too.
+          <a href="https://github.com/Fours/signal-box/commit/5893662">5893662</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=track-circuit-clear-unnoticed">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="track-circuit-clear-unnoticed-after">
+        <h3>After the fix: L_T5 suspected <code>track-circuit-clear-unnoticed-after</code></h3>
+        <p class="found">
+          Run again on the fixed code, nothing broken: seed 1 in contract mode, the same fault,
+          shrunk to 1.
+        </p>
+        <p>
+          The same lie on the fixed code: L_T5 turns suspect as it hides u4, because u4's report
+          puts it there.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=track-circuit-clear-unnoticed-after">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="detection-stuck-unnoticed">
+        <h3>
+          Points' detection stuck where they didn't lie, believed
+          <code>detection-stuck-unnoticed</code>
+        </h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 3 of the <code>lies</code> mix in contract
+          mode, on milestone 4's code: 29 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> Points T_P4's detection stuck at reverse for 3.1 s with
+          the points lying normal. The terminus believed what the detector said: it kept no record
+          of where it had last sent them, to doubt it by.
+        </p>
+        <p>
+          <strong>The fix.</strong> The area keeps where it last sent each set of points. Points
+          detected anywhere else are out of correspondence, which counts as undetected, so no signal
+          clears over them. <a href="https://github.com/Fours/signal-box/commit/ddb8678">ddb8678</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=detection-stuck-unnoticed">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="detection-stuck-unnoticed-after">
+        <h3>
+          After the fix: T_P4 out of correspondence <code>detection-stuck-unnoticed-after</code>
+        </h3>
+        <p class="found">
+          Run again on the fixed code, nothing broken: seed 3 in contract mode, the same fault,
+          shrunk to 1.
+        </p>
+        <p>
+          The same lie on the fixed code: T_P4 are out of correspondence, so the terminus believes
+          them undetected.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=detection-stuck-unnoticed-after">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="detection-stuck-authority">
+        <h3>Authority across points still moving <code>detection-stuck-authority</code></h3>
+        <p class="found">
+          Caught by <code>noUnsafeAuthority</code> on seed 260 of the <code>lies</code> mix in
+          contract mode, on milestone 4's code: 31 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> The single line threw L_P3 reverse for u1's route to
+          L_S1, a throw of 5.0 s. Four seconds in, with the points still moving, their detection
+          stuck at reverse, where they were going. The single line had seen the detection drop out
+          as they started, and now saw it where it had sent them, so it cleared the route and gave
+          u1 authority across them for the 0.8 s before they lay reverse.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=detection-stuck-authority">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="detection-stuck-authority-after">
+        <h3>
+          After the fix: still beyond the interlocking <code>detection-stuck-authority-after</code>
+        </h3>
+        <p class="found">
+          Run again on the fixed code, nothing broken: seed 260 in contract mode, the same fault,
+          shrunk to 1.
+        </p>
+        <p>
+          The same lie on the fixed code still gives u1 authority across L_P3, and nothing on the
+          panel can say otherwise. It's beyond the interlocking: working points read exactly so, a
+          moment later. The hunt marks it <code>stuckMidThrow</code>, a limit below, and the run
+          plays with nothing broken.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=detection-stuck-authority-after">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="obstruction-struck">
+        <h3>
+          An obstruction ahead of a train, and no way to stop it <code>obstruction-struck</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noCollision</code> on seed 9 of the <code>lies</code> mix in contract
+          mode, on milestone 4's code: 26 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> An obstruction fell on J_T15, 348 m ahead of u2 running
+          at 20 m/s: room enough to stop at its service rate once the junction could know. But
+          nothing in milestone 4 shortened an authority a train already held, so u2 ran on for 17 s
+          and struck it.
+        </p>
+        <p>
+          <strong>The fix.</strong> The area stops a train that has something ahead of it on its
+          authority: an obstruction, a suspect section, or points not where its route needs them.
+          The train brakes at once, at its emergency rate.
+          <a href="https://github.com/Fours/signal-box/commit/e39e8fa">e39e8fa</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=obstruction-struck">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="obstruction-struck-after">
+        <h3>After the fix: u2 stopped short <code>obstruction-struck-after</code></h3>
+        <p class="found">
+          Run again on the fixed code, nothing broken: seed 9 in contract mode, the same fault,
+          shrunk to 1.
+        </p>
+        <p>
+          The same obstruction on the fixed code: the junction stops u2 as J_T15 reads occupied, and
+          u2 brakes short of it at its emergency rate.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=obstruction-struck-after">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+
+      <h2 id="lies-unnoticed">Lies the cluster didn't notice</h2>
+      <p>
+        Each of these left an area believing a section clear with a train on it, for longer than the
+        3 s a lie has to be noticed in. Nothing struck anything, but any of them could have let a
+        route be set over a train.
+      </p>
+      <article class="bug" id="edge-standing">
+        <h3>
+          A train taken to have run off the edge while it stood on it <code>edge-standing</code>
+        </h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 78 of the <code>lies</code> mix in contract
+          mode: 31 faults, shrunk to 4.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1 ran into J_T10, the last section before the edge of
+          the layout, and J_T10's track circuit lied, reading clear 3 s before b1's tail left. b1's
+          last report was 2.6 s old, just too old to count, so the junction took the clearing for b1
+          running off the edge. It released the route and forgot b1, still on the section.
+        </p>
+        <p>
+          <strong>The fix.</strong> A report of any age keeps a train on an edge section while even
+          the farthest it could have run since leaves its tail short of the edge. J_T10 is suspect,
+          and the route holds.
+          <a href="https://github.com/Fours/signal-box/commit/b4e2267">b4e2267</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=edge-standing">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="unknown-unheeded">
+        <h3>A report from a train the area didn't know, ignored <code>unknown-unheeded</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 46 of the <code>heavy</code> mix in contract
+          mode: 56 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1 came onto the railway standing in J_T1, and J_T1's
+          track circuit lied clear under it 0.1 s later. b1 reported 10 ms after that, but the
+          junction didn't know b1 yet, and a report from a train it didn't know counted for nothing.
+          b1's next report was 5 s off, so the junction believed J_T1 clear with b1 standing in it.
+        </p>
+        <p>
+          <strong>The fix.</strong> A fresh report from a train the area doesn't know makes the
+          sections it puts the train on suspect if they read clear, as a known train's does. It
+          doesn't register the train there.
+          <a href="https://github.com/Fours/signal-box/commit/dfdfd8b">dfdfd8b</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=unknown-unheeded">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="clear-under-tail">
+        <h3>A tail still on the crossing, taken to have left it <code>clear-under-tail</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 29 of the <code>heavy</code> mix in contract
+          mode: 72 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b2 ran out of J_T8, one half of the junction's crossing,
+          into J_T13, and reported its head 2 m in. 0.9 s later the crossing's track circuit, which
+          J_T8 and J_T9 share, lied clear under b2's tail, still 60 m back in J_T8. J_T13 had gone
+          occupied ahead, so the junction took J_T8 going clear for b2 moving on, and released it
+          with b2's tail on it for 3 s more.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train moving on doesn't explain a section going clear while a
+          fresh report still puts its tail there. The section is suspect, with the crossing's other
+          half. <a href="https://github.com/Fours/signal-box/commit/aa0b876">aa0b876</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=clear-under-tail">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="crossing-half">
+        <h3>A lie on the other half of a crossing <code>crossing-half</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 29 of the <code>heavy</code> mix in contract
+          mode: 72 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> Seed 29 again, once <code>clear-under-tail</code> was
+          fixed. b2 ran out of J_T8 into J_T13, and 0.1 s later the crossing's track circuit lied
+          clear under its tail. b2's last report was 2.8 s old, too old to place its tail, so the
+          junction took the clearing for b2 moving on. b2's next report, 10 ms later, put its tail
+          back in J_T8, and J_T8 was suspected, but not J_T9, the half the lie was on.
+        </p>
+        <p>
+          <strong>The fix.</strong> A report that puts a train on one half of a crossing suspects
+          both halves that read clear, since they share a track circuit and a train on one fouls the
+          other. <a href="https://github.com/Fours/signal-box/commit/a911b14">a911b14</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=crossing-half">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="found-standing">
+        <h3>
+          A train that overran into a section, believed gone from it <code>found-standing</code>
+        </h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 680 of the <code>lies</code> mix in contract
+          mode: 35 faults, shrunk to 6.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u2 braked late and overran L_S6 into L_T10, where it
+          held no authority, so the single line didn't take L_T10 going occupied for a train. Then a
+          lie read L_T10 clear under u2. u2's last report was too old to put it there, so the single
+          line believed L_T10 clear until u2's next report, 4.1 s on.
+        </p>
+        <p>
+          <strong>The fix.</strong> A report of any age holds a train on the sections it could still
+          be on, by the farthest it could have run since. A section it holds that goes clear is
+          suspect, unless its two detectors agree.
+          <a href="https://github.com/Fours/signal-box/commit/cf1d5f6">cf1d5f6</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=found-standing">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="waking-report">
+        <h3>
+          A report heard before the area knew its sections, dropped <code>waking-report</code>
+        </h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 517 of the <code>lies</code> mix in contract
+          mode: 29 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> The terminus started at 5.2 s, as u2 was placed on T_T7
+          and a lie read T_T7 clear. u2's first report reached the terminus before the field's first
+          full report, while it knew no section, and it dropped the report. The field then read T_T7
+          clear, and u2's next report was 5 s off, past the 3 s a lie has to be noticed in.
+        </p>
+        <p>
+          <strong>The fix.</strong> A report heard before the field's first full report is kept, and
+          judged once the field has reported, so a report putting a train on a section that reads
+          clear makes the section suspect.
+          <a href="https://github.com/Fours/signal-box/commit/640cc9a">640cc9a</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=waking-report">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="registered-on-nothing">
+        <h3>
+          A train taken up where nothing was thought to have come in
+          <code>registered-on-nothing</code>
+        </h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 381 of the <code>heavy</code> mix in contract
+          mode, on tight timings: 60 faults, shrunk to 2.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b2 came onto the railway on J_T11, from off the edge, as
+          its radio was cut. So the junction saw J_T11 go occupied with nothing coming in, then took
+          b2 up there. b2's authority lapsed under the cut, and the junction forgot it. When J_T11's
+          track circuit lied clear under b2, the junction took the clearing for a failed track
+          circuit mended, and believed J_T11 clear with b2 standing on it, unheard.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train the area takes up came into the sections it holds
+          authority over, so none of them can go clear explained by nothing having come in. Once the
+          train is forgotten, its section going clear is a train lost, and suspect.
+          <a href="https://github.com/Fours/signal-box/commit/6018578">6018578</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=registered-on-nothing">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="stood-still">
+        <h3>A train standing still, taken for one moving off <code>stood-still</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 759 of the <code>heavy</code> mix in contract
+          mode, on tight timings: 53 faults, shrunk to 5.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1 stood with its head 70.7 m into J_T2, so 9.3 m of its
+          80 m lay on J_T1, inside the 10 m a report must place a train by. When J_T1's track
+          circuit lied clear under it, the junction took that for b1's tail leaving, though b1's
+          reports before and after put its head at the same spot.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train whose report puts its head exactly where its last did
+          stood still between them. A section the last report put it on at all still holds it, and
+          one that reads clear is suspect.
+          <a href="https://github.com/Fours/signal-box/commit/baf12b6">baf12b6</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=stood-still">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="too-soon">
+        <h3>A train taken to have run off the edge faster than it could <code>too-soon</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 1968 of the <code>heavy</code> mix in contract
+          mode: 74 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1 ran onto J_T10, 400 m long at the edge of the layout,
+          under a radio cut. 21.4 s later a lie read J_T10 clear, and the junction took it for b1
+          running off the edge, and let b1 go. At the line's 20 m/s, b1, 80 m long, needed 23.5 s to
+          run off it.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train runs no faster than the line speed. It has run off the
+          edge only if, since the section went occupied, it could have run the section's length and
+          its own. <a href="https://github.com/Fours/signal-box/commit/4060873">4060873</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=too-soon">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="strangers">
+        <h3>A train the area didn't know, on a section believed clear <code>strangers</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 1637 of the <code>heavy</code> mix in chaos
+          mode: 64 faults, shrunk to 4.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1 stood 380 m into J_T1, at the edge of the layout,
+          holding no authority, and the junction didn't know it. A lie read J_T1 clear. b1 had
+          reported itself there 1.2 s before, but the junction threw away every report from a train
+          it didn't know, so J_T1 was suspected only at b1's next report, 3.8 s on, too late.
+        </p>
+        <p>
+          <strong>The fix.</strong> The area keeps the last report of a train it doesn't know, for
+          as long as an authority lasts, only to say where a section going clear may still hold it.
+          It never explains a section clear, and never answers or stops the train.
+          <a href="https://github.com/Fours/signal-box/commit/a04a766">a04a766</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=strangers">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="stands-on">
+        <h3>One train's story told of another <code>stands-on</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 1959 of the <code>heavy</code> mix in contract
+          mode: 54 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u1 was placed on J_T1, an obstruction fell behind it,
+          and u1 moved on, leaving J_T1 occupied by the obstruction. b1 was then placed on J_T1 and
+          registered there, but the section's record still said its train had moved on. Later, with
+          b1's radio cut, a lie read J_T1 clear, and the junction took it for u1 having left, and
+          believed it. The obstruction was moved by hand from where the shrunk line had it, where u1
+          ran through it.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train registered where it stands is what came into each
+          occupied section of its new authority whose train had moved on.
+          <a href="https://github.com/Fours/signal-box/commit/5c34ec2">5c34ec2</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=stands-on">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+
+      <h2 id="struck">Lies and obstructions that put a train in danger</h2>
+      <p>
+        Six of these ran a train into an obstruction. Two gave a train authority across the
+        junction's crossing while another train stood on it.
+      </p>
+      <article class="bug" id="standing-tail">
+        <h3>A stopped train's tail, taken for nothing <code>standing-tail</code></h3>
+        <p class="found">
+          Caught by <code>noUnsafeAuthority</code> on seed 346 of the <code>heavy</code> mix in
+          contract mode: 62 faults, shrunk to 2.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b2 stood under an emergency stop for ten minutes, 1.3 m
+          of its 80 m tail on J_T8, one half of the crossing. A lie on J_T9, the other half, read
+          the crossing's track circuit clear, and the junction took it for b2's tail leaving: 1.3 m
+          is inside the 10 m a report must place a train by. It set J_S1&ndash;J_S4 over J_T9, and
+          gave b1 authority over it.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train standing under an emergency stop goes nowhere until the
+          area lifts it, so its report holds it exactly where it is, however little of it is on a
+          section and however old the report.
+          <a href="https://github.com/Fours/signal-box/commit/84cf0ae">84cf0ae</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=standing-tail">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="taken-for-the-train">
+        <h3>
+          An obstruction ahead taken for the train's own head <code>taken-for-the-train</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noCollision</code> on seed 371 of the <code>heavy</code> mix in contract
+          mode: 48 faults, shrunk to 2.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> An obstruction fell 46 m into T_T6 as u2 ran toward it,
+          17.3 m short. u2's last report was 2.5 s old, and by then u2 could have reached T_T6, so
+          the terminus took the section going occupied for u2's head. u2 ran into the section and
+          struck the obstruction 7 s later.
+        </p>
+        <p>
+          <strong>The fix.</strong> What occupies a section ahead is taken for the train only if, by
+          its latest report, the train could have got there by when the section went occupied. And
+          never on a section whose axle counter reads clear, since the train's axles would have been
+          counted in. <a href="https://github.com/Fours/signal-box/commit/c15dd47">c15dd47</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=taken-for-the-train">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="stop-before-write">
+        <h3>An emergency stop held back behind a write <code>stop-before-write</code></h3>
+        <p class="found">
+          Caught by <code>noCollision</code> on seed 762 of the <code>heavy</code> mix in contract
+          mode: 66 faults, shrunk to 18.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> An obstruction fell on J_T4 ahead of u2. The junction
+          wrote the reading to its journal, and the write's reply was lost. The stop for u2 waited
+          behind it, since the area held every message until its write landed. The junction waited
+          out its journal's 10 s, failed, started again, and could stop u2 only at u2's next report,
+          14 s on. u2 struck the obstruction.
+        </p>
+        <p>
+          <strong>The fix.</strong> An area tells a train an emergency stop at once, before the
+          write, and again once it lands. A stop is safe whether or not its write lands, and nothing
+          that lets a train move goes before its write.
+          <a href="https://github.com/Fours/signal-box/commit/0507a9e">0507a9e</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=stop-before-write">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="approaching-unstopped">
+        <h3>
+          A train coming in from the next area, not stopped <code>approaching-unstopped</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noCollision</code> on seed 897 of the <code>heavy</code> mix in contract
+          mode: 64 faults, shrunk to 4.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u1 ran up the single line toward the terminus at 20 m/s,
+          on the terminus's new authority. An obstruction fell on T_T15, the terminus's first
+          section, 691 m ahead: room enough to stop. But u1's head was still in the single line's
+          L_T8, and the terminus looked for a reason to stop a train only from the section its head
+          was in. It found nothing until u1 ran into T_T15 itself, and u1 struck the obstruction 4 s
+          later.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train coming in from a neighbour has every step of its
+          authority ahead of it, so anything wrong on that authority stops it.
+          <a href="https://github.com/Fours/signal-box/commit/7030edf">7030edf</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=approaching-unstopped">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="crossing-nothing">
+        <h3>
+          Nothing come into one half of a crossing, taken for both <code>crossing-nothing</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noUnsafeAuthority</code> on seed 346 of the <code>heavy</code> mix in
+          contract mode: 62 faults, shrunk to 7.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b2 stood at J_S6, all of it in J_T8, one half of the
+          crossing. Its last report was too old to hold it there. A lie on J_T9, the other half,
+          read the crossing's shared track circuit clear. Nothing had come into J_T9, so the
+          junction explained its clearing as nothing lost, and took that to explain J_T8's too: it
+          believed b2 gone, and gave b1 authority over J_T9.
+        </p>
+        <p>
+          <strong>The fix.</strong> A crossing's clearing is explained by nothing having come in
+          only if nothing came into either half.
+          <a href="https://github.com/Fours/signal-box/commit/8258600">8258600</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=crossing-nothing">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="unheard-since-start">
+        <h3>
+          A train not heard from since the area restarted, judged from nowhere
+          <code>unheard-since-start</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noCollision</code> on seed 2962 of the <code>heavy</code> mix in contract
+          mode: 80 faults, shrunk to 10.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> node-1 was killed, and the single line started again on
+          node-2. 0.1 s later an obstruction fell on L_T7, 75 m ahead of u2. The single line judged
+          a train only from where its last report put it, and had heard nothing from u2 since it
+          started, so it stopped nothing. By u2's next report its head was in L_T7, and u2 struck
+          the obstruction.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train the area holds authority for but hasn't heard from since
+          it started may be anywhere on that authority. It's taken to be at its start, and stopped
+          for anything ahead that can't be the train itself.
+          <a href="https://github.com/Fours/signal-box/commit/4350304">4350304</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=unheard-since-start">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="lifted-on-suspicion">
+        <h3>
+          A stop lifted with something suspected under the train's head
+          <code>lifted-on-suspicion</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noCollision</code> on seed 3832 of the <code>lies</code> mix in contract
+          mode: 28 faults, shrunk to 4.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> The terminus stopped u2 because points T_P6 had lost
+          detection. An obstruction then fell 180 m into T_T15, which the terminus suspected: its
+          axle counter read clear while its track circuit read occupied. u2 braked into T_T15 and
+          stood there. When T_P6 were detected again, the terminus lifted the stop, since T_T15 was
+          the section u2's head was in, not one ahead of it. u2 ran on and struck the obstruction.
+        </p>
+        <p>
+          <strong>The fix.</strong> No stop is lifted while the section a train's head stands in is
+          suspect of anything but the train: what's suspected may lie ahead of the head.
+          <a href="https://github.com/Fours/signal-box/commit/a2383ab">a2383ab</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=lifted-on-suspicion">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="behind-its-steps">
+        <h3>A train judged from where it used to be <code>behind-its-steps</code></h3>
+        <p class="found">
+          Caught by <code>noCollision</code> on seed 2432 of the <code>heavy</code> mix in chaos
+          mode: 61 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b2 ran under a 74% radio loss, and the junction last
+          heard it with its head in J_T8. b2 ran on, and J_T8 was released behind it. An obstruction
+          fell on J_T15, 349 m ahead of b2 at 20 m/s. The junction found b2's head off its route,
+          and judged nothing until b2's next report reached it, from J_T15: too late.
+        </p>
+        <p>
+          <strong>The fix.</strong> A head in a section the area has released behind the train is an
+          old report's: the train has moved on into its route, and is judged from there. With the
+          fix the junction stops b2 at once, but the radio loss keeps the stop from b2 until after
+          it strikes the obstruction. That is a limit, <code>stopUnheard</code>, below.
+          <a href="https://github.com/Fours/signal-box/commit/cd36918">cd36918</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=behind-its-steps">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+
+      <h2 id="standstills">Stops that left the railway standing</h2>
+      <p>
+        Each of these stopped a train for good, safely, and the railway behind it. They're bugs all
+        the same: a railway that won't move again is broken.
+      </p>
+      <article class="bug" id="old-reading">
+        <h3>An old reading of where a train stood, reported as new <code>old-reading</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 520 of the <code>nodes</code> mix in
+          contract mode: 42 faults, shrunk to 8.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u4's computer started again on another node after node-3
+          was killed. The cab's readings of where u4 stood had waited in a buffer through the
+          failover, and the computer reported each as it came, stamped with when it was sent rather
+          than when it was read. The terminus took T_T15, where an old reading put u4's head, for a
+          section ahead of it gone occupied, and stopped u4. A stop for the section a train stands
+          in was never lifted, and the railway stood still.
+        </p>
+        <p>
+          <strong>The fix.</strong> A report says when the cab read where the train's head was, so
+          the area judges the train by how old the reading is.
+          <a href="https://github.com/Fours/signal-box/commit/c5ed711">c5ed711</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=old-reading">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="unwritten-stop">
+        <h3>A stop told by an area that had already moved <code>unwritten-stop</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 160 of the <code>all</code> mix in
+          contract mode: 39 faults, shrunk to 6.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> node-1 paused for 7.9 s, and the terminus started again
+          on another node. When node-1 woke, the terminus left behind on it told u4 an emergency
+          stop, before writing it, as a stop is told. The journal refused the write, since the area
+          had moved, so the terminus that ran the area never knew of the stop, and answered u4 with
+          an older authority. u4's computer took that for older than the stop, and u4 stood at L_S8
+          for good.
+        </p>
+        <p>
+          <strong>The fix.</strong> An authority older than a stop the train holds, answering a
+          later report than the stop did, lifts it: the area that sent the stop never wrote it.
+          <a href="https://github.com/Fours/signal-box/commit/c8c9d0e">c8c9d0e</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=unwritten-stop">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="past-the-boundary">
+        <h3>
+          A train stopped across a boundary, its stop never lifted <code>past-the-boundary</code>
+        </h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 3182 of the <code>network</code> mix in
+          contract mode: 41 faults, shrunk to 6.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> The terminus stopped u4 as it ran toward the single
+          line, because points T_P6 were undetected. Under a 77% radio loss, u4 heard the stop only
+          57 s later, its head by then on L_T9, past the boundary its authority ended at. The
+          terminus lifts a stop only with the way ahead of the train's head clear, and found no way
+          ahead in its own area, so u4 stood across the boundary, with u1 behind it, until the run
+          ended.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train whose head stands past the end of its authority, in the
+          next area's track, has nothing of this area ahead of it, so its stop can be lifted.
+          <a href="https://github.com/Fours/signal-box/commit/cb09e7f">cb09e7f</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=past-the-boundary">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="resumed-further-on">
+        <h3>A train expected at a signal it had already passed <code>resumed-further-on</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 2336 of the <code>heavy</code> mix in
+          chaos mode: 70 faults, shrunk to 6.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u1 ran under a radio cut through L_S7&ndash;L_S1 and
+          into L_S1&ndash;L_S3, and stood in L_T4. The single line's authority for it lapsed, and
+          the junction asked the single line to expect u1 at L_S7 again. A train due at a signal was
+          taken up only in a route from that signal, so once u1's radio came back, the single line
+          never took it up in L_S1&ndash;L_S3, and u1 stood there, the railway behind it, until the
+          run ended.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train due at a signal is taken up in any route it has entered
+          and stands in, since it may have run on through more than one.
+          <a href="https://github.com/Fours/signal-box/commit/0b32a6b">0b32a6b</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=resumed-further-on">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+
+      <h2 id="planted-lies">Cross-checks switched off on purpose</h2>
+      <p>
+        Each cross-check is shown catching what it's there for: switched off by a one-line bug,
+        planted in the interlocking or the train's computer, and hunted from random seeds until an
+        invariant catches it, with nothing it broke marked expected. These runs were recorded with
+        the bug in.
+      </p>
+
+      <article class="bug" id="ignores-reports">
+        <h3>A train's report never makes a section suspect <code>ignores-reports</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 1 of the <code>lies</code> mix in contract
+          mode: 26 faults, shrunk to 1.
+        </p>
+        <p>
+          The baseline's own lie, with the cross-check that caught it switched off: L_T5's track
+          circuit read clear under u4, and the single line never noticed.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=ignores-reports">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="no-sequence-check">
+        <h3>A section going clear is believed, explained or not <code>no-sequence-check</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 506 of the <code>lies</code> mix in contract
+          mode: 38 faults, shrunk to 3.
+        </p>
+        <p>
+          Under radio loss and delay, T_T3's track circuit read clear under u2, and the terminus
+          believed it, with nothing to explain it.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=no-sequence-check">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="trusts-either-detector">
+        <h3>
+          On a section with an axle counter, either detector reading clear is enough
+          <code>trusts-either-detector</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noCollision</code> on seed 6 of the <code>lies</code> mix in contract
+          mode: 30 faults, shrunk to 1.
+        </p>
+        <p>
+          An obstruction fell on T_T16. Its track circuit read it, but its axle counter, which
+          counts trains and not obstructions, read clear, and the terminus believed the counter. u4
+          struck the obstruction.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=trusts-either-detector">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="forgets-suspicion">
+        <h3>
+          A restarted area forgets what it suspected, as it forgets its indications
+          <code>forgets-suspicion</code>
+        </h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 89 of the <code>heavy</code> mix in contract
+          mode: 59 faults, shrunk to 7.
+        </p>
+        <p>
+          A lie read J_T1 clear under b1, standing there under an emergency stop, and the junction
+          suspected the section at once, from b1's report. Then node-3 left the cluster for 0.5 s,
+          the junction started again, and forgot. It believed J_T1 clear until b1's next report, 4.2
+          s after the lie began, past the 3 s a lie has to be noticed in. The panel plays this run
+          with the bug's rules, so it draws what the bugged junction believed: the junction's
+          journal says what it suspected, and the rules it kept say what it made of that.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=forgets-suspicion">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="no-correspondence">
+        <h3>Points detected anywhere count as detected <code>no-correspondence</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 3 of the <code>lies</code> mix in contract
+          mode: 29 faults, shrunk to 1.
+        </p>
+        <p>
+          T_P4's detection stuck at reverse with the points lying normal, the baseline's second lie,
+          and the terminus believed it.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=no-correspondence">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="clears-before-detection">
+        <h3>
+          A signal clears before its points are detected in the route's position
+          <code>clears-before-detection</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noUnsafeAuthority</code> on seed 2 of the <code>railway</code> mix in
+          contract mode: 21 faults, shrunk to none.
+        </p>
+        <p>
+          No fault was needed: the single line cleared L_S6 for u1 as points L_P2 moved, and u1's
+          cab showed authority across them.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=clears-before-detection">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="emergency-refusable">
+        <h3>
+          A train refuses an emergency stop it can't stop short of <code>emergency-refusable</code>
+        </h3>
+        <p class="found">
+          Caught by <code>noCollision</code> on seed 19 of the <code>lies</code> mix in contract
+          mode: 25 faults, shrunk to 1.
+        </p>
+        <p>
+          An obstruction fell on J_T13 ahead of b2. The junction stopped b2, but b2 couldn't stop
+          short of the obstruction, so it refused the stop, as a train refuses an authority
+          shortened beyond what it can stop by, and struck the obstruction.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=emergency-refusable">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <p>
+        One more was planted, and never found.
+        <strong>A disturbed axle counter is reset whatever the track circuit reads.</strong>
+        <code>resets-without-agreement</code> The track circuit beside a counter reset over a train
+        still reads the train, so only a lie on it at the same moment could hide it, and that is a
+        limit: <a href="#reset-over-train"><code>resetOverTrain</code></a
+        >.
+      </p>
+
+      <h2 id="limits">What no interlocking can catch</h2>
+      <p>
+        Each limit is a lie, or an obstruction, the area had no evidence against, and each is marked
+        expected only when the run's record shows its conditions at the moment it's about. Each run
+        here breaks an invariant, as the limit allows, and the panel says why when it stops. A train
+        braking later than its overlap allows, milestone 4's limit, is the line to paste below.
+      </p>
+
+      <article class="bug" id="unseen-unheard">
+        <h3>A lie over what the area never saw come and can't hear <code>unseenUnheard</code></h3>
+        <p class="found">
+          Broke <code>liesNoticed</code> on seed 101 of the <code>heavy</code> mix in contract mode,
+          marked as this limit: 62 faults, shrunk to 2.
+        </p>
+        <p>
+          <strong>Why no interlocking can catch it.</strong> A track circuit lies clear on a section
+          with no axle counter, over a train the area can't hear, its radio cut or its computer
+          silent, or over an obstruction, which never reports. The area was away as the train came,
+          or it came in under the lie, so nothing went clear behind it to see. Every reading and
+          every report says clear.
+        </p>
+        <p>
+          <strong>In this run.</strong> T_T10's track circuit read clear over an obstruction, which
+          no train reports and no axle counter counts.
+        </p>
+        <p>
+          <strong>What would catch it.</strong> A second detector of another kind, which is why the
+          single lines have axle counters.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=unseen-unheard">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="both-detectors">
+        <h3>Both detectors lying at once <code>bothDetectors</code></h3>
+        <p class="found">
+          Made by hand, not hunted: broke <code>liesNoticed</code> on seed 1 in contract mode,
+          marked as this limit: 3 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>Why no interlocking can catch it.</strong> A section's track circuit and its axle
+          counter both read clear over a train: two independent failures at once.
+        </p>
+        <p>
+          <strong>In this run.</strong> T_T15's track circuit and axle counter both read clear over
+          what was on it: two independent failures at once. No seed of the hunt drew it, so this
+          plan was made by hand: u1's radio cut as it runs off the single line onto T_T15, and both
+          of T_T15's detectors lying clear as it comes.
+        </p>
+        <p>
+          <strong>What would catch it.</strong> Nothing in the interlocking. The two detectors are
+          kept independent, so that both failing together is rare.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=both-detectors">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="reset-over-train">
+        <h3>An axle counter reset over a train <code>resetOverTrain</code></h3>
+        <p class="found">
+          Broke <code>liesNoticed</code> on seed 638 of the <code>heavy</code> mix in contract mode,
+          marked as this limit: 58 faults, shrunk to 9.
+        </p>
+        <p>
+          <strong>Why no interlocking can catch it.</strong> An axle counter is reset while the
+          track circuit beside it lies clear over a train. The reset needs the track circuit to
+          agree, and it lies: two failures at once.
+        </p>
+        <p>
+          <strong>In this run.</strong> T_T15's axle counter was reset at 335.8 s with u2 on it, its
+          track circuit lying clear: two failures at once.
+        </p>
+        <p>
+          <strong>What would catch it.</strong> A sweep: a train sent through at caution before the
+          section is trusted again.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=reset-over-train">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="bypassed-and-stuck">
+        <h3>Detection bypassed on points that have stuck <code>bypassedAndStuck</code></h3>
+        <p class="found">
+          Broke <code>noRunThrough</code> on seed 163 of the <code>heavy</code> mix in contract
+          mode, marked as this limit: 55 faults, shrunk to 2.
+        </p>
+        <p>
+          <strong>Why no interlocking can catch it.</strong> Detection is bypassed on points whose
+          motor has stuck, so the detector reports what working points would. Bypassed detection
+          alone is harmless, and a stuck motor alone is caught.
+        </p>
+        <p>
+          <strong>In this run.</strong> Points J_P2' detection was bypassed while their motor was
+          stuck, so it reported where working points would lie.
+        </p>
+        <p>
+          <strong>What would catch it.</strong> Detection on the blades, independent of the motor,
+          and maintenance that never leaves it bypassed.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=bypassed-and-stuck">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="stuck-mid-throw">
+        <h3>Detection stuck where the points were going <code>stuckMidThrow</code></h3>
+        <p class="found">
+          Broke <code>noUnsafeAuthority</code> on seed 350 of the <code>heavy</code> mix in contract
+          mode, marked as this limit: 69 faults, shrunk to 11.
+        </p>
+        <p>
+          <strong>Why no interlocking can catch it.</strong> Detection sticks in the position its
+          points are being thrown to, while they move there. The area saw the detection drop out,
+          then come back where it sent them, within the motor's time, just as working points give
+          it. The detector is a moment early, and nothing can tell.
+        </p>
+        <p>
+          <strong>In this run.</strong> Points J_P4' detection stuck reverse 2.1 s into their throw
+          there, so it read as working points would, 2.9 s early.
+        </p>
+        <p>
+          <strong>What would catch it.</strong> Detection that proves the blades are home, not the
+          motor's word.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=stuck-mid-throw">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="inside-braking">
+        <h3>An obstruction too close to stop for <code>insideBraking</code></h3>
+        <p class="found">
+          Broke <code>noCollision</code> on seed 25 of the <code>heavy</code> mix in contract mode,
+          marked as this limit: 60 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>Why no interlocking can catch it.</strong> An obstruction appears closer to a
+          train than it needs to stop at its emergency rate, counting the time the area takes to
+          hear of it.
+        </p>
+        <p>
+          <strong>In this run.</strong> The obstruction on L_T2 appeared 0 m ahead of u2 at 20.0
+          m/s, inside the 227 m it needed to stop at its emergency rate once the area could know.
+        </p>
+        <p><strong>What would catch it.</strong> Lower speeds, or longer overlaps.</p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=inside-braking">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="area-away">
+        <h3>An obstruction while its area is away <code>areaAway</code></h3>
+        <p class="found">
+          Broke <code>noUnsafeAuthority</code> on seed 3019 of the <code>heavy</code> mix in
+          contract mode, marked as this limit: 68 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>Why no interlocking can catch it.</strong> An obstruction appears ahead of a train
+          while the area it lies in is away: its node killed, paused or cut off, or the area waiting
+          on its journal. By the time the area is back and could know, the train can't stop short.
+          Or points' detection sticks while their motor is stuck and the area is away: coming back,
+          it trusts them detected where it threw them.
+        </p>
+        <p>
+          <strong>In this run.</strong> Points J_P2' detection stuck reverse while their motor was
+          stuck, before area junction came back at 92.1 s and trusted them detected where it had
+          thrown them.
+        </p>
+        <p>
+          <strong>What would catch it.</strong> Shorter journal timeouts, and a second interlocking
+          computer that takes over at once.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=area-away">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="stop-unheard">
+        <h3>A stop the train can't hear <code>stopUnheard</code></h3>
+        <p class="found">
+          Broke <code>noCollision</code> on seed 1162 of the <code>heavy</code> mix in contract
+          mode, marked as this limit: 58 faults, shrunk to 2.
+        </p>
+        <p>
+          <strong>Why no interlocking can catch it.</strong> An obstruction appears ahead of a train
+          that can't hear the area, its radio cut or its computer silent, or whose radio loses the
+          stop until it's too late. The stop goes by radio, and a train that hears nothing runs on
+          the authority it holds until that lapses.
+        </p>
+        <p>
+          <strong>In this run.</strong> Area terminus stopped u2 for the obstruction on T_T16 in
+          time, but under a radio fault none reached it to stop short of it.
+        </p>
+        <p>
+          <strong>What would catch it.</strong> A train that brakes once it has heard nothing for a
+          few seconds.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=stop-unheard">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="already-occupied">
+        <h3>An obstruction already where the train is <code>alreadyOccupied</code></h3>
+        <p class="found">
+          Broke <code>noCollision</code> on seed 35 of the <code>heavy</code> mix in contract mode,
+          marked as this limit: 78 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>Why no interlocking can catch it.</strong> An obstruction falls in the section a
+          train's head is already in, or closer to the train than its last report may be out by. The
+          section already read occupied: by the train.
+        </p>
+        <p>
+          <strong>In this run.</strong> The obstruction on L_T1 appeared ahead of u1 in the section
+          its head was already in, which read occupied by u1 itself.
+        </p>
+        <p>
+          <strong>What would catch it.</strong> Shorter sections, or detection of what's in a
+          section beside the train.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=already-occupied">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="on-moving-points">
+        <h3>An obstruction on points already moving <code>onMovingPoints</code></h3>
+        <p class="found">
+          Broke <code>noPointsUnderTrain</code> on seed 71 of the <code>heavy</code> mix in contract
+          mode, marked as this limit: 49 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>Why no interlocking can catch it.</strong> An obstruction falls on points' section
+          after they've begun to move, with no train there. They were thrown over clear track, and
+          nothing stops a throw under way.
+        </p>
+        <p>
+          <strong>In this run.</strong> The obstruction on J_T3 appeared after points J_P1 had begun
+          to move: no interlocking stops a throw under way.
+        </p>
+        <p>
+          <strong>What would catch it.</strong> Detection that fails to show the points home, so no
+          signal clears over them.
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=on-moving-points">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
 
       <h2 id="line">Replay a line yourself</h2>
       <p>

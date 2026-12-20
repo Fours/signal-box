@@ -3,10 +3,15 @@
 // mode, invariant and shrunk plan are its run's own. The last round's numbers are its summaries.
 // The line offered to paste is the one the deployed code can't pass, u2 braking late by twice the
 // shortest overlap (T4), and the site's own replayer stops it at the overrun.
+//
+// Milestone 5, T9: "Wrong-side failures", the same way. Each lie of the baseline has its run on
+// milestone 4's code and its run again on the fixed code, which breaks nothing. Each limit has a
+// run whose own violation the site's invariants mark as that limit, and the one no seed drew is
+// said to be made by hand. The last round's numbers and its lies are its summaries.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkedRuns, runsFolder } from '../../site/recorded-runs.js';
-import { NO_OVERRUN, readLine, shortestOverlap } from '../../src/rehearsal/index.js';
+import { allRuns, checkedRuns } from '../../site/recorded-runs.js';
+import { LIMITS, NO_OVERRUN, readLine, shortestOverlap } from '../../src/rehearsal/index.js';
 import type { FromWorker, Replayed } from '../../src/worker/index.js';
 import { createReplayRun } from '../../src/worker/replay-run.js';
 import { timetable } from '../dispatcher/helpers.js';
@@ -38,17 +43,31 @@ const articles = new Map(
   ]),
 );
 
-/** Every recorded run the site serves, from the newest folder, by name. */
+/** Every recorded run the site serves, by name. */
 function served() {
-  const folder = runsFolder(data);
-  if (folder === null) throw new Error('No recorded runs');
-  const { index, runs } = checkedRuns(folder);
-  const listed = JSON.parse(index) as { name: string; invariant: string }[];
+  const { index, runs } = allRuns(data);
+  const listed = JSON.parse(index) as { name: string; invariant: string | null }[];
   return listed.map((entry) => {
-    const run = JSON.parse(runs.get(entry.name) ?? '') as { line: string };
-    return { ...entry, line: readLine(run.line) };
+    const run = JSON.parse(runs.get(entry.name) ?? '') as {
+      line: string;
+      message: string | null;
+      reproduced: boolean;
+    };
+    return { ...entry, line: readLine(run.line), message: run.message, reproduced: run.reproduced };
   });
 }
+
+/** The names of the runs in one of milestone 5's folders. */
+const namesIn = (folder: string): Set<string> =>
+  new Set(checkedRuns(`${data}${folder}`).runs.keys());
+
+const after = namesIn('0026-after');
+const limits = namesIn('0026-limits');
+const baseline = namesIn('0022-baseline/runs');
+
+/** The words of an entry's "found" paragraph. */
+const foundIn = (name: string): string =>
+  text(/<p class="found">([\s\S]*?)<\/p>/.exec(articles.get(name) ?? '')?.[1] ?? '');
 
 describe('the hunt page', () => {
   const runs = served();
@@ -64,9 +83,15 @@ describe('the hunt page', () => {
 
   it("gives each entry its run's invariant, seed, mode and shrunk plan", () => {
     for (const run of runs) {
-      const found = /<p class="found">([\s\S]*?)<\/p>/.exec(articles.get(run.name) ?? '');
-      const said = text(found?.[1] ?? '');
-      expect(said, run.name).toContain(`Caught by ${run.invariant} on `);
+      const said = foundIn(run.name);
+      if (after.has(run.name)) {
+        expect(said, run.name).toMatch(/^Run again on the fixed code, nothing broken: /);
+        expect(run.invariant, run.name).toBeNull();
+      } else if (limits.has(run.name)) {
+        expect(said, run.name).toMatch(new RegExp(`(^B|hunted: b)roke ${run.invariant ?? ''} on `));
+      } else {
+        expect(said, run.name).toContain(`Caught by ${run.invariant ?? ''} on `);
+      }
       expect(said, run.name).toMatch(new RegExp(`\\bseed ${String(run.line.seed)}\\b`));
       expect(said, run.name).toContain(` in ${run.line.mode} mode`);
       const shrunk = run.line.plan.length === 0 ? 'none' : String(run.line.plan.length);
@@ -74,14 +99,45 @@ describe('the hunt page', () => {
     }
   });
 
-  it("gives each entry a fix and its commit, but a planted bug's", () => {
+  it("gives each entry a fix and its commit, but a planted bug's, a limit's and an after-run's", () => {
     const planted = new Set(
       runs.filter((r) => r.line.scenarioVersion?.includes('+planted=')).map((r) => r.name),
     );
-    expect(planted.size).toBe(4);
+    expect(planted.size).toBe(11);
+    // The baseline's lie that's beyond the interlocking has no fix: its after-run says so.
+    const unfixed = new Set([...planted, ...after, ...limits, 'detection-stuck-authority']);
     for (const [name, body] of articles) {
       const fix = /<strong>The fix\.<\/strong>[\s\S]*?commit\/([0-9a-f]{7})">\1<\/a>/.exec(body);
-      expect(fix === null, name).toBe(planted.has(name));
+      expect(fix === null, name).toBe(unfixed.has(name));
+    }
+  });
+
+  it("follows each of the baseline's runs with its run again on the fixed code", () => {
+    expect(baseline.size).toBe(4);
+    const ids = [...articles.keys()];
+    for (const name of baseline) {
+      expect(ids.indexOf(`${name}-after`), name).toBe(ids.indexOf(name) + 1);
+      const again = runs.find((r) => r.name === `${name}-after`);
+      const before = runs.find((r) => r.name === name);
+      expect(again?.line.plan, name).toEqual(before?.line.plan);
+      expect(again?.line.violation, name).toBeUndefined();
+      expect(again?.reproduced, name).toBe(true);
+    }
+  });
+
+  it("gives every limit but milestone 4's a run whose own violation it marks", () => {
+    const shown = LIMITS.filter((l) => l !== 'lateBraking');
+    expect(limits.size).toBe(shown.length);
+    for (const limit of shown) {
+      const name = limit.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+      const run = runs.find((r) => r.name === name);
+      expect(run?.reproduced, name).toBe(true);
+      expect(run?.message, name).toMatch(new RegExp(`^reproduced, as the stated limit ${limit}: `));
+      expect(articles.get(name), name).toContain(`<code>${limit}</code></h3>`);
+      // A run no seed of the hunt drew is said to be one made by hand.
+      expect(foundIn(name).startsWith('Made by hand, not hunted: '), name).toBe(
+        limit === 'bothDetectors',
+      );
     }
   });
 
@@ -123,6 +179,85 @@ describe('the hunt page', () => {
       (total.ms / 3_600_000).toFixed(1),
     ]);
     expect(total.failed).toBe(0);
+  });
+
+  it("shows milestone 5's last round, and its lies, from its summaries", () => {
+    const folder = at('docs/decisions/data/0026-t8/last-2/');
+    const files = readdirSync(folder).filter((f) => f.endsWith('.json'));
+    expect(files).toHaveLength(12);
+    const total = { ran: 0, faults: 0, failed: 0, expected: 0, ms: 0 };
+    const lies: Record<string, number[]> = {};
+    const n = (x: number) => x.toLocaleString('en-US');
+    const row = (cells: string) =>
+      [...cells.matchAll(/<td>(.*?)<\/td>/g)].map((m) => text(m[1] ?? ''));
+    for (const file of files) {
+      const s = JSON.parse(readFileSync(new URL(file, folder), 'utf8')) as {
+        mode: string;
+        mix: string;
+        ran: number;
+        faults: number;
+        failed: number;
+        expected: number;
+        ms: number;
+        lies: Record<
+          string,
+          {
+            drawn: number;
+            hid: number;
+            noticed: number;
+            beyond: Record<string, number>;
+            unnoticed: number;
+          }
+        >;
+      };
+      for (const key of Object.keys(total) as (keyof typeof total)[]) total[key] += s[key];
+      for (const [kind, t] of Object.entries(s.lies)) {
+        const beyond = Object.values(t.beyond).reduce((a, b) => a + b, 0);
+        const was = lies[kind] ?? [0, 0, 0, 0, 0];
+        lies[kind] = [t.drawn, t.hid, t.noticed, beyond, t.unnoticed].map(
+          (x, i) => x + (was[i] ?? 0),
+        );
+      }
+      const tr = new RegExp(`<tr data-summary-5="${s.mode}-${s.mix}">([\\s\\S]*?)</tr>`).exec(page);
+      expect(row(tr?.[1] ?? ''), file).toEqual([
+        s.mix,
+        s.mode,
+        n(s.ran),
+        n(s.faults),
+        n(s.failed),
+        n(s.expected),
+        (s.ms / 3_600_000).toFixed(1),
+      ]);
+    }
+    const table = /<table data-round="5">([\s\S]*?)<\/table>/.exec(page)?.[1] ?? '';
+    const foot = /<tfoot>([\s\S]*?)<\/tfoot>/.exec(table)?.[1] ?? '';
+    expect(row(foot).slice(2)).toEqual([
+      n(total.ran),
+      n(total.faults),
+      n(total.failed),
+      n(total.expected),
+      (total.ms / 3_600_000).toFixed(1),
+    ]);
+    // The one failing seed was Troupe's to mark, and Troupe 1.9.0 marks it: its run again.
+    expect(total.failed).toBe(1);
+    const again = JSON.parse(
+      readFileSync(
+        at('docs/decisions/data/0026-t8/troupe-1.9.0/contract-heavy-1-5000.json'),
+        'utf8',
+      ),
+    ) as { failed: number; runs: number };
+    expect(again).toMatchObject({ failed: 0, runs: 5_005 });
+    expect(Object.keys(lies).sort()).toEqual([
+      'axleCounterClear',
+      'detectionBypassed',
+      'detectionStuck',
+      'trackCircuitClear',
+    ]);
+    for (const [kind, counts] of Object.entries(lies)) {
+      const tr = new RegExp(`<tr data-lie="${kind}">([\\s\\S]*?)</tr>`).exec(page);
+      expect(row(tr?.[1] ?? ''), kind).toEqual([kind, ...counts.map(n)]);
+      expect(counts[4], kind).toBe(0);
+    }
   });
 });
 

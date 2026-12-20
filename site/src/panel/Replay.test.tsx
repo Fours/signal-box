@@ -126,7 +126,7 @@ describe("a replay's log", () => {
     const text = replayLog(r, 240_000).map((e) => (e.kind === 'note' ? e.text : ''));
     expect(text.slice(-2)).toEqual([
       'Violation: noRoutesLeftLocked: Area single held',
-      `It was recorded as a violation. The site's invariants now expect it: ${why}`,
+      `The site's invariants expect this one: ${why}`,
     ]);
     expect(replayLog(r, 199_000).map((e) => (e.kind === 'note' ? e.text : ''))).not.toContain(
       text.at(-1),

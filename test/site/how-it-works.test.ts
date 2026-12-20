@@ -1,0 +1,52 @@
+// Milestone 5, T9: the how-it-works page's "When the railway lies". Every paragraph and item in it
+// cites what it says: a source for each fact about a real railway, checked against it when it was
+// written, or the decision record for what Signal Box does. The real railway's sources are primary:
+// the Hidden inquiry, UK law, RAIB, RSSB and the EU's railway agency.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const page = readFileSync(new URL('../../site/how-it-works/index.html', import.meta.url), 'utf8');
+const section = /<h2 id="lies">([\s\S]*?)<h2 /.exec(page)?.[1] ?? '';
+
+/** Each paragraph and list item of the section. */
+const blocks = [...section.matchAll(/<(p|li)>([\s\S]*?)<\/\1>/g)].map((m) => m[2] ?? '');
+
+/** The links in a fragment of HTML. */
+const links = (html: string): string[] =>
+  [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1] ?? '');
+
+describe('"When the railway lies"', () => {
+  it('is on the page, under its heading, linked from the hunt page', () => {
+    expect(section).toMatch(/^When the railway lies<\/h2>/);
+    expect(blocks.length).toBeGreaterThan(8);
+    const hunt = readFileSync(new URL('../../site/hunt/index.html', import.meta.url), 'utf8');
+    expect(section).toContain('href="/hunt/#wrong-side"');
+    expect(hunt).toContain('<h2 id="wrong-side">');
+  });
+
+  it('cites something in every paragraph and item', () => {
+    for (const block of blocks.filter((b) => !b.startsWith('Each cross-check'))) {
+      expect(links(block), block.slice(0, 80)).not.toEqual([]);
+    }
+  });
+
+  it('cites the real railway from primary sources only', () => {
+    const outside = links(section).filter((l) => l.startsWith('http'));
+    const hosts = new Set(outside.map((l) => new URL(l).hostname));
+    const ours = (l: string) => l.startsWith('https://github.com/Fours/signal-box/');
+    expect([...hosts].sort()).toEqual([
+      'assets.digital.cabinet-office.gov.uk',
+      'assets.publishing.service.gov.uk',
+      'github.com',
+      'legislation.gov.uk',
+      'www.era.europa.eu',
+      'www.gov.uk',
+      'www.railwaysarchive.co.uk',
+      'www.rssb.co.uk',
+      'www.tectraining.co.uk',
+    ]);
+    expect(outside.filter((l) => l.includes('github.com')).every(ours)).toBe(true);
+    // Clapham's facts are the Hidden report's.
+    expect(section).toContain('DoT_Hidden001.pdf');
+  });
+});

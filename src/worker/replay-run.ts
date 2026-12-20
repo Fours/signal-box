@@ -45,7 +45,8 @@ const words = (error: unknown): string => (error instanceof Error ? error.messag
  * What the panel plays a run with, from its history. A recorded run's own violation, the one it
  * was recorded for, stays a violation even where the site's invariants now mark it a stated limit,
  * keeping their why: a recording shows what failed then (milestone 4, T9). A recorded run's
- * journals are read with the `rules` its areas kept, its bug's; a line's, with the sound ones.
+ * journals are read with the `rules` its areas kept, its bug's; a line's, with the sound ones. Each
+ * is judged on the timings its line was found on, as the hunt judged it (milestone 5, T9).
  */
 function replayedOf(
   plan: TimetablePlan,
@@ -55,7 +56,7 @@ function replayedOf(
   rules?: RulesKept,
 ): { replay: Replay; replayed: Replayed } {
   const r = replayOf(history, plan, rules);
-  const found = violationsOf(history, plan, 'site', rules);
+  const found = violationsOf(history, plan, timingsOf(line.scenarioVersion), rules);
   const own = line.violation;
   const recordedFor = (v: (typeof found)[number]): boolean =>
     rest.recorded !== null &&

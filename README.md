@@ -8,7 +8,7 @@ Troupe's own demos show a counter, a cart and a bank account. Signal Box puts th
 
 [![The signalling panel: the demo network's three areas, lit by what each interlocking knows, with trains labelled by headcode and the log beside it](docs/images/panel.png)](https://signalbox.kylewillett.com/)
 
-> **Status:** milestones 1 to 4 of 7 are done. Milestone 1 built the interlocking in one process: layouts, the plant, the field, and an interlocking per area that sets and releases routes and recovers from its journal. Milestone 2 added trains driven by on-board computers on movement authority, a dispatcher that runs a timetable, and three areas on three nodes of a Troupe cluster that hand trains between them and survive a node being killed. Milestone 3 put it all in a Web Worker behind the signalling panel, on the demo site, where a visitor runs the timetable, works the railway by hand, kills nodes, cuts radios and fails track circuits, scrubs back through the last hour, and watches the cluster from inside with Backstage. Milestone 4 ran it under Troupe's Rehearsal: 281,000 seeded runs under node, network, clock, disk and railway faults, judged on the plant's record, which found 28 bugs, none of them a collision, each fixed and each playable on the panel from a run recorded before its fix. See the [roadmap](docs/roadmap.md), the specs for milestones [1](docs/milestone-1.md), [2](docs/milestone-2.md), [3](docs/milestone-3.md) and [4](docs/milestone-4.md), and the [decision records](docs/decisions/).
+> **Status:** milestones 1 to 5 of 7 are done. Milestone 1 built the interlocking in one process: layouts, the plant, the field, and an interlocking per area that sets and releases routes and recovers from its journal. Milestone 2 added trains driven by on-board computers on movement authority, a dispatcher that runs a timetable, and three areas on three nodes of a Troupe cluster that hand trains between them and survive a node being killed. Milestone 3 put it all in a Web Worker behind the signalling panel, on the demo site, where a visitor runs the timetable, works the railway by hand, kills nodes, cuts radios and fails track circuits, scrubs back through the last hour, and watches the cluster from inside with Backstage. Milestone 4 ran it under Troupe's Rehearsal: 281,000 seeded runs under node, network, clock, disk and railway faults, judged on the plant's record, which found 28 bugs, none of them a collision, each fixed and each playable on the panel from a run recorded before its fix. Milestone 5 made the railway lie: track circuits and axle counters that read clear with a train on them, points detected where they don't lie, and obstructions on the line. The interlocking checks what it's told against what else it knows, axle counters sit beside the single lines' track circuits, and an area stops a train at once when its way ahead goes bad. Any one lie is caught whenever the area had evidence against it, and each case no interlocking could catch is a named limit. The hunt ran about 200,000 more runs and found 23 more bugs, six of them a train striking an obstruction, never another train. See the [roadmap](docs/roadmap.md), the specs for milestones [1](docs/milestone-1.md), [2](docs/milestone-2.md), [3](docs/milestone-3.md), [4](docs/milestone-4.md) and [5](docs/milestone-5.md), and the [decision records](docs/decisions/).
 
 ## Try it
 
@@ -24,6 +24,7 @@ That serves the demo site with Vite, at the address it prints: the signalling pa
 - **Watch.** The clock shows the railway's time of day. Pause it, or run it from ¼× to 256×. Each run has a seed, shown at the top, and `?seed=` picks one.
 - **Work it by hand.** Turn the dispatcher off, click an entrance signal, then an exit signal, to set a route, and click a set route's entrance to cancel it. The log says what the interlocking refused, and why.
 - **Break it.** Kill a node and start it again, cut a train's radio from its popover, or fail a track circuit from a section's. Signals drop to danger and trains stop, and once the fault clears, every train starts again.
+- **Make it lie.** Click a section to make its track circuit or axle counter read clear, or to drop something on the line, and click a set of points to stick or bypass their detection. A train on a section its area believes clear is drawn as a lie. Make one under a train standing on the single line, and the area marks the section suspect and holds every route over it at danger. Make the same lie on the junction, which has track circuits alone, with the train's radio cut and the junction's node killed, and the junction sets a route over a train it can't see: what no interlocking catches with the evidence it has.
 - **Look back.** Drag the timeline under the panel to see it as it was at any moment of the last hour, then go back to live.
 - **Look inside.** Open **Backstage** to see a node's actors, their state and their journals, and click an area or a train on the panel to select it there.
 
@@ -105,6 +106,14 @@ npm run hunt -- --replay 'eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdC
 That one is a run the code can't pass, made by hand, since the fixed code fails no seed the hunt draws: train u2 braking late by 400 m, twice the shortest overlap, overruns L_S8. Paste a line into **Replay a line** on the panel, or open it as `https://signalbox.kylewillett.com/#replay=<line>`, and the run plays there, drawn by the same code as the live railway, and stops where it went wrong ([0020](docs/decisions/0020-a-run-is-drawn-from-its-history.md)). `--mix` picks the faults (`all`, `nodes`, `network`, `railway`, `heavy`, or `lies`, the wrong-side failures of milestone 5), `--mode chaos` lets the network reorder messages, and `--planted <bug>` hunts for a bug planted on purpose. The options are at the top of [`scripts/hunt.ts`](scripts/hunt.ts).
 
 The hunt ran in rounds, each failure shrunk, recorded, fixed and kept as a regression in [`test/rehearsal/found.ts`](test/rehearsal/found.ts), until the last round, 10,000 seeds of every mix in both modes, 100,000 runs, broke no invariant. [The hunt page](https://signalbox.kylewillett.com/hunt/) lists each bug, in plain words, with a link that plays its run on the panel, and [0021](docs/decisions/0021-the-hunt.md) has the numbers.
+
+### Wrong-side failures
+
+```bash
+npm run hunt -- --seeds 1..1000 --mix lies
+```
+
+That runs a thousand seeds of lies: track circuits and axle counters that read clear, points' detection stuck or bypassed, and obstructions on the line, with kills, pauses and partitions of the nodes beside them. A lie the area had evidence against and missed fails the seed, judged by `liesNoticed` within 3 s, and so does any train that strikes what lies in its way. A lie no interlocking could catch is a named limit, marked expected with why ([0022](docs/decisions/0022-any-one-lie-and-what-is-beyond.md)). The summary counts each kind of lie, how many hid something, and how many were noticed or beyond a limit. Milestone 5's last round, 5,000 seeds of every mix in both modes, failed one run of 60,060: a train's computer on two nodes for 6 ms after a clock jump, which Troupe 1.9.0 marks expected ([0026](docs/decisions/0026-the-hunt-for-wrong-side-failures.md)), and the hunt page's "Wrong-side failures" plays each lie before and after its fix, each bug found, and each limit.
 
 ## The dev view
 
@@ -222,13 +231,19 @@ These are the terms the code, the logs and the views use.
 - **Movement authority:** permission for a train to travel up to a point, the end of authority, until a deadline. A lease the area grants and the train renews.
 - **End of authority:** where a train's authority ends: a signal, a boundary signal into the next area, or the edge of the railway.
 - **Handoff:** a train passing from one area to the next. The next area accepts it, and grants it authority, before it reaches the boundary.
-- **Wrong-side failure** (milestone 5): a failure that makes things less safe, such as a track circuit that shows clear while a train is on it.
+- **Wrong-side failure:** a failure that makes things less safe, such as a track circuit that shows clear while a train is on it. The plant's lies are wrong-side failures.
+- **Axle counter:** a second detector beside a section's track circuit, on the single lines, that counts trains in and out. Either detector reading occupied counts, and one that loses its count reads occupied until it's reset, which the area asks for only once the track circuit agrees the section is clear.
+- **Suspect:** a section whose going clear the area can't explain: its train not seen to move on, a train's report still putting it there, or its two detectors disagreeing. A suspect section counts as occupied.
+- **Correspondence:** points detected where the area last sent them. Points detected anywhere else are out of correspondence, and count as undetected.
+- **Obstruction:** something on the line that isn't a train. Track circuits detect it and axle counters don't.
+- **Emergency stop:** what an area sends a train whose way ahead goes bad. The train brakes at once, at its emergency rate, and can't refuse it.
 
 **Rehearsal**
 
 - **Seed:** the number every chance in a run is drawn from: its faults, and when they land. The same seed gives the same run, byte for byte.
 - **Fault mix:** which kinds of fault a seed draws, and how often: `all`, `nodes`, `network`, `railway`, `heavy` or `lies`.
 - **Invariant:** something that must hold in every run, judged after it on the plant's record. A violation the railway can't defend against, such as late braking inside the shortest overlap, is marked **expected**, with why.
+- **Limit:** a lie or an obstruction no interlocking could catch with the evidence it had, such as both of a section's detectors lying at once. Each is named in `src/rehearsal/beyond.ts`, and marks a violation expected only when the run's record shows its conditions.
 - **Shrinking:** taking faults out of a failing run's plan, one at a time, while it still fails, to find the fewest that break it.
 - **Replay line:** one string with a run's seed, network mode, faults and violation, as the hunt prints it. It replays the run exactly.
 - **Planted bug:** a one-line bug that only the hunt can switch on, to show an invariant catches what it's there for.

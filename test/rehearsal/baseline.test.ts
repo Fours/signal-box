@@ -55,7 +55,8 @@ describe('the baseline', () => {
   });
 
   it.each(BASELINE)('$name: its shrunk line has its lie, printed at the baseline', (b) => {
-    expect(scenarioOfLine(b.line)).toEqual({ mode: b.mode, scenarioVersion: BASELINE_CODE });
+    expect(scenarioOfLine(b.line)).toMatchObject({ mode: b.mode, scenarioVersion: BASELINE_CODE });
+    expect(scenarioOfLine(b.line).violation?.invariant).toBe(b.invariant);
     expect(planOf(b.line).map((f) => f.world)).toContain(b.lie);
     expect(b.shrunkTo).toBeLessThanOrEqual(b.faults);
   });

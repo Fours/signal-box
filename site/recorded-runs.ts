@@ -1,6 +1,6 @@
 // The recorded runs the site plays (milestone 4, T7): every run listed in the newest
-// docs/decisions/data/0021-runs-<date>/index.json, served at runs/<name>.json, with the list at
-// runs/index.json. The build fails if one listed is missing or isn't a recorded run, so the site
+// docs/decisions/data/0021-runs-<date>/index.json, and from milestone 5's T9 in each of
+// `RUN_FOLDERS` too, served at runs/<name>.json, with one list of them all at runs/index.json. The build fails if one listed is missing or isn't a recorded run, so the site
 // never offers a run it can't play. The check is the shape the worker's `recordedRunOf` checks,
 // written again here, since the build's config can't reach src/ (eslint/fences.js);
 // test/worker/recorded.test.ts checks each run deeply.
@@ -15,6 +15,42 @@ export function runsFolder(data: string): string | null {
     .sort();
   const newest = folders.at(-1);
   return newest === undefined ? null : join(data, newest);
+}
+
+/**
+ * Milestone 5's folders of recorded runs, under the data folder, in the order the site lists them:
+ * the baseline's lies before the fix (0022), the same lines after it, the limits, the planted bugs,
+ * and the bugs the hunt found (0026).
+ */
+export const RUN_FOLDERS = [
+  '0022-baseline/runs',
+  '0026-after',
+  '0026-limits',
+  '0022-planted',
+  '0026-runs',
+] as const;
+
+/**
+ * Every run the site serves: the newest of milestone 4's folders and each of `RUN_FOLDERS`, checked,
+ * with one list of them all.
+ * @throws Error for a folder that's missing, a run that's malformed, or a name served twice.
+ */
+export function allRuns(data: string): { index: string; runs: Map<string, string> } {
+  const newest = runsFolder(data);
+  if (newest === null) throw new Error(`No recorded runs in ${data}`);
+  const folders = [newest, ...RUN_FOLDERS.map((f) => join(data, f))];
+  const listed: unknown[] = [];
+  const runs = new Map<string, string>();
+  for (const folder of folders) {
+    if (!existsSync(folder)) throw new Error(`The recorded runs in ${folder} are missing`);
+    const checked = checkedRuns(folder);
+    listed.push(...(JSON.parse(checked.index) as unknown[]));
+    for (const [name, text] of checked.runs) {
+      if (runs.has(name)) throw new Error(`Two recorded runs are named ${name}`);
+      runs.set(name, text);
+    }
+  }
+  return { index: `${JSON.stringify(listed, null, 2)}\n`, runs };
 }
 
 /** Why the text of `name`'s file isn't a recorded run, or undefined if it is. */
@@ -69,13 +105,9 @@ export function checkedRuns(folder: string): { index: string; runs: Map<string, 
   return { index, runs };
 }
 
-/** Serves the newest recorded runs at runs/, checked, in the build and the dev server. */
+/** Serves every recorded run at runs/, checked, in the build and the dev server. */
 export function recordedRuns(data: string): Plugin {
-  const load = () => {
-    const folder = runsFolder(data);
-    if (folder === null) throw new Error(`No recorded runs in ${data}`);
-    return checkedRuns(folder);
-  };
+  const load = () => allRuns(data);
   return {
     name: 'signal-box:recorded-runs',
     generateBundle() {

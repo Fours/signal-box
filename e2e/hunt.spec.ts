@@ -7,6 +7,10 @@ import { expect, test, type Page } from '@playwright/test';
 // page offers to paste, u2 braking late by twice the shortest overlap, stops at the overrun on the
 // code the site runs. Against the deployed site, `npm run test:e2e:live`, this is T9's check that
 // every entry plays.
+//
+// Milestone 5, T9: "Wrong-side failures". Each baseline lie's run again on the fixed code plays to
+// its end with nothing broken, and draws what the fix did. Each limit's run stops at its violation,
+// and the log says the site's invariants expect it, and why.
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -16,6 +20,29 @@ const recorded = [...page.matchAll(/href="(\/\?speed=16#recorded=([a-z0-9-]+))"/
   href: m[1] ?? '',
   name: m[2] ?? '',
 }));
+
+/** The names of the runs in one of milestone 5's folders, from its index. */
+const namesIn = (folder: string): Set<string> =>
+  new Set(
+    (
+      JSON.parse(
+        readFileSync(
+          new URL(`../docs/decisions/data/${folder}/index.json`, import.meta.url),
+          'utf8',
+        ),
+      ) as { name: string }[]
+    ).map((e) => e.name),
+  );
+const after = namesIn('0026-after');
+const limits = namesIn('0026-limits');
+
+/** What each run again on the fixed code draws once it has played. */
+const fixed: Record<string, string> = {
+  'track-circuit-clear-unnoticed-after': '[data-section="L_T5"][data-suspect]',
+  'detection-stuck-unnoticed-after': '[data-points="T_P4"][data-out-of-correspondence]',
+  'obstruction-struck-after': '[data-train="u2"][data-emergency]',
+  'detection-stuck-authority-after': '[data-points="L_P3"][data-hidden]',
+};
 
 const timeline = (p: Page) => p.getByRole('region', { name: 'Timeline' });
 const log = (p: Page) => p.getByRole('region', { name: 'Log' });
@@ -66,12 +93,41 @@ test('lists every recorded run, with no small-screen note on a desktop', async (
   await p.goto('/hunt/');
   await expect(p.getByRole('heading', { name: 'What the hunt found', level: 1 })).toBeVisible();
   await expect(p.locator('article.bug')).toHaveCount(recorded.length);
-  expect(recorded.length).toBe(32);
+  expect(recorded.length).toBe(80);
+  expect(Object.keys(fixed).sort()).toEqual([...after].sort());
   await expect(p.getByRole('link', { name: 'Watch it' })).toHaveCount(recorded.length + 1);
   await expect(p.locator('.wide').first()).toBeHidden();
 });
 
-for (const { href, name } of recorded) {
+/** Waits for the run to stop at its end, paused, with no violation. */
+async function stopsAtEnd(p: Page): Promise<void> {
+  await expect(p.getByRole('button', { name: 'Pause', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+    { timeout: 60_000 },
+  );
+  await expect(timeline(p).locator('[data-mark="violation"]')).toHaveCount(0);
+  await expect(drawing(p).locator('[data-violation]')).toHaveCount(0);
+}
+
+for (const { href, name } of recorded.filter((r) => after.has(r.name))) {
+  test(`${name}'s "Watch it" plays its run on the fixed code to its end, nothing broken`, async ({
+    page: p,
+  }) => {
+    const errors: string[] = [];
+    p.on('pageerror', (error) => errors.push(error.message));
+    await p.goto(href.replace('speed=16', 'speed=256'));
+    await expect(timeline(p)).toHaveClass(/replay/, { timeout: 60_000 });
+    await expect(log(p)).toContainText(`Playing the recorded run ${name}`);
+    await stopsAtEnd(p);
+    await expect(drawing(p).locator(fixed[name] ?? 'nothing')).not.toHaveCount(0);
+    await expect(log(p)).not.toContainText('Violation: ');
+    await expect(log(p)).not.toContainText("didn't happen here");
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const { href, name } of recorded.filter((r) => !after.has(r.name))) {
   test(`${name}'s "Watch it" plays its recorded run to its violation, drawn`, async ({
     page: p,
   }) => {
@@ -85,6 +141,10 @@ for (const { href, name } of recorded) {
     // A section is a line, which Playwright counts as hidden, having no height: counted instead.
     await expect(drawing(p).locator('[data-violation]')).not.toHaveCount(0);
     await expect(log(p)).toContainText('Violation: ');
+    if (limits.has(name)) {
+      await expect(log(p)).toContainText("The site's invariants expect this one: ");
+      await expect(log(p)).not.toContainText("didn't happen here");
+    }
     expect(errors).toEqual([]);
   });
 }
