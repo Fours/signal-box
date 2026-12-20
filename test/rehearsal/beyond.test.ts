@@ -66,7 +66,10 @@ const spawnedAt = (time: number): HistoryEntry => ({
   inc: 0,
   event: { type: 'spawned', at: time, path: '/system/sharding/area/5/junction', seq: 1 },
 });
-/** A report from a train reaching the junction's actor, as the history records its delivery. */
+/**
+ * A report from a train reaching the junction's actor, as the history records its delivery: sent
+ * 0.1 s before, the train standing.
+ */
 const reportIn = (time: number, train: string): HistoryEntry => ({
   kind: 'event',
   time,
@@ -77,7 +80,7 @@ const reportIn = (time: number, train: string): HistoryEntry => ({
     at: time,
     path: '/system/sharding/area/5/junction',
     id: time,
-    message: { type: 'report', train },
+    message: { type: 'report', train, sentAt: time - 100, speed: 0 },
   },
 });
 const clearAt = (id: string): Indication => ({ kind: 'section', id, occupied: false });
@@ -133,12 +136,16 @@ describe('unseenUnheard', () => {
     expect(judge(records('J_T1', true), appends(), collision('J_T1'))).toBeUndefined();
   });
 
-  it('does not mark it with the train heard: the area holding authority for it', () => {
+  it('does not mark it with the train heard: the area holding authority for it, its radio working', () => {
     const known = [
       ...appends(),
       inJunction(4_000, { type: 'trainRegistered', train: 'u1', berth: 'J_S1' }),
     ];
-    expect(judge(records(), known, collision('J_T1'))).toBeUndefined();
+    expect(judge(records('J_T1', true), known, collision('J_T1'))).toBeUndefined();
+    // Holding authority for a train is no hearing it: with its radio cut, it's whether a report
+    // reached the area (T8's last round: seed 2777 of chaos `heavy`, the terminus started knowing
+    // u2, whose radio had been cut 12 s).
+    expect(judge(records(), known, collision('J_T1'))).toMatchObject({ limit: 'unseenUnheard' });
   });
 
   it('under a radio fault, counts the train heard only if a report reached the area in time (T8)', () => {
@@ -157,6 +164,45 @@ describe('unseenUnheard', () => {
     expect(judgeWith([reportIn(10_000, 'u2'), reportIn(1_000, 'u1')])).toMatchObject({
       limit: 'unseenUnheard',
     });
+    // Nor one that reached it in time, sent before the train came onto the section: it can't
+    // show the train there (T8's last round: seeds 2498 and 1971 of heavy).
+    const sentBefore = reportIn(10_000, 'u1') as HistoryEntry & { event: { message: object } };
+    const old = {
+      ...sentBefore,
+      event: { ...sentBefore.event, message: { ...sentBefore.event.message, sentAt: 900 } },
+    } as HistoryEntry;
+    expect(judgeWith([old])).toMatchObject({ limit: 'unseenUnheard' });
+  });
+
+  it('under the cluster losing frames or partitioned, counts the train heard only by a report (T8)', () => {
+    // T8's last round: seed 3591 of chaos heavy, frames lost between the nodes as u2's reports
+    // went to the terminus. Here a loss runs from 1.5 s for 30 s, u1's radio working.
+    const lossy = (fault: Record<string, unknown>): HistoryEntry => ({
+      kind: 'fault',
+      time: 1_500,
+      index: 0,
+      phase: 'begin',
+      fault: { at: 1_500, ...fault, ms: 30_000 } as never,
+    });
+    const judgeWith = (fault: Record<string, unknown>, extra: HistoryEntry[] = []) =>
+      limitsOf(
+        layout,
+        history({
+          records: records('J_T1', true),
+          appends: appends(),
+          extra: [lossy(fault), ...extra],
+        }),
+        { noticeMs },
+      )(collision('J_T1'));
+    for (const fault of [
+      { lose: { between: ['plant', 'node-1'], rate: 0.5 } },
+      { partition: [['plant'], ['node-1']] },
+    ]) {
+      expect(judgeWith(fault)).toMatchObject({ limit: 'unseenUnheard' });
+      expect(judgeWith(fault, [reportIn(10_000, 'u1')])).toBeUndefined();
+    }
+    // A fault that loses nothing is no radio fault.
+    expect(judgeWith({ jump: 200 })).toBeUndefined();
   });
 
   it('marks a train the area holds authority for, once restarted, until its next report (T8)', () => {
@@ -366,6 +412,73 @@ describe('unseenUnheard', () => {
     expect(judge(under(1_800), appends(false), collision('J_T1'))).toBeUndefined();
   });
 
+  it('marks a train moving on, its tail under the lie, that no fresh report showed there (T8)', () => {
+    // T8's last round: seed 3165 of lies, u1's tail 30 m from leaving L_T5, its report delayed
+    // 6.5 s. Here u1's head runs on into J_T2 at 1.5 s, and J_T1's track circuit lies under its
+    // tail from 2 s, the junction up throughout.
+    const leaving: PlantRecord[] = [
+      placed(1_000, 'u1', ['J_T1'], 'up'),
+      entered(1_500, 'u1', 'J_T2', 'up'),
+      begin(2_000, 1, lie),
+      hiding(2_000, 1),
+    ];
+    const judged = (extra: HistoryEntry[], seen: Append[] = appends(false)) =>
+      limitsOf(layout, history({ records: leaving, appends: seen, extra }), { noticeMs })(
+        collision('J_T1'),
+      );
+    expect(judged([])).toEqual({
+      limit: 'unseenUnheard',
+      why: "J_T1's track circuit read clear under u1, which has no axle counter; it had moved on into the next section, so area junction took the lie for its tail leaving, and couldn't hear it",
+    });
+    // A fresh report putting it there: heard.
+    expect(judged([reportIn(2_500, 'u1')])).toBeUndefined();
+    // One delayed past the area's 2 s, stale as it came: not.
+    const delayed = reportIn(2_500, 'u1') as HistoryEntry & { event: { message: object } };
+    const stale = {
+      ...delayed,
+      event: { ...delayed.event, message: { ...delayed.event.message, sentAt: 400 } },
+    } as HistoryEntry;
+    expect(judged([stale])).toMatchObject({ limit: 'unseenUnheard' });
+    // Nor once the area suspected the section.
+    const suspected = [
+      ...appends(false),
+      inJunction(2_500, { type: 'sectionSuspect', section: 'J_T1', why: 'vanished' }),
+    ];
+    expect(judged([], suspected)).toBeUndefined();
+  });
+
+  it('marks a train placed with no computer or no radio running, until both are (T8)', () => {
+    // T8's last round: seed 2090 of lies, b1 placed 6.4 s before its computer; seed 1658 of heavy,
+    // b2's radio 3 s after. Here u1's radio works, and the junction restarts at 3 s.
+    const spawned = (kind: 'train' | 'radio', time: number): HistoryEntry => ({
+      kind: 'event',
+      time,
+      node: 'node-1',
+      inc: 0,
+      event: { type: 'spawned', at: time, path: `/system/sharding/${kind}/0/u1`, seq: 1 },
+    });
+    const judged = (extra: HistoryEntry[]) =>
+      limitsOf(layout, history({ records: records('J_T1', true), appends: appends(), extra }), {
+        noticeMs,
+      })(collision('J_T1'));
+    // Both running a moment before it was placed, at 1 s: heard.
+    expect(judged([spawned('train', 900), spawned('radio', 900)])).toBeUndefined();
+    // Its computer, or its radio, not until 25 s: unheard.
+    expect(judged([spawned('train', 25_000), spawned('radio', 900)])).toMatchObject({
+      limit: 'unseenUnheard',
+    });
+    expect(judged([spawned('train', 900), spawned('radio', 25_000)])).toMatchObject({
+      limit: 'unseenUnheard',
+    });
+    // Started at 5 s, and nothing reached the area since: a report must reach for it to be heard.
+    expect(judged([spawned('train', 5_000), spawned('radio', 900)])).toMatchObject({
+      limit: 'unseenUnheard',
+    });
+    expect(
+      judged([spawned('train', 5_000), spawned('radio', 900), reportIn(6_000, 'u1')]),
+    ).toBeUndefined();
+  });
+
   it("counts a cab held as unheard from the cab's hold time before it held (T8)", () => {
     // The cab holds once it has heard nothing for its hold time, so its computer was silent from
     // then: here 2 s.
@@ -474,6 +587,23 @@ describe('bypassedAndStuck', () => {
 
   it('does not mark stuck detection that began once the bypass had ended', () => {
     expect(judge(handover(3_500), [], runThrough)).toBeUndefined();
+  });
+
+  it('marks a bypass whose motor was stuck as it began, though freed before it hid (T8)', () => {
+    // T8's last round: seed 3273 of chaos heavy, L_P1's motor freed 0.3 s before the bypass
+    // reported it reverse, mid-throw. Here J_P1's motor is stuck from 0.5 s to 3.7 s, the bypass
+    // begins at 1 s, and hides from 4 s.
+    const bypass: RailwayFault = { kind: 'detectionBypassed', points: 'J_P1' };
+    const stuck: RailwayFault = { kind: 'pointsStuck', points: 'J_P1' };
+    const freed = (from: number, to: number): PlantRecord[] => [
+      begin(from, 1, stuck),
+      { at: to, type: 'fault', id: 1, phase: 'end', fault: stuck },
+      begin(1_000, 2, bypass),
+      hiding(4_000, 2),
+    ];
+    expect(judge(freed(500, 3_700), [], runThrough)).toMatchObject({ limit: 'bypassedAndStuck' });
+    // Freed before the bypass began, it reported working points.
+    expect(judge(freed(200, 900), [], runThrough)).toBeUndefined();
   });
 });
 
@@ -615,6 +745,37 @@ describe('areaAway (T8)', () => {
   });
 });
 
+describe('areaAway: points stuck while it was away (T8)', () => {
+  // T8's last round: seed 3019 of heavy, J_P2's motor stuck normal and its detection stuck reverse
+  // with the junction's node killed; the junction came back and trusted J_P2 detected where it had
+  // thrown it. Here J_P1's motor sticks at 1 s and its detection sticks reverse at 2 s.
+  const runThrough: RailwayViolation = {
+    invariant: 'noRunThrough',
+    message: 'Train u1 ran through trailing points J_P1',
+    time: 20_000,
+    about: { trains: ['u1'], points: ['J_P1'] },
+  };
+  const records = (motor = true): PlantRecord[] => [
+    ...(motor ? [begin(1_000, 1, { kind: 'pointsStuck', points: 'J_P1' })] : []),
+    begin(2_000, 2, { kind: 'detectionStuck', points: 'J_P1', position: 'reverse' }),
+    hiding(2_000, 2),
+  ];
+  const back = (at: number): Append => inJunction(at, { type: 'started' });
+
+  it('marks detection stuck on stuck points before the area came back', () => {
+    expect(judge(records(), [back(5_000)], runThrough)).toEqual({
+      limit: 'areaAway',
+      why: "points J_P1' detection stuck reverse while their motor was stuck, before area junction came back at 5.0 s and trusted them detected where it had thrown them",
+    });
+  });
+
+  it('does not mark it with the area there throughout, back before, or the motor working', () => {
+    expect(judge(records(), [], runThrough)).toBeUndefined();
+    expect(judge(records(), [back(1_500)], runThrough)).toBeUndefined();
+    expect(judge(records(false), [back(5_000)], runThrough)).toBeUndefined();
+  });
+});
+
 describe('stopUnheard (T8)', () => {
   // Seed 897 of heavy, shrunk: u1's radio was cut 29 s before an obstruction appeared 114 m ahead
   // of it at 13 m/s, room enough to stop, and stayed cut until after it struck it.
@@ -654,6 +815,56 @@ describe('stopUnheard (T8)', () => {
     expect(judge(struck([radioCut(31_000, 'u1')]), [], v)).toBeUndefined();
     // Heard throughout: the area had every chance.
     expect(judge(struck([]), [], v)).toBeUndefined();
+  });
+
+  describe('a stop lost (T8)', () => {
+    // T8's last round: seed 1162 of heavy, u2's stop journaled 6 ms after the obstruction fell on
+    // T_T16, and reaching it 22 s later under a 59% radio loss. Here the junction stops u1 0.1 s
+    // after the obstruction appears, 114 m ahead at 13 m/s, which stops in 70 m, under a loss.
+    const loss = begin(1_200, 2, { kind: 'radioLoss', train: 0, loss: 0.6 }, { train: 'u1' });
+    const stopped = (at: number): Append[] => [
+      inJunction(1_000, { type: 'trainRegistered', train: 'u1', berth: 'J_S1' }),
+      inJunction(at, {
+        type: 'emergencyStopped',
+        train: 'u1',
+        version: 3,
+        at: { section: 'J_T14', direction: 'down' },
+        cause: { section: 'J_T1', why: 'occupied' },
+      }),
+    ];
+    const train = (
+      at: number,
+      message: Readonly<Record<string, string | number>>,
+    ): HistoryEntry => ({
+      kind: 'event',
+      time: at,
+      node: 'node-1',
+      inc: 0,
+      event: { type: 'delivered', at, path: '/system/sharding/train/0/u1', id: at, message },
+    });
+    const running = train(1_000, { type: 'odometry', train: 'u1', at: 1_000, speed: 13 });
+    const stop = (at: number) => train(at, { type: 'emergencyStop', train: 'u1' });
+    const lost = (cuts: PlantRecord[], appends: Append[], extra: HistoryEntry[]) =>
+      limitsOf(layout, history({ records: struck(cuts), appends, extra }), { noticeMs })(v);
+
+    it('marks one the area stopped the train for in time, its stop reaching it too late or never', () => {
+      expect(lost([loss], stopped(30_100), [running])).toEqual({
+        limit: 'stopUnheard',
+        why: 'area junction stopped u1 for the obstruction on J_T1 in time, but under a radio fault none reached it to stop short of it',
+      });
+      // 8 s on, it has run 104 m, 10 m short: too late.
+      expect(lost([loss], stopped(30_100), [running, stop(38_000)])).toMatchObject({
+        limit: 'stopUnheard',
+        why: expect.stringContaining('the first reached it at 38.0 s, too late') as unknown,
+      });
+    });
+
+    it('does not mark one whose stop reached it in time, or stopped late, or with no radio fault', () => {
+      // 1 s on, 101 m short: room to stop.
+      expect(lost([loss], stopped(30_100), [running, stop(31_000)])).toBeUndefined();
+      expect(lost([loss], stopped(34_000), [running])).toBeUndefined();
+      expect(lost([], stopped(30_100), [running])).toBeUndefined();
+    });
   });
 });
 

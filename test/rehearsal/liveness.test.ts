@@ -6,7 +6,7 @@
 // run of the rush with no faults. Milestone 5, T4: a standstill while an area still suspects a
 // section it suspected before the faults ended is expected (decision 0023). T5: so is one while
 // an area holds points out of correspondence as it did before they ended (decision 0010).
-import type { HistoryEntry } from '@kylewillett/troupe/rehearsal';
+import type { History, HistoryEntry } from '@kylewillett/troupe/rehearsal';
 import { describe, expect, it } from 'vitest';
 import { dispatcherStreamId, type DispatcherEvent } from '../../src/dispatcher/index.js';
 import { areaModel, areaStreamId, type InterlockingEvent } from '../../src/interlocking/index.js';
@@ -141,6 +141,51 @@ describe('timetableRecovers', () => {
     // Cleared before the standstill was judged, it's a violation, as is one suspected only after.
     expect(judged([suspect, cleared(500_000)])[0]?.expected).toBeUndefined();
     expect(judged([{ ...suspect, time: 450_000 }])[0]?.expected).toBeUndefined();
+  });
+
+  it('counts a suspicion an area away as the faults ended had within its cycle of coming back (T8)', () => {
+    // T8's last round: seed 2621 of chaos all, the terminus back 1 s after a kill ended, and
+    // finding a failed track circuit's clearing with nothing to explain it. Here the single line's
+    // node is killed at 390 s, the faults end at 400 s, and it starts again at 401 s.
+    const single = areaStreamId(layout, 'single');
+    const started = (time: number): Append => ({
+      time,
+      stream: single,
+      events: [{ type: 'started' }],
+    });
+    const suspect = (time: number): Append => ({
+      time,
+      stream: single,
+      events: [{ type: 'sectionSuspect', section: 'L_T4', why: 'vanished' }],
+    });
+    const killed: HistoryEntry = {
+      kind: 'stop',
+      time: 390_000,
+      node: 'node-1',
+      inc: 0,
+      why: 'killed',
+    };
+    const records = [...trip1.slice(0, 2), until(1_200_000)];
+    // With the kill in time order among the area's appends, as Rehearsal writes it.
+    const inOrder = (h: History): History => {
+      const [run, ...rest] = h;
+      const journal = rest.filter((e) => e.kind === 'journal');
+      const timed = rest.filter((e) => e.kind !== 'journal').sort((a, b) => a.time - b.time);
+      return [run as HistoryEntry, ...timed, ...journal];
+    };
+    const judged = (at: number) =>
+      recovers.check(
+        inOrder(
+          history({
+            records,
+            appends: [started(100), started(401_000), suspect(at)],
+            extra: [killed, healed(400_000)],
+          }),
+        ),
+      )[0]?.expected;
+    expect(judged(401_200)).toContain('L_T4 (since 401.2 s) was still suspect');
+    // Once its cycle had passed, it heard what the faults left: a suspicion of its own since.
+    expect(judged(401_600)).toBeUndefined();
   });
 
   it('marks a standstill as expected while points stay out of correspondence from before the faults ended (milestone 5, T5)', () => {

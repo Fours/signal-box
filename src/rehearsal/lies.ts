@@ -4,6 +4,7 @@
 // track circuit reading clear over clear track, has no stretch. T2 counts them to set the weights,
 // and T3's `liesNoticed` judges each stretch, on the plant's record and the area's journal.
 import type { History } from '@kylewillett/troupe/rehearsal';
+import type { Occupancy } from '../interlocking/index.js';
 import type { Layout } from '../layout/index.js';
 import type { LieKind, PlantRecord, RailwayFault } from '../plant/index.js';
 import type { PlantedBug } from '../sim/planted.js';
@@ -230,8 +231,12 @@ function unnoticed(
 ): RailwayViolation[] {
   const { fault } = lie;
   const noticed = noticedBy(area, fault);
+  const blind = [
+    ...area.away,
+    ...('section' in fault ? unknownIn(area.occupied.get(fault.section)) : []),
+  ];
   return lie.hid.flatMap((stretch): RailwayViolation[] => {
-    const missed = missedIn(area, noticed, stretch, stretch.to ?? end, noticeMs);
+    const missed = missedIn(area, blind, noticed, stretch, stretch.to ?? end, noticeMs);
     if (missed === undefined) return [];
     // Only the trains it hid as the clock began: one that came onto the section since has
     // `noticeMs` of its own (T8's hunt: seed 73 of `heavy` on tight timings, a lie over an
@@ -259,10 +264,15 @@ function unnoticed(
  * knows nothing until the field reports again. A lie that begins to hide before the area's first
  * `started` is judged from that start: until then there's no area to notice it (T5). Nor is the
  * area judged while it's away, as `AreaBeliefs.away` has it, its node killed or paused, cut off
- * from the database or the plant: the clock starts again as it comes back (T8). A journal with no `started` at all, as a hand-written one may be, is judged from the lie.
+ * from the database or the plant: the clock starts again as it comes back (T8). Nor while the
+ * section is unknown to it, which is occupied to the area, as when its field hasn't reported since
+ * it started: the clock starts again as it knows it (T8's last round: seed 1314 of chaos `heavy`,
+ * the terminus started with no field to hear for 3 s). `blind` holds both. A journal with no
+ * `started` at all, as a hand-written one may be, is judged from the lie.
  */
 function missedIn(
   area: AreaBeliefs,
+  blind: readonly { readonly from: number; readonly to: number | null }[],
   noticed: Timeline<boolean>,
   stretch: Stretch,
   to: number,
@@ -271,15 +281,15 @@ function missedIn(
   const first = area.started[0];
   const begun = first === undefined || first <= stretch.from;
   const inside = (t: number) => t > stretch.from && t < to;
-  const awayAt = (t: number) => area.away.some((a) => a.from <= t && (a.to === null || t < a.to));
+  const awayAt = (t: number) => blind.some((a) => a.from <= t && (a.to === null || t < a.to));
   const starts = [
     ...(begun ? [stretch.from] : []),
     ...area.started.filter(inside),
-    ...area.away.flatMap((a) => (a.to !== null && inside(a.to) ? [a.to] : [])),
+    ...blind.flatMap((a) => (a.to !== null && inside(a.to) ? [a.to] : [])),
   ]
     .filter((t) => !awayAt(t))
     .sort((a, b) => a - b);
-  const leaves = area.away.map((a) => a.from).filter(inside);
+  const leaves = blind.map((a) => a.from).filter(inside);
   for (const [i, from] of starts.entries()) {
     const deadline = from + noticeMs;
     const next = Math.min(
@@ -290,6 +300,24 @@ function missedIn(
     if (firstIn(noticed, from, deadline, (n) => n) === undefined) return deadline;
   }
   return undefined;
+}
+
+/** The stretches an occupancy timeline reads unknown. */
+function unknownIn(
+  timeline: Timeline<Occupancy> | undefined,
+): { readonly from: number; readonly to: number | null }[] {
+  if (timeline === undefined) return [];
+  const stretches: { from: number; to: number | null }[] = [];
+  let open: number | null = timeline.initial === 'unknown' ? 0 : null;
+  for (const c of timeline.changes) {
+    if (c.value === 'unknown' && open === null) open = c.time;
+    if (c.value !== 'unknown' && open !== null) {
+      stretches.push({ from: open, to: c.time });
+      open = null;
+    }
+  }
+  if (open !== null) stretches.push({ from: open, to: null });
+  return stretches;
 }
 
 /** The trains on any of the sections at some moment from `from` to `to`, in id order. */

@@ -343,8 +343,7 @@ export function suspicionOutlasting(
   time: number,
 ): string[] {
   return outlastingIn(
-    [...beliefs.values()].map((b) => b.suspect),
-    healed,
+    [...beliefs.values()].map((b) => [b.suspect, heardBy(b, healed)] as const),
     time,
   );
 }
@@ -360,8 +359,7 @@ export function correspondenceOutlasting(
   time: number,
 ): string[] {
   return outlastingIn(
-    [...beliefs.values()].map((b) => b.lostPoints),
-    healed,
+    [...beliefs.values()].map((b) => [b.lostPoints, heardBy(b, healed)] as const),
     time,
   );
 }
@@ -392,19 +390,30 @@ export function stopsOutlasting(
 }
 
 /**
- * The ids true in a timeline from before `healed` until `time` without a break: from before the
- * area could hear the faults end, that is, within its cycle after, since what the field reports of
- * a fault's end is what shows it what the fault did (T8's hunt: points whose detection stuck mid
- * throw read out of correspondence as the lie ended, 6 ms after the faults did).
+ * When an area could first hear what the faults did, once they ended at `healed`: within its
+ * cycle after, since what the field reports of a fault's end is what shows it what the fault did
+ * (T8's hunt: points whose detection stuck mid throw read out of correspondence as the lie ended,
+ * 6 ms after the faults did). An area away as they ended hears it within a cycle of coming back
+ * (T8's last round: seed 2621 of chaos `all`, the terminus back 1 s after a kill ended, and finding
+ * a failed track circuit's clearing with nothing to explain it).
+ */
+function heardBy(beliefs: AreaBeliefs, healed: number): number {
+  const away = beliefs.away.find((a) => a.from <= healed && (a.to === null || a.to > healed));
+  const back = away === undefined ? healed : (away.to ?? Infinity);
+  return back + DEFAULT_AREA_CYCLE_MS;
+}
+
+/**
+ * The ids true in a timeline from before an area could hear the faults end, as `heardBy` says,
+ * until `time` without a break.
  */
 function outlastingIn(
-  timelines: readonly ReadonlyMap<string, Timeline<boolean>>[],
-  healed: number,
+  timelines: readonly (readonly [ReadonlyMap<string, Timeline<boolean>>, number])[],
   time: number,
 ): string[] {
   const found: string[] = [];
-  const heard = Math.min(healed + DEFAULT_AREA_CYCLE_MS, time);
-  for (const map of timelines) {
+  for (const [map, by] of timelines) {
+    const heard = Math.min(by, time);
     for (const [section, timeline] of map) {
       if (!valueAt(timeline, heard) || !valueAt(timeline, time)) continue;
       if (timeline.changes.some((c) => c.time > heard && c.time <= time && !c.value)) continue;
@@ -738,8 +747,10 @@ function suspectHolding(
   let beliefs: ReadonlyMap<string, AreaBeliefs> | undefined;
   return (area, locked) => {
     beliefs ??= areaBeliefs(layout, history, planted);
-    const suspect = [...(beliefs.get(area)?.suspect ?? [])].filter(([s]) => locked.includes(s));
-    const outlasting = outlastingIn([new Map(suspect)], healed, end);
+    const b = beliefs.get(area);
+    if (b === undefined) return undefined;
+    const suspect = [...b.suspect].filter(([s]) => locked.includes(s));
+    const outlasting = outlastingIn([[new Map(suspect), heardBy(b, healed)]], end);
     if (outlasting.length === 0) return undefined;
     const one = outlasting.length === 1;
     return `${outlasting.join(', ')} ${one ? 'was' : 'were'} still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)`;

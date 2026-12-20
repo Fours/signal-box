@@ -101,7 +101,20 @@ describe('liesNoticed', () => {
     hiding(2_000, 1),
     hiding(to, 1, false),
   ];
-  const up = indicated(500, { kind: 'section', id: 'J_T2', occupied: false });
+  // Both its detectors read as the area starts: one left unknown is occupied to the area, and the
+  // lie hides nothing from it (T8).
+  const up = indicated(
+    500,
+    { kind: 'section', id: 'J_T2', occupied: false },
+    { kind: 'axleCounter', id: 'J_T2', occupied: false, disturbed: false },
+  );
+  // The area starting at `time`, and its field reporting at once: until it does, the section is
+  // unknown to the area, and the clock waits (T8).
+  const startedAt = (time: number): Append => ({
+    time,
+    stream: junction,
+    events: [{ type: 'started' }, ...up.events],
+  });
   const check = (records: PlantRecord[], appends: Append[]) =>
     invariant.check(history({ records, appends }));
 
@@ -163,18 +176,24 @@ describe('liesNoticed', () => {
   });
 
   it('starts the clock again when the area starts again', () => {
-    const restarted: Append = { time: 4_000, stream: junction, events: [{ type: 'started' }] };
+    const restarted = startedAt(4_000);
     expect(check(lie(6_500), [up, restarted])).toEqual([]);
     expect(check(lie(7_500), [up, restarted]).map((v) => v.time)).toEqual([7_000]);
+    // Its field not heard again, it can't notice: the section is unknown, which is occupied to it,
+    // and the lie hides nothing from it until the field reports (T8's last round: seed 1314 of
+    // chaos `heavy`).
+    const blind: Append = { time: 4_000, stream: junction, events: [{ type: 'started' }] };
+    expect(check(lie(), [up, blind])).toEqual([]);
+    expect(check(lie(), [up, blind, { ...up, time: 9_000 }]).map((v) => v.time)).toEqual([12_000]);
   });
 
   it("judges a lie begun before its area's first start from that start (T5)", () => {
     // The hunt's seeds 14 and 59 of lies: the lie began before the area had ever run.
-    const first: Append = { time: 4_000, stream: junction, events: [{ type: 'started' }] };
-    expect(check(lie(6_500), [first, { ...up, time: 4_100 }])).toEqual([]);
-    expect(check(lie(7_500), [first, { ...up, time: 4_100 }]).map((v) => v.time)).toEqual([7_000]);
+    const first = startedAt(4_000);
+    expect(check(lie(6_500), [first])).toEqual([]);
+    expect(check(lie(7_500), [first]).map((v) => v.time)).toEqual([7_000]);
     // Started before the lie, it's judged from the lie, as ever.
-    const before: Append = { ...first, time: 400 };
+    const before: Append = { time: 400, stream: junction, events: [{ type: 'started' }] };
     expect(check(lie(), [before, up]).map((v) => v.time)).toEqual([5_000]);
   });
 
@@ -250,11 +269,7 @@ describe('liesNoticed', () => {
 
   describe('while its area is away (T8)', () => {
     // The junction journals on node-1, so that's the node it runs on. Its lie runs from 2 s.
-    const restarted = (time: number): Append => ({
-      time,
-      stream: junction,
-      events: [{ type: 'started' }],
-    });
+    const restarted = startedAt;
     /** A history with entries put in at their times, as Rehearsal writes them, before its journal. */
     const withEntries = (h: History, entries: readonly HistoryEntry[]): History => {
       const [run, ...rest] = h;
@@ -321,12 +336,16 @@ describe('liesNoticed', () => {
       expect(judge(lie(), [up], [{ ...lost, target: 'area-network-single@1+1' }])).toEqual([5_000]);
     });
 
-    it('and as a fault that cut it off ends: its node or the plant’s paused, cut or its disk hung', () => {
+    it('and as a fault that cut it off ends: its node or the plant’s paused, cut or its disk hung or slow', () => {
       const cuts = [
         { pause: 'node-1' },
         { cut: 'node-1' },
         { disk: 'hang', node: 'node-1' },
         { disk: 'hang' },
+        // Slow, it journals late, and acts on what it learns only once journaled (T8's last
+        // round: seed 4499 of heavy, appends taking 0.4 to 2.2 s).
+        { disk: 'slow', node: 'node-1', latencyMs: [400, 2_200] },
+        { disk: 'slow', latencyMs: [400, 2_200] },
         { pause: 'plant' },
         { cut: 'plant' },
         { disk: 'hang', node: 'plant' },
@@ -350,6 +369,13 @@ describe('liesNoticed', () => {
       ]) {
         expect(judge(lie(), [up], [fault(1_500, { ...cut, ms: 4_000 })])).toEqual([5_000]);
       }
+      // Under way as the area started on its node, it cuts it off as surely (T8's last round:
+      // seed 4881 of lies, the junction started on node-1 inside a partition from the plant).
+      const before = [fault(200, { partition: [['plant'], ['node-1', 'node-2']], ms: 5_300 })];
+      expect(judge(lie(8_000), [up], before)).toEqual([]);
+      expect(judge(lie(9_000), [up], before)).toEqual([8_500]);
+      // Over by then, it's nothing to it.
+      expect(judge(lie(), [up], [fault(100, { pause: 'node-1', ms: 300 })])).toEqual([5_000]);
     });
 
     it('and as a one-way cut from it to the plant ends, if it follows straight on from one away', () => {

@@ -71,7 +71,7 @@ export interface AreaBeliefs {
    * When it couldn't notice anything, in order: from a kill or exit of the node it ran on, its actor
    * failing or stopping, or an append's reply being lost, until it journaled `started` again, or the
    * end of the history; and through a pause of that node or the plant's, a cut from the database or
-   * a disk hang on either, or a partition between the two (T8). Its journal can't show these: an
+   * a disk hung or slow on either, or a partition between the two (T8). Its journal can't show these: an
    * area that can't run or journal journals nothing.
    */
   readonly away: readonly { readonly from: number; readonly to: number | null }[];
@@ -263,10 +263,15 @@ function awayOf(
   const away: { from: number; to: number | null }[] = [];
   const untilStarted = (from: number) => ({ from, to: started.find((t) => t > from) ?? null });
   let host: string | undefined;
+  const underway: { fault: unknown; until: number }[] = [];
   for (const entry of history) {
     if (actorGone(entry, area, prefix)) away.push(untilStarted(entry.time));
+    note(underway, entry);
     if (entry.kind === 'db' && entry.op === 'journal.append') {
-      if (entry.target.startsWith(prefix) && entry.applied) host = entry.node;
+      if (entry.target.startsWith(prefix) && entry.applied && entry.node !== host) {
+        host = entry.node;
+        away.push(...cutAsItCame(underway, entry.time, host));
+      }
       continue;
     }
     if (host === undefined) continue;
@@ -281,6 +286,29 @@ function awayOf(
     }
   }
   return away.sort((a, b) => a.from - b.from);
+}
+
+/** A fault begun, with how long it lasts, kept as under way until it ends. */
+function note(underway: { fault: unknown; until: number }[], entry: History[number]): void {
+  if (entry.kind !== 'fault' || entry.phase !== 'begin') return;
+  const { ms } = entry.fault as { ms?: number };
+  if (typeof ms === 'number') underway.push({ fault: entry.fault, until: entry.time + ms });
+}
+
+/**
+ * The stretches the faults under way as an area came to `host` keep it away: one that cuts it off
+ * from the field, begun before it started there, does so as surely as one begun after (T8's last
+ * round: seed 4881 of `lies`, the junction started on node-1 inside a partition of the nodes from
+ * the plant, and heard the field only once it ended).
+ */
+function cutAsItCame(
+  underway: readonly { fault: unknown; until: number }[],
+  time: number,
+  host: string,
+): { from: number; to: number }[] {
+  return underway
+    .filter((u) => u.until > time && cutsOff(u.fault, host))
+    .map((u) => ({ from: time, to: u.until }));
 }
 
 /**
@@ -337,7 +365,7 @@ function actorGone(entry: History[number], area: AreaId, prefix: string): boolea
 
 /**
  * Whether a fault keeps an area on `host` from noticing anything: the node paused; cut off from
- * the database, or its disk hung, so it can journal nothing; the plant's node paused, cut off or
+ * the database, or its disk hung, so it can journal nothing, or slow, so it journals late; the plant's node paused, cut off or
  * its disk hung, so the field sends nothing; or a partition stopping the plant's frames reaching
  * it, so it hears nothing of the field or the trains.
  */
@@ -354,7 +382,11 @@ function cutsOff(fault: unknown, host: string): boolean {
   // holds its indications while that node is paused, cut off or its disk hangs (T8's hunt).
   const nodes = [host, PLANT_MEMBER];
   if (nodes.some((n) => f.pause === n || f.cut === n)) return true;
-  if (f.disk === 'hang' && (f.node === undefined || nodes.includes(f.node))) return true;
+  // A slow disk too, since T8's last round: the area journals what it learns before it acts on
+  // it, so with each append taking up to seconds it falls behind the field for as long as the
+  // fault lasts (seed 4499 of `heavy`, appends taking 0.4 to 2.2 s as u1 ran onto J_T5 under a lie).
+  const slowOrHung = f.disk === 'hang' || f.disk === 'slow';
+  if (slowOrHung && (f.node === undefined || nodes.includes(f.node))) return true;
   if (f.partition !== undefined) {
     const [side, other] = f.partition;
     const fromPlant = side.includes(PLANT_MEMBER) && other.includes(host);
