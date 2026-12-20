@@ -6,6 +6,12 @@
     "message": "The plant recorded train u1 striking the obstruction on T_T15"
   },
   {
+    "name": "behind-its-steps",
+    "bug": null,
+    "invariant": "noCollision",
+    "message": "The plant recorded train b2 striking the obstruction on J_T15"
+  },
+  {
     "name": "clear-under-tail",
     "bug": null,
     "invariant": "liesNoticed",

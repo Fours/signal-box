@@ -1278,4 +1278,30 @@ export const FOUND: readonly FoundBug[] = [
       'it stopped, and only the train that entered a route can stand in it.',
     test: 'test/interlocking/authority-fold.test.ts',
   },
+  {
+    name: 'behind-its-steps',
+    mix: 'heavy',
+    mode: 'chaos',
+    seed: 2432,
+    invariant: 'noCollision',
+    message: 'The plant recorded train b2 striking the obstruction on J_T15',
+    faults: 61,
+    shrunkTo: 3,
+    runs: 38,
+    line: 'eyJzZWVkIjoyNDMyLCJtb2RlIjoiY2hhb3MiLCJwbGFuIjpbeyJhdCI6MTgwNiwid29ybGQiOiJwb2ludHNVbmRldGVjdGVkIiwibXMiOjExNTM3NiwiZGF0YSI6eyJwb2ludHMiOiJKX1AzIn19LHsiYXQiOjEwNDIwOCwid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6ODg4NjAsImRhdGEiOnsidHJhaW4iOjAsImxvc3MiOjAuNzR9fSx7ImF0IjoxMTM3NzIsIndvcmxkIjoib2JzdHJ1Y3Rpb24iLCJtcyI6MTE2MjkwLCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxNSIsIm9mZnNldCI6Mzl9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub0NvbGxpc2lvbiIsIm1lc3NhZ2UiOiJUaGUgcGxhbnQgcmVjb3JkZWQgdHJhaW4gYjIgc3RyaWtpbmcgdGhlIG9ic3RydWN0aW9uIG9uIEpfVDE1In0sInNjZW5hcmlvVmVyc2lvbiI6ImZkNmMzNjYiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: 'fd6c366',
+    wrong:
+      'b2 ran under a 74% radio loss from 104.2 s, and the junction last heard it at 100.2 s, its ' +
+      'head in J_T8. b2 ran on into J_T13, and J_T8 was released behind it. At 113.8 s an ' +
+      "obstruction fell on J_T15, 349 m ahead of b2 at 20 m/s. The junction found b2's head off " +
+      "its steps and judged nothing, and stopped nothing until b2's next report reached it, from " +
+      'J_T15 at 128.4 s, too late: b2 struck the obstruction at 131.5 s. With the fix the junction ' +
+      'stops b2 at 113.8 s, but the loss keeps the stop from b2 until after the strike, which is ' +
+      "stopUnheard's stop lost.",
+    fix:
+      'A head behind its steps, in a section of its routes the area has released as the train left ' +
+      "it, is an old report's: the train has moved on into its first step, which counts as its own, " +
+      'and every step is counted from there.',
+    test: 'test/interlocking/emergency.test.ts',
+  },
 ];

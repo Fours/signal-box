@@ -330,6 +330,43 @@ describe('the steps ahead of a train', () => {
     // Its head on a section of the junction's off its steps: none.
     expect(from(head('J_T1', 100))).toEqual([]);
   });
+
+  it('for one whose report is from behind them, in its routes, are all of them (T8)', () => {
+    // T8's last round: seed 2432 of chaos heavy, b2's last report 14 s old under a radio loss, from
+    // J_T8, released since, and an obstruction falling on J_T15 ahead, which the junction never
+    // stopped b2 for. Here b2 holds J_S3-J_S6 to J_S8-J_J7, its steps left J_T13 to J_T16.
+    const junction = areaModel(builtIn('network'), 'junction');
+    const authority = {
+      version: 6,
+      routes: ['J_S3-J_S6', 'J_S6-J_S7', 'J_S7-J_S8', 'J_S8-J_J7'].map((route) => ({
+        route,
+        setting: 1,
+      })),
+      steps: ['J_T13', 'J_T15', 'J_T16'].map((section) => ({
+        section,
+        direction: 'down' as const,
+      })),
+      end: { joint: 'J_J7' },
+      replaced: null,
+    } satisfies TrainAuthority;
+    const from = (section: string, offset: number) =>
+      stepsAhead(junction, authority, { section, offset, direction: 'down' }).map((a) => [
+        a.step.section,
+        a.from,
+        a.own,
+      ]);
+    expect(from('J_T8', 136)).toEqual([
+      ['J_T13', 0, true],
+      ['J_T15', 400, false],
+      ['J_T16', 500, false],
+    ]);
+    // In its steps, from its head on; off its routes, none.
+    expect(from('J_T15', 2)).toEqual([
+      ['J_T15', 0, true],
+      ['J_T16', 98, false],
+    ]);
+    expect(from('J_T1', 100)).toEqual([]);
+  });
 });
 
 describe('how far a train may have run since its report', () => {
