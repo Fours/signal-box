@@ -57,7 +57,7 @@ test('clicking a mark draws the panel at that moment, and back to live resumes',
   await expect(said(page)).toHaveText('Live');
   await wait(page, 30);
 
-  const dialog = page.getByRole('dialog', { name: 'Track circuit' });
+  const dialog = page.getByRole('dialog', { name: 'Section faults' });
   await clickSection(page, 'J_T2');
   await dialog.getByRole('button', { name: 'Fail the track circuit' }).click();
   await expect(mark(page, 'fault')).toHaveCount(1);

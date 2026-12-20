@@ -4,8 +4,10 @@
 // of authority their cab displays. It keeps no state but what's hovered or focused, so a live view
 // and one from the timeline draw the same way. Given route picking, its signals are buttons, in the
 // panel's order from left to right, for the mouse and the keyboard alike. Given faults, a click on a
-// section fails or repairs its track circuit, and one on a train, or Enter on it, cuts or restores
-// its radio. Given Backstage, a click on an area's name, or on a train, selects its entity there,
+// section fails or repairs its track circuit or makes a lie or an obstruction on it, one on points
+// sticks or bypasses their detection, and one on a train, or Enter on it, cuts or restores its
+// radio. A section its area suspects is drawn as suspect, and a lie that hides something, with
+// the train it hides, in the warning style (milestone 5). Given Backstage, a click on an area's name, or on a train, selects its entity there,
 // and what Backstage has selected is marked. Any incident the plant recorded, which should never
 // happen, is marked where it happened, and so is what a replayed run's violation is about.
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
@@ -14,7 +16,11 @@ import type {
   Incident,
   JointId,
   Layout,
+  PanelFault,
+  PanelFaultKind,
   PanelView,
+  PointsId,
+  Section,
   SectionId,
   SignalId,
   SignalView,
@@ -23,7 +29,13 @@ import type {
   ViolationAbout,
 } from 'signal-box';
 import { along, endAt, headAt, pathFrom, signalAt, towards, type Point } from './geometry.ts';
-import { ChooseRoute, ConfirmCancel, RadioFault, TrackCircuitFault } from './Popovers.tsx';
+import {
+  ChooseRoute,
+  ConfirmCancel,
+  PointsFaults,
+  RadioFault,
+  SectionFaults,
+} from './Popovers.tsx';
 import { routeHint, type RoutePicking } from './routes.ts';
 import { incidentText } from './text.ts';
 import {
@@ -58,6 +70,8 @@ export interface PanelInspect {
 export interface PanelFaults {
   readonly onTrackCircuit: (section: SectionId, failed: boolean) => void;
   readonly onRadio: (train: TrainId, cut: boolean) => void;
+  /** Begins or ends a lie, a lost count or an obstruction (milestone 5). */
+  readonly onFault: (fault: PanelFault, on: boolean) => void;
 }
 
 /**
@@ -66,6 +80,7 @@ export interface PanelFaults {
  */
 type Faulting = (
   | { readonly kind: 'section'; readonly id: SectionId }
+  | { readonly kind: 'points'; readonly id: PointsId }
   | { readonly kind: 'train'; readonly id: TrainId }
 ) & { readonly at: Point | null };
 
@@ -198,7 +213,9 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
   const onClick = (e: MouseEvent) => {
     const target = e.target as Element;
     if (target.closest('[data-signal], [data-end]') === null) picking?.drop();
-    if (target.closest('[data-section-hit], [data-train]') === null) setFaulting(null);
+    if (target.closest('[data-section-hit], [data-points], [data-train]') === null) {
+      setFaulting(null);
+    }
   };
 
   /** Where to open a popover: at a point of the drawing, as a share of it. */
@@ -291,7 +308,10 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
                 data-section={section.id}
                 data-light={light}
                 data-failed={s.failed ? '' : undefined}
-                className={`section ${light}${s.failed ? ' failed' : ''}${dark(section.area) ? ' dark' : ''}${marked('sections', section.id).className}`}
+                data-suspect={s.suspect}
+                data-hidden={s.hidden === true ? '' : undefined}
+                data-lies={s.faults?.join(' ')}
+                className={`section ${light}${s.failed ? ' failed' : ''}${s.suspect === undefined ? '' : ' suspect'}${s.hidden === true ? ' hidden' : ''}${dark(section.area) ? ' dark' : ''}${marked('sections', section.id).className}`}
                 {...marked('sections', section.id).data}
                 points={section.path.map((p) => p.join(',')).join(' ')}
                 {...hover(`section ${section.id}`, words)}
@@ -301,12 +321,16 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
             );
           })}
 
+          {layout.sections.map((section) => (
+            <SectionMarks key={section.id} section={section} view={view} />
+          ))}
+
           {faults === undefined
             ? null
             : layout.sections.map((section) => {
                 const s = view.sections[section.id];
                 if (s === undefined) return null;
-                const words = `${sectionWords(layout, view, section.id)} Click to ${s.failed ? 'repair' : 'fail'} its track circuit.`;
+                const words = `${sectionWords(layout, view, section.id)} Click for its faults: its track circuit failed or lying, or something on the line.`;
                 return (
                   // Wider than the track, under the points and signals, so it's easy to hit.
                   <polyline
@@ -334,7 +358,18 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
             const joint = layout.joints.find((j) => j.id === points.joint);
             if (p === undefined || joint === undefined) return null;
             const locked = p.lockedBy.length > 0;
-            const words = pointsWords(view, points.id);
+            const words = [
+              pointsWords(view, points.id),
+              ...(faults === undefined ? [] : ['Click to stick or bypass their detection.']),
+            ].join(' ');
+            const open =
+              faults === undefined
+                ? {}
+                : {
+                    onClick: () => {
+                      openFault({ kind: 'points', id: points.id, at: joint.at });
+                    },
+                  };
             const leg = (which: 'normal' | 'reverse') => {
               const section = layout.sections.find((s) => s.id === points[which]);
               const next = section === undefined ? undefined : pathFrom(section, joint.id)[1];
@@ -359,9 +394,13 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
                 data-points={points.id}
                 data-lying={p.lying}
                 data-locked={locked ? '' : undefined}
-                className={`points${dark(sectionArea.get(points.section)) ? ' dark' : ''}${marked('points', points.id).className}`}
+                data-out-of-correspondence={p.outOfCorrespondence === true ? '' : undefined}
+                data-detection={p.fault?.kind}
+                data-hidden={p.hidden === true ? '' : undefined}
+                className={`points${p.outOfCorrespondence === true ? ' adrift' : ''}${p.hidden === true ? ' hidden' : ''}${dark(sectionArea.get(points.section)) ? ' dark' : ''}${marked('points', points.id).className}`}
                 {...marked('points', points.id).data}
                 {...hover(`points ${points.id}`, words)}
+                {...open}
               >
                 <title>{words}</title>
                 {leg('normal')}
@@ -375,6 +414,14 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
                     height={0.36}
                   />
                 ) : null}
+                {p.fault === undefined ? null : (
+                  <circle
+                    className={`detection ${p.fault.kind}`}
+                    cx={joint.at[0]}
+                    cy={joint.at[1]}
+                    r={0.3}
+                  />
+                )}
                 {/* On top, so the points are easy to hover. */}
                 <circle className="hit" cx={joint.at[0]} cy={joint.at[1]} r={0.45} />
               </g>
@@ -474,6 +521,7 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
                 hovering={hover(`train ${train.id}`, words)}
                 selected={selected('train', train.id)}
                 broken={broken.trains.has(train.id)}
+                unseen={train.sections.some((id) => view.sections[id]?.hidden === true)}
                 {...(faults === undefined && inspect === undefined ? {} : { onOpen: open })}
               />
             );
@@ -587,17 +635,42 @@ interface FaultProps {
   readonly onDrop: () => void;
 }
 
-/** The popover for the section or train picked: a track circuit to fail or repair, a radio to cut. */
+/**
+ * The popover for the section, points or train picked: a track circuit to fail or repair, a lie to
+ * make or end, something on the line, a radio to cut.
+ */
 function Fault({ view, faulting, faults, place, onDrop }: FaultProps) {
   const style = faulting.at === null ? {} : place(faulting.at);
   if (faulting.kind === 'section') {
+    const section = view.sections[faulting.id];
+    if (section === undefined) return null;
     return (
-      <TrackCircuitFault
+      <SectionFaults
         section={faulting.id}
-        failed={view.sections[faulting.id]?.failed ?? false}
+        view={section}
         style={style}
         onFail={(fail) => {
           faults.onTrackCircuit(faulting.id, fail);
+          onDrop();
+        }}
+        onFault={(kind, on) => {
+          faults.onFault({ kind, section: faulting.id } as PanelFault, on);
+          onDrop();
+        }}
+        onDrop={onDrop}
+      />
+    );
+  }
+  if (faulting.kind === 'points') {
+    const points = view.points[faulting.id];
+    if (points === undefined) return null;
+    return (
+      <PointsFaults
+        points={faulting.id}
+        view={points}
+        style={style}
+        onFault={(kind: PanelFaultKind, on) => {
+          faults.onFault({ kind, points: faulting.id } as PanelFault, on);
           onDrop();
         }}
         onDrop={onDrop}
@@ -651,6 +724,79 @@ function incidentAt(layout: Layout, view: PanelView, incident: Incident): Point 
   }
 }
 
+/** A short mark across the track at `at`, `ahead` giving the track's way there. */
+function across(at: Point, ahead: Point, half: number): [Point, Point] {
+  const dx = ahead[0] - at[0];
+  const dy = ahead[1] - at[1];
+  const length = Math.hypot(dx, dy) || 1;
+  const [nx, ny] = [-dy / length, dx / length];
+  return [
+    [at[0] + nx * half, at[1] + ny * half],
+    [at[0] - nx * half, at[1] - ny * half],
+  ];
+}
+
+/**
+ * What a section has beside its track (milestone 5): an axle counter's heads at its two ends,
+ * marked when it has lost its count, and something on the line, where it lies.
+ */
+function SectionMarks({ section, view }: { readonly section: Section; readonly view: PanelView }) {
+  const s = view.sections[section.id];
+  if (s === undefined || (s.axleCounter === undefined && s.obstruction === undefined)) return null;
+  const { path } = section;
+  const first = path[0];
+  const second = path[1];
+  const last = path.at(-1);
+  const beforeLast = path.at(-2);
+  const heads =
+    s.axleCounter === undefined ||
+    first === undefined ||
+    second === undefined ||
+    last === undefined ||
+    beforeLast === undefined
+      ? []
+      : [
+          across(towards(first, second, 0.35), second, 0.3),
+          across(towards(last, beforeLast, 0.35), beforeLast, 0.3),
+        ];
+  const lying = s.faults?.includes('axleCounterClear') === true;
+  const obstruction =
+    s.obstruction === undefined ? null : along(path, s.obstruction / section.length);
+  return (
+    <g data-marks={section.id}>
+      {heads.map(([a, b], i) => (
+        <line
+          key={i}
+          className={`counter${s.axleCounter?.disturbed === true ? ' disturbed' : ''}${lying ? ' lying' : ''}`}
+          data-axle-counter={
+            s.axleCounter?.disturbed === true ? 'disturbed' : String(s.axleCounter?.count ?? 0)
+          }
+          x1={a[0]}
+          y1={a[1]}
+          x2={b[0]}
+          y2={b[1]}
+        />
+      ))}
+      {obstruction === null ? null : (
+        <g className="obstruction" data-obstruction={section.id}>
+          <line
+            x1={obstruction[0] - 0.25}
+            y1={obstruction[1] - 0.25}
+            x2={obstruction[0] + 0.25}
+            y2={obstruction[1] + 0.25}
+          />
+          <line
+            x1={obstruction[0] - 0.25}
+            y1={obstruction[1] + 0.25}
+            x2={obstruction[0] + 0.25}
+            y2={obstruction[1] - 0.25}
+          />
+        </g>
+      )}
+    </g>
+  );
+}
+
 /** Where a train's head is drawn, or null if it isn't on the layout's track. */
 function trainHead(layout: Layout, train: TrainView): Point | null {
   return headAt(
@@ -670,11 +816,14 @@ interface TrainProps {
   readonly selected: boolean;
   /** Whether a replayed run's violation is about it. */
   readonly broken: boolean;
+  /** Whether a lie hides it from its area: it's on a section a lie reads clear under it. */
+  readonly unseen: boolean;
   /** Opens the train's radio popover, or selects it in Backstage. Without it, the train only draws. */
   readonly onOpen?: () => void;
 }
 
-function Train({ layout, train, head, words, hovering, selected, broken, onOpen }: TrainProps) {
+function Train(props: TrainProps) {
+  const { layout, train, head, words, hovering, selected, broken, unseen, onOpen } = props;
   if (head === null) return null;
   const end = train.authority === null ? null : endAt(layout, train.authority.end);
   const [x, y] = head;
@@ -697,7 +846,9 @@ function Train({ layout, train, head, words, hovering, selected, broken, onOpen 
       data-moving={train.speed > 0 ? '' : undefined}
       data-selected={selected ? '' : undefined}
       data-violation={broken ? '' : undefined}
-      className={`train${standing(train) ? ' standing' : ''}${selected ? ' selected' : ''}${broken ? ' violation' : ''}`}
+      data-unseen={unseen ? '' : undefined}
+      data-emergency={train.emergency === undefined ? undefined : ''}
+      className={`train${standing(train) ? ' standing' : ''}${selected ? ' selected' : ''}${broken ? ' violation' : ''}${unseen ? ' unseen' : ''}${train.emergency === undefined ? '' : ' emergency'}`}
       {...hovering}
       {...open}
     >
@@ -719,6 +870,11 @@ function Train({ layout, train, head, words, hovering, selected, broken, onOpen 
       <text className="headcode" x={x} y={y + 0.2}>
         {train.headcode}
       </text>
+      {train.emergency === undefined ? null : (
+        <text className="stop" data-stop="" x={x - BOX.width / 2 - 0.35} y={y + 0.25}>
+          !
+        </text>
+      )}
       {train.radioCut ? (
         <g className="aerial" data-aerial-cut="">
           <line x1={x + BOX.width / 2 - 0.3} y1={y - 0.4} x2={x + BOX.width / 2 - 0.3} y2={y - 1} />

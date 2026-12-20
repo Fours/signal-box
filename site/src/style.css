@@ -220,6 +220,75 @@ button[aria-pressed='true'] {
   animation: flash 0.8s steps(2, jump-none) infinite;
 }
 
+/* A section its area suspects: treated as occupied, and drawn so, but in its own colour and
+   broken, since nothing reported it occupied (milestone 5). */
+.section.suspect {
+  stroke: var(--suspect);
+  stroke-dasharray: 0.5 0.2;
+}
+
+/* A lie that hides something from its area, and what it hides: the warning style. The area's
+   belief stays drawn under it, so the panel shows both the lie and the truth. */
+.section.hidden {
+  filter: drop-shadow(0 0 0.12px var(--lie)) drop-shadow(0 0 0.12px var(--lie));
+}
+
+.points.hidden .leg.lit,
+.points .detection {
+  stroke: var(--lie);
+}
+
+.points .detection {
+  fill: none;
+  stroke-width: 0.07;
+  stroke-dasharray: 0.12 0.08;
+  pointer-events: none;
+}
+
+.points .detection.detectionBypassed {
+  stroke-dasharray: none;
+}
+
+/* Points whose detection didn't follow their last throw: undetected until thrown again. */
+.points.adrift .leg.lit {
+  stroke: var(--unknown);
+}
+
+.train.unseen .box {
+  stroke: var(--lie);
+  stroke-width: 0.16;
+  stroke-dasharray: 0.25 0.12;
+}
+
+.train .stop {
+  fill: var(--danger);
+  font-size: 0.7px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+/* An axle counter's heads at each end of its section, and something on the line. */
+.counter {
+  stroke: var(--muted);
+  stroke-width: 0.08;
+  pointer-events: none;
+}
+
+.counter.disturbed {
+  stroke: var(--unknown);
+}
+
+.counter.lying {
+  stroke: var(--lie);
+}
+
+.obstruction line {
+  stroke: var(--danger);
+  stroke-width: 0.12;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
 /* A section's hit line: wider than the track and invisible, to click for its track circuit. */
 .section-hit {
   fill: none;
@@ -414,6 +483,15 @@ button[aria-pressed='true'] {
 
 .popover button.quiet {
   color: var(--muted);
+}
+
+.popover button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.points[data-points] {
+  cursor: pointer;
 }
 
 button:focus-visible {

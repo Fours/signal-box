@@ -30,7 +30,7 @@ import type {
   SignalId,
   Step,
 } from '../layout/index.js';
-import type { PlantRecord, PlantState } from '../plant/index.js';
+import type { PlantRecord, PlantState, RailwayFault } from '../plant/index.js';
 import type { TimetablePlan } from '../timetable/index.js';
 
 /** What an area's interlocking knows and decided, as `statusOf` draws it from its state. */
@@ -55,6 +55,42 @@ export interface TrainPicture {
   readonly authority: CabAuthority;
 }
 
+/**
+ * The railway faults the panel draws (milestone 5): the lies, an axle counter losing its count,
+ * and something on the line. The rest are drawn by what they do, or not at all.
+ */
+export const SHOWN_FAULTS = [
+  'trackCircuitClear',
+  'axleCounterClear',
+  'axleCounterDisturbed',
+  'detectionStuck',
+  'detectionBypassed',
+  'obstruction',
+] as const;
+
+export type ShownFaultKind = (typeof SHOWN_FAULTS)[number];
+
+/** A railway fault the panel draws. */
+export type ShownFault = Extract<RailwayFault, { readonly kind: ShownFaultKind }>;
+
+/** Whether the panel draws a fault. */
+export function isShown(fault: RailwayFault): fault is ShownFault {
+  return (SHOWN_FAULTS as readonly string[]).includes(fault.kind);
+}
+
+/** A fault the panel draws, under way: its id, and for a lie, whether it hides something now. */
+export interface FaultPicture {
+  readonly id: number;
+  readonly fault: ShownFault;
+  readonly hiding: boolean;
+}
+
+/** What an axle counter has counted, as the plant has it. */
+export interface CounterPicture {
+  readonly count: number;
+  readonly disturbed: boolean;
+}
+
 /** What the plant records discretely: every change to these is an entry in its record. */
 export interface PlantDiscrete {
   /** Whether anything is really on each section. */
@@ -64,6 +100,10 @@ export interface PlantDiscrete {
   /** In id order, as the plant keeps them. */
   readonly cutRadios: readonly TrainId[];
   readonly failedTrackCircuits: readonly SectionId[];
+  /** Each counted section's axle counter. */
+  readonly axleCounters: Readonly<Record<SectionId, CounterPicture>>;
+  /** The faults the panel draws that are under way, in the order they began. */
+  readonly faults: readonly FaultPicture[];
 }
 
 /** The plant as the view draws it: its discrete state, and its trains, in the plant's order. */
@@ -93,6 +133,10 @@ export function plantPicture(plant: PlantState): PlantPicture {
     signals: map(plant.signals, (s) => s.lamp),
     cutRadios: plant.cutRadios,
     failedTrackCircuits: plant.failedTrackCircuits,
+    axleCounters: map(plant.axleCounters, ({ count, disturbed }) => ({ count, disturbed })),
+    faults: plant.faults.flatMap(({ id, fault, hiding = false }) =>
+      isShown(fault) ? [{ id, fault, hiding }] : [],
+    ),
     trains: trainsPicture(plant),
   };
 }
@@ -105,6 +149,12 @@ export function initialDiscrete(layout: Layout): PlantDiscrete {
     signals: Object.fromEntries(layout.signals.map((s) => [s.id, 'danger'])),
     cutRadios: [],
     failedTrackCircuits: [],
+    axleCounters: Object.fromEntries(
+      layout.sections
+        .filter((s) => s.axleCounter === true)
+        .map((s) => [s.id, { count: 0, disturbed: false }]),
+    ),
+    faults: [],
   };
 }
 
@@ -127,7 +177,8 @@ export function replayPlant(
   const sections = { ...from.sections };
   const points = { ...from.points };
   const signals = { ...from.signals };
-  let { cutRadios, failedTrackCircuits } = from;
+  const axleCounters = { ...from.axleCounters };
+  let { cutRadios, failedTrackCircuits, faults } = from;
   for (let i = index; i < record.length; i += 1) {
     const entry = record[i] as PlantRecord;
     if (entry.at > until) break;
@@ -150,11 +201,23 @@ export function replayPlant(
       case 'trackCircuit':
         failedTrackCircuits = toggled(failedTrackCircuits, entry.section, entry.failed);
         break;
+      case 'axleCount':
+        axleCounters[entry.section] = { count: entry.count, disturbed: entry.disturbed };
+        break;
+      case 'fault':
+        if (entry.phase === 'end') faults = faults.filter((f) => f.id !== entry.id);
+        else if (entry.ignored === undefined && isShown(entry.fault)) {
+          faults = [...faults, { id: entry.id, fault: entry.fault, hiding: false }];
+        }
+        break;
+      case 'hiding':
+        faults = faults.map((f) => (f.id === entry.fault ? { ...f, hiding: entry.hiding } : f));
+        break;
       default:
         break;
     }
   }
-  return { sections, points, signals, cutRadios, failedTrackCircuits };
+  return { sections, points, signals, cutRadios, failedTrackCircuits, axleCounters, faults };
 }
 
 /** Everything a view is built from, at one moment. Plain values, so a history can keep them. */

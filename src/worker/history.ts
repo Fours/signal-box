@@ -169,9 +169,18 @@ export function createHistory(options: HistoryOptions): History {
       const checkpoint = checkpoints.at(-1);
       if (checkpoint === undefined || at - checkpoint.at >= CHECKPOINT_MS) {
         const { sections, points, signals, cutRadios, failedTrackCircuits } = parts.plant;
+        const { axleCounters, faults } = parts.plant;
         checkpoints.push({
           at,
-          plant: { sections, points, signals, cutRadios, failedTrackCircuits },
+          plant: {
+            sections,
+            points,
+            signals,
+            cutRadios,
+            failedTrackCircuits,
+            axleCounters,
+            faults,
+          },
           index: plant.record.length,
           folds: reader.folds(),
         });

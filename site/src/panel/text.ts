@@ -2,11 +2,15 @@
 import type {
   AuthorityEnd,
   CabAuthority,
+  ClearedWhy,
+  EmergencyCause,
   Incident,
   Layout,
   LogEntry,
+  PanelFaultKind,
   PlantRecord,
   Refusal,
+  SuspectWhy,
 } from 'signal-box';
 
 export function refusalText(refusal: Refusal): string {
@@ -119,6 +123,81 @@ export function endText(end: AuthorityEnd): string {
   return `the edge at ${end.joint}`;
 }
 
+/** A fault the panel draws, begun or ended on `on`, in words. */
+export function faultText(fault: PanelFaultKind, on: string, began: boolean): string {
+  switch (fault) {
+    case 'trackCircuitClear':
+      return began
+        ? `${on}'s track circuit lies: it reads clear, whatever is on it`
+        : `${on}'s track circuit reads true again`;
+    case 'axleCounterClear':
+      return began
+        ? `${on}'s axle counter lies: it reads clear, whatever it has counted`
+        : `${on}'s axle counter reads true again`;
+    case 'axleCounterDisturbed':
+      return began
+        ? `${on}'s axle counter has lost its count: it reads occupied until it's reset`
+        : `${on}'s axle counter can be reset again`;
+    case 'obstruction':
+      return began
+        ? `Something has fallen on the line on ${on}`
+        : `The line on ${on} is clear again`;
+    case 'detectionStuck':
+      return began
+        ? `${on}'s detection is stuck where they lie, wherever they move`
+        : `${on}'s detection is freed`;
+    case 'detectionBypassed':
+      return began
+        ? `${on}'s detection is bypassed: it reports where working points would lie`
+        : `${on}'s detection is no longer bypassed`;
+  }
+}
+
+/** Why an area suspects a section, in words, with the train it's about if it knows one. */
+export function suspectText(why: SuspectWhy, train?: string): string {
+  switch (why) {
+    case 'vanished':
+      return train === undefined
+        ? 'it went clear, and nothing explains it'
+        : `${train} seen to enter, not seen to leave`;
+    case 'reachable':
+      return `${train ?? 'a train that vanished'} could have run on to it`;
+    case 'report':
+      return `${train ?? 'a train'} reports itself on it, and it reads clear`;
+    case 'detectors':
+      return 'its track circuit and axle counter disagree';
+  }
+}
+
+/** What explained a suspect section, in words. */
+export function clearedText(why: ClearedWhy): string {
+  switch (why) {
+    case 'sequence':
+      return 'a train seen to leave it into the next';
+    case 'report':
+      return "a train's report puts it elsewhere";
+    case 'detectors':
+      return 'both its detectors read clear';
+  }
+}
+
+/** Why an area stopped a train with an emergency stop, in words. */
+export function causeText(cause: EmergencyCause): string {
+  if ('points' in cause) {
+    return cause.why === 'undetected'
+      ? `points ${cause.points} ahead aren't detected where its route needs them`
+      : `points ${cause.points} ahead are out of correspondence`;
+  }
+  switch (cause.why) {
+    case 'occupied':
+      return `${cause.section} ahead went occupied`;
+    case 'unknown':
+      return `${cause.section} ahead is unknown`;
+    case 'suspect':
+      return `${cause.section} ahead is suspect`;
+  }
+}
+
 /** A line of the page's log: the worker's, or a note of the page's own, such as a click that did nothing. */
 export type PageLogEntry =
   LogEntry | { readonly at: number; readonly kind: 'note'; readonly text: string };
@@ -192,6 +271,16 @@ export function logText(entry: PageLogEntry, layout?: Layout): string {
       return `${entry.headcode}'s radio ${entry.cut ? 'cut' : 'restored'}`;
     case 'trackCircuit':
       return `${entry.section}'s track circuit ${entry.failed ? 'failed' : 'repaired'}`;
+    case 'fault':
+      return faultText(entry.fault, entry.on, entry.began);
+    case 'suspect':
+      return `${entry.section} suspect: ${suspectText(entry.why, entry.train)}`;
+    case 'suspicionCleared':
+      return `${entry.section} believed again: ${clearedText(entry.why)}`;
+    case 'emergency':
+      return entry.cause === null
+        ? `${entry.train}'s emergency stop lifted: its way ahead is clear`
+        : `${entry.train} stopped in an emergency: ${causeText(entry.cause)}`;
     case 'incident':
       return `INCIDENT: ${incidentText(entry.incident)}. The railway stopped here: pick a speed to go on`;
     case 'freshRun':

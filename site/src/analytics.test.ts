@@ -121,6 +121,20 @@ describe('eventOf', () => {
       null,
     ]);
   });
+
+  it('counts a lie made on the panel by its kind, never where, and not its ending', () => {
+    const made: Command = {
+      type: 'fault',
+      fault: { kind: 'trackCircuitClear', section: 'L_T5' },
+      on: true,
+    };
+    expect(eventOf(made)).toEqual({ event: 'lie_made', properties: { kind: 'trackCircuitClear' } });
+    expect(JSON.stringify(eventOf(made))).not.toContain('L_T5');
+    expect(
+      eventOf({ type: 'fault', fault: { kind: 'detectionStuck', points: 'T_P1' }, on: true }),
+    ).toEqual({ event: 'lie_made', properties: { kind: 'detectionStuck' } });
+    expect(eventOf({ ...made, on: false })).toBeNull();
+  });
 });
 
 describe('replayEventOf', () => {

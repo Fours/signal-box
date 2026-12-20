@@ -20,6 +20,21 @@ export function sectionLight(section: SectionView): SectionLight {
   return 'clear';
 }
 
+/** Why a section is suspect, in words for its hover. */
+const SUSPECT: Record<NonNullable<SectionView['suspect']>, string> = {
+  vanished: 'it went clear with a train in it, and nothing explains it',
+  reachable: 'a train that vanished could have run on to it',
+  report: 'a train reports itself on it',
+  detectors: 'its track circuit and axle counter disagree',
+};
+
+/** A fault on a section, in words for its hover. */
+const SECTION_FAULT: Record<NonNullable<SectionView['faults']>[number], string> = {
+  trackCircuitClear: 'Its track circuit lies: it reads clear, whatever is on it.',
+  axleCounterClear: 'Its axle counter lies: it reads clear, whatever it has counted.',
+  axleCounterDisturbed: 'Its axle counter is losing its count.',
+};
+
 const list = (items: readonly string[]): string =>
   items.length <= 1
     ? (items[0] ?? '')
@@ -48,6 +63,24 @@ export function sectionWords(layout: Layout, view: PanelView, id: SectionId): st
   if (section.failed) {
     words.push('Its track circuit has failed, so it reports occupied whatever is on it.');
   }
+  if (section.suspect !== undefined) {
+    words.push(
+      `Its interlocking suspects it, so treats it as occupied: ${SUSPECT[section.suspect]}.`,
+    );
+  }
+  for (const fault of section.faults ?? []) words.push(SECTION_FAULT[fault]);
+  // An axle counter that has counted nothing in, and lost nothing, says nothing worth reading.
+  if (section.axleCounter?.disturbed === true) {
+    words.push('Its axle counter has lost its count, and reads occupied until it is reset.');
+  } else if ((section.axleCounter?.count ?? 0) > 0) {
+    words.push(`Its axle counter has counted ${String(section.axleCounter?.count)} in.`);
+  }
+  if (section.obstruction !== undefined) {
+    words.push(`Something lies on the line, ${String(section.obstruction)} m along it.`);
+  }
+  if (section.hidden === true) {
+    words.push('A lie hides what is on it from its interlocking.');
+  }
   const believed = section.indication !== false;
   if (section.occupied && !believed) words.push('The plant has a train on it all the same.');
   if (!section.occupied && believed) words.push('The plant has nothing on it.');
@@ -67,9 +100,19 @@ export function pointsWords(view: PanelView, id: PointsId): string {
   }
   if (points.detected === 'unknown') {
     words.push("The interlocking doesn't know where they lie.");
+  } else if (points.outOfCorrespondence === true) {
+    words.push(
+      "Their detection didn't follow the last throw, so the interlocking counts them undetected until they're thrown again.",
+    );
   } else if (points.detected === 'none') {
     words.push('The interlocking detects them in neither position.');
   }
+  if (points.fault?.kind === 'detectionStuck') {
+    words.push(`Their detection lies: it is stuck ${points.fault.position}, wherever they lie.`);
+  } else if (points.fault?.kind === 'detectionBypassed') {
+    words.push('Their detection is bypassed: it reports where working points would lie.');
+  }
+  if (points.hidden === true) words.push('The lie hides where they really lie.');
   return words.join(' ');
 }
 
@@ -120,6 +163,9 @@ export function trainWords(layout: Layout, train: TrainView): string {
     `Train ${train.headcode}, at ${String(Math.round(train.speed * 3.6))} km/h, with ${authorityWords(layout, train.authority)}.`,
   ];
   if (train.radioCut) words.push('Its radio is cut.');
+  if (train.emergency !== undefined) {
+    words.push('It is under an emergency stop: something unexpected lies ahead of it.');
+  }
   words.push(
     train.node === null ? 'No computer is running for it.' : `Its computer runs on ${train.node}.`,
   );

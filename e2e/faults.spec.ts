@@ -181,7 +181,7 @@ test('a failed track circuit flashes and holds the train behind it, and repaired
 
   // J_T2, just past J1, fails: it reports occupied with nothing on it, and flashes.
   await clickSection(page, 'J_T2');
-  const dialog = page.getByRole('dialog', { name: 'Track circuit' });
+  const dialog = page.getByRole('dialog', { name: 'Section faults' });
   await dialog.getByRole('button', { name: 'Fail the track circuit' }).click();
   const section = panel(page).locator('[data-section="J_T2"]');
   await expect(section).toHaveAttribute('data-failed', '');
@@ -226,7 +226,7 @@ test('a track circuit failing ahead of a running train stops it short, and repai
   await expect(train).toHaveAttribute('data-moving', '');
 
   await clickSection(page, 'L_T3', 0.5);
-  const dialog = page.getByRole('dialog', { name: 'Track circuit' });
+  const dialog = page.getByRole('dialog', { name: 'Section faults' });
   await dialog.getByRole('button', { name: 'Fail the track circuit' }).click();
   await expect(lt3).toHaveAttribute('data-failed', '');
   // 1T01 brakes at once, its cab showing no authority, and stands, far short of L_T3, for as long

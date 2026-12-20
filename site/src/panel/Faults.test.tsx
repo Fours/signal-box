@@ -115,6 +115,10 @@ function Faulted({ v }: { v: PanelView }) {
         onTrackCircuit: (section, failed) =>
           sent.push(`failTrackCircuit ${section} ${String(failed)}`),
         onRadio: (id, cut) => sent.push(`cutRadio ${id} ${String(cut)}`),
+        onFault: (fault, on) =>
+          sent.push(
+            `fault ${fault.kind} ${'section' in fault ? fault.section : fault.points} ${String(on)}`,
+          ),
       }}
     />
   );
@@ -154,21 +158,21 @@ describe('a track circuit, from its section', () => {
   it('fails from a click on the section, and repairs once failed', () => {
     draw();
     expect(hover('[data-section-hit="L_T5"]')).toBe(
-      'Section L_T5, in Single line. The interlocking believes it clear. Click to fail its track circuit.',
+      'Section L_T5, in Single line. The interlocking believes it clear. Click for its faults: its track circuit failed or lying, or something on the line.',
     );
     click('[data-section-hit="L_T5"]');
-    expect(one(dialog('Track circuit')).textContent).toContain(
+    expect(one(dialog('Section faults')).textContent).toContain(
       "L_T5's track circuit reports what is on it.",
     );
     expect(document.activeElement).toBe(one('[data-track-circuit="fail"]'));
     click('[data-track-circuit="fail"]');
     expect(sent).toEqual(['failTrackCircuit L_T5 true']);
-    expect(none(dialog('Track circuit'))).toBe(true);
+    expect(none(dialog('Section faults'))).toBe(true);
 
     draw(view({ failed: ['L_T5'] }));
     expect(one('[data-section="L_T5"]').hasAttribute('data-failed')).toBe(true);
     click('[data-section-hit="L_T5"]');
-    expect(one(dialog('Track circuit')).textContent).toContain(
+    expect(one(dialog('Section faults')).textContent).toContain(
       "L_T5's track circuit has failed: it reports occupied whatever is on it.",
     );
     click('[data-track-circuit="repair"]');
@@ -178,14 +182,14 @@ describe('a track circuit, from its section', () => {
   it('leaves it be on Leave it, Escape, or a click elsewhere', () => {
     draw();
     click('[data-section-hit="L_T5"]');
-    click(`${dialog('Track circuit')} button.quiet`);
-    expect(none(dialog('Track circuit'))).toBe(true);
+    click(`${dialog('Section faults')} button.quiet`);
+    expect(none(dialog('Section faults'))).toBe(true);
     click('[data-section-hit="L_T5"]');
     key('[data-track-circuit="fail"]', 'Escape');
-    expect(none(dialog('Track circuit'))).toBe(true);
+    expect(none(dialog('Section faults'))).toBe(true);
     click('[data-section-hit="L_T5"]');
     click('[data-area-label="single"] .area-name');
-    expect(none(dialog('Track circuit'))).toBe(true);
+    expect(none(dialog('Section faults'))).toBe(true);
     expect(sent).toEqual([]);
   });
 });
@@ -235,9 +239,9 @@ describe('faults and route picking', () => {
     expect(one('[data-signal="L_S1"]').hasAttribute('data-entrance')).toBe(true);
     click('[data-section-hit="L_T5"]');
     expect(none('[data-entrance]')).toBe(true);
-    expect(none(dialog('Track circuit'))).toBe(false);
+    expect(none(dialog('Section faults'))).toBe(false);
     click('[data-signal="L_S1"]');
-    expect(none(dialog('Track circuit'))).toBe(true);
+    expect(none(dialog('Section faults'))).toBe(true);
     expect(one('[data-signal="L_S1"]').hasAttribute('data-entrance')).toBe(true);
     expect(sent).toEqual([]);
   });

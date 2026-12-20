@@ -492,6 +492,9 @@ function Desk({ ready, view, log, command, note, inspect, beside, violation }: D
             onRadio: (train, cut) => {
               command({ type: 'cutRadio', train, cut });
             },
+            onFault: (fault, on) => {
+              command({ type: 'fault', fault, on });
+            },
           }}
         />
       ) : (

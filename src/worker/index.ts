@@ -31,15 +31,22 @@ export {
   type HistoryOptions,
   type PastContext,
 } from './history.js';
+export { faultTarget, railwayFaultOf } from './faults.js';
+export { areaLine, recordLine } from './live-run.js';
 export {
   initialDiscrete,
+  isShown,
   plantPicture,
   recordReader,
   replayPlant,
   trainsPicture,
   type Folded,
   type Folds,
+  type CounterPicture,
+  type FaultPicture,
   type PlantDiscrete,
+  type ShownFault,
+  type ShownFaultKind,
   type PlantPicture,
   type TrainPicture,
   type AreaRecord,

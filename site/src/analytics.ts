@@ -6,7 +6,7 @@
 //
 // No DOM or Vite types here, so the tests can run it under Node. browser-analytics.ts fills in the
 // environment from the page and the build.
-import type { Command } from 'signal-box';
+import type { Command, PanelFaultKind } from 'signal-box';
 
 /** The part of posthog-js that the site uses. */
 export interface PostHog {
@@ -30,7 +30,9 @@ export type SiteEvent =
   | { readonly event: 'fault_started'; readonly properties: FaultProperties }
   | { readonly event: 'backstage_opened'; readonly properties?: undefined }
   | { readonly event: 'timeline_scrubbed'; readonly properties?: undefined }
-  | { readonly event: 'replay_opened'; readonly properties: ReplayProperties };
+  | { readonly event: 'replay_opened'; readonly properties: ReplayProperties }
+  /** A lie, a lost count or an obstruction made on the panel (milestone 5): its kind, never where. */
+  | { readonly event: 'lie_made'; readonly properties: { readonly kind: PanelFaultKind } };
 
 /** A line, pasted or linked, or a recorded run, named for its bug (milestone 4, T9). */
 type ReplayProperties =
@@ -104,6 +106,8 @@ export function eventOf(command: Command): SiteEvent | null {
             properties: { fault: 'failTrackCircuit', section: command.section },
           }
         : null;
+    case 'fault':
+      return command.on ? { event: 'lie_made', properties: { kind: command.fault.kind } } : null;
     default:
       return null;
   }

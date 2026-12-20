@@ -1,10 +1,10 @@
 // The two questions route picking asks: which of two routes that join the same pair to set, and
-// whether to cancel the route set from an entrance; and the faults a section and a train take: a
-// track circuit failed or repaired, a radio cut or restored. Plain HTML, so the panel places them over its
-// drawing and the dev view shows them inline. Each takes the focus when it opens, so the keyboard
-// goes on from it, and Escape drops it.
+// whether to cancel the route set from an entrance; and the faults a section, a set of points and
+// a train take: a track circuit failed or repaired, the lies, something on the line, a radio cut
+// or restored. Plain HTML, so the panel places them over its drawing and the dev view shows them
+// inline. Each takes the focus when it opens, so the keyboard goes on from it, and Escape drops it.
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
-import type { Layout, Route, SignalId } from 'signal-box';
+import type { Layout, PanelFaultKind, PointsView, Route, SectionView, SignalId } from 'signal-box';
 import { routeVia } from './routes.ts';
 
 const label = (layout: Layout, signal: SignalId | null): string =>
@@ -106,22 +106,95 @@ export function ConfirmCancel(
   );
 }
 
-/** Fails a section's track circuit, or repairs it: from a click on the section. */
-export function TrackCircuitFault(
+/** A fault the panel makes, with the words of its button to begin it and to end it. */
+interface FaultButton {
+  readonly kind: PanelFaultKind;
+  readonly make: string;
+  readonly end: string;
+}
+
+/** The lies and the obstruction a section takes, the axle counter's only where it has one. */
+const SECTION_FAULTS: readonly (FaultButton & { readonly counted: boolean })[] = [
+  {
+    kind: 'trackCircuitClear',
+    make: 'Make it read clear',
+    end: 'Stop the track circuit lying',
+    counted: false,
+  },
+  {
+    kind: 'axleCounterClear',
+    make: 'Make its axle counter read clear',
+    end: 'Stop the axle counter lying',
+    counted: true,
+  },
+  {
+    kind: 'axleCounterDisturbed',
+    make: 'Lose its count',
+    end: 'Stop it losing its count',
+    counted: true,
+  },
+  {
+    kind: 'obstruction',
+    make: 'Drop something on the line',
+    end: 'Clear the line',
+    counted: false,
+  },
+];
+
+/** The lies a set of points' detection takes. */
+const POINTS_FAULTS: readonly FaultButton[] = [
+  { kind: 'detectionStuck', make: 'Stick detection', end: 'Free its detection' },
+  { kind: 'detectionBypassed', make: 'Bypass detection', end: 'Stop bypassing it' },
+];
+
+/** A fault's button: begins it, or ends it if it's on. */
+function FaultToggle(props: {
+  readonly fault: FaultButton;
+  readonly on: boolean;
+  readonly disabled?: boolean;
+  readonly onFault: (kind: PanelFaultKind, on: boolean) => void;
+}) {
+  const { fault, on, onFault } = props;
+  return (
+    <button
+      type="button"
+      data-fault={fault.kind}
+      data-on={on ? '' : undefined}
+      disabled={props.disabled === true}
+      onClick={() => {
+        onFault(fault.kind, !on);
+      }}
+    >
+      {on ? fault.end : fault.make}
+    </button>
+  );
+}
+
+/**
+ * Fails a section's track circuit, or repairs it, and makes or ends a lie on it or something on
+ * the line: from a click on the section.
+ */
+export function SectionFaults(
   props: Omit<PopoverProps, 'layout'> & {
     readonly section: string;
-    readonly failed: boolean;
+    readonly view: SectionView;
     readonly onFail: (failed: boolean) => void;
+    readonly onFault: (kind: PanelFaultKind, on: boolean) => void;
   },
 ) {
-  const { section, failed, onFail, onDrop } = props;
+  const { section, view, onFail, onFault, onDrop } = props;
+  const { failed } = view;
   const ref = useFirstFocus();
+  const on = (kind: PanelFaultKind) =>
+    kind === 'obstruction'
+      ? view.obstruction !== undefined
+      : (view.faults ?? []).some((f) => f === kind);
   return (
     <div
       ref={ref}
       className="popover"
       role="dialog"
-      aria-label="Track circuit"
+      aria-label="Section faults"
       style={props.style}
       onKeyDown={escape(onDrop)}
     >
@@ -139,6 +212,55 @@ export function TrackCircuitFault(
       >
         {failed ? 'Repair the track circuit' : 'Fail the track circuit'}
       </button>
+      {SECTION_FAULTS.filter((f) => !f.counted || view.axleCounter !== undefined).map((f) => (
+        <FaultToggle key={f.kind} fault={f} on={on(f.kind)} onFault={onFault} />
+      ))}
+      <button type="button" className="quiet" onClick={onDrop}>
+        Leave it
+      </button>
+    </div>
+  );
+}
+
+/** Sticks or bypasses a set of points' detection, or ends it: from a click on the points. */
+export function PointsFaults(
+  props: Omit<PopoverProps, 'layout'> & {
+    readonly points: string;
+    readonly view: PointsView;
+    readonly onFault: (kind: PanelFaultKind, on: boolean) => void;
+  },
+) {
+  const { points, view, onFault, onDrop } = props;
+  const ref = useFirstFocus();
+  const moving = view.lying === 'moving';
+  return (
+    <div
+      ref={ref}
+      className="popover"
+      role="dialog"
+      aria-label="Points detection"
+      style={props.style}
+      onKeyDown={escape(onDrop)}
+    >
+      <p>
+        {view.fault === undefined
+          ? `${points}'s detection reports where they lie.`
+          : view.fault.kind === 'detectionStuck'
+            ? `${points}'s detection is stuck ${view.fault.position}, wherever they lie.`
+            : `${points}'s detection is bypassed: it reports where working points would lie.`}
+        {moving && view.fault?.kind !== 'detectionStuck'
+          ? ' They are moving: detection sticks once they lie.'
+          : ''}
+      </p>
+      {POINTS_FAULTS.map((f) => (
+        <FaultToggle
+          key={f.kind}
+          fault={f}
+          on={view.fault?.kind === f.kind}
+          disabled={f.kind === 'detectionStuck' && moving && view.fault?.kind !== f.kind}
+          onFault={onFault}
+        />
+      ))}
       <button type="button" className="quiet" onClick={onDrop}>
         Leave it
       </button>

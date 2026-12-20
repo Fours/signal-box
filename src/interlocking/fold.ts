@@ -16,7 +16,14 @@ import type {
   SignalId,
   Step,
 } from '../layout/index.js';
-import { detection, followed, forgotten, UNKNOWN_POINTS, withThrows } from './correspondence.js';
+import {
+  detection,
+  followed,
+  forgotten,
+  outOfCorrespondence,
+  UNKNOWN_POINTS,
+  withThrows,
+} from './correspondence.js';
 import type { InterlockingBug } from './planted.js';
 import { onTrainEvent, trimPassed } from './trains.js';
 import type {
@@ -1022,7 +1029,11 @@ export function statusOf(model: AreaModel, state: AreaState): Omit<AreaStatus, '
             .filter(([route]) => lockedBy.includes(route.id))
             .map(([route]) => pointsNeeded(route)[p.id])
             .find((position) => position !== undefined) ?? null;
-        return [p.id, { detected: detection(state, p.id), lockedBy, wanted }];
+        const points = { detected: detection(state, p.id), lockedBy, wanted };
+        return [
+          p.id,
+          outOfCorrespondence(state, p.id) ? { ...points, outOfCorrespondence: true } : points,
+        ];
       }),
     ),
     signals: Object.fromEntries(

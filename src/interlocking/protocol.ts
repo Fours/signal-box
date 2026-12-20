@@ -564,6 +564,11 @@ export interface AreaStatus {
         readonly lockedBy: readonly RouteId[];
         /** Where the routes holding them need them, or null if none does. */
         readonly wanted: PointsPosition | null;
+        /**
+         * Set if the area holds them out of correspondence (decision 0010): their detection
+         * didn't follow the last throw, so they count as undetected until thrown again.
+         */
+        readonly outOfCorrespondence?: true;
       }
     >
   >;

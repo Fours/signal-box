@@ -3,7 +3,15 @@
 import type { JsonValue } from '@kylewillett/troupe';
 import type { BackstageRequest, BackstageResponse, Frame } from '@kylewillett/troupe/backstage';
 import type { Aspect, CabAuthority, Detection, TrainId } from '../field/index.js';
-import type { AreaStatus, Occupancy, Refusal, RouteReply } from '../interlocking/index.js';
+import type {
+  AreaStatus,
+  ClearedWhy,
+  EmergencyCause,
+  Occupancy,
+  Refusal,
+  RouteReply,
+  SuspectWhy,
+} from '../interlocking/index.js';
 import type {
   AreaId,
   Direction,
@@ -80,7 +88,24 @@ export type Command =
   | { readonly type: 'dispatcher'; readonly on: boolean }
   | { readonly type: 'killNode' | 'startNode'; readonly node: string }
   | { readonly type: 'cutRadio'; readonly train: TrainId; readonly cut: boolean }
-  | { readonly type: 'failTrackCircuit'; readonly section: SectionId; readonly failed: boolean };
+  | { readonly type: 'failTrackCircuit'; readonly section: SectionId; readonly failed: boolean }
+  /** A fault the panel makes on a section or a set of points (milestone 5), begun or ended. */
+  | { readonly type: 'fault'; readonly fault: PanelFault; readonly on: boolean };
+
+/**
+ * The faults a visitor can make, beside a track circuit's failure and a cut radio: each lie, an
+ * axle counter losing its count, and something dropped on the line. The worker says where on the
+ * section an obstruction lies, and sticks detection where the points lie.
+ */
+export type PanelFault =
+  | {
+      readonly kind:
+        'trackCircuitClear' | 'axleCounterClear' | 'axleCounterDisturbed' | 'obstruction';
+      readonly section: SectionId;
+    }
+  | { readonly kind: 'detectionStuck' | 'detectionBypassed'; readonly points: PointsId };
+
+export type PanelFaultKind = PanelFault['kind'];
 
 /** A command, with the time it landed: ms of the run's virtual time from its start. */
 export interface ScriptEntry {
@@ -243,6 +268,39 @@ export type LogEntry = { readonly at: number } & (
       readonly cut: boolean;
     }
   | { readonly kind: 'trackCircuit'; readonly section: SectionId; readonly failed: boolean }
+  /** A fault the panel draws began or ended, from the plant's record: on the section or points. */
+  | {
+      readonly kind: 'fault';
+      readonly fault: PanelFaultKind;
+      /** The section's or the points' id. */
+      readonly on: string;
+      readonly began: boolean;
+    }
+  /** An area came to suspect a section, and why, from its journal (decision 0023). */
+  | {
+      readonly kind: 'suspect';
+      readonly area: AreaId;
+      readonly section: SectionId;
+      readonly why: SuspectWhy;
+      /** The train it's about, by headcode, if the area knows one. */
+      readonly train?: string;
+    }
+  /** What an area suspected of a section is explained, and how. */
+  | {
+      readonly kind: 'suspicionCleared';
+      readonly area: AreaId;
+      readonly section: SectionId;
+      readonly why: ClearedWhy;
+    }
+  /** An area stopped a train with an emergency stop, and why, or lifted it (decision 0025). */
+  | {
+      readonly kind: 'emergency';
+      readonly area: AreaId;
+      /** The train, by headcode. */
+      readonly train: string;
+      /** Why it was stopped, or null where the stop was lifted. */
+      readonly cause: EmergencyCause | null;
+    }
   /**
    * The plant recorded an incident, which should never happen, and the run stopped there: it moves
    * again once the visitor picks a speed.
@@ -275,6 +333,22 @@ export interface SectionView {
   readonly lockedBy: readonly RouteId[];
   /** Whether its track circuit has failed, so the field reports it occupied whatever is on it. */
   readonly failed: boolean;
+  /** Why its area suspects it, if it does: a suspect section counts as occupied (decision 0023). */
+  readonly suspect?: SuspectWhy;
+  /** On a section with an axle counter (decision 0024), what it has counted, as the plant has it. */
+  readonly axleCounter?: { readonly count: number; readonly disturbed: boolean };
+  /**
+   * The faults on it the panel draws: its track circuit or axle counter lying clear, its axle
+   * counter losing its count, something on the line. In the order they began.
+   */
+  readonly faults?: readonly ('trackCircuitClear' | 'axleCounterClear' | 'axleCounterDisturbed')[];
+  /** Something on the line, at this many metres from the section's first end. */
+  readonly obstruction?: number;
+  /**
+   * Set while a lie on it hides something, by the plant's truth: a train or an obstruction on it
+   * that a detector reads clear. What the cross-checks are there to catch.
+   */
+  readonly hidden?: true;
 }
 
 /** A set of points: where the plant has them lying, and what their area knows and holds. */
@@ -286,6 +360,14 @@ export interface PointsView {
   readonly lockedBy: readonly RouteId[];
   /** Where the routes holding them need them, or null if none does. */
   readonly wanted: PointsPosition | null;
+  /** Set if their area holds them out of correspondence, so counts them undetected (0010). */
+  readonly outOfCorrespondence?: true;
+  /** A lie on their detection: stuck in a position, or bypassed. */
+  readonly fault?:
+    | { readonly kind: 'detectionStuck'; readonly position: PointsPosition }
+    | { readonly kind: 'detectionBypassed' };
+  /** Set while that lie hides where they really lie, by the plant's truth. */
+  readonly hidden?: true;
 }
 
 /** A signal: the lamp the plant shows, and the aspect its area commands. */
@@ -320,6 +402,8 @@ export interface TrainView {
   readonly radioCut: boolean;
   /** The node whose computer drives it, from the shard store, or null if none is running. */
   readonly node: string | null;
+  /** Why an area holds it under an emergency stop, if one does (decision 0025). */
+  readonly emergency?: EmergencyCause;
 }
 
 /** An area: the node its interlocking runs on, or null if none is running for it. */

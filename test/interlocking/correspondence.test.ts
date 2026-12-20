@@ -11,6 +11,7 @@ import {
   detection,
   outOfCorrespondence,
   outputsOf,
+  statusOf,
   type AreaState,
   type Correspondence,
   type InterlockingEvent,
@@ -147,6 +148,10 @@ describe('a new throw', () => {
     // Thrown normal, detected reverse: a lie, or points that moved by themselves.
     const lost = fold(model.initial, STARTED, p1('normal'), p1('reverse'));
     expect(outOfCorrespondence(lost, 'P1')).toBe(true);
+    // The area's status says so, as the panel draws it, and says nothing of points that follow.
+    expect(statusOf(model, lost).points['P1']?.outOfCorrespondence).toBe(true);
+    const corresponds = fold(model.initial, STARTED, p1('normal'));
+    expect(statusOf(model, corresponds).points['P1']).not.toHaveProperty('outOfCorrespondence');
     const occupied = fold(
       lost,
       { type: 'routeSet', route: 'S1-S4', setting: 1 },
