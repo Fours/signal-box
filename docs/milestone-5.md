@@ -288,7 +288,7 @@ Do these in order. Each one ends with passing tests.
 | T6. The emergency stop | Done | e39e8fa |
 | T7. Planted bugs | Done | 3f320b2 |
 | T8. The hunt | Done | 42bf5bc |
-| T9. The panel, the site and the write-up | Done | |
+| T9. The panel, the site and the write-up | Done | 6a97947 |
 
 ### T1. Axle counters in the layout, the plant and the field
 
