@@ -384,6 +384,32 @@ describe('a train that couldn’t have gone yet (T8)', () => {
   });
 });
 
+describe('a train registered where another moved on from (T8)', () => {
+  it('is what stands on the section: the train before having moved on explains nothing of it', () => {
+    // T8's last round: seed 1959 of heavy, b1 placed onto J_T1 while an obstruction kept it
+    // occupied after u1 moved on, and registered there; a lie read J_T1 clear under b1, and the
+    // junction took it for u1 moving on. Here A moves on into T2, T1 stays occupied and released
+    // behind A, and B is registered at S1, on T1.
+    const moved = run(withA(), { ...CLEAR, T1: true, T2: true }).state;
+    const left = fold(moved, {
+      type: 'sectionReleased',
+      route: 'S1-S2',
+      setting: 1,
+      section: 'T1',
+    });
+    expect(left.entered['T1']?.movedOn).toBe(true);
+    const b = fold(left, { type: 'trainRegistered', train: 'B', berth: 'S1' });
+    expect(b.entered['T1']).toEqual({ train: 'B', from: [], nothing: false });
+    expect(indicate(b, tc({ ...CLEAR, T2: true })).doubts).toContainEqual(
+      expect.objectContaining({ type: 'sectionSuspect', section: 'T1' }),
+    );
+    // One registered on a section that reads clear keeps what the area saw there.
+    const clear = run(withA(), { ...CLEAR, T1: true, T2: true }, { ...CLEAR, T2: true }).state;
+    const there = fold(clear, { type: 'trainRegistered', train: 'B', berth: 'S1' });
+    expect(there.entered['T1']).toEqual(clear.entered['T1']);
+  });
+});
+
 describe('a train that vanishes', () => {
   it('makes suspect the sections it could have reached along its authority, and no further', () => {
     const { doubts, state } = run(

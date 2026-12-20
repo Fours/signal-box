@@ -276,11 +276,25 @@ export function areaModel(
     }
     if (isFringeEvent(event)) return onFringe(state, event);
     const after = onTrainEvent({ routes, berths, approaches }, state, event);
-    return event.type === 'trainRegistered' ||
-      event.type === 'trainAccepted' ||
-      event.type === 'trainResumed'
-      ? cameIn(after)
-      : after;
+    if (event.type === 'trainRegistered') return standsOn(cameIn(after), event.train);
+    return event.type === 'trainAccepted' || event.type === 'trainResumed' ? cameIn(after) : after;
+  }
+
+  /**
+   * A train registered where it stands is what's on each section of its new authority that reads
+   * occupied: what came in there before, and moved on, is another train's story. Without it, a
+   * train placed onto a section still occupied, as by an obstruction, inherits the train before it
+   * having moved on, and a lie reading the section clear is explained by that (T8's last round:
+   * seed 1959 of `heavy`, b1 registered on J_T1 after u1 had moved on from it).
+   */
+  function standsOn(state: AreaState, train: TrainId): AreaState {
+    let entered = state.entered;
+    for (const step of state.trains[train]?.steps ?? []) {
+      const entry = entered[step.section];
+      if (reads(state, step.section) !== true || entry?.movedOn !== true) continue;
+      entered = { ...entered, [step.section]: { train, from: [], nothing: false } };
+    }
+    return entered === state.entered ? state : { ...state, entered };
   }
 
   /**

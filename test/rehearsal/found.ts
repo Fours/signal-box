@@ -1151,4 +1151,28 @@ export const FOUND: readonly FoundBug[] = [
       'answers or stops a train.',
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'stands-on',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 1959,
+    invariant: 'liesNoticed',
+    message: "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1",
+    faults: 54,
+    shrunkTo: 3,
+    runs: 41,
+    line: 'eyJzZWVkIjoxOTU5LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MTgwMDAsIndvcmxkIjoib2JzdHJ1Y3Rpb24iLCJtcyI6Njk4MDAsImRhdGEiOnsic2VjdGlvbiI6IkpfVDEiLCJvZmZzZXQiOjE0fX0seyJhdCI6MTIxNDUzLCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjg5OTMwLCJkYXRhIjp7InRyYWluIjo1fX0seyJhdCI6MTQ0MjMxLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjUyNzI4LCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxIn19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEganVuY3Rpb24gZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgSl9UMSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIxIn0sInNjZW5hcmlvVmVyc2lvbiI6ImZkNmMzNjYiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: 'fd6c366',
+    wrong:
+      'u1 was placed on J_T1 at 5.2 s, and an obstruction fell behind it there at 18.0 s, lying ' +
+      'until 87.8 s (moved by hand from 0.4 s in the shrunk line, where u1 ran through it). u1 moved ' +
+      'on at 31.4 s, and J_T1 stayed occupied by the obstruction. b1 was placed onto J_T1 at 55.2 s ' +
+      "and registered there, but the section's entry still said its train had moved on. At 144.3 s, " +
+      "b1 under a radio cut, a lie read J_T1 clear, and the junction took it for u1's sequence and " +
+      'believed it.',
+    fix:
+      'A train registered where it stands is what came into each section of its new authority ' +
+      "that reads occupied and whose train had moved on: that was another train's story.",
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];
