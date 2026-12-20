@@ -1175,4 +1175,30 @@ export const FOUND: readonly FoundBug[] = [
       "that reads occupied and whose train had moved on: that was another train's story.",
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'past-the-boundary',
+    mix: 'network',
+    mode: 'contract',
+    seed: 3182,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+    faults: 41,
+    shrunkTo: 6,
+    runs: 148,
+    line: 'eyJzZWVkIjozMTgyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6Mzc5ODgzLCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6MTA0OTAsImRhdGEiOnsidHJhaW4iOjAsIm1heE1zIjo2NTA3fX0seyJhdCI6NDEwMjY4LCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjo0MTgxOCwiZGF0YSI6eyJ0cmFpbiI6NywibG9zcyI6MC43N319LHsiYXQiOjUwMDMxOCwid29ybGQiOiJsYXRlQnJha2luZyIsIm1zIjo0Mjg4NSwiZGF0YSI6eyJ0cmFpbiI6MywiZXh0cmFNIjoxNDB9fSx7ImF0Ijo1OTk1MzAsIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjgwMzU0LCJkYXRhIjp7InRyYWluIjo5LCJsb3NzIjowLjc3fX0seyJhdCI6NjE2NTEzLCJwYXJ0aXRpb24iOltbInBsYW50Il0sWyJub2RlLTEiLCJub2RlLTIiLCJub2RlLTMiXV0sIm9uZVdheSI6dHJ1ZSwibXMiOjc3NjR9LHsiYXQiOjY5OTc1OSwid29ybGQiOiJsYXRlQnJha2luZyIsIm1zIjoyMDI0MSwiZGF0YSI6eyJ0cmFpbiI6MCwiZXh0cmFNIjoxMDh9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJ0aW1ldGFibGVSZWNvdmVycyIsIm1lc3NhZ2UiOiJUaGUgcmFpbHdheSBzdG9vZCBzdGlsbCBmcm9tIDcyMC4wIHMgdG8gMTE0MC4wIHMsIDQyMC4wIHMgYWZ0ZXIgdGhlIGZhdWx0cyBlbmRlZDogdTEsIHU0IG9uIGl0IHJlYWNoZWQgbm8gY2FsbCBhbmQgZGlkbid0IGxlYXZlIn0sInNjZW5hcmlvVmVyc2lvbiI6ImZkNmMzNjYiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: 'fd6c366',
+    wrong:
+      "A one-way cut held the field's reports from the areas at 616.5 s, and the terminus, its " +
+      'points T_P6 undetected, stopped u4 at 618.8 s, as u4 ran from T_T15 toward the single line. ' +
+      'Under a 77% radio loss, u4 heard the stop only at 675.4 s, its head by then on L_T9, past ' +
+      'the boundary its authority ended at, and its tail on T_T15. The terminus lifts a stop only ' +
+      'with every step ahead of the head clear, and found none ahead of it, so u4 stood across the ' +
+      'boundary, with u1 behind it, until the run ended.',
+    fix:
+      "A train whose head stands past the boundary its authority ends at, in the next area's own " +
+      'track, has nothing of this area ahead of it, so its way here is clear and its stop can be ' +
+      "lifted: the next area's authority takes it on from there.",
+    test: 'test/interlocking/emergency.test.ts',
+  },
 ];

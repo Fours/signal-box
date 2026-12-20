@@ -261,7 +261,11 @@ export function standingUnderStop(
  * it over a section beyond the head's still locked for the setting it was granted over. A route the
  * train has run through has released behind it, and so has the route a train stands at the end of
  * (`trainStopped`). As a train standing under its stop reports exactly where it is, nothing ahead of
- * its own section is taken for the train.
+ * its own section is taken for the train. A train whose head stands past the boundary its
+ * authority ends at, in the next area's own track, has nothing of this area ahead of it, so it's
+ * clear: it stopped across the boundary, and the next area's authority takes it on from there
+ * (T8's last round: seed 3182 of `network`, u4 stopped with its head on L_T9 and its tail on
+ * T_T15, held by the terminus for good). A head anywhere else off its steps isn't.
  */
 export function clearAhead(
   model: AreaModel,
@@ -270,7 +274,7 @@ export function clearAhead(
   head: TrainHead,
 ): boolean {
   const ahead = stepsAhead(model, train, head);
-  if (ahead.length === 0) return false;
+  if (ahead.length === 0) return pastItsBoundary(model, train, head);
   const beyond = new Set(ahead.filter((a) => !a.own).map((a) => a.step.section));
   const over = (r: { readonly route: string }, sections: ReadonlySet<SectionId>): boolean =>
     model.routes.get(r.route)?.steps.some((s) => sections.has(s.section)) ?? false;
@@ -289,6 +293,13 @@ export function clearAhead(
         !model.sections.includes(a.step.section) ||
         occupancy(state, a.step.section) === false),
   );
+}
+
+/** Whether a train's head is in the own track of the area its authority's boundary leads to. */
+function pastItsBoundary(model: AreaModel, train: TrainAuthority, head: TrainHead): boolean {
+  const { end } = train;
+  if (!('boundary' in end)) return false;
+  return model.layout.sections.find((s) => s.id === head.section)?.area === end.next;
 }
 
 /**

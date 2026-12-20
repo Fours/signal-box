@@ -505,6 +505,26 @@ describe('what lifts it', () => {
     expect(clearAhead(model, stopped(false), a, up('T5', 10))).toBe(false);
   });
 
+  it('for a train stopped across the boundary its authority ends at, nothing of this area ahead (T8)', () => {
+    // T8's last round: seed 3182 of network, u4 stopped with its head on L_T9 and its tail on
+    // T_T15, its authority from the terminus ending at L_S8, and held by the terminus for good.
+    const network = builtIn('network');
+    const terminus = areaModel(network, 'terminus');
+    const authority = {
+      version: 5,
+      routes: [{ route: 'T_S3-L_S8', setting: 1 }],
+      steps: ['T_T16', 'T_T15'].map((section) => ({ section, direction: 'down' as const })),
+      end: { boundary: 'L_S8', next: 'single' },
+      replaced: null,
+    } satisfies TrainAuthority;
+    const head = (section: string): TrainHead => ({ section, offset: 20, direction: 'down' });
+    expect(clearAhead(terminus, terminus.initial, authority, head('L_T9'))).toBe(true);
+    // Its head anywhere else off its steps isn't: not the next area's, or not past a boundary.
+    expect(clearAhead(terminus, terminus.initial, authority, head('J_T1'))).toBe(false);
+    const toS1 = { ...authority, end: { signal: 'T_S1' } };
+    expect(clearAhead(terminus, terminus.initial, toS1, head('L_T9'))).toBe(false);
+  });
+
   it("the train's standing report clears what's suspected of it ahead: it goes nowhere", () => {
     const suspected = fold(stopped(false), {
       type: 'sectionSuspect',
