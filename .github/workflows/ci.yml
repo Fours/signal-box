@@ -9,8 +9,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     # Milestone 4's rehearsed runs take minutes of the suite on the runner, so it runs once, for
-    # coverage, which fails on any test that does.
-    timeout-minutes: 20
+    # coverage, which fails on any test that does. Milestone 5's found bugs, each replayed with
+    # every invariant, took it past 20 minutes.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
