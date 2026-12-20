@@ -219,8 +219,42 @@ export function causeAhead(
 }
 
 /**
+ * What would stop a train the area has heard nothing from since it started, so it may be anywhere
+ * on its authority: only what can't be the train. A section of the authority occupied or suspect
+ * whose axle counter reads it clear, `uncounted`, and points on its way not where its route needs
+ * them. Its head is taken to be at the authority's first step (T8's last round: seed 2962 of
+ * `heavy`, an obstruction falling on L_T7 as the single restarted, 75 m ahead of u2, which the
+ * single couldn't stop until u2 reported, its head in L_T7 by then, its own section).
+ */
+export function causeAheadUnheard(
+  model: AreaModel,
+  state: AreaState,
+  train: TrainId,
+  reported: boolean,
+): CauseAhead | null {
+  const authority = state.trains[train];
+  const first = authority?.steps[0];
+  if (authority?.emergency !== undefined || authority === undefined || first === undefined) {
+    return null;
+  }
+  const routes = authority.routes
+    .map((r) => model.routes.get(r.route))
+    .filter((r): r is Route => r !== undefined);
+  for (const step of authority.steps) {
+    const ahead = { step, from: 0, own: false };
+    const misplaced = misplacedAhead(model, state, routes, ahead, reported);
+    if (misplaced !== null) return { at: first, cause: misplaced };
+    if (!uncounted(model, state, step.section)) continue;
+    const occupied = occupiedAhead(model, state, train, step.section, reported);
+    if (occupied !== null) return { at: first, cause: occupied };
+  }
+  return null;
+}
+
+/**
  * The emergency stops due: each train the area knows, in id order, with a cause ahead of where it
- * may be by its last report. Each under a new version.
+ * may be by its last report, or, heard nothing from since the area started, a cause that can't be
+ * the train, by `causeAheadUnheard`. Each under a new version.
  */
 export function emergencyEvents(
   model: AreaModel,
@@ -233,8 +267,10 @@ export function emergencyEvents(
   let version = state.authorityVersion;
   for (const train of Object.keys(state.trains).sort()) {
     const where = whereabouts.get(train);
-    if (where === undefined) continue;
-    const found = causeAhead(model, state, train, where, reported, occupiedAt);
+    const found =
+      where === undefined
+        ? causeAheadUnheard(model, state, train, reported)
+        : causeAhead(model, state, train, where, reported, occupiedAt);
     if (found === null) continue;
     version += 1;
     events.push({ type: 'emergencyStopped', train, version, at: found.at, cause: found.cause });

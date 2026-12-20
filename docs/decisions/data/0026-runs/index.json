@@ -96,6 +96,12 @@
     "message": "Area junction didn't notice, 3.0 s on, that J_T10's track circuit read clear over b1"
   },
   {
+    "name": "unheard-since-start",
+    "bug": null,
+    "invariant": "noCollision",
+    "message": "The plant recorded train u2 striking the obstruction on L_T7"
+  },
+  {
     "name": "unknown-unheeded",
     "bug": null,
     "invariant": "liesNoticed",

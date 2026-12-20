@@ -224,8 +224,71 @@ describe('what stops a train', () => {
     expect(emergencyEvents(model, stopped, new Map([['A', at()]]), true)).toEqual([]);
     expect(causeAhead(model, occupied, 'B', at(), true)).toBeNull();
     expect(causeAhead(model, occupied, 'A', { head: up('T5', 10), reach: 10 }, true)).toBeNull();
-    // Nor a train the area hasn't heard this run.
+    // Nor a train the area hasn't heard this run: the section may be the train itself.
     expect(emergencyEvents(model, occupied, new Map(), true)).toEqual([]);
+  });
+
+  it('for a train unheard since the area started, only what can’t be the train (T8)', () => {
+    // T8's last round: seed 2962 of heavy, an obstruction fell on L_T7 as the single restarted,
+    // 75 m ahead of u2, which the single couldn't stop until u2 reported, its head in L_T7 by then,
+    // its own section. Here u2, registered on L_T5 at L_S3, holds L_S3-T_S7, over L_T6 to L_T9,
+    // and the single hasn't heard it.
+    const single = areaModel(builtIn('network'), 'single');
+    // Its points detected where its route needs them.
+    const points = Object.entries(single.routes.get('L_S3-T_S7')?.points ?? {}).map(
+      ([id, detected]): Indication => ({ kind: 'points', id, detected }),
+    );
+    const sections = (occupied: Record<string, boolean>): Indication[] => [
+      ...['L_T5', 'L_T6', 'L_T7', 'L_T8', 'L_T9'].flatMap((id): Indication[] => [
+        { kind: 'section', id, occupied: occupied[id] ?? false },
+        ...(single.counted.has(id)
+          ? [{ kind: 'axleCounter', id, occupied: false, disturbed: false } as Indication]
+          : []),
+      ]),
+      ...points,
+    ];
+    const held = foldIn(
+      single,
+      single.initial,
+      { type: 'started', correspondence: true },
+      { type: 'indicated', values: sections({ L_T5: true }) },
+      { type: 'trainRegistered', train: 'u2', berth: 'L_S3' },
+      { type: 'routeSet', route: 'L_S3-T_S7', setting: 1 },
+      { type: 'signalCleared', route: 'L_S3-T_S7', setting: 1 },
+      {
+        type: 'authorityGranted',
+        train: 'u2',
+        version: 2,
+        routes: [{ route: 'L_S3-T_S7', setting: 1 }],
+        end: { boundary: 'T_S7', next: 'terminus' },
+      },
+    );
+    const first = held.trains['u2']?.steps[0];
+    expect(first?.section).toBe('L_T5');
+    // L_T7's track circuit occupied, its axle counter clear: not u2, which it would have counted.
+    const obstructed = foldIn(single, held, {
+      type: 'indicated',
+      values: sections({ L_T5: true, L_T7: true }),
+    });
+    expect(emergencyEvents(single, obstructed, new Map(), true)).toEqual([
+      {
+        type: 'emergencyStopped',
+        train: 'u2',
+        version: 3,
+        at: first,
+        cause: { section: 'L_T7', why: 'occupied' },
+      },
+    ]);
+    // Counted in, or a section with no axle counter, it may be u2.
+    const counted = foldIn(single, held, {
+      type: 'indicated',
+      values: [
+        ...sections({ L_T5: true, L_T7: true }),
+        { kind: 'axleCounter', id: 'L_T7', occupied: true, disturbed: false },
+      ],
+    });
+    expect(emergencyEvents(single, counted, new Map(), true)).toEqual([]);
+    expect(emergencyEvents(single, held, new Map(), true)).toEqual([]);
   });
 });
 

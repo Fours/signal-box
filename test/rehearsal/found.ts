@@ -1201,4 +1201,30 @@ export const FOUND: readonly FoundBug[] = [
       "lifted: the next area's authority takes it on from there.",
     test: 'test/interlocking/emergency.test.ts',
   },
+  {
+    name: 'unheard-since-start',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 2962,
+    invariant: 'noCollision',
+    message: 'The plant recorded train u2 striking the obstruction on L_T7',
+    faults: 80,
+    shrunkTo: 10,
+    runs: 141,
+    line: 'eyJzZWVkIjoyOTYyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NTU5Mywid29ybGQiOiJheGxlQ291bnRlckRpc3R1cmJlZCIsIm1zIjoxMDMxMzcsImRhdGEiOnsic2VjdGlvbiI6IkpfVDMifX0seyJhdCI6OTk3Mywia2lsbCI6Im5vZGUtMiIsInJlc3RhcnRBZnRlck1zIjo2OTcwfSx7ImF0IjoxNzgwMCwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo2NDY0OCwiZGF0YSI6eyJ0cmFpbiI6N319LHsiYXQiOjQ1NTg4LCJjdXQiOiJub2RlLTIiLCJtcyI6NzU4NX0seyJhdCI6OTIzMTksImRlbGF5IjoicGxhbnQiLCJsYXRlbmN5TXMiOlszMCwyNDJdLCJtcyI6Nzk1M30seyJhdCI6MTAwMjcyLCJwYXVzZSI6Im5vZGUtMSIsIm1zIjo0ODg4fSx7ImF0IjoyMDQ0NzIsInBhdXNlIjoibm9kZS0xIiwibXMiOjI3NDl9LHsiYXQiOjI1MjgzMiwia2lsbCI6Im5vZGUtMSIsInJlc3RhcnRBZnRlck1zIjo3NTgxfSx7ImF0IjoyNjA0MTMsImN1dCI6Im5vZGUtMiIsIm1zIjo3Njg4fSx7ImF0IjoyNjgxMDEsIndvcmxkIjoib2JzdHJ1Y3Rpb24iLCJtcyI6MTY1MTcsImRhdGEiOnsic2VjdGlvbiI6IkxfVDciLCJvZmZzZXQiOjM3fX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db2xsaXNpb24iLCJtZXNzYWdlIjoiVGhlIHBsYW50IHJlY29yZGVkIHRyYWluIHUyIHN0cmlraW5nIHRoZSBvYnN0cnVjdGlvbiBvbiBMX1Q3In0sInNjZW5hcmlvVmVyc2lvbiI6ImZkNmMzNjYiLCJ2ZXJzaW9uIjoiMS44LjAifQ',
+    code: 'fd6c366',
+    wrong:
+      'node-1 was killed at 252.8 s, and the single line started again on node-2 at 268.1 s, after ' +
+      'a cut. At 268.2 s an obstruction fell on L_T7, 75 m ahead of u2 running at 3.1 m/s under its ' +
+      'authority. The single judged a train only from where its last report put it, and had heard ' +
+      "nothing from u2 since it started, so it stopped nothing. u2's next report had its head in " +
+      "L_T7, its own section by then, which can't be a cause, and u2 struck the obstruction at " +
+      '279.7 s.',
+    fix:
+      "A train the area holds authority for but hasn't heard from since it started may be anywhere " +
+      "on its authority, so it's taken to be at its first step, and stopped only for what can't be " +
+      'it: a section ahead occupied or suspect whose axle counter reads it clear, and points on its ' +
+      'way not where its routes need them.',
+    test: 'test/interlocking/emergency.test.ts',
+  },
 ];
