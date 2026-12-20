@@ -1,0 +1,64 @@
+{
+  "version": "a911b14",
+  "mode": "chaos",
+  "mix": "all",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 601281,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 47625,
+  "violated": {
+    "timetableRecovers": 2
+  },
+  "failed": 2,
+  "expected": 260,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "noOverrun: lateBraking": 147,
+    "noRoutesLeftLocked: suspectOutlasting": 5,
+    "timetableRecovers: overran": 138,
+    "timetableRecovers: stopOutlasting": 46,
+    "timetableRecovers: stranded": 51,
+    "timetableRecovers: suspectOutlasting": 29
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 357,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T9", "T_T5"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 661,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 721.4 s to 1141.4 s, 420.0 s after a train last moved the timetable on: u1, u4 on it reached no call and didn't leave",
+          "time": 1141400,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T5", "T_T15"]
+          }
+        }
+      ]
+    }
+  ]
+}

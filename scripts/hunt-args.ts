@@ -319,8 +319,7 @@ export function firstOfEach(violations: readonly Found[]): Found[] {
 
 /**
  * The invariants a summary from an earlier hunt (`--json`) records each seed failing, so a hunt
- * given it as `--known` fails only on what's new. Until T8 fixes them, CI's short hunt knows what
- * the first hunt found.
+ * given it as `--known` fails only on what's new, as CI's short hunt was until milestone 5's T8.
  * @throws HuntUsageError for a file that isn't a hunt's summary.
  */
 export function knownFrom(summary: unknown): Map<number, Set<string>> {

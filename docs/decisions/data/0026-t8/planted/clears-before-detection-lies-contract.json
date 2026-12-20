@@ -1,0 +1,246 @@
+{
+  "version": "cd36918",
+  "mode": "contract",
+  "mix": "lies",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 11,
+  "runs": 571,
+  "ms": 598378,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 312,
+  "violated": {
+    "noUnsafeAuthority": 5
+  },
+  "failed": 5,
+  "expected": 7,
+  "checkedTwice": 0,
+  "expectedBy": {
+    "noCollision: alreadyOccupied": 1,
+    "noCollision: insideBraking": 1,
+    "noOverrun: lateBraking": 2,
+    "timetableRecovers: correspondenceOutlasting": 2,
+    "timetableRecovers: overran": 2,
+    "timetableRecovers: stopOutlasting": 1,
+    "timetableRecovers: stoppedForGood": 1,
+    "timetableRecovers: suspectOutlasting": 2
+  },
+  "lies": {
+    "axleCounterClear": {
+      "drawn": 20,
+      "hid": 1,
+      "noticed": 1,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    },
+    "trackCircuitClear": {
+      "drawn": 17,
+      "hid": 0,
+      "noticed": 0,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    },
+    "detectionStuck": {
+      "drawn": 18,
+      "hid": 7,
+      "noticed": 7,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 2
+    },
+    "detectionBypassed": {
+      "drawn": 23,
+      "hid": 0,
+      "noticed": 0,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    }
+  },
+  "liesUnderNodeFaults": 2,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 2,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S6 across points L_P2, which are moving",
+      "faults": 28,
+      "shrunkTo": 0,
+      "untilMs": 864301,
+      "runs": 6,
+      "line": "eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6ODY0MzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9VbnNhZmVBdXRob3JpdHkiLCJtZXNzYWdlIjoiVHJhaW4gdTEncyBjYWIgc2hvd3MgYXV0aG9yaXR5IHRvIHNpZ25hbCBMX1M2IGFjcm9zcyBwb2ludHMgTF9QMiwgd2hpY2ggYXJlIG1vdmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJjZDM2OTE4K3BsYW50ZWQ9Y2xlYXJzLWJlZm9yZS1kZXRlY3Rpb24iLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 5,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S6 across points L_P2, which are moving",
+      "faults": 23,
+      "shrunkTo": 0,
+      "untilMs": 864201,
+      "runs": 10,
+      "line": "eyJzZWVkIjo1LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6ODY0MjAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9VbnNhZmVBdXRob3JpdHkiLCJtZXNzYWdlIjoiVHJhaW4gdTEncyBjYWIgc2hvd3MgYXV0aG9yaXR5IHRvIHNpZ25hbCBMX1M2IGFjcm9zcyBwb2ludHMgTF9QMiwgd2hpY2ggYXJlIG1vdmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJjZDM2OTE4K3BsYW50ZWQ9Y2xlYXJzLWJlZm9yZS1kZXRlY3Rpb24iLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 6,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u4's cab shows authority to signal J_S10 across points L_P1, which are moving",
+      "faults": 30,
+      "shrunkTo": 2,
+      "untilMs": 791601,
+      "runs": 187,
+      "line": "eyJzZWVkIjo2LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NjU4NjY0LCJraWxsIjoibm9kZS0yIiwicmVzdGFydEFmdGVyTXMiOjY2MTN9LHsiYXQiOjcxNDA2MiwicGFydGl0aW9uIjpbWyJub2RlLTEiLCJub2RlLTMiLCJwbGFudCJdLFsibm9kZS0yIl1dLCJvbmVXYXkiOnRydWUsIm1zIjo0MTMxfV0sInVudGlsTXMiOjc5MTYwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vVW5zYWZlQXV0aG9yaXR5IiwibWVzc2FnZSI6IlRyYWluIHU0J3MgY2FiIHNob3dzIGF1dGhvcml0eSB0byBzaWduYWwgSl9TMTAgYWNyb3NzIHBvaW50cyBMX1AxLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImNkMzY5MTgrcGxhbnRlZD1jbGVhcnMtYmVmb3JlLWRldGVjdGlvbiIsInZlcnNpb24iOiIxLjguMCJ9",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 7,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S8 across points T_P2, which are moving",
+      "faults": 33,
+      "shrunkTo": 2,
+      "untilMs": 713301,
+      "runs": 139,
+      "line": "eyJzZWVkIjo3LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NjA2MTAwLCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6ODEwOTUsImRhdGEiOnsidHJhaW4iOjgsIm1heE1zIjo5NjExfX0seyJhdCI6NzE1NTU3LCJraWxsIjoibm9kZS0xIiwicmVzdGFydEFmdGVyTXMiOjQ0NDJ9XSwidW50aWxNcyI6NzEzMzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9VbnNhZmVBdXRob3JpdHkiLCJtZXNzYWdlIjoiVHJhaW4gdTEncyBjYWIgc2hvd3MgYXV0aG9yaXR5IHRvIHNpZ25hbCBMX1M4IGFjcm9zcyBwb2ludHMgVF9QMiwgd2hpY2ggYXJlIG1vdmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJjZDM2OTE4K3BsYW50ZWQ9Y2xlYXJzLWJlZm9yZS1kZXRlY3Rpb24iLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 8,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u2's cab shows authority to signal J_S10 across points L_P1, which are moving",
+      "faults": 31,
+      "shrunkTo": 2,
+      "untilMs": 392101,
+      "runs": 207,
+      "line": "eyJzZWVkIjo4LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MzU1NTQ4LCJwYXJ0aXRpb24iOltbInBsYW50Il0sWyJub2RlLTEiLCJub2RlLTIiLCJub2RlLTMiXV0sIm1zIjoxOTI1fSx7ImF0IjozOTAxMDAsIndvcmxkIjoicmFkaW9EZWxheSIsIm1zIjo1NDMwMSwiZGF0YSI6eyJ0cmFpbiI6MSwibWF4TXMiOjk3NjV9fV0sInVudGlsTXMiOjM5MjEwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vVW5zYWZlQXV0aG9yaXR5IiwibWVzc2FnZSI6IlRyYWluIHUyJ3MgY2FiIHNob3dzIGF1dGhvcml0eSB0byBzaWduYWwgSl9TMTAgYWNyb3NzIHBvaW50cyBMX1AxLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6ImNkMzY5MTgrcGxhbnRlZD1jbGVhcnMtYmVmb3JlLWRldGVjdGlvbiIsInZlcnNpb24iOiIxLjguMCJ9",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 2,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to signal L_S6 across points L_P2, which are moving",
+          "time": 266100,
+          "about": {
+            "trains": ["u2"],
+            "points": ["L_P2"],
+            "signals": ["L_S6"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 5,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal T_S7 across points L_P2, which are moving",
+          "time": 282800,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P2"],
+            "signals": ["T_S7"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u4's cab shows authority to signal L_S8 across points T_P5, which are moving",
+          "time": 572000,
+          "about": {
+            "trains": ["u4"],
+            "points": ["T_P5"],
+            "signals": ["L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to signal J_S10 across points L_P1, which are moving",
+          "time": 496600,
+          "about": {
+            "trains": ["u2"],
+            "points": ["L_P1"],
+            "signals": ["J_S10"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 8,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal T_S7 across points L_P2, which are moving",
+          "time": 358200,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P2"],
+            "signals": ["T_S7"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b1 striking the obstruction on J_T2",
+          "time": 309200,
+          "about": {
+            "trains": ["b1"],
+            "sections": ["J_T2"]
+          },
+          "why": "the obstruction on J_T2 appeared 25 m ahead of b1 at 11.4 m/s, inside the 88 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 760.2 s to 1180.2 s, 420.0 s after a train last moved the timetable on: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1180200,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T2", "L_T11", "L_T5", "T_T5"]
+          },
+          "why": "b1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "clears-before-detection",
+    "found": {
+      "seed": 2,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S6 across points L_P2, which are moving",
+      "faults": 28,
+      "shrunkTo": 0,
+      "untilMs": 864301,
+      "runs": 6,
+      "line": "eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6ODY0MzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9VbnNhZmVBdXRob3JpdHkiLCJtZXNzYWdlIjoiVHJhaW4gdTEncyBjYWIgc2hvd3MgYXV0aG9yaXR5IHRvIHNpZ25hbCBMX1M2IGFjcm9zcyBwb2ludHMgTF9QMiwgd2hpY2ggYXJlIG1vdmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJjZDM2OTE4K3BsYW50ZWQ9Y2xlYXJzLWJlZm9yZS1kZXRlY3Rpb24iLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "version": "cd36918",
+  "mode": "contract",
+  "mix": "railway",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 2299746,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 117035,
+  "violated": {},
+  "failed": 0,
+  "expected": 1311,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "noOverrun: lateBraking": 1081,
+    "timetableRecovers: overran": 999,
+    "timetableRecovers: stopOutlasting": 27,
+    "timetableRecovers: stranded": 39,
+    "timetableRecovers: suspectOutlasting": 189
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

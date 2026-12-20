@@ -1,0 +1,128 @@
+{
+  "version": "c8c9d0e",
+  "mode": "contract",
+  "mix": "heavy",
+  "timings": "tight",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 434662,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 62758,
+  "violated": {
+    "liesNoticed": 2,
+    "noUnsafeAuthority": 1
+  },
+  "failed": 3,
+  "expected": 619,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 10,
+    "noCollision: alreadyOccupied": 12,
+    "noCollision: insideBraking": 98,
+    "noCollision: unseenUnheard": 1,
+    "noOverrun: lateBraking": 126,
+    "noPointsUnderTrain: onMovingPoints": 3,
+    "noRoutesLeftLocked: suspectOutlasting": 6,
+    "noRunThrough: bypassedAndStuck": 1,
+    "noUnsafeAuthority: bypassedAndStuck": 4,
+    "noUnsafeAuthority: stuckMidThrow": 3,
+    "timetableRecovers: correspondenceOutlasting": 233,
+    "timetableRecovers: overran": 109,
+    "timetableRecovers: stopOutlasting": 109,
+    "timetableRecovers: stoppedForGood": 87,
+    "timetableRecovers: stranded": 91,
+    "timetableRecovers: suspectOutlasting": 186
+  },
+  "lies": {
+    "axleCounterClear": {
+      "drawn": 2350,
+      "hid": 534,
+      "noticed": 534,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 283
+    },
+    "trackCircuitClear": {
+      "drawn": 2361,
+      "hid": 401,
+      "noticed": 389,
+      "beyond": {
+        "unseenUnheard": 10
+      },
+      "unnoticed": 2,
+      "underNodeFault": 180
+    },
+    "detectionStuck": {
+      "drawn": 2395,
+      "hid": 1254,
+      "noticed": 1254,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 815
+    },
+    "detectionBypassed": {
+      "drawn": 2378,
+      "hid": 5,
+      "noticed": 5,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 1
+    }
+  },
+  "liesUnderNodeFaults": 734,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 381,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 9.0 s on, that J_T11's track circuit read clear over b2",
+          "time": 132300,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T11"],
+            "trains": ["b2"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 759,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 9.0 s on, that J_T1's track circuit read clear over b1",
+          "time": 287600,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T1"],
+            "trains": ["b1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 807,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to signal J_S8 across points J_P4, which lie against it",
+          "time": 448200,
+          "about": {
+            "trains": ["u2"],
+            "points": ["J_P4", "L_P3", "J_P3"],
+            "signals": ["J_S8"]
+          }
+        }
+      ]
+    }
+  ]
+}

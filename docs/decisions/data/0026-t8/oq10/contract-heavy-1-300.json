@@ -1,0 +1,1182 @@
+{
+  "mix": "heavy",
+  "mode": "contract",
+  "from": 1,
+  "to": 300,
+  "results": [
+    { "seed": 1, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 2, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 3,
+      "violations": [],
+      "spells": [
+        {
+          "area": "terminus",
+          "lock": "L_S3-T_S7#1",
+          "sections": ["T_T15"],
+          "from": 464160,
+          "to": 539606
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 4, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 5, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 6,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u4"],
+          "message": "The plant recorded train u4 striking the obstruction on T_T13"
+        }
+      ]
+    },
+    { "seed": 7, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 8, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 9, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 10, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 11,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on T_T1"
+        }
+      ]
+    },
+    {
+      "seed": 12,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "T_S4-L_S8#1",
+          "sections": ["L_T9"],
+          "from": 77081,
+          "to": 129717
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 13, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 14, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 15, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 16, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 17,
+      "violations": [],
+      "spells": [
+        {
+          "area": "terminus",
+          "lock": "L_S3-T_S7#1",
+          "sections": ["T_T15"],
+          "from": 622653,
+          "to": 637424
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 18, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 19, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 20, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 21, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 22,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u4"],
+          "message": "The plant recorded train u4 striking the obstruction on T_T13"
+        }
+      ]
+    },
+    { "seed": 23, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 24, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 25,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on L_T2"
+        }
+      ]
+    },
+    {
+      "seed": 26,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "J_S2-L_S7#1",
+          "sections": ["L_T13"],
+          "from": 45859,
+          "to": 103304
+        }
+      ],
+      "collisions": []
+    },
+    {
+      "seed": 27,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "J_S2-L_S7#1",
+          "sections": ["L_T13"],
+          "from": 21251,
+          "to": 117704
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 28, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 29, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 30, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 31, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 32, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 33,
+      "violations": [],
+      "spells": [
+        {
+          "area": "junction",
+          "lock": "L_S6-J_S10#1",
+          "sections": ["J_T5"],
+          "from": 665802,
+          "to": 689473
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 34, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 35,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "alreadyOccupied",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on L_T1"
+        }
+      ]
+    },
+    { "seed": 36, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 37,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on L_T8"
+        }
+      ]
+    },
+    {
+      "seed": 38,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on T_T4"
+        }
+      ]
+    },
+    { "seed": 39, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 40, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 41, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 42, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 43, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 44, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 45, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 46, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 47, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 48, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 49, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 50, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 51, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 52, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 53, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 54,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on T_T15"
+        }
+      ]
+    },
+    { "seed": 55, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 56, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 57,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "alreadyOccupied",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on L_T5"
+        }
+      ]
+    },
+    { "seed": 58, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 59, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 60,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on J_T2"
+        }
+      ]
+    },
+    { "seed": 61, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 62, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 63, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 64, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 65, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 66, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 67,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on T_T4"
+        }
+      ]
+    },
+    {
+      "seed": 68,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["b1"],
+          "message": "The plant recorded train b1 striking the obstruction on J_T9"
+        }
+      ]
+    },
+    { "seed": 69, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 70, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 71, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 72,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "J_S2-L_S7#1",
+          "sections": ["L_T13"],
+          "from": 72802,
+          "to": 87307
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 73, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 74,
+      "violations": [],
+      "spells": [
+        {
+          "area": "terminus",
+          "lock": "L_S3-T_S7#1",
+          "sections": ["T_T15"],
+          "from": 475859,
+          "to": 487028
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 75, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 76, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 77, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 78, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 79, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 80, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 81, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 82, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 83,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "T_S5-L_S8#1",
+          "sections": ["L_T9"],
+          "from": 619801,
+          "to": 671706
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 84, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 85, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 86,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on L_T3"
+        }
+      ]
+    },
+    {
+      "seed": 87,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on L_T13"
+        }
+      ]
+    },
+    { "seed": 88, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 89, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 90, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 91, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 92, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 93, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 94, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 95, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 96, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 97, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 98, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 99, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 100, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 101, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 102, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 103, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 104, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 105,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "T_S4-L_S8#1",
+          "sections": ["L_T9"],
+          "from": 34265,
+          "to": 62105
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 106, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 107, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 108,
+      "violations": [],
+      "spells": [
+        {
+          "area": "junction",
+          "lock": "L_S6-J_S10#1",
+          "sections": ["J_T5"],
+          "from": 389947,
+          "to": 472616
+        }
+      ],
+      "collisions": []
+    },
+    {
+      "seed": 109,
+      "violations": [],
+      "spells": [
+        {
+          "area": "terminus",
+          "lock": "L_S3-T_S7#1",
+          "sections": ["T_T15"],
+          "from": 701793,
+          "to": 717618
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 110, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 111, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 112, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 113, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 114, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 115, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 116, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 117,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "T_S4-L_S8#1",
+          "sections": ["L_T9"],
+          "from": 23260,
+          "to": 55007
+        }
+      ],
+      "collisions": []
+    },
+    {
+      "seed": 118,
+      "violations": [],
+      "spells": [
+        {
+          "area": "terminus",
+          "lock": "L_S3-T_S7#1",
+          "sections": ["T_T15"],
+          "from": 445599,
+          "to": 454416
+        }
+      ],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on J_T16"
+        }
+      ]
+    },
+    { "seed": 119, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 120,
+      "violations": [],
+      "spells": [
+        {
+          "area": "junction",
+          "lock": "L_S6-J_S10#1",
+          "sections": ["J_T5"],
+          "from": 706222,
+          "to": 720005
+        },
+        {
+          "area": "single",
+          "lock": "T_S5-L_S8#1",
+          "sections": ["L_T9"],
+          "from": 587893,
+          "to": 595006
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 121, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 122, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 123, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 124,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on J_T2"
+        }
+      ]
+    },
+    { "seed": 125, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 126,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on L_T5"
+        }
+      ]
+    },
+    { "seed": 127, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 128, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 129, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 130,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "alreadyOccupied",
+          "trains": ["b2"],
+          "message": "Train b2 ran through the obstruction on J_T11"
+        }
+      ]
+    },
+    {
+      "seed": 131,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on L_T11"
+        }
+      ]
+    },
+    { "seed": 132, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 133,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on L_T5"
+        }
+      ]
+    },
+    { "seed": 134, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 135, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 136, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 137, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 138, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 139,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "J_S2-L_S7#1",
+          "sections": ["L_T13"],
+          "from": 27581,
+          "to": 78806
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 140, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 141, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 142, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 143, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 144, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 145, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 146, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 147, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 148, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 149, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 150, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 151, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 152, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 153,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["b1"],
+          "message": "The plant recorded train b1 striking the obstruction on J_T3"
+        }
+      ]
+    },
+    { "seed": 154, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 155, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 156, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 157, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 158, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 159, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 160, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 161, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 162, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 163,
+      "violations": [],
+      "spells": [
+        {
+          "area": "terminus",
+          "lock": "L_S3-T_S7#1",
+          "sections": ["T_T15"],
+          "from": 634074,
+          "to": 696207
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 164, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 165, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 166,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on J_T4"
+        }
+      ]
+    },
+    { "seed": 167, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 168, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 169, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 170, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 171, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 172, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 173, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 174, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 175, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 176,
+      "violations": [],
+      "spells": [
+        {
+          "area": "terminus",
+          "lock": "L_S3-T_S7#1",
+          "sections": ["T_T15"],
+          "from": 473515,
+          "to": 490716
+        }
+      ],
+      "collisions": []
+    },
+    {
+      "seed": 177,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on T_T15"
+        }
+      ]
+    },
+    { "seed": 178, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 179, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 180, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 181,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "T_S4-L_S8#1",
+          "sections": ["L_T9"],
+          "from": 205366,
+          "to": 209418
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 182, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 183, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 184, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 185, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 186, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 187, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 188, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 189,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "T_S4-L_S8#1",
+          "sections": ["L_T9"],
+          "from": 15759,
+          "to": 74806
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 190, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 191,
+      "violations": [],
+      "spells": [
+        {
+          "area": "junction",
+          "lock": "L_S6-J_S10#1",
+          "sections": ["J_T5"],
+          "from": 387852,
+          "to": 407161
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 192, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 193, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 194, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 195, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 196,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "J_S2-L_S7#1",
+          "sections": ["L_T13"],
+          "from": 555350,
+          "to": 632405
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 197, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 198,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on L_T5"
+        }
+      ]
+    },
+    { "seed": 199, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 200, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 201,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "alreadyOccupied",
+          "trains": ["b2"],
+          "message": "Train b2 ran through the obstruction on J_T11"
+        }
+      ]
+    },
+    { "seed": 202, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 203, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 204, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 205, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 206, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 207, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 208,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "J_S2-L_S7#1",
+          "sections": ["L_T13"],
+          "from": 22141,
+          "to": 118506
+        }
+      ],
+      "collisions": []
+    },
+    {
+      "seed": 209,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on L_T13"
+        },
+        {
+          "limit": "insideBraking",
+          "trains": ["u4"],
+          "message": "The plant recorded train u4 striking the obstruction on T_T13"
+        }
+      ]
+    },
+    { "seed": 210, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 211, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 212, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 213, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 214, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 215, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 216, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 217, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 218, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 219, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 220, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 221, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 222, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 223,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on L_T8"
+        }
+      ]
+    },
+    {
+      "seed": 224,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "T_S4-L_S8#1",
+          "sections": ["L_T9"],
+          "from": 80021,
+          "to": 120404
+        }
+      ],
+      "collisions": []
+    },
+    {
+      "seed": 225,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on L_T9"
+        }
+      ]
+    },
+    { "seed": 226, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 227,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "unseenUnheard",
+          "trains": ["b2"],
+          "message": "The plant recorded train b2 striking the obstruction on J_T16"
+        }
+      ]
+    },
+    { "seed": 228, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 229,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "T_S4-L_S8#1",
+          "sections": ["L_T9"],
+          "from": 28525,
+          "to": 91105
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 230, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 231,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on J_T5"
+        }
+      ]
+    },
+    {
+      "seed": 232,
+      "violations": [],
+      "spells": [
+        {
+          "area": "junction",
+          "lock": "L_S6-J_S10#1",
+          "sections": ["J_T5"],
+          "from": 390741,
+          "to": 507205
+        }
+      ],
+      "collisions": []
+    },
+    {
+      "seed": 233,
+      "violations": [],
+      "spells": [
+        {
+          "area": "junction",
+          "lock": "L_S6-J_S10#1",
+          "sections": ["J_T5"],
+          "from": 524140,
+          "to": null
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 234, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 235, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 236, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 237, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 238, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 239,
+      "violations": [],
+      "spells": [
+        {
+          "area": "terminus",
+          "lock": "L_S3-T_S7#1",
+          "sections": ["T_T15"],
+          "from": 508134,
+          "to": 543506
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 240, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 241, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 242, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 243, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 244, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 245, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 246, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 247, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 248, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 249, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 250, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 251,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on T_T3"
+        }
+      ]
+    },
+    { "seed": 252, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 253,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "alreadyOccupied",
+          "trains": ["b2"],
+          "message": "Train b2 ran through the obstruction on J_T11"
+        }
+      ]
+    },
+    { "seed": 254, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 255, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 256,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "alreadyOccupied",
+          "trains": ["u1"],
+          "message": "The plant recorded train u1 striking the obstruction on T_T5"
+        }
+      ]
+    },
+    { "seed": 257, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 258, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 259, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 260, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 261, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 262,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "T_S5-L_S8#1",
+          "sections": ["L_T9"],
+          "from": 581231,
+          "to": 595841
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 263, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 264, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 265, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 266, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 267, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 268, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 269,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "J_S2-L_S7#1",
+          "sections": ["L_T13"],
+          "from": 71753,
+          "to": 86246
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 270, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 271,
+      "violations": [],
+      "spells": [
+        {
+          "area": "junction",
+          "lock": "L_S6-J_S10#1",
+          "sections": ["J_T5"],
+          "from": 500792,
+          "to": 600308
+        }
+      ],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["b1"],
+          "message": "The plant recorded train b1 striking the obstruction on J_T9"
+        }
+      ]
+    },
+    { "seed": 272, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 273, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 274, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 275, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 276, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 277,
+      "violations": [],
+      "spells": [
+        {
+          "area": "terminus",
+          "lock": "L_S3-T_S7#1",
+          "sections": ["T_T15"],
+          "from": 403123,
+          "to": 413206
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 278, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 279,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "T_S4-L_S8#1",
+          "sections": ["L_T9"],
+          "from": 54251,
+          "to": 133906
+        }
+      ],
+      "collisions": []
+    },
+    {
+      "seed": 280,
+      "violations": [],
+      "spells": [],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on T_T1"
+        }
+      ]
+    },
+    { "seed": 281, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 282, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 283, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 284, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 285, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 286, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 287,
+      "violations": [],
+      "spells": [
+        {
+          "area": "terminus",
+          "lock": "L_S3-T_S7#1",
+          "sections": ["T_T15"],
+          "from": 564400,
+          "to": 573009
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 288, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 289, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 290,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "J_S2-L_S7#1",
+          "sections": ["L_T13"],
+          "from": 72259,
+          "to": 80517
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 291, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 292, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 293, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 294,
+      "violations": [],
+      "spells": [
+        {
+          "area": "single",
+          "lock": "T_S4-L_S8#1",
+          "sections": ["L_T9"],
+          "from": 511044,
+          "to": 590805
+        }
+      ],
+      "collisions": [
+        {
+          "limit": "insideBraking",
+          "trains": ["u2"],
+          "message": "The plant recorded train u2 striking the obstruction on T_T2"
+        }
+      ]
+    },
+    { "seed": 295, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 296, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 297, "violations": [], "spells": [], "collisions": [] },
+    {
+      "seed": 298,
+      "violations": [],
+      "spells": [
+        {
+          "area": "junction",
+          "lock": "L_S6-J_S10#1",
+          "sections": ["J_T5"],
+          "from": 387048,
+          "to": 440706
+        }
+      ],
+      "collisions": []
+    },
+    { "seed": 299, "violations": [], "spells": [], "collisions": [] },
+    { "seed": 300, "violations": [], "spells": [], "collisions": [] }
+  ]
+}

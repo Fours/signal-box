@@ -1,0 +1,32 @@
+{
+  "version": "a911b14",
+  "mode": "chaos",
+  "mix": "railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 508715,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 23205,
+  "violated": {},
+  "failed": 0,
+  "expected": 268,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "noOverrun: lateBraking": 230,
+    "timetableRecovers: overran": 215,
+    "timetableRecovers: stopOutlasting": 2,
+    "timetableRecovers: stranded": 4,
+    "timetableRecovers: suspectOutlasting": 34
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

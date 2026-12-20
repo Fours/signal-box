@@ -1,0 +1,122 @@
+{
+  "version": "c8c9d0e",
+  "mode": "chaos",
+  "mix": "heavy",
+  "timings": "tight",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 436538,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 65991,
+  "violated": {
+    "liesNoticed": 1
+  },
+  "failed": 1,
+  "expected": 610,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 11,
+    "noCollision: alreadyOccupied": 14,
+    "noCollision: insideBraking": 84,
+    "noCollision: lateBraking": 1,
+    "noCollision: unseenUnheard": 1,
+    "noOverrun: lateBraking": 121,
+    "noPointsUnderTrain: onMovingPoints": 6,
+    "noPointsUnderTrain: unseenUnheard": 1,
+    "noRoutesLeftLocked: suspectOutlasting": 8,
+    "noRunThrough: bypassedAndStuck": 1,
+    "noUnsafeAuthority: bypassedAndStuck": 2,
+    "noUnsafeAuthority: stuckMidThrow": 1,
+    "timetableRecovers: correspondenceOutlasting": 258,
+    "timetableRecovers: overran": 106,
+    "timetableRecovers: stopOutlasting": 100,
+    "timetableRecovers: stoppedForGood": 77,
+    "timetableRecovers: stranded": 81,
+    "timetableRecovers: suspectOutlasting": 189
+  },
+  "lies": {
+    "detectionStuck": {
+      "drawn": 2355,
+      "hid": 1269,
+      "noticed": 1269,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 862
+    },
+    "trackCircuitClear": {
+      "drawn": 2309,
+      "hid": 411,
+      "noticed": 399,
+      "beyond": {
+        "unseenUnheard": 11
+      },
+      "unnoticed": 1,
+      "underNodeFault": 194
+    },
+    "axleCounterClear": {
+      "drawn": 2237,
+      "hid": 497,
+      "noticed": 497,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 269
+    },
+    "detectionBypassed": {
+      "drawn": 2316,
+      "hid": 2,
+      "noticed": 2,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 1
+    }
+  },
+  "liesUnderNodeFaults": 748,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 73,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 9.0 s on, that L_T10's track circuit read clear over u2",
+          "time": 351300,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T10"],
+            "trains": ["u2"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on L_T10",
+          "time": 362800,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["L_T10"]
+          },
+          "why": "L_T10's track circuit read clear over an obstruction the area took for nothing come in, as a failed track circuit, which no train reports and no axle counter counts, and u2 ran onto it under the lie",
+          "limit": "unseenUnheard"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T10", "L_T5", "T_T5"]
+          },
+          "why": "u2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    }
+  ]
+}

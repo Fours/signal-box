@@ -1,0 +1,33 @@
+{
+  "version": "baf12b6+changes",
+  "mode": "contract",
+  "mix": "network",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 637476,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 31606,
+  "violated": {},
+  "failed": 0,
+  "expected": 218,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "noOverrun: lateBraking": 189,
+    "noRoutesLeftLocked: suspectOutlasting": 3,
+    "timetableRecovers: overran": 173,
+    "timetableRecovers: stopOutlasting": 10,
+    "timetableRecovers: stranded": 9,
+    "timetableRecovers: suspectOutlasting": 14
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

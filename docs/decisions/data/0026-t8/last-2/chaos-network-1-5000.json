@@ -1,0 +1,33 @@
+{
+  "version": "cd36918",
+  "mode": "chaos",
+  "mix": "network",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 2272185,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 176423,
+  "violated": {},
+  "failed": 0,
+  "expected": 1113,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "noOverrun: lateBraking": 948,
+    "noRoutesLeftLocked: suspectOutlasting": 4,
+    "timetableRecovers: overran": 884,
+    "timetableRecovers: stopOutlasting": 40,
+    "timetableRecovers: stranded": 49,
+    "timetableRecovers: suspectOutlasting": 107
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

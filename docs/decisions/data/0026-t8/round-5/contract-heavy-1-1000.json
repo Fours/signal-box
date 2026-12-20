@@ -1,0 +1,84 @@
+{
+  "version": "baf12b6+changes",
+  "mode": "contract",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 641869,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 62758,
+  "violated": {},
+  "failed": 0,
+  "expected": 652,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "liesNoticed: bypassedAndStuck": 2,
+    "liesNoticed: resetOverTrain": 1,
+    "liesNoticed: unseenUnheard": 17,
+    "noCollision: alreadyOccupied": 15,
+    "noCollision: insideBraking": 93,
+    "noCollision: unseenUnheard": 1,
+    "noOverrun: lateBraking": 126,
+    "noPointsUnderTrain: bypassedAndStuck": 1,
+    "noPointsUnderTrain: onMovingPoints": 4,
+    "noRoutesLeftLocked: suspectOutlasting": 4,
+    "noRunThrough: bypassedAndStuck": 2,
+    "noUnsafeAuthority: bypassedAndStuck": 5,
+    "noUnsafeAuthority: stuckMidThrow": 2,
+    "timetableRecovers: correspondenceOutlasting": 253,
+    "timetableRecovers: overran": 112,
+    "timetableRecovers: stopOutlasting": 113,
+    "timetableRecovers: stoppedForGood": 88,
+    "timetableRecovers: stranded": 89,
+    "timetableRecovers: suspectOutlasting": 213
+  },
+  "lies": {
+    "axleCounterClear": {
+      "drawn": 2350,
+      "hid": 555,
+      "noticed": 555,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 298
+    },
+    "trackCircuitClear": {
+      "drawn": 2361,
+      "hid": 413,
+      "noticed": 395,
+      "beyond": {
+        "unseenUnheard": 17,
+        "resetOverTrain": 1
+      },
+      "unnoticed": 0,
+      "underNodeFault": 185
+    },
+    "detectionStuck": {
+      "drawn": 2395,
+      "hid": 1260,
+      "noticed": 1258,
+      "beyond": {
+        "bypassedAndStuck": 2
+      },
+      "unnoticed": 0,
+      "underNodeFault": 829
+    },
+    "detectionBypassed": {
+      "drawn": 2378,
+      "hid": 5,
+      "noticed": 5,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    }
+  },
+  "liesUnderNodeFaults": 747,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

@@ -1,0 +1,250 @@
+{
+  "version": "8258600",
+  "mode": "chaos",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 507287,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 65991,
+  "violated": {
+    "noPointsUnderTrain": 1,
+    "liesNoticed": 6,
+    "noCollision": 2
+  },
+  "failed": 7,
+  "expected": 627,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 14,
+    "noCollision: alreadyOccupied": 18,
+    "noCollision: insideBraking": 84,
+    "noCollision: lateBraking": 1,
+    "noCollision: unseenUnheard": 1,
+    "noOverrun: lateBraking": 114,
+    "noPointsUnderTrain: onMovingPoints": 8,
+    "noRoutesLeftLocked: suspectOutlasting": 7,
+    "noRunThrough: bypassedAndStuck": 1,
+    "noUnsafeAuthority: bypassedAndStuck": 2,
+    "noUnsafeAuthority: stuckMidThrow": 1,
+    "timetableRecovers: correspondenceOutlasting": 279,
+    "timetableRecovers: overran": 101,
+    "timetableRecovers: stopOutlasting": 107,
+    "timetableRecovers: stoppedForGood": 77,
+    "timetableRecovers: stranded": 77,
+    "timetableRecovers: suspectOutlasting": 204
+  },
+  "lies": {
+    "axleCounterClear": {
+      "drawn": 2237,
+      "hid": 495,
+      "noticed": 495,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 259
+    },
+    "detectionBypassed": {
+      "drawn": 2316,
+      "hid": 2,
+      "noticed": 2,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 1
+    },
+    "trackCircuitClear": {
+      "drawn": 2309,
+      "hid": 420,
+      "noticed": 400,
+      "beyond": {
+        "unseenUnheard": 14
+      },
+      "unnoticed": 6,
+      "underNodeFault": 197
+    },
+    "detectionStuck": {
+      "drawn": 2355,
+      "hid": 1292,
+      "noticed": 1292,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 870
+    }
+  },
+  "liesUnderNodeFaults": 750,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 73,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on L_T10",
+          "time": 362800,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["L_T10"]
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that L_T10's track circuit read clear over an obstruction",
+          "time": 345300,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T10"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T10", "L_T5", "T_T5"]
+          },
+          "why": "u2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 87,
+      "violations": [
+        {
+          "invariant": "noPointsUnderTrain",
+          "message": "Points T_P4 are moving with T_T10 occupied",
+          "time": 509300,
+          "about": {
+            "points": ["T_P4"],
+            "sections": ["T_T10"],
+            "trains": []
+          }
+        },
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that T_T10's track circuit read clear over an obstruction",
+          "time": 511800,
+          "about": {
+            "areas": ["terminus"],
+            "sections": ["T_T10"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 298,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that L_T3's track circuit read clear over an obstruction",
+          "time": 76631,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T3"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T3"]
+          },
+          "why": "u1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 321,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area single didn't notice, 3.0 s on, that L_T10's track circuit read clear over an obstruction",
+          "time": 236900,
+          "about": {
+            "areas": ["single"],
+            "sections": ["L_T10"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 440,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that J_T12's track circuit read clear over an obstruction",
+          "time": 247600,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T12"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that J_T7's track circuit read clear over an obstruction",
+          "time": 717400,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T7"]
+          },
+          "why": "J_T7's track circuit read clear over an obstruction, which no train reports and no axle counter counts",
+          "limit": "unseenUnheard"
+        }
+      ]
+    },
+    {
+      "seed": 534,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that T_T7's track circuit read clear over an obstruction",
+          "time": 620000,
+          "about": {
+            "areas": ["terminus"],
+            "sections": ["T_T7"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 612,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on T_T6",
+          "time": 38600,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["T_T6"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 735.5 s to 1155.5 s, 420.0 s after a train last moved the timetable on: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1155500,
+          "about": {
+            "trains": ["b1", "b2", "u1", "u2", "u4"],
+            "sections": ["J_T1", "J_T8", "L_T5", "T_T13", "T_T6"]
+          },
+          "why": "u2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    }
+  ]
+}

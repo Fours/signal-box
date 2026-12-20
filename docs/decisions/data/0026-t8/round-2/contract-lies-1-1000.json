@@ -1,0 +1,132 @@
+{
+  "version": "8258600",
+  "mode": "contract",
+  "mix": "lies",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 499235,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 27780,
+  "violated": {
+    "noCollision": 1,
+    "liesNoticed": 1
+  },
+  "failed": 2,
+  "expected": 579,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 2,
+    "noCollision: alreadyOccupied": 17,
+    "noCollision: insideBraking": 58,
+    "noOverrun: lateBraking": 121,
+    "noPointsUnderTrain: onMovingPoints": 4,
+    "noRoutesLeftLocked: suspectOutlasting": 4,
+    "noUnsafeAuthority: bypassedAndStuck": 1,
+    "noUnsafeAuthority: stuckMidThrow": 2,
+    "timetableRecovers: correspondenceOutlasting": 241,
+    "timetableRecovers: overran": 110,
+    "timetableRecovers: stopOutlasting": 101,
+    "timetableRecovers: stoppedForGood": 61,
+    "timetableRecovers: stranded": 79,
+    "timetableRecovers: suspectOutlasting": 165
+  },
+  "lies": {
+    "axleCounterClear": {
+      "drawn": 1726,
+      "hid": 412,
+      "noticed": 412,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 98
+    },
+    "trackCircuitClear": {
+      "drawn": 1751,
+      "hid": 301,
+      "noticed": 298,
+      "beyond": {
+        "unseenUnheard": 2
+      },
+      "unnoticed": 1,
+      "underNodeFault": 48
+    },
+    "detectionStuck": {
+      "drawn": 1692,
+      "hid": 956,
+      "noticed": 956,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 266
+    },
+    "detectionBypassed": {
+      "drawn": 1775,
+      "hid": 2,
+      "noticed": 2,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 1
+    }
+  },
+  "liesUnderNodeFaults": 343,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 273,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u4 striking the obstruction on T_T12",
+          "time": 597000,
+          "about": {
+            "trains": ["u4"],
+            "sections": ["T_T12"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T12", "T_T5"]
+          },
+          "why": "u4 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 550,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that J_T12's track circuit read clear over an obstruction",
+          "time": 657500,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T12"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "b2", "u1", "u2", "u4"],
+            "sections": ["J_T1", "J_T8", "L_T11", "T_T13", "T_T14"]
+          },
+          "why": "u1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "version": "cd36918",
+  "mode": "contract",
+  "mix": "lies",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 147,
+  "runs": 654,
+  "ms": 1248537,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 4142,
+  "violated": {
+    "liesNoticed": 1
+  },
+  "failed": 1,
+  "expected": 81,
+  "checkedTwice": 0,
+  "expectedBy": {
+    "noCollision: alreadyOccupied": 6,
+    "noCollision: insideBraking": 10,
+    "noOverrun: lateBraking": 17,
+    "noPointsUnderTrain: onMovingPoints": 1,
+    "timetableRecovers: correspondenceOutlasting": 35,
+    "timetableRecovers: overran": 15,
+    "timetableRecovers: stopOutlasting": 16,
+    "timetableRecovers: stoppedForGood": 11,
+    "timetableRecovers: stranded": 8,
+    "timetableRecovers: suspectOutlasting": 19
+  },
+  "lies": {
+    "axleCounterClear": {
+      "drawn": 258,
+      "hid": 51,
+      "noticed": 51,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 12
+    },
+    "detectionBypassed": {
+      "drawn": 296,
+      "hid": 0,
+      "noticed": 0,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    },
+    "detectionStuck": {
+      "drawn": 217,
+      "hid": 125,
+      "noticed": 125,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 34
+    },
+    "trackCircuitClear": {
+      "drawn": 274,
+      "hid": 50,
+      "noticed": 49,
+      "beyond": {},
+      "unnoticed": 1,
+      "underNodeFault": 4
+    }
+  },
+  "liesUnderNodeFaults": 45,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 137,
+      "invariant": "liesNoticed",
+      "message": "Area terminus didn't notice, 3.0 s on, that T_T6's track circuit read clear over an obstruction",
+      "faults": 33,
+      "shrunkTo": 4,
+      "untilMs": 144601,
+      "runs": 426,
+      "line": "eyJzZWVkIjoxMzcsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxNjkwMCwid29ybGQiOiJheGxlQ291bnRlckRpc3R1cmJlZCIsIm1zIjo5ODk3MiwiZGF0YSI6eyJzZWN0aW9uIjoiTF9UOSJ9fSx7ImF0IjoxMjI1MDgsInBhcnRpdGlvbiI6W1sibm9kZS0xIl0sWyJub2RlLTIiLCJub2RlLTMiLCJwbGFudCJdXSwibXMiOjM3Nzh9LHsiYXQiOjEyODEwMCwid29ybGQiOiJvYnN0cnVjdGlvbiIsIm1zIjoxNjQxNywiZGF0YSI6eyJzZWN0aW9uIjoiVF9UNiIsIm9mZnNldCI6MzJ9fSx7ImF0IjoxNDE2MDAsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6NTI4NCwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UNiJ9fV0sInVudGlsTXMiOjE0NDYwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEgdGVybWludXMgZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgVF9UNidzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGFuIG9ic3RydWN0aW9uIn0sInNjZW5hcmlvVmVyc2lvbiI6ImNkMzY5MTgrcGxhbnRlZD1uby1zZXF1ZW5jZS1jaGVjayIsInZlcnNpb24iOiIxLjguMCJ9",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 137,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that T_T6's track circuit read clear over an obstruction",
+          "time": 139400,
+          "about": {
+            "areas": ["terminus"],
+            "sections": ["T_T6"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on T_T6",
+          "time": 156200,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["T_T6"]
+          },
+          "why": "the obstruction on T_T6 appeared as u2 was 4.8 m short of it, inside the 18.1 m the area allows its report to be out by, so the section read occupied by u2 itself",
+          "limit": "alreadyOccupied"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T6"]
+          },
+          "why": "u2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "no-sequence-check",
+    "found": {
+      "seed": 137,
+      "invariant": "liesNoticed",
+      "message": "Area terminus didn't notice, 3.0 s on, that T_T6's track circuit read clear over an obstruction",
+      "faults": 33,
+      "shrunkTo": 4,
+      "untilMs": 144601,
+      "runs": 426,
+      "line": "eyJzZWVkIjoxMzcsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxNjkwMCwid29ybGQiOiJheGxlQ291bnRlckRpc3R1cmJlZCIsIm1zIjo5ODk3MiwiZGF0YSI6eyJzZWN0aW9uIjoiTF9UOSJ9fSx7ImF0IjoxMjI1MDgsInBhcnRpdGlvbiI6W1sibm9kZS0xIl0sWyJub2RlLTIiLCJub2RlLTMiLCJwbGFudCJdXSwibXMiOjM3Nzh9LHsiYXQiOjEyODEwMCwid29ybGQiOiJvYnN0cnVjdGlvbiIsIm1zIjoxNjQxNywiZGF0YSI6eyJzZWN0aW9uIjoiVF9UNiIsIm9mZnNldCI6MzJ9fSx7ImF0IjoxNDE2MDAsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6NTI4NCwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UNiJ9fV0sInVudGlsTXMiOjE0NDYwMSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEgdGVybWludXMgZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgVF9UNidzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGFuIG9ic3RydWN0aW9uIn0sInNjZW5hcmlvVmVyc2lvbiI6ImNkMzY5MTgrcGxhbnRlZD1uby1zZXF1ZW5jZS1jaGVjayIsInZlcnNpb24iOiIxLjguMCJ9",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "version": "cd36918",
+  "mode": "contract",
+  "mix": "lies",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 47,
+  "runs": 221,
+  "ms": 401256,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 1297,
+  "violated": {
+    "liesNoticed": 1
+  },
+  "failed": 1,
+  "expected": 26,
+  "checkedTwice": 0,
+  "expectedBy": {
+    "noCollision: alreadyOccupied": 1,
+    "noCollision: insideBraking": 5,
+    "noOverrun: lateBraking": 6,
+    "timetableRecovers: correspondenceOutlasting": 11,
+    "timetableRecovers: overran": 6,
+    "timetableRecovers: stopOutlasting": 4,
+    "timetableRecovers: stoppedForGood": 3,
+    "timetableRecovers: stranded": 1,
+    "timetableRecovers: suspectOutlasting": 9
+  },
+  "lies": {
+    "axleCounterClear": {
+      "drawn": 80,
+      "hid": 11,
+      "noticed": 11,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 4
+    },
+    "detectionBypassed": {
+      "drawn": 82,
+      "hid": 0,
+      "noticed": 0,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    },
+    "detectionStuck": {
+      "drawn": 68,
+      "hid": 34,
+      "noticed": 34,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 7
+    },
+    "trackCircuitClear": {
+      "drawn": 87,
+      "hid": 18,
+      "noticed": 17,
+      "beyond": {},
+      "unnoticed": 1,
+      "underNodeFault": 1
+    }
+  },
+  "liesUnderNodeFaults": 10,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 36,
+      "invariant": "liesNoticed",
+      "message": "Area junction didn't notice, 3.0 s on, that J_T15's track circuit read clear over b2",
+      "faults": 22,
+      "shrunkTo": 1,
+      "untilMs": 131801,
+      "runs": 147,
+      "line": "eyJzZWVkIjozNiwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjEyODgwMCwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjoxMDg1NjIsImRhdGEiOnsic2VjdGlvbiI6IkpfVDE1In19XSwidW50aWxNcyI6MTMxODAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSBqdW5jdGlvbiBkaWRuJ3Qgbm90aWNlLCAzLjAgcyBvbiwgdGhhdCBKX1QxNSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIyIn0sInNjZW5hcmlvVmVyc2lvbiI6ImNkMzY5MTgrcGxhbnRlZD1pZ25vcmVzLXJlcG9ydHMiLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 36,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that J_T15's track circuit read clear over b2",
+          "time": 133900,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T15"],
+            "trains": ["b2"]
+          }
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "ignores-reports",
+    "found": {
+      "seed": 36,
+      "invariant": "liesNoticed",
+      "message": "Area junction didn't notice, 3.0 s on, that J_T15's track circuit read clear over b2",
+      "faults": 22,
+      "shrunkTo": 1,
+      "untilMs": 131801,
+      "runs": 147,
+      "line": "eyJzZWVkIjozNiwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjEyODgwMCwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjoxMDg1NjIsImRhdGEiOnsic2VjdGlvbiI6IkpfVDE1In19XSwidW50aWxNcyI6MTMxODAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSBqdW5jdGlvbiBkaWRuJ3Qgbm90aWNlLCAzLjAgcyBvbiwgdGhhdCBKX1QxNSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIyIn0sInNjZW5hcmlvVmVyc2lvbiI6ImNkMzY5MTgrcGxhbnRlZD1pZ25vcmVzLXJlcG9ydHMiLCJ2ZXJzaW9uIjoiMS44LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

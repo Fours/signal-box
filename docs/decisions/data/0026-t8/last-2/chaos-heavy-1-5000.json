@@ -1,0 +1,89 @@
+{
+  "version": "cd36918",
+  "mode": "chaos",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 2436031,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 330336,
+  "violated": {},
+  "failed": 0,
+  "expected": 3147,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "liesNoticed: bypassedAndStuck": 1,
+    "liesNoticed: resetOverTrain": 1,
+    "liesNoticed: unseenUnheard": 79,
+    "noCollision: alreadyOccupied": 91,
+    "noCollision: areaAway": 2,
+    "noCollision: insideBraking": 390,
+    "noCollision: lateBraking": 2,
+    "noCollision: stopUnheard": 1,
+    "noCollision: unseenUnheard": 4,
+    "noOverrun: lateBraking": 641,
+    "noPointsUnderTrain: onMovingPoints": 36,
+    "noPointsUnderTrain: unseenUnheard": 1,
+    "noRoutesLeftLocked: suspectOutlasting": 54,
+    "noRunThrough: areaAway": 1,
+    "noRunThrough: bypassedAndStuck": 2,
+    "noUnsafeAuthority: areaAway": 1,
+    "noUnsafeAuthority: bypassedAndStuck": 8,
+    "noUnsafeAuthority: stuckMidThrow": 12,
+    "timetableRecovers: correspondenceOutlasting": 1285,
+    "timetableRecovers: overran": 559,
+    "timetableRecovers: stopOutlasting": 620,
+    "timetableRecovers: stoppedForGood": 388,
+    "timetableRecovers: stranded": 402,
+    "timetableRecovers: suspectOutlasting": 1085
+  },
+  "lies": {
+    "axleCounterClear": {
+      "drawn": 11345,
+      "hid": 2627,
+      "noticed": 2627,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 1339
+    },
+    "detectionBypassed": {
+      "drawn": 11390,
+      "hid": 13,
+      "noticed": 12,
+      "beyond": {
+        "bypassedAndStuck": 1
+      },
+      "unnoticed": 0,
+      "underNodeFault": 5
+    },
+    "trackCircuitClear": {
+      "drawn": 11493,
+      "hid": 2092,
+      "noticed": 2011,
+      "beyond": {
+        "unseenUnheard": 80,
+        "resetOverTrain": 1
+      },
+      "unnoticed": 0,
+      "underNodeFault": 957
+    },
+    "detectionStuck": {
+      "drawn": 11420,
+      "hid": 6050,
+      "noticed": 6050,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 3944
+    }
+  },
+  "liesUnderNodeFaults": 3630,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

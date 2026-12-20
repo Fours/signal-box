@@ -1,0 +1,84 @@
+{
+  "version": "c8c9d0e",
+  "mode": "contract",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 506841,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 62758,
+  "violated": {},
+  "failed": 0,
+  "expected": 636,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "liesNoticed: bypassedAndStuck": 2,
+    "liesNoticed: resetOverTrain": 1,
+    "liesNoticed: unseenUnheard": 17,
+    "noCollision: alreadyOccupied": 16,
+    "noCollision: insideBraking": 90,
+    "noCollision: unseenUnheard": 1,
+    "noOverrun: lateBraking": 129,
+    "noPointsUnderTrain: bypassedAndStuck": 1,
+    "noPointsUnderTrain: onMovingPoints": 4,
+    "noRoutesLeftLocked: suspectOutlasting": 1,
+    "noRunThrough: bypassedAndStuck": 2,
+    "noUnsafeAuthority: bypassedAndStuck": 5,
+    "noUnsafeAuthority: stuckMidThrow": 2,
+    "timetableRecovers: correspondenceOutlasting": 247,
+    "timetableRecovers: overran": 117,
+    "timetableRecovers: stopOutlasting": 111,
+    "timetableRecovers: stoppedForGood": 85,
+    "timetableRecovers: stranded": 86,
+    "timetableRecovers: suspectOutlasting": 194
+  },
+  "lies": {
+    "detectionStuck": {
+      "drawn": 2395,
+      "hid": 1254,
+      "noticed": 1252,
+      "beyond": {
+        "bypassedAndStuck": 2
+      },
+      "unnoticed": 0,
+      "underNodeFault": 821
+    },
+    "axleCounterClear": {
+      "drawn": 2350,
+      "hid": 555,
+      "noticed": 555,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 291
+    },
+    "detectionBypassed": {
+      "drawn": 2378,
+      "hid": 5,
+      "noticed": 5,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    },
+    "trackCircuitClear": {
+      "drawn": 2361,
+      "hid": 412,
+      "noticed": 394,
+      "beyond": {
+        "unseenUnheard": 17,
+        "resetOverTrain": 1
+      },
+      "unnoticed": 0,
+      "underNodeFault": 186
+    }
+  },
+  "liesUnderNodeFaults": 747,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

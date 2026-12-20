@@ -1,0 +1,50 @@
+{
+  "version": "baf12b6",
+  "mode": "chaos",
+  "mix": "all",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 2571013,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 240037,
+  "violated": {
+    "timetableRecovers": 1
+  },
+  "failed": 1,
+  "expected": 874,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "noOverrun: lateBraking": 689,
+    "noRoutesLeftLocked: suspectOutlasting": 14,
+    "timetableRecovers: overran": 650,
+    "timetableRecovers: stopOutlasting": 27,
+    "timetableRecovers: stranded": 44,
+    "timetableRecovers: suspectOutlasting": 126
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 2621,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T5"]
+          }
+        }
+      ]
+    }
+  ]
+}

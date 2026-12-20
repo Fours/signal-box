@@ -1,0 +1,126 @@
+{
+  "version": "cd36918",
+  "mode": "contract",
+  "mix": "lies",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 30,
+  "runs": 173,
+  "ms": 350273,
+  "workers": 8,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 824,
+  "violated": {
+    "noCollision": 1
+  },
+  "failed": 1,
+  "expected": 15,
+  "checkedTwice": 0,
+  "expectedBy": {
+    "noCollision: insideBraking": 4,
+    "noOverrun: lateBraking": 3,
+    "timetableRecovers: correspondenceOutlasting": 5,
+    "timetableRecovers: overran": 3,
+    "timetableRecovers: stopOutlasting": 1,
+    "timetableRecovers: stoppedForGood": 4,
+    "timetableRecovers: stranded": 1,
+    "timetableRecovers: suspectOutlasting": 2
+  },
+  "lies": {
+    "detectionBypassed": {
+      "drawn": 50,
+      "hid": 0,
+      "noticed": 0,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    },
+    "detectionStuck": {
+      "drawn": 46,
+      "hid": 22,
+      "noticed": 22,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 2
+    },
+    "axleCounterClear": {
+      "drawn": 53,
+      "hid": 6,
+      "noticed": 6,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 2
+    },
+    "trackCircuitClear": {
+      "drawn": 57,
+      "hid": 9,
+      "noticed": 9,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    }
+  },
+  "liesUnderNodeFaults": 4,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 19,
+      "invariant": "noCollision",
+      "message": "The plant recorded train b2 striking the obstruction on J_T13",
+      "faults": 25,
+      "shrunkTo": 1,
+      "untilMs": 108501,
+      "runs": 128,
+      "line": "eyJzZWVkIjoxOSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjk3MTAwLCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjI3OTU3LCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxMyIsIm9mZnNldCI6Mzk1fX1dLCJ1bnRpbE1zIjoxMDg1MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub0NvbGxpc2lvbiIsIm1lc3NhZ2UiOiJUaGUgcGxhbnQgcmVjb3JkZWQgdHJhaW4gYjIgc3RyaWtpbmcgdGhlIG9ic3RydWN0aW9uIG9uIEpfVDEzIn0sInNjZW5hcmlvVmVyc2lvbiI6ImNkMzY5MTgrcGxhbnRlZD1lbWVyZ2VuY3ktcmVmdXNhYmxlIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 19,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b2 striking the obstruction on J_T13",
+          "time": 113700,
+          "about": {
+            "trains": ["b2"],
+            "sections": ["J_T13"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "b2", "u1", "u2", "u4"],
+            "sections": ["J_T1", "J_T13", "L_T2", "T_T13", "T_T15"]
+          },
+          "why": "b2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "emergency-refusable",
+    "found": {
+      "seed": 19,
+      "invariant": "noCollision",
+      "message": "The plant recorded train b2 striking the obstruction on J_T13",
+      "faults": 25,
+      "shrunkTo": 1,
+      "untilMs": 108501,
+      "runs": 128,
+      "line": "eyJzZWVkIjoxOSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjk3MTAwLCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjI3OTU3LCJkYXRhIjp7InNlY3Rpb24iOiJKX1QxMyIsIm9mZnNldCI6Mzk1fX1dLCJ1bnRpbE1zIjoxMDg1MDEsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub0NvbGxpc2lvbiIsIm1lc3NhZ2UiOiJUaGUgcGxhbnQgcmVjb3JkZWQgdHJhaW4gYjIgc3RyaWtpbmcgdGhlIG9ic3RydWN0aW9uIG9uIEpfVDEzIn0sInNjZW5hcmlvVmVyc2lvbiI6ImNkMzY5MTgrcGxhbnRlZD1lbWVyZ2VuY3ktcmVmdXNhYmxlIiwidmVyc2lvbiI6IjEuOC4wIn0",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}
