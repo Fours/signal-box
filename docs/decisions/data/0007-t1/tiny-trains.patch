@@ -1,0 +1,535 @@
+diff --git a/measure/geometry.mjs b/measure/geometry.mjs
+new file mode 100644
+index 0000000..cd097a4
+--- /dev/null
++++ b/measure/geometry.mjs
+@@ -0,0 +1,34 @@
++// Where Little Railway's triangles and draw calls are: each drawn mesh after baking, largest first.
++import { spawn } from 'node:child_process'
++import { chromium } from '/Users/kylewillett/Documents/Dev/signal-box/node_modules/@playwright/test/index.mjs'
++const server = spawn('npx', ['vite', 'preview', '--port', '4318', '--strictPort'], { stdio: 'ignore' })
++await new Promise((r) => setTimeout(r, 1500))
++const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu'] })
++const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
++await page.goto(`http://localhost:4318/?${process.argv[2] ?? 'trains=2&board=1&light=day'}`)
++await page.waitForFunction(() => window.__m && window.__m.deltas.length > 30)
++const rows = await page.evaluate(() => {
++  // the scene is reachable from three's devtools hook only in dev, so walk it from a mesh the page exposes
++  const out = []
++  const seen = new Set()
++  const visit = (o, path) => {
++    if (o.isMesh && o.visible) {
++      const g = o.geometry
++      const tris = (g.index ? g.index.count : g.attributes.position.count) / 3
++      const n = o.isInstancedMesh ? o.count : 1
++      out.push({ path, tris: Math.round(tris * n), instances: n, cast: o.castShadow, mat: o.material.type ?? 'multi' })
++    }
++    o.children.forEach((c, i) => visit(c, `${path}/${c.name || c.type}${i}`))
++  }
++  visit(window.__scene, 'scene')
++  return out
++})
++const by = (k) => {
++  const m = {}
++  for (const r of rows) m[r[k]] = (m[r[k]] ?? 0) + r.tris
++  return m
++}
++const total = rows.reduce((a, r) => a + r.tris, 0)
++console.log(JSON.stringify({ meshes: rows.length, total, shadowCasting: rows.filter((r) => r.cast).reduce((a, r) => a + r.tris, 0), instanced: rows.filter((r) => r.instances > 1).reduce((a, r) => a + r.tris, 0), byMaterial: by('mat'), top: rows.sort((a, b) => b.tris - a.tris).slice(0, 15) }, null, 1))
++await browser.close()
++server.kill()
+diff --git a/measure/run.mjs b/measure/run.mjs
+new file mode 100644
+index 0000000..2dbf99d
+--- /dev/null
++++ b/measure/run.mjs
+@@ -0,0 +1,102 @@
++// T1 of Signal Box's milestone 6: how much room Little Railway's rendering has.
++// Serves the scratch copy's build, then for each case loads it in Chromium on the GPU, warms up,
++// and records every frame's interval for a while; then loads it again with each part of the
++// post-processing turned off in turn, to time each by its absence.
++//
++//   node measure/run.mjs [--runs 3] [--seconds 15] [--headed] [--vsync] [--only trains=8,board=2,light=night] > out.json
++
++import { spawn } from 'node:child_process'
++import { chromium } from '/Users/kylewillett/Documents/Dev/signal-box/node_modules/@playwright/test/index.mjs'
++
++const arg = (name, fallback) => {
++  const i = process.argv.indexOf(`--${name}`)
++  return i < 0 ? fallback : process.argv[i + 1]
++}
++const flag = (name) => process.argv.includes(`--${name}`)
++const RUNS = Number(arg('runs', 3))
++const SECONDS = Number(arg('seconds', 15))
++const WARMUP = 5
++const PORT = 4317
++const VIEWPORT = { width: Number(arg('width', 1600)), height: Number(arg('height', 900)) }
++const THROTTLE = Number(arg('throttle', 1))
++const PARTS = flag('noparts') ? [] : ['shadows', 'ao', 'tiltshift', 'bloom', 'grade']
++
++const cases = []
++for (const board of [1, 2]) for (const light of ['day', 'night']) for (const trains of [2, 4, 8]) cases.push({ trains, board, light })
++const only = arg('only', null)
++const picked = only
++  ? cases.filter((c) => only.split(',').every((kv) => String(c[kv.split('=')[0]]) === kv.split('=')[1]))
++  : cases
++
++const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' })
++await new Promise((r) => setTimeout(r, 1500))
++
++const args = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
++if (!flag('vsync')) args.push('--disable-gpu-vsync', '--disable-frame-rate-limit')
++const browser = await chromium.launch({ headless: !flag('headed'), args })
++const version = browser.version()
++
++const pct = (xs, p) => {
++  const s = [...xs].sort((a, b) => a - b)
++  return s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))]
++}
++const round = (x, d = 2) => Math.round(x * 10 ** d) / 10 ** d
++
++async function sample(c, extra) {
++  const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: Number(arg("dpr", 2)) })
++  const page = await ctx.newPage()
++  if (THROTTLE > 1) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: THROTTLE })
++  const errors = []
++  page.on('pageerror', (e) => errors.push(e.message))
++  const q = new URLSearchParams({ trains: c.trains, board: c.board, light: c.light, ...extra })
++  await page.goto(`http://localhost:${PORT}/?${q}`)
++  await page.waitForFunction(() => window.__m && window.__m.deltas.length > 30, null, { timeout: 60_000 })
++  await page.waitForTimeout(WARMUP * 1000)
++  await page.evaluate(() => window.__m.reset())
++  await page.waitForTimeout(SECONDS * 1000)
++  const r = await page.evaluate(() => window.__m.report())
++  await ctx.close()
++  if (errors.length) r.errors = errors
++  return r
++}
++
++const out = { chromium: version, viewport: VIEWPORT, deviceScaleFactor: 2, vsync: flag('vsync'), headed: flag('headed'), throttle: THROTTLE, seconds: SECONDS, warmup: WARMUP, cases: [] }
++try {
++  for (const c of picked) {
++    const runs = []
++    for (let i = 0; i < RUNS; i++) {
++      const r = await sample(c, {})
++      const d = r.deltas
++      runs.push({
++        frames: d.length,
++        fps: round(d.length / (d.reduce((a, b) => a + b, 0) / 1000), 1),
++        medianMs: round(pct(d, 50)),
++        p95Ms: round(pct(d, 95)),
++        p99Ms: round(pct(d, 99)),
++        maxMs: round(Math.max(...d)),
++        over50: d.filter((x) => x >= 50).length,
++        updateMedianMs: round(pct(r.cpu, 50), 3),
++        submitMedianMs: round(pct(r.submit, 50)),
++        errors: r.errors,
++      })
++      out.gpu ??= r.gpu
++      out.timerQuery ??= r.timerQuery
++      out.size ??= r.size
++      c.info ??= { pointLights: r.pointLights, trains: r.trains, drawCalls: r.drawCallsPerFrame, triangles: r.trianglesPerFrame, shadowMap: r.shadowMap, shadowCamera: r.shadowCamera, geometries: r.geometries, textures: r.textures }
++    }
++    // each part's cost: the mean frame time with it, less the mean frame time without it
++    const meanMs = (d) => d.reduce((x, y) => x + y, 0) / d.length
++    const base = runs.reduce((x, r) => x + 1000 / r.fps, 0) / runs.length
++    const partsMs = {}
++    for (const part of PARTS) {
++      const r = await sample(c, { off: part })
++      partsMs[part] = round(base - meanMs(r.deltas))
++    }
++    out.cases.push({ ...c, runs, frameMs: round(base), partsMs })
++    process.stderr.write(`${JSON.stringify(c)} fps ${runs.map((r) => r.fps).join(' / ')} | frame ${round(base)} ms, submit ${runs.map((r) => r.submitMedianMs).join('/')} ms | parts ${JSON.stringify(partsMs)}\n`)
++  }
++} finally {
++  await browser.close()
++  server.kill()
++}
++console.log(JSON.stringify(out, null, 2))
+diff --git a/measure/shot.mjs b/measure/shot.mjs
+new file mode 100644
+index 0000000..5c24ea1
+--- /dev/null
++++ b/measure/shot.mjs
+@@ -0,0 +1,12 @@
++import { spawn } from 'node:child_process'
++import { chromium } from '/Users/kylewillett/Documents/Dev/signal-box/node_modules/@playwright/test/index.mjs'
++const server = spawn('npx', ['vite', 'preview', '--port', '4319', '--strictPort'], { stdio: 'ignore' })
++await new Promise((r) => setTimeout(r, 1500))
++const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu'] })
++const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
++await page.goto(`http://localhost:4319/?${process.argv[2]}`)
++await page.waitForFunction(() => window.__m && window.__m.deltas.length > 60)
++await page.waitForTimeout(3000)
++await page.screenshot({ path: process.argv[3] })
++await browser.close()
++server.kill()
+diff --git a/src/main.ts b/src/main.ts
+index 39f029d..a52d731 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -3,20 +3,22 @@ import * as THREE from 'three'
+ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+ import { createPost } from './post.ts'
+ import { buildTracks } from './tracks.ts'
+-import { buildTrains } from './trains.ts'
++import { buildMeasureTrains, buildTrains } from './trains.ts'
++import { M, SMOKE } from './measure.ts'
+ import { buildGround } from './world.ts'
+-import { bake, chimneys, clamp, fires, rr, tick } from './util.ts'
++import { at, bake, chimneys, clamp, fires, mulberry, rr, sph, tick } from './util.ts'
+ import { buildScenery } from './scenery.ts'
+ import { buildNature } from './nature.ts'
+ import { buildAnimals } from './animals.ts'
+ import { buildExtras } from './extras.ts'
+ import { SUN_DIR } from './trees.ts'
++import { BOARD } from './tracks.ts'
+ 
+ const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
+ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+ renderer.setSize(window.innerWidth, window.innerHeight)
+-renderer.shadowMap.enabled = true
++renderer.shadowMap.enabled = !M.off.includes('shadows')
+ renderer.shadowMap.type = THREE.PCFShadowMap
+ renderer.toneMapping = THREE.ACESFilmicToneMapping
+ renderer.toneMappingExposure = 1.06
+@@ -52,45 +54,62 @@ scene.add(rim)
+ const world = new THREE.Group()
+ scene.add(world)
+ buildTracks(world)
+-const trains = buildTrains(world)
++const trains = M.on ? null : buildTrains(world)
+ buildScenery(world)
+ buildNature(world)
+ buildAnimals(world)
+ buildExtras(world)
+ buildGround(world)
++if (M.on && M.night) {
++  // a rough night: two dozen warm lamps per table, emissive and bloomed, lighting nothing
++  const warm = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xffc878, emissiveIntensity: 6, roughness: 0.4 })
++  const r = mulberry(7)
++  for (let i = 0; i < 24; i++) world.add(at(sph(0.16, warm, 12, 8), (r() - 0.5) * (BOARD.w - 4), 2.4, (r() - 0.5) * (BOARD.d - 4)))
++}
+ bake(world)
++const roots = [world]
++if (M.on && M.board === 2) {
++  // twice the area: the baked table cloned beside itself
++  const world2 = world.clone(true)
++  world.position.x = -BOARD.w / 2
++  world2.position.x = BOARD.w / 2
++  scene.add(world2)
++  roots.push(world2)
++}
++const measured = M.on ? buildMeasureTrains(roots) : null
++const run = (trains ?? measured)!
+ 
+ // hearth smoke: a thin blue-grey column from every chimney that meanders as it climbs
+ const puffClock = chimneys.map(() => Math.random())
+ const puffVel = new THREE.Vector3()
+ const puffPos = new THREE.Vector3()
+ let fireClock = 0
+-tick.push((dt, time) => {
++if (SMOKE) tick.push((dt, time) => {
+   chimneys.forEach((c, i) => {
+     if ((puffClock[i] -= dt) > 0) return
+     puffClock[i] = rr(0.09, 0.14)
+     puffVel.set(Math.sin(time * 0.7 + i * 2.1) * 0.3, rr(0.95, 1.25), Math.cos(time * 0.5 + i * 1.3) * 0.25)
+-    trains.smoke.emit(c, puffVel, rr(0.28, 0.38), 5.5, 0.8, 'wisp')
++    run.smoke.emit(c, puffVel, rr(0.28, 0.38), 5.5, 0.8, 'wisp')
+   })
+   // campfire: woodsmoke and a steady drift of embers
+   if ((fireClock -= dt) > 0) return
+   fireClock = 0.07
+   for (const f of fires) {
+     puffPos.copy(f).add(puffVel.set(rr(-0.12, 0.12), 0, rr(-0.12, 0.12)))
+-    if (Math.random() < 0.6) trains.smoke.emit(puffPos, puffVel.set(rr(-0.15, 0.15), rr(1.1, 1.6), rr(-0.15, 0.15)), rr(0.3, 0.45), 4.5, 0.55, 'wisp')
+-    trains.smoke.spark(puffPos, puffVel.set(rr(-0.35, 0.35), rr(1.2, 2.8), rr(-0.35, 0.35)), 1.7, 0.08)
++    if (Math.random() < 0.6) run.smoke.emit(puffPos, puffVel.set(rr(-0.15, 0.15), rr(1.1, 1.6), rr(-0.15, 0.15)), rr(0.3, 0.45), 4.5, 0.55, 'wisp')
++    run.smoke.spark(puffPos, puffVel.set(rr(-0.35, 0.35), rr(1.2, 2.8), rr(-0.35, 0.35)), 1.7, 0.08)
+   }
+ })
+ 
+ // ---------- camera rig: arrow keys step around the four sides ----------
+-const camera = new THREE.PerspectiveCamera(24, window.innerWidth / window.innerHeight, 10, 400)
++const camera = new THREE.PerspectiveCamera(24, window.innerWidth / window.innerHeight, 10, 400 * M.board)
+ const ELEV = [0.42, 0.62, 0.9]
+ const rig = { side: 0, tilt: 1, az: Math.PI / 4, el: ELEV[1], dist: 90, zoom: 1 }
+ const target = new THREE.Vector3(0, 1.0, 0.5)
+ 
+ function fitDistance() {
+   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+-  return Math.max(66 / (2 * t * camera.aspect), 41 / (2 * t))
++  return Math.max((66 + (M.board - 1) * BOARD.w) / (2 * t * camera.aspect), 41 / (2 * t))
+ }
+ 
+ window.addEventListener('keydown', (e) => {
+@@ -104,7 +123,7 @@ window.addEventListener('keydown', (e) => {
+ })
+ 
+ const post = createPost(renderer, scene, camera)
+-post.excludeFromAO.push(trains.smoke.mesh, trains.smoke.sparks)
++post.excludeFromAO.push(run.smoke.mesh, run.smoke.sparks)
+ 
+ // Looks come first, but if a machine can't hold ~30fps the resolution steps down a notch at a time.
+ let quality = 1
+@@ -129,7 +148,7 @@ renderer.setAnimationLoop((now) => {
+   const raw = timer.getDelta()
+   const dt = Math.min(raw, 0.05)
+   // ignore the first seconds (shader compilation) and tab-switch hiccups
+-  if (++frames > 120 && raw < 0.5) {
++  if (!M.on && ++frames > 120 && raw < 0.5) {
+     slowFrames = raw > 1 / 26 ? slowFrames + 1 : Math.max(0, slowFrames - 2)
+     if (slowFrames > 90 && quality > 0.5) {
+       quality -= 0.125
+@@ -139,8 +158,10 @@ renderer.setAnimationLoop((now) => {
+   }
+   const time = timer.getElapsed()
+ 
+-  trains.update(dt, time)
++  const c0 = performance.now()
++  run.update(dt, time)
+   for (const f of tick) f(dt, time)
++  record(raw, performance.now() - c0)
+ 
+   const k = 1 - Math.exp(-dt * 3.2)
+   rig.az += (Math.PI / 4 + (rig.side * Math.PI) / 2 + Math.sin(time * 0.17) * 0.035 - rig.az) * k
+@@ -155,7 +176,9 @@ renderer.setAnimationLoop((now) => {
+   )
+   camera.lookAt(target)
+ 
++  const s0 = performance.now()
+   post.render(time, rig.dist)
++  m.submit.push(performance.now() - s0)
+ })
+ 
+ // handy for poking at the scene from the console during development
+@@ -165,9 +188,113 @@ if (import.meta.env.DEV) {
+   const step = (frames: number) => {
+     for (let i = 0; i < frames; i++) {
+       simTime += 1 / 30
+-      trains.update(1 / 30, simTime)
++      run.update(1 / 30, simTime)
+       for (const f of tick) f(1 / 30, simTime)
+     }
+   }
+-  Object.assign(window, { scene, camera, rig, post, renderer, target, trains, step })
++  Object.assign(window, { scene, camera, rig, post, renderer, target, trains: run, step })
++}
++
++// ---------- T1: night, shadows over the board, frame and pass timing ----------
++
++const pointLights: THREE.PointLight[] = []
++scene.traverse((o) => {
++  if ((o as THREE.PointLight).isPointLight) pointLights.push(o as THREE.PointLight)
++})
++if (M.on && M.night) {
++  // the sun swapped for a dim cool key, the sky dimmed, and four real lights in place of the scene's own
++  scene.background = new THREE.Color(0x0b1020)
++  sun.color.set(0x8fa4d8)
++  sun.intensity = 0.55
++  rim.intensity = 0.2
++  scene.environmentIntensity = 0.08
++  scene.traverse((o) => {
++    const h = o as THREE.HemisphereLight
++    if (h.isHemisphereLight) {
++      h.color.set(0x3c4a6e)
++      h.groundColor.set(0x15171d)
++      h.intensity = 0.3
++    }
++  })
++  for (const l of pointLights) l.visible = false
++  const span = M.board * BOARD.w
++  for (let i = 0; i < 4; i++) {
++    const l = new THREE.PointLight(0xffc878, 12, 10, 1.7)
++    l.position.set(((i + 0.5) / 4 - 0.5) * span * 0.8, 2.6, i % 2 ? 8 : -8)
++    scene.add(l)
++  }
++}
++if (M.on && M.board === 2) {
++  // fit the shadow camera over both tables, in the sun's view
++  sun.updateMatrixWorld()
++  sun.target.updateMatrixWorld()
++  sun.shadow.updateMatrices(sun)
++  const view = sc.matrixWorldInverse
++  const box = new THREE.Box3()
++  const p = new THREE.Vector3()
++  for (const x of [-BOARD.w, BOARD.w]) for (const y of [-1, 9]) for (const z of [-BOARD.d / 2, BOARD.d / 2]) box.expandByPoint(p.set(x, y, z).applyMatrix4(view))
++  sc.left = box.min.x
++  sc.right = box.max.x
++  sc.bottom = box.min.y
++  sc.top = box.max.y
++  sc.near = Math.max(1, -box.max.z)
++  sc.far = -box.min.z
++  sc.updateProjectionMatrix()
++}
++
++const parts: Record<string, { enabled: boolean }> = { ao: post.gtao, tiltshift: post.bokeh, bloom: post.bloom, grade: post.composer.passes[post.composer.passes.length - 1] }
++for (const name of M.off) if (parts[name]) parts[name].enabled = false
++
++const m = {
++  deltas: [] as number[],
++  cpu: [] as number[],
++  submit: [] as number[],
++  reset() {
++    m.deltas = []
++    m.cpu = []
++    m.submit = []
++    renderer.info.reset()
++  },
++  report() {
++    const gl = renderer.getContext()
++    const dbg = gl.getExtension('WEBGL_debug_renderer_info')
++    let visibleLights = 0
++    scene.traverse((o) => {
++      if ((o as THREE.Light).isLight && o.visible && !(o as THREE.HemisphereLight).isHemisphereLight && !(o as THREE.DirectionalLight).isDirectionalLight) visibleLights++
++    })
++    const info = renderer.info
++    return {
++      params: M,
++      gpu: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
++      timerQuery: !!gl.getExtension('EXT_disjoint_timer_query_webgl2'),
++      size: { w: window.innerWidth, h: window.innerHeight, pixelRatio: renderer.getPixelRatio() },
++      shadowMap: sun.shadow.mapSize.x,
++      shadowCamera: { w: sc.right - sc.left, h: sc.top - sc.bottom },
++      pointLights: visibleLights,
++      trains: run === measured ? measured!.trains.length : 2,
++      drawCallsPerFrame: info.render.frame ? info.render.calls : 0,
++      trianglesPerFrame: info.render.frame ? info.render.triangles : 0,
++      geometries: info.memory.geometries,
++      textures: info.memory.textures,
++      deltas: m.deltas,
++      cpu: m.cpu,
++      submit: m.submit,
++    }
++  },
++}
++function record(raw: number, updateMs: number) {
++  m.deltas.push(raw * 1000)
++  m.cpu.push(updateMs)
++}
++renderer.info.autoReset = false
++const resetInfo = () => {
++  // keep one frame's counts: reset just before each render
++  renderer.info.reset()
+ }
++post.composer.passes[0].render = ((render) =>
++  function (this: unknown, ...args: Parameters<typeof render>) {
++    resetInfo()
++    return render(...args)
++  })(post.composer.passes[0].render.bind(post.composer.passes[0]))
++Object.assign(window, { __m: m })
++Object.assign(window, { __scene: scene })
+diff --git a/src/measure.ts b/src/measure.ts
+new file mode 100644
+index 0000000..9277e70
+--- /dev/null
++++ b/src/measure.ts
+@@ -0,0 +1,16 @@
++// T1 of Signal Box's milestone 6: switches for measuring how much room Little Railway's rendering has.
++// Measure mode is on when the query names `trains`. Nothing here is meant to be committed to tiny-trains.
++
++const q = new URLSearchParams(location.search)
++
++export const M = {
++  on: q.has('trains'),
++  trains: Number(q.get('trains') ?? 2),
++  board: Number(q.get('board') ?? 1),
++  night: q.get('light') === 'night',
++  /** parts turned off, to time each by its absence: ao, tiltshift, bloom, grade, shadows */
++  off: (q.get('off') ?? '').split(',').filter(Boolean),
++}
++
++/** Smoke runs only outside measure mode: the units have none. */
++export const SMOKE = !M.on
+diff --git a/src/trains.ts b/src/trains.ts
+index 0e0d708..28b5724 100644
+--- a/src/trains.ts
++++ b/src/trains.ts
+@@ -4,6 +4,7 @@ import { at, bake, blob, box, cyl, dyn, grp, mat, mod, paint, rand, rr, sph } fr
+ import { CRANK, MAIN_ROD, boxCar, caboose, coach, flickerFire, locomotive, logCar, tankCar, tender } from './rollingstock.ts'
+ import type { Car } from './rollingstock.ts'
+ import { Smoke } from './smoke.ts'
++import { M, SMOKE } from './measure.ts'
+ 
+ // ---------- train ----------
+ 
+@@ -33,7 +34,7 @@ export class Train {
+   private chimney = new THREE.Vector3()
+   private bob = rand() * 10
+ 
+-  constructor(track: Track, cars: Car[], s: number, vmax: number, root: THREE.Group) {
++  constructor(track: Track, cars: Car[], s: number, vmax: number, root: THREE.Group, lamp = true) {
+     this.track = track
+     this.cars = cars
+     this.s = s
+@@ -49,7 +50,7 @@ export class Train {
+     this.len = c + cars[cars.length - 1].len / 2
+     this.lamp = new THREE.PointLight(0xffd08a, 6, 8, 1.8)
+     this.lamp.position.set(0, 1.9, 2.6)
+-    cars[0].g.add(this.lamp)
++    if (lamp) cars[0].g.add(this.lamp)
+     this.place(0)
+   }
+ 
+@@ -69,6 +70,7 @@ export class Train {
+     this.v += Math.sign(dv) * Math.min(Math.abs(dv), (dv > 0 ? ACCEL : 7) * dt)
+     this.s = mod(this.s + this.v * dt, this.track.length)
+     this.place(time)
++    if (!SMOKE) return
+ 
+     // exhaust beats: four to every turn of the driving wheels, so the rhythm follows the speed
+     const moving = this.v > 0.3
+@@ -332,3 +334,52 @@ export function buildTrains(root: THREE.Group) {
+     debug: () => ({ owner: owner === a ? 'A' : owner === b ? 'B' : null, a: { ahead: a.ahead, v: a.v, len: a.len, L: trackA.length }, b: { ahead: b.ahead, v: b.v, len: b.len, L: trackB.length } }),
+   }
+ }
++
++// ---------- T1: n trains spread over the loops of one or two tables, at line speed, no interlocking ----------
++
++const nightLamp = (color: number) => new THREE.MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: 6, roughness: 0.3 })
++
++export function buildMeasureTrains(roots: THREE.Group[]) {
++  const smoke = new Smoke()
++  smoke.mesh.visible = smoke.sparks.visible = false
++  const red = paint(0xd9372c)
++  const navy = paint(0x2c4a7c)
++  const green = paint(0x3f9b58)
++  const teal = paint(0x19a39a)
++  const yellow = paint(0xf4b63a)
++  const orange = paint(0xee7b3a)
++  const plum = paint(0x8a4f9e)
++  const consistA = () => [locomotive(red, navy, '7'), tender(red, navy, 'MAPLE HOLLOW'), coach(green, navy), coach(navy, red, true), caboose(red, navy)]
++  const consistB = () => [locomotive(teal, orange, '12'), tender(teal, orange, 'PINE VALLEY'), logCar(orange), tankCar(paint(0xf2ede2), orange), boxCar(yellow, plum), caboose(plum, orange)]
++  const head = nightLamp(0xfff4e0)
++  const tail = nightLamp(0xff2a1a)
++
++  // slot i: table i % tables, loop A or B in turn, then spread evenly along that loop
++  const tables = roots.length
++  const slots = Array.from({ length: M.trains }, (_, i) => ({ root: roots[i % tables], loop: Math.floor(i / tables) % 2 }))
++  const trains: Train[] = []
++  slots.forEach((slot, i) => {
++    const peers = slots.filter((o) => o.root === slot.root && o.loop === slot.loop)
++    const k = peers.indexOf(slot)
++    const track = slot.loop === 0 ? trackA : trackB
++    const s = 30 + (k * track.length) / peers.length
++    // the first two trains keep Little Railway's headlamp lights; the rest add none
++    const t = new Train(track, slot.loop === 0 ? consistA() : consistB(), s, slot.loop === 0 ? 6.6 : 4.8, slot.root, i < 2)
++    if (M.night) {
++      const first = t.cars[0]
++      const last = t.cars[t.cars.length - 1]
++      for (const x of [-0.35, 0.35]) {
++        first.g.add(at(sph(0.11, head, 10, 8), x, 1.0, first.len / 2 + 0.02))
++        last.g.add(at(sph(0.09, tail, 10, 8), x, 1.0, -last.len / 2 - 0.02))
++      }
++    }
++    trains.push(t)
++  })
++  return {
++    trains,
++    update(dt: number, time: number) {
++      for (const t of trains) t.update(dt, t.vmax, smoke, time)
++    },
++    smoke,
++  }
++}

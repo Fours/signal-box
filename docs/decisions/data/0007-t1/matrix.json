@@ -1,0 +1,753 @@
+{
+  "chromium": "159.0.8154.6",
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "deviceScaleFactor": 2,
+  "vsync": false,
+  "headed": false,
+  "seconds": 15,
+  "warmup": 5,
+  "cases": [
+    {
+      "trains": 2,
+      "board": 1,
+      "light": "day",
+      "info": {
+        "pointLights": 5,
+        "trains": 2,
+        "drawCalls": 3405,
+        "triangles": 11325619,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 859,
+        "textures": 82
+      },
+      "runs": [
+        {
+          "frames": 743,
+          "fps": 49.5,
+          "medianMs": 20.2,
+          "p95Ms": 21.3,
+          "p99Ms": 21.7,
+          "maxMs": 21.9,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 20
+        },
+        {
+          "frames": 742,
+          "fps": 49.4,
+          "medianMs": 20.2,
+          "p95Ms": 21.3,
+          "p99Ms": 21.6,
+          "maxMs": 22.1,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 20.1
+        },
+        {
+          "frames": 740,
+          "fps": 49.3,
+          "medianMs": 20.2,
+          "p95Ms": 21.4,
+          "p99Ms": 21.8,
+          "maxMs": 22.3,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 20.1
+        }
+      ],
+      "frameMs": 20.24,
+      "partsMs": {
+        "shadows": 5.78,
+        "ao": 5.22,
+        "tiltshift": 0.68,
+        "bloom": 0.44,
+        "grade": 0.05
+      }
+    },
+    {
+      "trains": 4,
+      "board": 1,
+      "light": "day",
+      "info": {
+        "pointLights": 5,
+        "trains": 4,
+        "drawCalls": 4849,
+        "triangles": 13460411,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 1229,
+        "textures": 98
+      },
+      "runs": [
+        {
+          "frames": 662,
+          "fps": 44.1,
+          "medianMs": 22.7,
+          "p95Ms": 24.2,
+          "p99Ms": 24.7,
+          "maxMs": 25.1,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 22.5
+        },
+        {
+          "frames": 663,
+          "fps": 44.2,
+          "medianMs": 22.6,
+          "p95Ms": 24.2,
+          "p99Ms": 24.7,
+          "maxMs": 25.3,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 22.5
+        },
+        {
+          "frames": 663,
+          "fps": 44.2,
+          "medianMs": 22.7,
+          "p95Ms": 24.2,
+          "p99Ms": 24.7,
+          "maxMs": 24.8,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 22.5
+        }
+      ],
+      "frameMs": 22.64,
+      "partsMs": {
+        "shadows": 5.61,
+        "ao": 4.44,
+        "tiltshift": 0.69,
+        "bloom": 0.43,
+        "grade": 0.09
+      }
+    },
+    {
+      "trains": 8,
+      "board": 1,
+      "light": "day",
+      "info": {
+        "pointLights": 5,
+        "trains": 8,
+        "drawCalls": 7735,
+        "triangles": 17729995,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 1968,
+        "textures": 135
+      },
+      "runs": [
+        {
+          "frames": 542,
+          "fps": 36.1,
+          "medianMs": 27.7,
+          "p95Ms": 29.4,
+          "p99Ms": 30.1,
+          "maxMs": 31.4,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 27.5
+        },
+        {
+          "frames": 541,
+          "fps": 36,
+          "medianMs": 27.8,
+          "p95Ms": 29.5,
+          "p99Ms": 30.1,
+          "maxMs": 31.4,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 27.6
+        },
+        {
+          "frames": 542,
+          "fps": 36.1,
+          "medianMs": 27.7,
+          "p95Ms": 29.5,
+          "p99Ms": 29.9,
+          "maxMs": 30.8,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 27.5
+        }
+      ],
+      "frameMs": 27.73,
+      "partsMs": {
+        "shadows": 7.66,
+        "ao": 6.04,
+        "tiltshift": 0.42,
+        "bloom": 0.08,
+        "grade": 0.08
+      }
+    },
+    {
+      "trains": 2,
+      "board": 1,
+      "light": "night",
+      "info": {
+        "pointLights": 4,
+        "trains": 2,
+        "drawCalls": 3441,
+        "triangles": 11346227,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 868,
+        "textures": 82
+      },
+      "runs": [
+        {
+          "frames": 757,
+          "fps": 50.4,
+          "medianMs": 19.8,
+          "p95Ms": 20.5,
+          "p99Ms": 21.1,
+          "maxMs": 22,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 19.7
+        },
+        {
+          "frames": 754,
+          "fps": 50.2,
+          "medianMs": 19.9,
+          "p95Ms": 20.5,
+          "p99Ms": 21,
+          "maxMs": 21.4,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 19.8
+        },
+        {
+          "frames": 755,
+          "fps": 50.3,
+          "medianMs": 19.9,
+          "p95Ms": 20.5,
+          "p99Ms": 20.8,
+          "maxMs": 21.6,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 19.8
+        }
+      ],
+      "frameMs": 19.88,
+      "partsMs": {
+        "shadows": 5.82,
+        "ao": 5.28,
+        "tiltshift": 0.75,
+        "bloom": 0.47,
+        "grade": 0.02
+      }
+    },
+    {
+      "trains": 4,
+      "board": 1,
+      "light": "night",
+      "info": {
+        "pointLights": 4,
+        "trains": 4,
+        "drawCalls": 4917,
+        "triangles": 13485499,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 1246,
+        "textures": 98
+      },
+      "runs": [
+        {
+          "frames": 673,
+          "fps": 44.8,
+          "medianMs": 22.3,
+          "p95Ms": 23.9,
+          "p99Ms": 24.4,
+          "maxMs": 25,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 22.2
+        },
+        {
+          "frames": 673,
+          "fps": 44.8,
+          "medianMs": 22.3,
+          "p95Ms": 23.9,
+          "p99Ms": 24.4,
+          "maxMs": 24.8,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 22.1
+        },
+        {
+          "frames": 675,
+          "fps": 44.9,
+          "medianMs": 22.2,
+          "p95Ms": 23.8,
+          "p99Ms": 24.2,
+          "maxMs": 24.7,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 22.1
+        }
+      ],
+      "frameMs": 22.3,
+      "partsMs": {
+        "shadows": 5.67,
+        "ao": 4.5,
+        "tiltshift": 0.73,
+        "bloom": 0.48,
+        "grade": 0.16
+      }
+    },
+    {
+      "trains": 8,
+      "board": 1,
+      "light": "night",
+      "info": {
+        "pointLights": 4,
+        "trains": 8,
+        "drawCalls": 7867,
+        "triangles": 17764043,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 2001,
+        "textures": 135
+      },
+      "runs": [
+        {
+          "frames": 550,
+          "fps": 36.6,
+          "medianMs": 27.3,
+          "p95Ms": 29.1,
+          "p99Ms": 29.7,
+          "maxMs": 33,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 27.1
+        },
+        {
+          "frames": 550,
+          "fps": 36.6,
+          "medianMs": 27.3,
+          "p95Ms": 29.1,
+          "p99Ms": 29.8,
+          "maxMs": 31.4,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 27.1
+        },
+        {
+          "frames": 548,
+          "fps": 36.5,
+          "medianMs": 27.4,
+          "p95Ms": 29.1,
+          "p99Ms": 29.6,
+          "maxMs": 31.6,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 27.2
+        }
+      ],
+      "frameMs": 27.35,
+      "partsMs": {
+        "shadows": 7.76,
+        "ao": 5.93,
+        "tiltshift": 0.49,
+        "bloom": -0.01,
+        "grade": 0.03
+      }
+    },
+    {
+      "trains": 2,
+      "board": 2,
+      "light": "day",
+      "info": {
+        "pointLights": 8,
+        "trains": 2,
+        "drawCalls": 5247,
+        "triangles": 20378215,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 98.88588361099924,
+          "h": 79.107210668869
+        },
+        "geometries": 836,
+        "textures": 76
+      },
+      "runs": [
+        {
+          "frames": 504,
+          "fps": 33.6,
+          "medianMs": 29.7,
+          "p95Ms": 31.5,
+          "p99Ms": 31.8,
+          "maxMs": 32.1,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 29.6
+        },
+        {
+          "frames": 505,
+          "fps": 33.6,
+          "medianMs": 29.7,
+          "p95Ms": 31.4,
+          "p99Ms": 31.7,
+          "maxMs": 32.1,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 29.6
+        },
+        {
+          "frames": 504,
+          "fps": 33.6,
+          "medianMs": 29.6,
+          "p95Ms": 31.6,
+          "p99Ms": 31.9,
+          "maxMs": 32.7,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 29.6
+        }
+      ],
+      "frameMs": 29.76,
+      "partsMs": {
+        "shadows": 7.9,
+        "ao": 4.45,
+        "tiltshift": 0.62,
+        "bloom": 0.41,
+        "grade": 0.06
+      }
+    },
+    {
+      "trains": 4,
+      "board": 2,
+      "light": "day",
+      "info": {
+        "pointLights": 8,
+        "trains": 4,
+        "drawCalls": 6791,
+        "triangles": 22649719,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 98.88588361099924,
+          "h": 79.107210668869
+        },
+        "geometries": 1230,
+        "textures": 103
+      },
+      "runs": [
+        {
+          "frames": 461,
+          "fps": 30.7,
+          "medianMs": 32.7,
+          "p95Ms": 34.3,
+          "p99Ms": 35.4,
+          "maxMs": 50.1,
+          "over50": 1,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 32.4
+        },
+        {
+          "frames": 462,
+          "fps": 30.8,
+          "medianMs": 32.6,
+          "p95Ms": 33.9,
+          "p99Ms": 34.6,
+          "maxMs": 35.3,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 32.3
+        },
+        {
+          "frames": 462,
+          "fps": 30.8,
+          "medianMs": 32.6,
+          "p95Ms": 34.3,
+          "p99Ms": 34.9,
+          "maxMs": 35.4,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 32.4
+        }
+      ],
+      "frameMs": 32.5,
+      "partsMs": {
+        "shadows": 9.09,
+        "ao": 5.51,
+        "tiltshift": 0.66,
+        "bloom": 0.4,
+        "grade": 0.12
+      }
+    },
+    {
+      "trains": 8,
+      "board": 2,
+      "light": "day",
+      "info": {
+        "pointLights": 8,
+        "trains": 8,
+        "drawCalls": 9673,
+        "triangles": 26919303,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 98.88588361099924,
+          "h": 79.107210668869
+        },
+        "geometries": 1967,
+        "textures": 135
+      },
+      "runs": [
+        {
+          "frames": 419,
+          "fps": 27.9,
+          "medianMs": 35.8,
+          "p95Ms": 52.7,
+          "p99Ms": 53.2,
+          "maxMs": 54.8,
+          "over50": 112,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 35.7
+        },
+        {
+          "frames": 419,
+          "fps": 27.9,
+          "medianMs": 35.8,
+          "p95Ms": 52.8,
+          "p99Ms": 53.8,
+          "maxMs": 54.5,
+          "over50": 104,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 35.8
+        },
+        {
+          "frames": 418,
+          "fps": 27.8,
+          "medianMs": 35.9,
+          "p95Ms": 52.9,
+          "p99Ms": 53.9,
+          "maxMs": 55,
+          "over50": 115,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 35.8
+        }
+      ],
+      "frameMs": 35.89,
+      "partsMs": {
+        "shadows": 9.57,
+        "ao": 5.74,
+        "tiltshift": 0.54,
+        "bloom": 0.08,
+        "grade": 0.1
+      }
+    },
+    {
+      "trains": 2,
+      "board": 2,
+      "light": "night",
+      "info": {
+        "pointLights": 4,
+        "trains": 2,
+        "drawCalls": 5287,
+        "triangles": 20414951,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 98.88588361099924,
+          "h": 79.107210668869
+        },
+        "geometries": 845,
+        "textures": 76
+      },
+      "runs": [
+        {
+          "frames": 551,
+          "fps": 36.7,
+          "medianMs": 27.3,
+          "p95Ms": 28.8,
+          "p99Ms": 29.3,
+          "maxMs": 29.7,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 27.1
+        },
+        {
+          "frames": 551,
+          "fps": 36.7,
+          "medianMs": 27.3,
+          "p95Ms": 28.9,
+          "p99Ms": 29.3,
+          "maxMs": 29.5,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 27.1
+        },
+        {
+          "frames": 550,
+          "fps": 36.6,
+          "medianMs": 27.3,
+          "p95Ms": 28.9,
+          "p99Ms": 29.3,
+          "maxMs": 30.1,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 27.2
+        }
+      ],
+      "frameMs": 27.27,
+      "partsMs": {
+        "shadows": 7.56,
+        "ao": 4.91,
+        "tiltshift": 0.62,
+        "bloom": 0.38,
+        "grade": 0.1
+      }
+    },
+    {
+      "trains": 4,
+      "board": 2,
+      "light": "night",
+      "info": {
+        "pointLights": 4,
+        "trains": 4,
+        "drawCalls": 6863,
+        "triangles": 22690935,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 98.88588361099924,
+          "h": 79.107210668869
+        },
+        "geometries": 1247,
+        "textures": 103
+      },
+      "runs": [
+        {
+          "frames": 502,
+          "fps": 33.4,
+          "medianMs": 29.8,
+          "p95Ms": 31.7,
+          "p99Ms": 32.3,
+          "maxMs": 33.3,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 29.8
+        },
+        {
+          "frames": 501,
+          "fps": 33.4,
+          "medianMs": 29.8,
+          "p95Ms": 31.7,
+          "p99Ms": 32.2,
+          "maxMs": 32.4,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 29.9
+        },
+        {
+          "frames": 501,
+          "fps": 33.3,
+          "medianMs": 29.8,
+          "p95Ms": 31.7,
+          "p99Ms": 32.3,
+          "maxMs": 32.9,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 29.9
+        }
+      ],
+      "frameMs": 29.97,
+      "partsMs": {
+        "shadows": 9.01,
+        "ao": 5.39,
+        "tiltshift": 0.71,
+        "bloom": 0.37,
+        "grade": 0.06
+      }
+    },
+    {
+      "trains": 8,
+      "board": 2,
+      "light": "night",
+      "info": {
+        "pointLights": 4,
+        "trains": 8,
+        "drawCalls": 9809,
+        "triangles": 26969479,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 98.88588361099924,
+          "h": 79.107210668869
+        },
+        "geometries": 2000,
+        "textures": 135
+      },
+      "runs": [
+        {
+          "frames": 451,
+          "fps": 30,
+          "medianMs": 33.2,
+          "p95Ms": 35.5,
+          "p99Ms": 36,
+          "maxMs": 49.8,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 33.3
+        },
+        {
+          "frames": 451,
+          "fps": 30,
+          "medianMs": 33.3,
+          "p95Ms": 35.6,
+          "p99Ms": 36.2,
+          "maxMs": 50.6,
+          "over50": 1,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 33.2
+        },
+        {
+          "frames": 450,
+          "fps": 29.9,
+          "medianMs": 33.4,
+          "p95Ms": 35.5,
+          "p99Ms": 49.9,
+          "maxMs": 51.9,
+          "over50": 4,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 33.4
+        }
+      ],
+      "frameMs": 33.37,
+      "partsMs": {
+        "shadows": 9.5,
+        "ao": 5.83,
+        "tiltshift": 0.17,
+        "bloom": 0.03,
+        "grade": 0.04
+      }
+    }
+  ],
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+  "timerQuery": true,
+  "size": {
+    "w": 1600,
+    "h": 900,
+    "pixelRatio": 2
+  }
+}

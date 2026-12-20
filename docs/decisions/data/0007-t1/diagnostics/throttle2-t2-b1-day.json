@@ -1,0 +1,55 @@
+{
+  "chromium": "159.0.8154.6",
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "deviceScaleFactor": 2,
+  "vsync": false,
+  "headed": false,
+  "throttle": 2,
+  "seconds": 10,
+  "warmup": 5,
+  "cases": [
+    {
+      "trains": 2,
+      "board": 1,
+      "light": "day",
+      "info": {
+        "pointLights": 5,
+        "trains": 2,
+        "drawCalls": 3405,
+        "triangles": 11325619,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 859,
+        "textures": 87
+      },
+      "runs": [
+        {
+          "frames": 495,
+          "fps": 49.4,
+          "medianMs": 20.3,
+          "p95Ms": 22.2,
+          "p99Ms": 22.8,
+          "maxMs": 23.2,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 20
+        }
+      ],
+      "frameMs": 20.24,
+      "partsMs": {}
+    }
+  ],
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+  "timerQuery": true,
+  "size": {
+    "w": 1600,
+    "h": 900,
+    "pixelRatio": 2
+  }
+}

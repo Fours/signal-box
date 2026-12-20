@@ -1,0 +1,418 @@
+{
+  "chromium": "159.0.8154.6",
+  "viewport": {
+    "width": 1600,
+    "height": 900
+  },
+  "deviceScaleFactor": 2,
+  "vsync": false,
+  "headed": false,
+  "throttle": 1,
+  "seconds": 10,
+  "warmup": 5,
+  "cases": [
+    {
+      "trains": 2,
+      "board": 1,
+      "light": "day",
+      "info": {
+        "pointLights": 5,
+        "trains": 2,
+        "drawCalls": 3405,
+        "triangles": 11325619,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 859,
+        "textures": 82
+      },
+      "runs": [
+        {
+          "frames": 497,
+          "fps": 49.6,
+          "medianMs": 20.1,
+          "p95Ms": 21.1,
+          "p99Ms": 21.5,
+          "maxMs": 21.9,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 20
+        }
+      ],
+      "frameMs": 20.16,
+      "partsMs": {}
+    },
+    {
+      "trains": 4,
+      "board": 1,
+      "light": "day",
+      "info": {
+        "pointLights": 5,
+        "trains": 4,
+        "drawCalls": 4849,
+        "triangles": 13460411,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 1229,
+        "textures": 98
+      },
+      "runs": [
+        {
+          "frames": 444,
+          "fps": 44.3,
+          "medianMs": 22.6,
+          "p95Ms": 24.1,
+          "p99Ms": 24.7,
+          "maxMs": 25.3,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 22.4
+        }
+      ],
+      "frameMs": 22.57,
+      "partsMs": {}
+    },
+    {
+      "trains": 8,
+      "board": 1,
+      "light": "day",
+      "info": {
+        "pointLights": 5,
+        "trains": 8,
+        "drawCalls": 7735,
+        "triangles": 17729995,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 1968,
+        "textures": 135
+      },
+      "runs": [
+        {
+          "frames": 363,
+          "fps": 36.2,
+          "medianMs": 27.6,
+          "p95Ms": 29.4,
+          "p99Ms": 29.9,
+          "maxMs": 31.9,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 27.4
+        }
+      ],
+      "frameMs": 27.62,
+      "partsMs": {}
+    },
+    {
+      "trains": 2,
+      "board": 1,
+      "light": "night",
+      "info": {
+        "pointLights": 4,
+        "trains": 2,
+        "drawCalls": 3441,
+        "triangles": 11346227,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 868,
+        "textures": 82
+      },
+      "runs": [
+        {
+          "frames": 505,
+          "fps": 50.4,
+          "medianMs": 19.8,
+          "p95Ms": 20.4,
+          "p99Ms": 20.7,
+          "maxMs": 20.9,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 19.7
+        }
+      ],
+      "frameMs": 19.84,
+      "partsMs": {}
+    },
+    {
+      "trains": 4,
+      "board": 1,
+      "light": "night",
+      "info": {
+        "pointLights": 4,
+        "trains": 4,
+        "drawCalls": 4917,
+        "triangles": 13485499,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 1246,
+        "textures": 98
+      },
+      "runs": [
+        {
+          "frames": 449,
+          "fps": 44.8,
+          "medianMs": 22.3,
+          "p95Ms": 23.9,
+          "p99Ms": 24.7,
+          "maxMs": 25.6,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 22.1
+        }
+      ],
+      "frameMs": 22.32,
+      "partsMs": {}
+    },
+    {
+      "trains": 8,
+      "board": 1,
+      "light": "night",
+      "info": {
+        "pointLights": 4,
+        "trains": 8,
+        "drawCalls": 7867,
+        "triangles": 17764043,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 88,
+          "h": 72
+        },
+        "geometries": 2001,
+        "textures": 135
+      },
+      "runs": [
+        {
+          "frames": 367,
+          "fps": 36.6,
+          "medianMs": 27.2,
+          "p95Ms": 29.1,
+          "p99Ms": 29.8,
+          "maxMs": 31.1,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 27.1
+        }
+      ],
+      "frameMs": 27.32,
+      "partsMs": {}
+    },
+    {
+      "trains": 2,
+      "board": 2,
+      "light": "day",
+      "info": {
+        "pointLights": 8,
+        "trains": 2,
+        "drawCalls": 5233,
+        "triangles": 20370023,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 98.88588361099924,
+          "h": 79.107210668869
+        },
+        "geometries": 836,
+        "textures": 76
+      },
+      "runs": [
+        {
+          "frames": 337,
+          "fps": 33.6,
+          "medianMs": 29.7,
+          "p95Ms": 31.5,
+          "p99Ms": 32.5,
+          "maxMs": 33.4,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 29.6
+        }
+      ],
+      "frameMs": 29.76,
+      "partsMs": {}
+    },
+    {
+      "trains": 4,
+      "board": 2,
+      "light": "day",
+      "info": {
+        "pointLights": 8,
+        "trains": 4,
+        "drawCalls": 6753,
+        "triangles": 22624775,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 98.88588361099924,
+          "h": 79.107210668869
+        },
+        "geometries": 1230,
+        "textures": 103
+      },
+      "runs": [
+        {
+          "frames": 309,
+          "fps": 30.9,
+          "medianMs": 32.4,
+          "p95Ms": 34,
+          "p99Ms": 34.5,
+          "maxMs": 34.6,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 32.3
+        }
+      ],
+      "frameMs": 32.36,
+      "partsMs": {}
+    },
+    {
+      "trains": 8,
+      "board": 2,
+      "light": "day",
+      "info": {
+        "pointLights": 8,
+        "trains": 8,
+        "drawCalls": 9659,
+        "triangles": 26911111,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 98.88588361099924,
+          "h": 79.107210668869
+        },
+        "geometries": 1967,
+        "textures": 135
+      },
+      "runs": [
+        {
+          "frames": 279,
+          "fps": 27.8,
+          "medianMs": 35.9,
+          "p95Ms": 52.7,
+          "p99Ms": 53.7,
+          "maxMs": 54.3,
+          "over50": 73,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 35.9
+        }
+      ],
+      "frameMs": 35.97,
+      "partsMs": {}
+    },
+    {
+      "trains": 2,
+      "board": 2,
+      "light": "night",
+      "info": {
+        "pointLights": 4,
+        "trains": 2,
+        "drawCalls": 5273,
+        "triangles": 20406759,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 98.88588361099924,
+          "h": 79.107210668869
+        },
+        "geometries": 845,
+        "textures": 76
+      },
+      "runs": [
+        {
+          "frames": 365,
+          "fps": 36.4,
+          "medianMs": 27.4,
+          "p95Ms": 29,
+          "p99Ms": 29.6,
+          "maxMs": 30.6,
+          "over50": 0,
+          "updateMedianMs": 0,
+          "submitMedianMs": 27.3
+        }
+      ],
+      "frameMs": 27.47,
+      "partsMs": {}
+    },
+    {
+      "trains": 4,
+      "board": 2,
+      "light": "night",
+      "info": {
+        "pointLights": 4,
+        "trains": 4,
+        "drawCalls": 6825,
+        "triangles": 22665991,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 98.88588361099924,
+          "h": 79.107210668869
+        },
+        "geometries": 1247,
+        "textures": 103
+      },
+      "runs": [
+        {
+          "frames": 334,
+          "fps": 33.3,
+          "medianMs": 29.9,
+          "p95Ms": 31.8,
+          "p99Ms": 32.6,
+          "maxMs": 33.3,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 29.8
+        }
+      ],
+      "frameMs": 30.03,
+      "partsMs": {}
+    },
+    {
+      "trains": 8,
+      "board": 2,
+      "light": "night",
+      "info": {
+        "pointLights": 4,
+        "trains": 8,
+        "drawCalls": 9789,
+        "triangles": 26956607,
+        "shadowMap": 4096,
+        "shadowCamera": {
+          "w": 98.88588361099924,
+          "h": 79.107210668869
+        },
+        "geometries": 2000,
+        "textures": 135
+      },
+      "runs": [
+        {
+          "frames": 301,
+          "fps": 30,
+          "medianMs": 33.4,
+          "p95Ms": 35.1,
+          "p99Ms": 35.8,
+          "maxMs": 47.8,
+          "over50": 0,
+          "updateMedianMs": 0.1,
+          "submitMedianMs": 33.3
+        }
+      ],
+      "frameMs": 33.33,
+      "partsMs": {}
+    }
+  ],
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+  "timerQuery": true,
+  "size": {
+    "w": 1600,
+    "h": 900,
+    "pixelRatio": 2
+  }
+}
