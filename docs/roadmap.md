@@ -151,6 +151,8 @@ Scope:
 
 Before the spec: add eight trains to `tiny-trains` and measure the frame rate, to find how much room its style has. Not chosen: one 3D view of the whole network as the demo's centrepiece. It would need a new low-poly art direction with instanced trains and no per-train smoke, and it would compete with the panel for the job of showing the system.
 
+Changed by the spec ([milestone 6](milestone-6.md), "Changes from the roadmap"): the measurement became its T1; each area's 3D track is laid out as data in the layout, since the schematic's scale varies 4.5× from one section to the next; a board per area, with portals where the track runs on to the next; the scene draws incidents, so a run from `/hunt/` ends in a collision in 3D; the scene's code moves into this repo, with `tiny-trains` left as it is; and it keeps Little Railway's assets but not its style: the board is set before dawn in the panel's palette, lit only by the signalling and life beside the line, and its trains are modern multiple units, not steam engines, so it has no smoke.
+
 ### 7. Hardening: a real cluster, mutation testing and the write-up
 
 **Outcome:** the same system runs as separate Node processes on TCP and Postgres in Docker, with a kill-a-node script, and its failover times are measured. Mutation testing checks that the invariants catch broken interlocking rules. A write-up tells the whole story for a reader who has never seen a signal box.
