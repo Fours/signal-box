@@ -41,8 +41,8 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0019](0019-safety-is-judged-on-the-plants-record.md) | Safety is judged on the plant's record, noted into the run's history; the journals are checked only for what the interlocking decided | Accepted | 4 |
 | [0020](0020-a-run-is-drawn-from-its-history.md) | A run is drawn from its history by the panel's own view function, so a replay line and a recorded run play on the panel | Accepted | 4 |
 | [0021](0021-the-hunt.md) | The hunt: 100,000 runs pass on the fixed code, and what it found | Accepted | 4 |
-| [0022](0022-any-one-lie-and-what-is-beyond.md) | Signal Box defends against any one lie it has evidence against, and names each limit beyond the interlocking, marked `expected` by narrow rules | Proposed | 5 |
-| [0023](0023-a-section-is-believed-clear-only-when-its-clearing-is-explained.md) | A section is believed clear only when its clearing is explained; suspicion is journaled, and survives a restart | Proposed | 5 |
-| [0024](0024-axle-counters-sit-beside-track-circuits.md) | Axle counters sit beside track circuits on chosen sections; either reading occupied counts, and a reset needs the other to agree | Proposed | 5 |
-| [0025](0025-the-emergency-stop.md) | An area stops a train at once when its way ahead goes bad, at its emergency rate; the stop can't be refused, keeps its routes locked, and is lifted once the train stands with its way clear | Proposed | 5 |
-| [0026](0026-the-hunt-for-wrong-side-failures.md) | The hunt for wrong-side failures: twenty-three bugs, and 60,000 runs on the fixed code | Proposed | 5 |
+| [0022](0022-any-one-lie-and-what-is-beyond.md) | Signal Box defends against any one lie it has evidence against, and names each limit beyond the interlocking, marked `expected` by narrow rules | Accepted | 5 |
+| [0023](0023-a-section-is-believed-clear-only-when-its-clearing-is-explained.md) | A section is believed clear only when its clearing is explained; suspicion is journaled, and survives a restart | Accepted | 5 |
+| [0024](0024-axle-counters-sit-beside-track-circuits.md) | Axle counters sit beside track circuits on chosen sections; either reading occupied counts, and a reset needs the other to agree | Accepted | 5 |
+| [0025](0025-the-emergency-stop.md) | An area stops a train at once when its way ahead goes bad, at its emergency rate; the stop can't be refused, keeps its routes locked, and is lifted once the train stands with its way clear | Accepted | 5 |
+| [0026](0026-the-hunt-for-wrong-side-failures.md) | The hunt for wrong-side failures: twenty-three bugs, and 60,000 runs on the fixed code | Accepted | 5 |

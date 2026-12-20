@@ -1,6 +1,6 @@
 # 0023. A section is believed clear only when its clearing is explained; suspicion is journaled, and survives a restart
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-17
 - **Milestone:** 5
 
@@ -56,7 +56,7 @@ Milestone 4's interlocking believed every reading of clear. A track circuit that
 
 ## Evidence
 
-Proposed. T4 proves the rules and T8's hunt proves them across seeds.
+Accepted for milestone 5. T4 proved the rules and T8's hunt proved them across seeds: its last round left no lie unnoticed but beyond a limit ([0026](0026-the-hunt-for-wrong-side-failures.md)).
 
 - **The rules, pure.** In `test/interlocking/suspicion.test.ts`, on the plain line:
   - a train seen to move on explains its section; a section ahead that went occupied before the train came, or one behind, doesn't; running off the edge and a report putting the tail past do; a failed and repaired track circuit over clear track explains itself, unless a train held authority over it;

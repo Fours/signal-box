@@ -1,6 +1,6 @@
 # 0026. The hunt for wrong-side failures: twenty-three bugs, and 60,000 runs on the fixed code
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-19
 - **Milestone:** 5
 
@@ -37,7 +37,7 @@ Milestone 5 adds faults that lie. A track circuit or an axle counter reads clear
 
 ## Evidence
 
-T8 proves it: the last round, 5,000 seeds of each mix in each mode at cd36918, failed one run of 60,000, seed 2886 of `heavy`, an overlap of a train's computer on two nodes past the lease's margin. Troupe 1.9.0 marks it `expected` in an app with no clients, and on it that seed passes (milestone 5's open question 13). Every lie that hid something, 38,638 of the 162,638 drawn, was noticed in time or beyond a limit 0022 states. Between them, the rounds found twenty-three bugs, twenty-one in the interlocking and two in the train's computer. Every one was a train the area lost under a lie, a stop it didn't give or the train didn't hear, or a standstill. No run the hunt failed was two trains meeting: every `noCollision` it failed was a train striking an obstruction, and every `noUnsafeAuthority` a cab showing authority over a train the area had lost, or across points that lay against it. Nor was any collision the hunt marked `expected`, in the 600 seeds of `heavy` and `lies` open question 10 was counted on: each of their 63 was a train striking an obstruction.
+Accepted for milestone 5. T8 proved it: the last round, 5,000 seeds of each mix in each mode at cd36918, failed one run of 60,000, seed 2886 of `heavy`, an overlap of a train's computer on two nodes past the lease's margin. Troupe 1.9.0 marks it `expected` in an app with no clients, and on it that seed passes (milestone 5's open question 13). Every lie that hid something, 38,638 of the 162,638 drawn, was noticed in time or beyond a limit 0022 states. Between them, the rounds found twenty-three bugs, twenty-one in the interlocking and two in the train's computer. Every one was a train the area lost under a lie, a stop it didn't give or the train didn't hear, or a standstill. No run the hunt failed was two trains meeting: every `noCollision` it failed was a train striking an obstruction, and every `noUnsafeAuthority` a cab showing authority over a train the area had lost, or across points that lay against it. Nor was any collision the hunt marked `expected`, in the 600 seeds of `heavy` and `lies` open question 10 was counted on: each of their 63 was a train striking an obstruction.
 
 **What the hunt found:**
 

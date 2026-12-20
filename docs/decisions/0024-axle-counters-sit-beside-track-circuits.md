@@ -1,6 +1,6 @@
 # 0024. Axle counters sit beside track circuits on chosen sections; either reading occupied counts, and a reset needs the other to agree
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-17
 - **Milestone:** 5
 
@@ -56,7 +56,7 @@ A second detector that never failed would prove nothing about defence in depth, 
 
 ## Evidence
 
-T1 proves the counting and the belief. T4 proves the reset with agreement.
+Accepted for milestone 5. T1 proved the counting and the belief, T4 the reset with agreement, and T8's hunt both across seeds: every one of the 9,406 times `axleCounterClear` hid something in its last round, the track circuit beside it was noticed reading what the counter hid ([0026](0026-the-hunt-for-wrong-side-failures.md)).
 
 - **Counting.** In `test/plant/axle-counters.test.ts`:
   - a train running over four counted sections is counted in on the tick its head enters each one, and out on the tick its tail leaves;

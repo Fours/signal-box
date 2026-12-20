@@ -288,7 +288,7 @@ Do these in order. Each one ends with passing tests.
 | T6. The emergency stop | Done | e39e8fa |
 | T7. Planted bugs | Done | 3f320b2 |
 | T8. The hunt | Done | 42bf5bc |
-| T9. The panel, the site and the write-up | | |
+| T9. The panel, the site and the write-up | Done | |
 
 ### T1. Axle counters in the layout, the plant and the field
 
@@ -559,20 +559,29 @@ Do these in order. Each one ends with passing tests.
 
 **Done when:**
 
-- [ ] On `signalbox.kylewillett.com`, the demo at the end works as written: a lie on the single line is caught and held at danger, and the same lie on the junction, the train unheard and its node killed, isn't, and the panel draws both.
-- [ ] Every entry on `/hunt/`'s new section plays its recorded run on the panel and stops where it should.
-- [ ] The how-it-works section cites a source for every fact about a real railway.
-- [ ] The README's commands work as written, the `lies` mix among them.
+- [x] On `signalbox.kylewillett.com`, the demo at the end works as written: a lie on the single line is caught and held at danger, and the same lie on the junction, the train unheard and its node killed, isn't, and the panel draws both.
+- [x] Every entry on `/hunt/`'s new section plays its recorded run on the panel and stops where it should.
+- [x] The how-it-works section cites a source for every fact about a real railway.
+- [x] The README's commands work as written, the `lies` mix among them.
+
+**As built:**
+
+- **The panel** (050e4c6) draws a suspect section broken violet, a hidden lie with a pink glow, a train it can't see faint, an axle counter's bars, an obstruction as a red cross and an emergency stop as a red `!`, with a log line for each, and a section's or points' menu makes each lie. `e2e/lies.spec.ts` plays the demo: a lie on the single line caught and held at danger, and the same lie on the junction, the train unheard and its node killed, missed, as `unseenUnheard`. Making a lie sends `lie_made`.
+- **A recorded run is read with the rules its areas kept,** its bug's (open question 12, 8fc42ea), **and judged on the timings its line was found on** (0613857): `stood-still`, found on tight timings, played to its end with no violation until then (0020).
+- **`/hunt/`'s "Wrong-side failures"** has 48 runs: the baseline's four lies before and after their fix, the 23 bugs grouped by what they broke, the seven planted bugs found, and a run for each of milestone 5's ten limits, from a 5,000-seed hunt of `heavy` at 8fc42ea that failed none (0022). `bothDetectors` was made by hand, and says so. `axleCounterClear` and `detectionBypassed` have no run before the fix, and the page says why. `e2e/hunt.spec.ts` plays all 80 of the page's runs, milestone 4's among them.
+- **How it works gains "When the railway lies",** from Clapham in 1988 to each cross-check and each limit. Every fact about a real railway was checked against the source it cites: the Hidden report, the 2006 safety regulations, RAIB reports 27/2006 and 19/2018 and safety digest 06/2026, RSSB, the Rule Book's TS11 and the ERA's ETCS glossary and driver's handbook. Three were corrected on the way: Clapham's injured are nearly 500, not 500 seriously, Hidden set no limit on hours itself, and an ETCS train that loses its radio reacts as its network decides, not always by braking. That axle counters don't depend on the wheels touching the rail isn't said: no source found states it. `test/site/how-it-works.test.ts` checks that every paragraph cites something, and the real railway's sources are primary.
+- **Deployed and checked live** (2026-12-20): `npm run test:e2e:live` passed, 116 tests, the demo and every `/hunt/` run among them. The README's commands ran as written: the examples, the replay line, the schema, both servers, and 1,000 seeds of `all` and of `lies` in contract mode, neither failing a seed. In `lies`, every lie that hid something was noticed, but three beyond `unseenUnheard`.
+- **The replay budget is measured alone,** after every other test, as the frame budget is: on CI, beside the hunt page's replays, it measured 10.4 s twice, where alone it takes 2 to 3 s.
 
 ## Definition of done
 
-- [ ] T1 to T9 are complete.
-- [ ] `npm run lint`, `typecheck`, `test`, `coverage`, `build` and `test:e2e` all pass, locally and in CI, with the short hunt.
-- [ ] Line coverage is at least 90% for `src/`.
-- [ ] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed.
-- [ ] `plant/` and the control system's folders never import each other, or `src/rehearsal/`.
-- [ ] The hunt has run its full size on the fixed code, with no violation that isn't `expected`, and every planted bug found or tolerated.
-- [ ] Records 0022 to 0026 are written and Accepted.
+- [x] T1 to T9 are complete.
+- [x] `npm run lint`, `typecheck`, `test`, `coverage`, `build` and `test:e2e` all pass, locally and in CI, with the short hunt.
+- [x] Line coverage is at least 90% for `src/`.
+- [x] `src/` builds with no Node or DOM types, imports no Node built-ins, and reads no time or chance except through what it's handed.
+- [x] `plant/` and the control system's folders never import each other, or `src/rehearsal/`.
+- [x] The hunt has run its full size on the fixed code, with no violation that isn't `expected`, and every planted bug found or tolerated.
+- [x] Records 0022 to 0026 are written and Accepted.
 
 ## Decision records
 
