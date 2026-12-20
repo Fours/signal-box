@@ -66,6 +66,12 @@
     "message": "The plant recorded train u2 striking the obstruction on J_T4"
   },
   {
+    "name": "strangers",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1"
+  },
+  {
     "name": "taken-for-the-train",
     "bug": null,
     "invariant": "noCollision",

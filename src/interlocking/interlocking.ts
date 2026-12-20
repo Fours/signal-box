@@ -200,6 +200,14 @@ interface Run {
    * released once no live authority does.
    */
   readonly overdue: Set<string>;
+  /**
+   * The last report of each train the area doesn't know, kept only to say where a section going
+   * clear may still hold it: such a report never explains a section clear, which needs authority
+   * the train holds, and never answers or stops a train. A report older than `ttlMs` is let go
+   * (T8's last round: seed 1637 of chaos `heavy`, b1 standing unregistered on J_T1 at the edge, its
+   * report 1.4 s old thrown away as a lie read J_T1 clear, and its next 3.7 s on).
+   */
+  readonly strangers: Map<TrainId, { head: TrainHead; speed: number; length: number; at: number }>;
   /** Each train's length, by any report the area heard from it: it never changes (T8). */
   readonly lengths: Map<TrainId, number>;
   /**
@@ -640,9 +648,15 @@ export function interlocking(
       );
       // A stop is renewed as an authority is, so it lasts while the area hears the train, and
       // can't lapse and hand the train on past what stopped it (decision 0025).
-      if (reply.type === 'authority' || reply.type === 'emergencyStop') renew(msg.train, run, ctx);
-      // A train the area doesn't know leaves no report behind.
-      else run.reports.delete(msg.train);
+      if (reply.type === 'authority' || reply.type === 'emergencyStop') {
+        renew(msg.train, run, ctx);
+        run.strangers.delete(msg.train);
+      } else {
+        // A train the area doesn't know leaves no report behind, but where it said it was.
+        run.reports.delete(msg.train);
+        const { head, speed, length } = msg;
+        run.strangers.set(msg.train, { head, speed, length, at: sentAt(msg, now) });
+      }
       msg.replyTo.tell(reply);
     };
     if (events.length === 0) {
@@ -718,12 +732,21 @@ export function interlocking(
     if (values.length === 0) return ctx.none();
     const indicated: InterlockingEvent = { type: 'indicated', values };
     const heads = new Map([...run.reports].map(([train, r]) => [train, r.head]));
-    const reports = new Map<TrainId, HeardReport>(
-      [...run.reports].map(([train, r]) => [
+    for (const [train, r] of run.strangers) if (now - r.at > ttlMs) run.strangers.delete(train);
+    const heard = (r: { speed: number; at: number }) => ({
+      ageMs: now - r.at,
+      reach: reachOf(r.speed, now - r.at),
+    });
+    const reports = new Map<TrainId, HeardReport>([
+      ...[...run.strangers].map(([train, r]): [TrainId, HeardReport] => [
         train,
-        { ...r, ageMs: now - r.at, reach: reachOf(r.speed, now - r.at) },
+        { ...r, ...heard(r) },
       ]),
-    );
+      ...[...run.reports].map(([train, r]): [TrainId, HeardReport] => [
+        train,
+        { ...r, ...heard(r) },
+      ]),
+    ]);
     const after = model.onEvent(state, indicated);
     const cleared = clearingEvents(model, state, after, reports, staleAfterMs, {
       occupiedMs: occupiedFor,
@@ -1125,6 +1148,7 @@ export function interlocking(
         // Every authority counts as granted now, as it can't know when it last renewed one.
         renewed: new Map(Object.keys(state.trains).map((t) => [t, ctx.now()])),
         reports: new Map(),
+        strangers: new Map(),
         lengths: new Map(),
         gone: new Map(),
         overdue: new Set(),

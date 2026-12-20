@@ -942,6 +942,37 @@ describe('an area on the plant', () => {
     expect(radio.messages()).toEqual([]);
   });
 
+  it('keeps where a train it doesn’t know said it was, for a section going clear (T8)', async () => {
+    // T8's last round: seed 1637 of chaos heavy, b1 standing unregistered on J_T1, its report 1.4 s
+    // old thrown away as a lie read J_T1 clear, and its next 3.7 s on. Here A stands in T1 facing
+    // down, at no berth, and reports once before T1's track circuit lies.
+    const t = plantSetup();
+    t.plant.placeTrain(train('A', { section: 'T1', offset: 200, direction: 'down' }, SLOW));
+    await t.to(1_000);
+    const radio = kit.probe<RadioDownlink>('radio-A');
+    t.area.tell({
+      type: 'report',
+      train: 'A',
+      seq: 1,
+      sentAt: kit.scheduler.now(),
+      head: { section: 'T1', offset: 200, direction: 'down' },
+      speed: 0,
+      length: 50,
+      holds: 0,
+      replyTo: radio.ref,
+    });
+    await t.to(1_500);
+    expect(radio.messages()).toEqual([
+      expect.objectContaining({ type: 'noAuthority', why: 'unregistered' }),
+    ]);
+    t.plant.beginFault({ kind: 'trackCircuitClear', section: 'T1' });
+    await t.to(2_500);
+    expect((await t.status()).sections.T1).toMatchObject({ suspect: 'report' });
+    // It answers it nothing more, and holds it to nothing.
+    expect(radio.messages()).toEqual([]);
+    expect((await t.status()).trains).toEqual({});
+  });
+
   it('suspects detectors that disagree for two cycles, believes them once they agree, and resets a lost count', async () => {
     const l = counted();
     const t = plantSetup(l);

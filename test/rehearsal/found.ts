@@ -1126,4 +1126,29 @@ export const FOUND: readonly FoundBug[] = [
       'the area heard from it, kept for the run, since it never changes.',
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'strangers',
+    mix: 'heavy',
+    mode: 'chaos',
+    seed: 1637,
+    invariant: 'liesNoticed',
+    message: "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1",
+    faults: 64,
+    shrunkTo: 4,
+    runs: 82,
+    line: 'eyJzZWVkIjoxNjM3LCJtb2RlIjoiY2hhb3MiLCJwbGFuIjpbeyJhdCI6MjcxNjYsIndvcmxkIjoiYXhsZUNvdW50ZXJEaXN0dXJiZWQiLCJtcyI6ODIyMjUsImRhdGEiOnsic2VjdGlvbiI6IkpfVDIifX0seyJhdCI6MzU3NjA5LCJ3b3JsZCI6ImF4bGVDb3VudGVyRGlzdHVyYmVkIiwibXMiOjg2NTczLCJkYXRhIjp7InNlY3Rpb24iOiJKX1QyIn19LHsiYXQiOjQ3ODk3Niwia2lsbCI6Im5vZGUtMyIsInJlc3RhcnRBZnRlck1zIjo2MTE0fSx7ImF0Ijo1MTMzMzEsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6NDk1NDQsImRhdGEiOnsic2VjdGlvbiI6IkpfVDEifX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSBqdW5jdGlvbiBkaWRuJ3Qgbm90aWNlLCAzLjAgcyBvbiwgdGhhdCBKX1QxJ3MgdHJhY2sgY2lyY3VpdCByZWFkIGNsZWFyIG92ZXIgYjEifSwic2NlbmFyaW9WZXJzaW9uIjoiZmQ2YzM2NiIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: 'fd6c366',
+    wrong:
+      'b1 stood 380 m into J_T1, at the edge of the layout, holding no authority, and the junction ' +
+      "didn't know it. At 513.4 s a lie read J_T1 clear. b1 had reported itself there 1.2 s before, " +
+      "but the junction threw away every report from a train it didn't know, so nothing held b1 on " +
+      "the section, and J_T1 was suspected only at b1's next report, 3.8 s on, past the 3 s the lie " +
+      'had to be noticed in.',
+    fix:
+      "A train the area doesn't know leaves its last report behind, kept for ttlMs only to say " +
+      "where a section going clear may still hold it, by its tail and its reach, as a known train's " +
+      'does. It never explains a section clear, which needs authority the train holds, and never ' +
+      'answers or stops a train.',
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];
