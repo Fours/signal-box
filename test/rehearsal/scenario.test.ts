@@ -310,6 +310,7 @@ describe('railwayScenario', () => {
       'timetableRecovers',
       'noRoutesLeftLocked',
       'oneLiveInstance',
+      'acknowledgedWritesKept',
       'recovers',
     ]);
     expect(names({ ...base, invariants: [] })).toEqual([]);

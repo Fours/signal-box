@@ -53,7 +53,7 @@
     "hunt": "npm run build --silent && node scripts/hunt.ts"
   },
   "dependencies": {
-    "@kylewillett/troupe": "^1.8.0",
+    "@kylewillett/troupe": "^1.9.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

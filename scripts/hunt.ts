@@ -242,11 +242,17 @@ const limitsOf = (run: Run): Limit[] =>
     };
   });
 
-/** Each reason a run gave for a violation it expected, as `invariant: reason`, once each. */
+/**
+ * Each reason a run gave for a violation it expected, as `invariant: reason`, once each. One with
+ * no reason of its own is an overlap Troupe set apart, since the run's clocks went past the
+ * lease's margin and the journal held (its 0059): `pastTheMargin`.
+ */
 const reasonsOf = (run: Run): string[] => [
   ...new Set(
     run.expected.flatMap((v) =>
-      expectedReasons(v as RailwayViolation).map((r) => `${v.invariant}: ${r}`),
+      v.expected === undefined
+        ? [`${v.invariant}: pastTheMargin`]
+        : expectedReasons(v as RailwayViolation).map((r) => `${v.invariant}: ${r}`),
     ),
   ),
 ];

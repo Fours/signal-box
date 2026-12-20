@@ -85,8 +85,11 @@ export function livenessInvariants(
 
 /**
  * Every invariant a run of the railway is checked against: safety, `liesNoticed`, liveness, then
- * Troupe's `oneLiveInstance` over every entity type and `recovers`, since an area or a train's
- * computer running twice at once is the cluster's failure, and belongs in the same run.
+ * Troupe's `oneLiveInstance` over every entity type, `acknowledgedWritesKept` and `recovers`,
+ * since an area or a train's computer running twice at once is the cluster's failure, and belongs
+ * in the same run. With no options, `acknowledgedWritesKept` checks every journal stream for gaps:
+ * with no client operations in a run, that's what shows the journal held, so Troupe marks an
+ * overlap past the lease's margin `expected` (its 0059).
  */
 export function railwayInvariants(
   timetable: TimetablePlan,
@@ -97,6 +100,7 @@ export function railwayInvariants(
     ...lieInvariants(timetable.layout, options),
     ...livenessInvariants(timetable, options.planted),
     invariants.oneLiveInstance(),
+    invariants.acknowledgedWritesKept(),
     invariants.recovers({ withinMs: CLUSTER_RECOVERY_MS }),
   ];
 }
