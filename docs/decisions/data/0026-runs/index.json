@@ -36,6 +36,12 @@
     "message": "Area single didn't notice, 3.0 s on, that L_T10's track circuit read clear over u2"
   },
   {
+    "name": "lifted-on-suspicion",
+    "bug": null,
+    "invariant": "noCollision",
+    "message": "The plant recorded train u2 striking the obstruction on T_T15"
+  },
+  {
     "name": "old-reading",
     "bug": null,
     "invariant": "timetableRecovers",

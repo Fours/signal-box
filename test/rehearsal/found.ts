@@ -1227,4 +1227,29 @@ export const FOUND: readonly FoundBug[] = [
       'way not where its routes need them.',
     test: 'test/interlocking/emergency.test.ts',
   },
+  {
+    name: 'lifted-on-suspicion',
+    mix: 'lies',
+    mode: 'contract',
+    seed: 3832,
+    invariant: 'noCollision',
+    message: 'The plant recorded train u2 striking the obstruction on T_T15',
+    faults: 28,
+    shrunkTo: 4,
+    runs: 36,
+    line: 'eyJzZWVkIjozODMyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MTc4MjIsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjEwNzUwMSwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UMTUifX0seyJhdCI6MzMxMDAsInBhdXNlIjoibm9kZS0yIiwibXMiOjc4MDN9LHsiYXQiOjE5NDQ2OCwicGFydGl0aW9uIjpbWyJub2RlLTIiLCJub2RlLTMiLCJwbGFudCJdLFsibm9kZS0xIl1dLCJtcyI6MzE3OX0seyJhdCI6MjAzMzA5LCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjExNjc4NiwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UMTUiLCJvZmZzZXQiOjE4MH19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vQ29sbGlzaW9uIiwibWVzc2FnZSI6IlRoZSBwbGFudCByZWNvcmRlZCB0cmFpbiB1MiBzdHJpa2luZyB0aGUgb2JzdHJ1Y3Rpb24gb24gVF9UMTUifSwic2NlbmFyaW9WZXJzaW9uIjoiZmQ2YzM2NiIsInZlcnNpb24iOiIxLjguMCJ9',
+    code: 'fd6c366',
+    wrong:
+      "A partition at 194.5 s took the terminus's indications, and it stopped u2 for T_P6 " +
+      'undetected. At 203.4 s an obstruction fell 180 m into T_T15, which the terminus suspected ' +
+      'at 204.8 s, its axle counter reading clear as its track circuit read occupied. u2 braked ' +
+      'into T_T15 and stood there, and at 212.5 s, T_P6 detected again, the terminus lifted the ' +
+      "stop: T_T15 was the head's own section, so not ahead of it. u2 ran on and struck the " +
+      'obstruction at 232.3 s.',
+    fix:
+      'No stop is lifted while the section the head stands in is suspect of anything but the ' +
+      "train, whatever the stop was for: what's suspected may lie ahead of the head, and a stop for " +
+      "one cause doesn't show the next.",
+    test: 'test/interlocking/emergency.test.ts',
+  },
 ];

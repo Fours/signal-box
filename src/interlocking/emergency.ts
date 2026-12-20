@@ -360,7 +360,10 @@ export function causeUnderTrain(state: AreaState, train: TrainId, head: TrainHea
  * The lift a train's report brings about: a train standing under its stop, with its cause gone
  * and its authority clear ahead of it again, has it back, under a new version (decision 0025). A
  * section that went occupied ahead of it, and that it braked into, is never seen to go, so that
- * stop is never lifted.
+ * stop is never lifted. Nor is one while the section its head stands in is suspect of anything but
+ * the train: whatever it is may lie ahead of the head, and a stop for one cause doesn't show the
+ * next (T8's last round: seed 2156 of chaos `heavy`, u2 stopped for L_P1 undetected, braking into
+ * L_T2 with an obstruction 82 m in, suspect `detectors`, and lifted there).
  */
 export function liftEvents(
   model: AreaModel,
@@ -370,6 +373,8 @@ export function liftEvents(
   const train = state.trains[report.train];
   if (train?.emergency === undefined || !standingUnderStop(state, report)) return [];
   if (causeUnderTrain(state, report.train, report.head)) return [];
+  const own = state.suspect[report.head.section];
+  if (own !== undefined && own.train !== report.train) return [];
   if (!clearAhead(model, state, train, report.head)) return [];
   return [{ type: 'emergencyLifted', train: report.train, version: state.authorityVersion + 1 }];
 }

@@ -568,6 +568,24 @@ describe('what lifts it', () => {
     expect(clearAhead(model, stopped(false), a, up('T5', 10))).toBe(false);
   });
 
+  it('not while the section it stands in is suspect of anything but the train (T8)', () => {
+    // T8's last round: seed 2156 of chaos heavy, u2 stopped for L_P1 undetected, braked into L_T2,
+    // which was suspect of detectors, an obstruction 82 m in, and had its stop lifted there.
+    const suspect = (train?: string) =>
+      fold(stopped(false), {
+        type: 'sectionSuspect',
+        section: 'T2',
+        why: 'detectors',
+        ...(train === undefined ? {} : { train }),
+      });
+    expect(liftEvents(model, suspect(), standing)).toEqual([]);
+    expect(liftEvents(model, suspect('B'), standing)).toEqual([]);
+    // Suspect of the train itself, it's the train.
+    expect(liftEvents(model, suspect('A'), standing)).toEqual([
+      { type: 'emergencyLifted', train: 'A', version: 4 },
+    ]);
+  });
+
   it('for a train stopped across the boundary its authority ends at, nothing of this area ahead (T8)', () => {
     // T8's last round: seed 3182 of network, u4 stopped with its head on L_T9 and its tail on
     // T_T15, its authority from the terminus ending at L_S8, and held by the terminus for good.
