@@ -4,7 +4,9 @@
 //
 // - The plant from its notes, replayed to the moment drawn, and the trains from the last `sample`.
 // - Each area's and the dispatcher's state from the history's `journal` entry, each event timed by
-//   the `db` append that stored it, folded with their own `onEvent` and drawn with `statusOf`.
+//   the `db` append that stored it, folded with their own `onEvent` and drawn with `statusOf`. A
+//   recorded run found with a bug in the area's rules is folded with them, as its areas kept
+//   them: what's drawn is what the bugged area believed (milestone 5's open question 12, 0020).
 // - Which node holds each area and train from each node's own `shardAcquired` and `shardReleased`
 //   events, each shard's entities from their `spawned` events, and `start` and `stop`, so a shard
 //   whose holder has stopped draws as nothing running. The `db` entries for lease calls can't say
@@ -28,7 +30,6 @@ import {
   type DispatcherState,
 } from '../dispatcher/index.js';
 import {
-  areaModel,
   areaStreamId,
   statusOf,
   type AreaModel,
@@ -38,12 +39,15 @@ import {
 import type { Layout } from '../layout/index.js';
 import type { Incident, PlantRecord } from '../plant/index.js';
 import {
+  isPlantedBug,
+  plantedAreaModel,
   plantRecords,
   railwayInvariants,
   SAMPLE_NOTE,
   streamEvents,
   type RailwayViolation,
   type Sample,
+  type PlantedBug,
   type TimedEvent,
   type Timings,
 } from '../rehearsal/index.js';
@@ -309,10 +313,11 @@ function faultMarks(history: History, railwayAt: (time: number) => number): Repl
 }
 
 /**
- * The run in `history`, on `plan`'s layout, read once so any moment of it can be drawn.
+ * The run in `history`, on `plan`'s layout, read once so any moment of it can be drawn, each
+ * area's journal folded with the `rules` it kept: the sound ones unless `rulesOf` says otherwise.
  * @throws TypeError for a history with no `run` entry first.
  */
-export function replayOf(history: History, plan: TimetablePlan): Replay {
+export function replayOf(history: History, plan: TimetablePlan, rules?: RulesKept): Replay {
   const { layout } = plan;
   const run = history[0];
   if (run?.kind !== 'run') throw new TypeError('A history starts with its run entry');
@@ -346,7 +351,7 @@ export function replayOf(history: History, plan: TimetablePlan): Replay {
   }));
   const areaLayout = countedIn(streams.flatMap((s) => s.events)) ? layout : uncounted(layout);
   const areas = streams.map(({ id, events }) => {
-    const model: AreaModel = areaModel(areaLayout, id);
+    const model: AreaModel = plantedAreaModel(areaLayout, id, rules);
     const fold = folding<AreaState, InterlockingEvent>(events, model.initial, model.onEvent);
     return { id, at: (time: number): AreaRecord => statusOf(model, fold(time)) };
   });
@@ -432,20 +437,35 @@ export function viewAt(history: History, plan: TimetablePlan, time: number): Pan
 }
 
 /**
+ * The rules a recorded run's areas kept: the bug it was recorded with, if it's one there is, or
+ * the sound ones (milestone 5's open question 12). Only a recorded run's file names one, and it
+ * changes only how its journals are read back: nothing the site runs has a bug in it, a live run
+ * and a pasted line have none, and a name that isn't a bug's is read with the sound rules.
+ */
+export function rulesOf(bug: string | null): RulesKept {
+  return bug !== null && isPlantedBug(bug) ? bug : undefined;
+}
+
+/** The rules a run's areas kept: a bug's, by name, or undefined for the sound ones. */
+export type RulesKept = PlantedBug | undefined;
+
+/**
  * Every violation the railway's invariants find in `history`, oldest first, each with the objects
  * it's about: none for Troupe's `oneLiveInstance` and `recovers`. They're pure, so this is cheap
  * beside the run. A run on tight timings is judged on them, as the hunt judged it: the site plays
- * only runs on its own.
+ * only runs on its own. Each area's journal is read with the `rules` it kept, as `replayOf`'s are.
  */
 export function violationsOf(
   history: History,
   plan: TimetablePlan,
   timings: Timings = 'site',
+  rules?: RulesKept,
 ): ReplayViolation[] {
-  const replay = replayOf(history, plan);
-  const found: (Violation | RailwayViolation)[] = railwayInvariants(plan, { timings }).flatMap(
-    (inv) => [...inv.check(history)],
-  );
+  const replay = replayOf(history, plan, rules);
+  const found: (Violation | RailwayViolation)[] = railwayInvariants(plan, {
+    timings,
+    ...(rules === undefined ? {} : { planted: rules }),
+  }).flatMap((inv) => [...inv.check(history)]);
   return found
     .sort((a, b) => a.time - b.time)
     .map((v) => ({

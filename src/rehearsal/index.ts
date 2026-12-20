@@ -38,7 +38,7 @@ export {
   type BeyondOptions,
   type Limit,
 } from './beyond.js';
-export { areaBeliefs, type AreaBeliefs, type Timeline } from './areas.js';
+export { areaBeliefs, plantedAreaModel, type AreaBeliefs, type Timeline } from './areas.js';
 export {
   LONGEST_STILL_MS,
   longestStill,

@@ -1,7 +1,8 @@
 // Milestone 4, T7: the worker's replay run. A line runs on the railway's scenario with samples on,
 // saying how far it has got as it goes, then serves the panel each moment it asks for; a recorded
-// run is fetched and played the same way; a line from another commit says so; and anything that
-// can't be played says why, without touching what was playing.
+// run is fetched and played the same way, its journals read with the rules its areas kept, its
+// bug's, where a pasted line is read with the sound ones (milestone 5, T9); a line from another
+// commit says so; and anything that can't be played says why, without touching what was playing.
 import { readFileSync } from 'node:fs';
 import { isJsonValue, jsonProblem } from '@kylewillett/troupe';
 import { scenario } from '@kylewillett/troupe/rehearsal';
@@ -13,6 +14,7 @@ import { timetable } from '../dispatcher/helpers.js';
 
 const rush = timetable('network-rush');
 const RUNS = new URL('../../docs/decisions/data/0021-runs-2026-12-15/', import.meta.url);
+const PLANTED_5 = new URL('../../docs/decisions/data/0022-planted/', import.meta.url);
 
 /** A line of a short run with a kill and a railway fault, from code at `version`. */
 async function lineOf(version?: string): Promise<string> {
@@ -35,7 +37,7 @@ async function lineOf(version?: string): Promise<string> {
   return run.replay;
 }
 
-function setup(version?: string) {
+function setup(version?: string, folder = RUNS) {
   const posted: FromWorker[] = [];
   const fetched: string[] = [];
   const run = createReplayRun({
@@ -43,7 +45,7 @@ function setup(version?: string) {
     post: (m) => posted.push(m),
     fetchJson: (url) => {
       fetched.push(url);
-      return Promise.resolve(JSON.parse(readFileSync(new URL(url, RUNS), 'utf8')) as unknown);
+      return Promise.resolve(JSON.parse(readFileSync(new URL(url, folder), 'utf8')) as unknown);
     },
     ...(version === undefined ? {} : { version }),
   });
@@ -161,6 +163,26 @@ describe('playing a recorded run', () => {
     // Its other stated limits stay expected: u2 braking late as it overran J_S10.
     expect(replayed.expected.map((v) => v.invariant)).toEqual(['noOverrun']);
   });
+});
+
+describe('a recorded run with a bug in its area’s fold', () => {
+  it('is read with the rules its areas kept, and a pasted line with the sound ones', async () => {
+    const text = readFileSync(new URL('forgets-suspicion.json', PLANTED_5), 'utf8');
+    const file = JSON.parse(text) as { line: string; message: string };
+    const s = setup(undefined, PLANTED_5);
+    s.run.receive({ type: 'recorded', url: 'forgets-suspicion.json' });
+    const replayed = (await s.until('replayed')) as Replayed;
+    expect(replayed.violations.map((v) => v.invariant)).toContain('liesNoticed');
+    expect(replayed.violations.find((v) => v.invariant === 'liesNoticed')?.message).toMatch(
+      /J_T1's track circuit read clear over b1/,
+    );
+    // Its line, pasted, replays with no bug at all: the area suspects J_T1 again, and nothing is
+    // left unnoticed.
+    const pasted = setup();
+    pasted.run.receive({ type: 'replay', line: file.line });
+    const again = (await pasted.until('replayed')) as Replayed;
+    expect(again.violations.filter((v) => v.invariant === 'liesNoticed')).toEqual([]);
+  }, 120_000);
 });
 
 describe('what can’t be played', () => {

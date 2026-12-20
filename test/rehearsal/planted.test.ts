@@ -137,10 +137,20 @@ describe('nothing the site runs can plant a bug', () => {
       return statSync(path).isDirectory() ? files(path) : [path];
     });
 
-  it('the worker and the site never name one', () => {
-    for (const file of [...files(join(root, 'src/worker')), ...files(join(root, 'site/src'))]) {
+  it('the site never names one, and the worker only to read a recorded run’s journals', () => {
+    for (const file of files(join(root, 'site/src'))) {
       expect(readFileSync(file, 'utf8'), file).not.toMatch(/planted|PLANTED/);
     }
+    // replay.ts reads a recorded run's journals with the rules its areas kept, its bug's
+    // (milestone 5's open question 12): test/worker/recorded.test.ts and replay-run.test.ts check
+    // that only a recorded run's file names one. Nothing else in the worker does, and replay.ts
+    // runs no scenario.
+    for (const file of files(join(root, 'src/worker'))) {
+      if (file.endsWith(join('src', 'worker', 'replay.ts'))) continue;
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(/planted|PLANTED/);
+    }
+    const replay = readFileSync(join(root, 'src/worker/replay.ts'), 'utf8');
+    expect(replay).not.toMatch(/PLANTED|plantedOf|railwayScenario|scenario\(/);
   });
 
   it('the app’s entry exports no bug, and createNetwork takes none', () => {

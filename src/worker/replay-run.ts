@@ -14,7 +14,7 @@ import {
 import type { TimetablePlan } from '../timetable/index.js';
 import type { FromWorker, ReplayMark, Replayed, ToWorker } from './protocol.js';
 import { recordedRunOf } from './recorded.js';
-import { replayOf, violationsOf, type Replay } from './replay.js';
+import { replayOf, rulesOf, violationsOf, type Replay, type RulesKept } from './replay.js';
 
 /** How often a replay says how far it has run, in ms of simulation time. */
 export const PROGRESS_EVERY_MS = 10_000;
@@ -44,16 +44,18 @@ const words = (error: unknown): string => (error instanceof Error ? error.messag
 /**
  * What the panel plays a run with, from its history. A recorded run's own violation, the one it
  * was recorded for, stays a violation even where the site's invariants now mark it a stated limit,
- * keeping their why: a recording shows what failed then (milestone 4, T9).
+ * keeping their why: a recording shows what failed then (milestone 4, T9). A recorded run's
+ * journals are read with the `rules` its areas kept, its bug's; a line's, with the sound ones.
  */
 function replayedOf(
   plan: TimetablePlan,
   history: History,
   line: LineSummary & { readonly text: string },
   rest: Pick<Replayed, 'recorded' | 'reproduced' | 'message' | 'otherCode'>,
+  rules?: RulesKept,
 ): { replay: Replay; replayed: Replayed } {
-  const r = replayOf(history, plan);
-  const found = violationsOf(history, plan);
+  const r = replayOf(history, plan, rules);
+  const found = violationsOf(history, plan, 'site', rules);
   const own = line.violation;
   const recordedFor = (v: (typeof found)[number]): boolean =>
     rest.recorded !== null &&
@@ -169,12 +171,13 @@ export function createReplayRun(options: ReplayRunOptions): ReplayRun {
   const fromRecording = async (n: number, url: string): Promise<void> => {
     const run = recordedRunOf(await fetchJson(url));
     const line = { ...readLine(run.line), text: run.line };
-    const { replay: r, replayed } = replayedOf(plan, run.history, line, {
-      recorded: run.name,
-      reproduced: run.reproduced,
-      message: run.message,
-      otherCode: null,
-    });
+    const { replay: r, replayed } = replayedOf(
+      plan,
+      run.history,
+      line,
+      { recorded: run.name, reproduced: run.reproduced, message: run.message, otherCode: null },
+      rulesOf(run.bug),
+    );
     ready(n, r, replayed);
   };
 

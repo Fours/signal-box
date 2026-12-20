@@ -2,16 +2,15 @@
 // sampled second, and finds the same violations; every bug the hunt found with a planted bug has
 // its run recorded, which plays as the line it was recorded from, beside the bugs it found itself
 // (T8); and anything else isn't taken for a recorded run. Milestone 5's planted bugs (T7) have theirs
-// in 0022's folder, which the site doesn't serve until T9 adds them to /hunt/. Some of those are in
-// the area's fold, so their violations are found here with the rules the area kept: the worker
-// reads a journal with the sound ones, and drawing them as the bugged area believed is T9's
-// (milestone 5's open question 12).
+// in 0022's folder. Some of those are in the area's fold, so the worker reads a recorded run's
+// journals with the rules its areas kept, its bug's, and finds its violation with them, where the
+// sound rules would read back what a sound area believed and miss it (milestone 5's open question
+// 12, T9). A name that isn't a bug's is read with the sound rules.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import type { History } from '@kylewillett/troupe/rehearsal';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   plantedOf,
-  railwayInvariants,
   railwayScenario,
   readLine,
   SAMPLE_NOTE,
@@ -19,7 +18,7 @@ import {
   trimHistory,
 } from '../../src/rehearsal/index.js';
 import { recordedEntry, recordedRunOf, recordRun } from '../../src/worker/recorded.js';
-import { replayOf, violationsOf } from '../../src/worker/replay.js';
+import { replayOf, rulesOf, violationsOf } from '../../src/worker/replay.js';
 import { timetable } from '../dispatcher/helpers.js';
 import { FOUND } from '../rehearsal/found.js';
 import { PLANTED_RUNS } from '../rehearsal/planted.js';
@@ -124,18 +123,42 @@ describe('the recorded runs', () => {
       expect(run.bug).toBe(bug.bug);
       expect(run.reproduced).toBe(true);
       expect(index).toContainEqual(recordedEntry(run));
-      const replay = replayOf(run.history, rush);
-      const violations =
-        folder === PLANTED_5
-          ? railwayInvariants(rush, { planted: bug.bug })
-              .flatMap((inv) => [...inv.check(run.history)])
-              .map((x) => ({ ...x, at: replay.railwayAt(x.time) }))
-          : violationsOf(run.history, rush);
+      const rules = rulesOf(run.bug);
+      expect(rules).toBe(bug.bug);
+      const replay = replayOf(run.history, rush, rules);
+      const violations = violationsOf(run.history, rush, 'site', rules);
       const v = violations.find((x) => x.invariant === bug.invariant && x.message === bug.message);
       expect(v, bug.bug).toBeDefined();
       expect(replay.viewAt(replay.timeAt(v?.at ?? 0))).not.toBeNull();
     });
   }
+});
+
+describe('a recorded run read with the rules its areas kept', () => {
+  it('finds a bug in the area’s fold that the sound rules miss, and draws what it believed', () => {
+    const run = recordedRunOf(
+      JSON.parse(readFileSync(new URL('forgets-suspicion.json', PLANTED_5), 'utf8')),
+    );
+    const row = found.find((b) => b.bug === 'forgets-suspicion');
+    const own = (v: { invariant: string; message: string }) =>
+      v.invariant === row?.invariant && v.message === row.message;
+    const kept = violationsOf(run.history, rush, 'site', rulesOf(run.bug)).find(own);
+    expect(kept).toBeDefined();
+    // Read with the sound rules, the journal says the junction still suspected J_T1 once it
+    // restarted, as a sound area would have: the lie counts as noticed, and the violation goes.
+    expect(violationsOf(run.history, rush).some(own)).toBe(false);
+    const bugged = replayOf(run.history, rush, rulesOf(run.bug));
+    const sound = replayOf(run.history, rush);
+    const at = kept?.at ?? 0;
+    expect(bugged.viewAt(bugged.timeAt(at))?.sections['J_T1']?.suspect).toBeUndefined();
+    expect(sound.viewAt(sound.timeAt(at))?.sections['J_T1']?.suspect).toBeDefined();
+  });
+
+  it('reads a run with no bug, or a name that isn’t one, with the sound rules', () => {
+    expect(rulesOf(null)).toBeUndefined();
+    expect(rulesOf('nope')).toBeUndefined();
+    expect(rulesOf('forgets-suspicion')).toBe('forgets-suspicion');
+  });
 });
 
 describe('recordedRunOf', () => {
