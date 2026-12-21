@@ -155,6 +155,58 @@ export interface LayoutSpec {
   readonly overlap: number;
   /** The default length of approach locking, in metres. */
   readonly approach: number;
+  /** How the 3D close-up lays out each area's track, if it has one (decision 0028). */
+  readonly scene?: SceneSpec;
+}
+
+/**
+ * A point on an area's board, in the scene's units: `x` east and `y` south of the board's centre,
+ * as the schematic's grid runs.
+ */
+export type BoardPoint = readonly [x: number, y: number];
+
+/**
+ * A corner a section's track turns at, rounded with a tangent arc of `radius`, in the scene's
+ * units, as Little Railway's corners are.
+ */
+export type SceneCorner = readonly [x: number, y: number, radius: number];
+
+/** Where a joint sits on an area's board, and the track's heading through it. */
+export interface SceneJoint {
+  readonly at: BoardPoint;
+  /**
+   * A compass bearing in degrees, 0 toward the top of the board (−y) and 90 east (+x). It names a
+   * line: a section may leave the joint along it or the opposite way.
+   */
+  readonly heading: number;
+}
+
+/** A section's corners between its joints, from `ends[0]` to `ends[1]`. */
+export interface SceneSection {
+  readonly via: readonly SceneCorner[];
+}
+
+/** One area's board: its size, its scenery's seed, and where its track runs. */
+export interface SceneArea {
+  /** Its width and depth, in the scene's units, centred on the origin. */
+  readonly board: readonly [width: number, depth: number];
+  /** For placing its scenery. */
+  readonly seed: number;
+  /** Every joint any of the area's sections meets. */
+  readonly joints: Readonly<Record<JointId, SceneJoint>>;
+  /**
+   * The corners of each section that has any. A section with none is a straight, or one curve
+   * where its joints' headings differ.
+   */
+  readonly sections?: Readonly<Record<SectionId, SceneSection>>;
+}
+
+/** How the 3D close-up lays out the railway: a board per area, its track placed by hand. */
+export interface SceneSpec {
+  /** The scene's scale: how many metres of track one unit of a board is. */
+  readonly metresPerUnit: number;
+  /** A board for every area. */
+  readonly areas: Readonly<Record<AreaId, SceneArea>>;
 }
 
 /** A route's id: `<entrance>-<exit>`, such as `S1-S4`, or `S2-J6` for a route to the end of

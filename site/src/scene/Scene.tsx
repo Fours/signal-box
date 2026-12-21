@@ -2,13 +2,16 @@
 // it loads Three.js then, by a dynamic import of render/, so the panel's first render never waits
 // on it (e2e/bundle.spec.ts checks the page's main chunk holds none). Without WebGL, or if the
 // scene fails to start, it says so in its place, and the panel works as before. It only watches:
-// nothing in it changes the run (decision 0027).
+// nothing in it changes the run (decision 0027). It draws the first area's board, with its track,
+// from the close-up the worker sent in `ready`, and a layout with no scene block has none, so the
+// page says so and loads no Three.js (milestone 6, T3).
 //
 // `?scene-quality=low` draws it lightly, for software WebGL, as on CI. `?scene-test` hangs its
-// probe on `window.signalBoxScene`, for the e2e tests to build and drop boards and read what it
-// drew.
+// probe on `window.signalBoxScene`, for the e2e tests to build and drop boards, build any area's,
+// and read what it drew.
 import { useEffect, useRef, useState } from 'react';
-import { DEFAULT_BOARD } from './model/index.ts';
+import type { AreaId, CloseUp } from 'signal-box';
+import { boardOf, firstBoard } from './model/index.ts';
 import type { Quality, SceneHandle } from './render/index.ts';
 
 type Render = typeof import('./render/index.ts');
@@ -20,11 +23,38 @@ function qualityOf(search: string): Quality {
   return new URLSearchParams(search).get('scene-quality') === 'low' ? 'low' : 'full';
 }
 
-export function Scene() {
+export interface SceneProps {
+  /** What the worker sent to draw the boards from, or null if the layout has no scene block. */
+  readonly closeUp: CloseUp | null;
+}
+
+export function Scene({ closeUp }: SceneProps) {
+  if (closeUp === null) {
+    return (
+      <section className="scene" aria-label="The railway up close" data-state="none">
+        <p className="scene-note" role="note">
+          This layout has no scene laid out for it, so there’s no 3D close-up. The panel above works
+          without it.
+        </p>
+      </section>
+    );
+  }
+  return <CloseUpScene closeUp={closeUp} />;
+}
+
+function CloseUpScene({ closeUp }: { readonly closeUp: CloseUp }) {
   const host = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | { readonly failed: string }>('loading');
+  // A new run sends its close-up again, the same layout's: the board drawn stays as it is.
+  const first = useRef(closeUp);
 
   useEffect(() => {
+    const shown = first.current;
+    const board = firstBoard(shown);
+    if (board === null) {
+      setState({ failed: 'the close-up has no boards' });
+      return;
+    }
     let gone = false;
     let handle: SceneHandle | null = null;
     loadRender().then(
@@ -33,14 +63,25 @@ export function Scene() {
         try {
           handle = render.mountScene(host.current, {
             quality: qualityOf(location.search),
-            board: DEFAULT_BOARD,
+            board,
           });
         } catch (error) {
           setState({ failed: error instanceof Error ? error.message : String(error) });
           return;
         }
         if (new URLSearchParams(location.search).has('scene-test')) {
-          Object.assign(window, { signalBoxScene: handle.probe });
+          const { probe } = handle;
+          Object.assign(window, {
+            signalBoxScene: {
+              ...probe,
+              areas: () => shown.track.boards.map((b) => b.area),
+              buildArea(area: AreaId) {
+                const spec = boardOf(shown, area);
+                if (spec === null) throw new Error(`No board for area ${area}`);
+                probe.build(spec);
+              },
+            },
+          });
         }
         setState('ready');
       },

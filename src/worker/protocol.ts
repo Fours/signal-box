@@ -19,6 +19,7 @@ import type {
   PointsId,
   PointsPosition,
   RouteId,
+  SceneTrack,
   SectionId,
   SignalId,
 } from '../layout/index.js';
@@ -107,6 +108,15 @@ export type PanelFault =
 
 export type PanelFaultKind = PanelFault['kind'];
 
+/**
+ * The 3D close-up's track: each area's board, sampled, and the sections the timetable calls at,
+ * which have platforms (milestone 6).
+ */
+export interface CloseUp {
+  readonly track: SceneTrack;
+  readonly platforms: readonly SectionId[];
+}
+
 /** A command, with the time it landed: ms of the run's virtual time from its start. */
 export interface ScriptEntry {
   readonly at: number;
@@ -128,6 +138,8 @@ export type FromWorker =
       readonly dayStartsAt: number;
       /** How much of the run the timeline keeps, in ms of railway time. */
       readonly keeps: number;
+      /** What the 3D close-up draws its boards from, or null if the layout has no scene block. */
+      readonly closeUp: CloseUp | null;
     }
   /** After every pace that moved anything. */
   | { readonly type: 'view'; readonly view: PanelView }

@@ -131,6 +131,63 @@ const singleLine = z
 
 const distance = (what: string) => z.number().positive().describe(what);
 
+const boardPoint = z
+  .tuple([z.number(), z.number()])
+  .describe(
+    "A point [x, y] on an area's board, in the scene's units: x east, y south of its centre.",
+  );
+
+const sceneJoint = z
+  .strictObject({
+    at: boardPoint,
+    heading: z
+      .number()
+      .min(0)
+      .lt(360, { error: 'must be less than 360' })
+      .describe(
+        "The track's heading through it: a compass bearing in degrees, 0 toward the top of the board and 90 east. Sections may leave along it or the opposite way.",
+      ),
+  })
+  .describe("Where a joint sits on the area's board.");
+
+const sceneSection = z
+  .strictObject({
+    via: z
+      .array(
+        z
+          .tuple([z.number(), z.number(), distance('The radius of the arc that rounds it.')])
+          .describe('A corner [x, y, radius] the track turns at, rounded with a tangent arc.'),
+      )
+      .min(1, { error: 'must have at least one corner' })
+      .describe("The section's corners, from its first joint to its second."),
+  })
+  .describe('The corners a section turns at.');
+
+const sceneArea = z
+  .strictObject({
+    board: z
+      .tuple([distance('Its width.'), distance('Its depth.')])
+      .describe("The board's width and depth, in the scene's units, centred on the origin."),
+    seed: z.int().min(0).describe("For placing the board's scenery."),
+    joints: z
+      .record(id('a joint'), sceneJoint)
+      .describe("Every joint the area's sections meet, placed on its board."),
+    sections: z
+      .record(id('a section'), sceneSection)
+      .exactOptional()
+      .describe(
+        "The corners of each of the area's sections that has any. One with none is a straight, or one curve where its joints' headings differ.",
+      ),
+  })
+  .describe("One area's board in the 3D close-up.");
+
+const scene = z
+  .strictObject({
+    metresPerUnit: distance("The scene's scale: how many metres of track one unit of a board is."),
+    areas: z.record(id('an area'), sceneArea).describe('A board for every area, by its id.'),
+  })
+  .describe("How the 3D close-up lays out each area's track (decision 0028).");
+
 export const layoutSchema = z
   .strictObject({
     $schema: z.string().exactOptional().describe('Where editors find this schema.'),
@@ -156,5 +213,6 @@ export const layoutSchema = z
       .describe('The single-line stretches, listed by hand.'),
     overlap: distance('The default length of an overlap, in metres.'),
     approach: distance('The default length of approach locking, in metres.'),
+    scene: scene.exactOptional(),
   })
   .describe('A Signal Box layout.');

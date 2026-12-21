@@ -2,23 +2,27 @@
 // hero trees by hand around its two loops; here nothing is placed in code for one board, and every
 // board's scenery comes from its seed, in the same way: hills toward the edges, a pond, fields with
 // hedges, a farm with its animals, a village round a well, woods, and trees, bushes, rocks and
-// grass scattered over what's left (decision 0027). Track comes in T3, and clears its own way.
-// Totals stay near Little Railway's own, so a board twice its table's area has its scenery at
+// grass scattered over what's left (decision 0027). The track goes down first, if the board has
+// any, and keeps the scenery off it, the hills too (milestone 6, T3). Totals stay near Little Railway's own, so a board twice its table's area has its scenery at
 // about half the density, and draws about as many triangles (milestone 6, "Keeping the frame
 // rate").
 import type * as THREE from 'three';
+import type { BoardSpec } from '../model/index.ts';
 import { Animals } from './animals.ts';
 import { Ground } from './ground.ts';
 import { bake, grp, Kit, TAU, type Quality } from './kit.ts';
 import { Nature, type Pond } from './nature.ts';
 import { night } from './palette.ts';
 import { Buildings } from './scenery.ts';
+import { buildTrack, type TrackParts } from './track.ts';
 
 /** A board built and ready to draw. */
 export interface Board {
   readonly root: THREE.Group;
   readonly w: number;
   readonly d: number;
+  /** Its track's parts, for T4 to drive, or null if it has no track. */
+  readonly track: TrackParts | null;
   /** Steps everything on the board that moves, to the scene's ambient time. */
   tick(dt: number, time: number): void;
   /** Disposes every geometry, material and texture the board made. */
@@ -31,7 +35,8 @@ const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x
 /** How much of Little Railway's scenery each quality draws. */
 const SHARE: Record<Quality, number> = { full: 1, low: 0.3 };
 
-export function buildBoard(seed: number, size: readonly [number, number], quality: Quality): Board {
+export function buildBoard(spec: BoardSpec, quality: Quality): Board {
+  const { seed, size } = spec;
   const [w, d] = size;
   const k = new Kit(seed, quality);
   const ground = new Ground(w, d);
@@ -62,9 +67,15 @@ export function buildBoard(seed: number, size: readonly [number, number], qualit
     }
   };
 
-  // ----- hills, toward the board's edges, where trees grow on them -----
+  // ----- the track, first, so everything else keeps off it -----
+  const track =
+    spec.track === undefined
+      ? null
+      : buildTrack(k, ground, buildings, root, spec.track, new Set(spec.platforms ?? []));
+
+  // ----- hills, toward the board's edges, where trees grow on them, and never under the track -----
   const hills = Math.max(2, Math.round((w * d) / 1000));
-  for (let i = 0; i < hills; i++) {
+  for (let i = 0, tries = 0; i < hills && tries < hills * 20; tries++) {
     const edge = k.rand() < 0.5;
     const x = edge
       ? Math.sign(k.rand() - 0.5) * k.rr(w * 0.3, w * 0.45)
@@ -72,7 +83,11 @@ export function buildBoard(seed: number, size: readonly [number, number], qualit
     const z = edge
       ? k.rr(-d * 0.45, d * 0.45)
       : Math.sign(k.rand() - 0.5) * k.rr(d * 0.3, d * 0.45);
-    ground.hills.push({ x, z, r: k.rr(3.2, 5.8), h: k.rr(1.2, 2.5) });
+    const r = k.rr(3.2, 5.8);
+    const h = k.rr(1.2, 2.5);
+    if (ground.nearTrack(x, z, r + 2.5) < r + 2.5) continue;
+    ground.hills.push({ x, z, r, h });
+    i++;
   }
 
   // ----- a pond -----
@@ -320,6 +335,7 @@ export function buildBoard(seed: number, size: readonly [number, number], qualit
     root,
     w,
     d,
+    track,
     tick(dt, time) {
       k.wind.value = time;
       for (const f of k.ticks) f(dt, time);

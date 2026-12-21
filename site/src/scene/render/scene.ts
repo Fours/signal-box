@@ -7,6 +7,8 @@
 // The light is the blue hour before dawn (decision 0030): a cool sky over a dark ground, a faint
 // moon for the key, so there's still a shadow to read the board by, and a rim of sky behind.
 import * as THREE from 'three';
+import type { AreaId, SectionId } from 'signal-box';
+import type { BoardSpec } from '../model/index.ts';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildBoard, type Board } from './board.ts';
 import { clamp, type Quality } from './kit.ts';
@@ -14,10 +16,17 @@ import { night } from './palette.ts';
 import { createPost } from './post.ts';
 import { MOON_DIR } from './trees.ts';
 
-export interface BoardSpec {
+export type { BoardSpec };
+
+/** What a board drew: its seed and size, and, if it has track, its area and what's on it. */
+export interface BoardInfo {
   readonly seed: number;
-  /** Its width and depth, in units. */
   readonly size: readonly [number, number];
+  readonly area: AreaId | null;
+  /** Each section drawn, with how many points its path was swept through. */
+  readonly sections: readonly (readonly [SectionId, number])[];
+  readonly points: number;
+  readonly signals: number;
 }
 
 export interface SceneOptions {
@@ -33,7 +42,7 @@ export interface SceneInfo {
   readonly triangles: number;
   readonly calls: number;
   readonly frames: number;
-  readonly board: BoardSpec | null;
+  readonly board: BoardInfo | null;
 }
 
 /** For tests: build and drop boards, hold the scene's own time, and read what it drew. */
@@ -104,7 +113,7 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
   let spec: BoardSpec | null = null;
   const setBoard = (next: BoardSpec) => {
     board?.dispose();
-    board = buildBoard(next.seed, next.size, quality);
+    board = buildBoard(next, quality);
     spec = next;
     scene.add(board.root);
     fitMoon(next.size);
@@ -222,7 +231,17 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
       triangles: renderer.info.render.triangles,
       calls: renderer.info.render.calls,
       frames,
-      board: spec,
+      board:
+        spec === null
+          ? null
+          : {
+              seed: spec.seed,
+              size: spec.size,
+              area: spec.track?.area ?? null,
+              sections: [...(board?.track?.sections ?? [])],
+              points: board?.track?.points.size ?? 0,
+              signals: board?.track?.signals.size ?? 0,
+            },
     }),
     build: setBoard,
     drop: dropBoard,

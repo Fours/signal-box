@@ -57,6 +57,7 @@ Design for these without building them. In particular:
 - **The 3D track is data, not derived from the schematic.** The schematic's grid is for drawing: on the demo network a grid unit is anywhere from 33 m to 150 m of track, a spread of 4.5×, so a train drawn on it would be stretched or squashed by that much from one section to the next. And the single line's area is 35 grid units long and 2 deep. Each area's 3D track is laid out for the scene, as Little Railway's loops are, folded onto a board, in the layout file ([0005](decisions/0005-layouts-are-data.md)).
 - **A scene per area, not one the camera moves across.** Each area is a board of its own, as a model railway's are, and the track runs off it into a portal where it meets the next area, or the edge of the layout. Decided in [0028](decisions/0028-the-scene-is-a-board-per-area-laid-out-as-data.md).
 - **The scene draws incidents.** A run from `/hunt/` that ends in a collision ends in one in the scene, which is the point of the roadmap's "safety you can watch".
+- **The boards are larger than the roadmap's guess.** T3 laid out the network's areas on boards of 168 × 61, 191 × 72 and 142.6 × 43 units, two to five times Little Railway's table, since each area's 4 km or so of track is mostly straight and has to fold to fit. The single line folds back in a hook, and the terminus round two U-turns, the inner one of 6.5 units' radius. The terminus's platforms are 3.2 units apart, too close for platforms between them, so they're staggered beyond each other's buffers. Each board still draws fewer triangles than Little Railway's table ([0028](decisions/0028-the-scene-is-a-board-per-area-laid-out-as-data.md)), and T5 fits the camera to them.
 - **The code moves here.** The roadmap left it open. It moves, and `tiny-trains` stays as it is ([0027](decisions/0027-the-scenes-code-lives-here.md)).
 - **Little Railway's assets, not its style.** The roadmap keeps Little Railway's style: a warm, sunlit toy with steam engines. Beside the panel that's two looks on one page, and steam engines are out of period for trains that run on in-cab authority, whose emergency rate is the figure for new multiple units ([0025](decisions/0025-the-emergency-stop.md)). So the scene keeps Little Railway's procedural scenery, its post-processing and its way of building things in code, and changes the light, the palette and the trains ([0030](decisions/0030-the-scene-is-the-panels-railway-before-dawn.md)). Dropping steam also drops the smoke, which was the style's biggest cost.
 
@@ -124,7 +125,7 @@ A layout may have a `scene` block. Without one, a layout has no scene, and the p
   "metresPerUnit": 8.5,            // the scene's scale: one unit of the board is this much track
   "areas": {
     "junction": {
-      "board": [110, 70],          // its width and depth, in units
+      "board": [168, 61],          // its width and depth, in units
       "seed": 7,                   // for placing its scenery
       "joints": {                  // where each joint of the area sits on the board, and the track's heading there
         "J_J1": { "at": [-50, 20], "heading": 90 }
@@ -138,6 +139,7 @@ A layout may have a `scene` block. Without one, a layout has no scene, and the p
 ```
 
 - **A section's 3D path** runs from its first joint to its second, through its `via` corners, each rounded with a tangent arc of the radius given. A section with no `via` is a straight, or a single curve where its joints' headings differ.
+- **Headings are compass bearings,** in degrees: 0 toward the top of the board, 90 to the east. A heading names a line, so a section may leave a joint along it or the opposite way. A `via` corner is `[x, y, radius]`.
 - **Joints sit where both areas can see them.** A joint at a fringe, shared with a neighbour's section, sits at the edge of the area's board, and gets a portal there. So does a joint at the edge of the layout. The neighbour's board has the same joint at its own edge.
 - **Checked at load,** in `src/layout/scene.ts`, with messages naming what broke:
   - every section and joint of an area is placed, and nothing that isn't in the area
@@ -222,7 +224,7 @@ The scene draws whatever view the panel draws, live, from the timeline, or from 
 `layouts/little-railway.json` is Little Railway's two loops, its diamond and its station, as one area, with signals either side of the diamond and at the station, and its scene block puts the loops where Little Railway has them. Its board is Little Railway's own table, with its bridge. `timetables/little-railway.json` runs its two trains round their loops for ever, calling at the station.
 
 - **The loops have no edge,** so no train leaves the railway, and a timetable that repeats must leave it empty (milestone 3, "A timetable that repeats"). T8 finds what the timetable needs to say a working that runs round a loop, and adds the least that does, recorded in 0005 (open question 4).
-- **The bridge** is two sections that cross with no joint between them, at different heights. The schematic draws them crossing, and the scene block gives the higher one its height, as a third number on a `via` corner.
+- **The bridge** is two sections that cross with no joint between them, at different heights. The schematic draws them crossing, and the scene block gives the higher one its height, as a fourth number on a `via` corner, after its position and radius.
 - **`/little-railway/`** runs it with the panel and the scene, the same page as `/` on another layout, from the worker's `start` with the layout named. The how-it-works page links to it.
 
 ## Tasks
@@ -232,8 +234,8 @@ Do these in order. Each one ends with passing tests.
 | Task | Status | Commit |
 | --- | --- | --- |
 | T1. How much room Little Railway's rendering has | Done | e954da3 |
-| T2. The scene's code, moved here, and the look | Done | |
-| T3. The 3D track as data | | |
+| T2. The scene's code, moved here, and the look | Done | 0c9d9e2 |
+| T3. The 3D track as data | Done | |
 | T4. From a view to the scene | | |
 | T5. Trains on the board, and the frame rate | | |
 | T6. The scene beside the panel | | |
@@ -264,7 +266,7 @@ The roadmap's measurement, before anything is built on it. Done in a scratch cop
 - The fences for `scene/model/` and `scene/render/`, with a planted import for each in `test/lint-fences.test.ts`
 - Decision records 0027 and 0030, Proposed
 
-The station, the signal box and the water tower move with the track, in T3, and the camera's controls are T6's: until then it drifts slowly over the board. `?scene-quality=low` draws the scene lightly, for software WebGL, and `?scene-test` gives the tests a probe to build and drop boards and read what it drew.
+The station and the signal box move with the track, in T3, and the water tower stays behind with the steam. The camera's controls are T6's: until then it drifts slowly over the board. `?scene-quality=low` draws the scene lightly, for software WebGL, and `?scene-test` gives the tests a probe to build and drop boards and read what it drew.
 
 **Done when** tests cover:
 
@@ -286,11 +288,11 @@ The station, the signal box and the water tower move with the track, in T3, and 
 
 **Done when** tests cover:
 
-- [ ] Each check refuses a layout that breaks it, with a message naming the section or joint.
-- [ ] Every section of the network's three areas has a 3D path, its length within 15% of its metres at the area's scale, and every joint is met at the heading both its sections have there.
-- [ ] A fringe joint sits at the edge of both its areas' boards, with a portal on each.
-- [ ] A layout with no scene block loads as before, and the page says there's no scene for it.
-- [ ] In Chromium, each area's board draws its whole track.
+- [x] Each check refuses a layout that breaks it, with a message naming the section or joint.
+- [x] Every section of the network's three areas has a 3D path, its length within 15% of its metres at the area's scale, and every joint is met at the heading both its sections have there.
+- [x] A fringe joint sits at the edge of both its areas' boards, with a portal on each.
+- [x] A layout with no scene block loads as before, and the page says there's no scene for it.
+- [x] In Chromium, each area's board draws its whole track.
 
 ### T4. From a view to the scene
 

@@ -360,6 +360,122 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "description": "The default length of approach locking, in metres."
+    },
+    "scene": {
+      "type": "object",
+      "properties": {
+        "metresPerUnit": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "The scene's scale: how many metres of track one unit of a board is."
+        },
+        "areas": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "The id of an area: letters, digits and underscores, unique across the layout."
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "board": {
+                "type": "array",
+                "prefixItems": [
+                  { "type": "number", "exclusiveMinimum": 0, "description": "Its width." },
+                  { "type": "number", "exclusiveMinimum": 0, "description": "Its depth." }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "The board's width and depth, in the scene's units, centred on the origin."
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "For placing the board's scenery."
+              },
+              "joints": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_]+$",
+                  "description": "The id of a joint: letters, digits and underscores, unique across the layout."
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "array",
+                      "prefixItems": [{ "type": "number" }, { "type": "number" }],
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "description": "A point [x, y] on an area's board, in the scene's units: x east, y south of its centre."
+                    },
+                    "heading": {
+                      "type": "number",
+                      "minimum": 0,
+                      "exclusiveMaximum": 360,
+                      "description": "The track's heading through it: a compass bearing in degrees, 0 toward the top of the board and 90 east. Sections may leave along it or the opposite way."
+                    }
+                  },
+                  "required": ["at", "heading"],
+                  "additionalProperties": false,
+                  "description": "Where a joint sits on the area's board."
+                },
+                "description": "Every joint the area's sections meet, placed on its board."
+              },
+              "sections": {
+                "description": "The corners of each of the area's sections that has any. One with none is a straight, or one curve where its joints' headings differ.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_]+$",
+                  "description": "The id of a section: letters, digits and underscores, unique across the layout."
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "via": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "prefixItems": [
+                          { "type": "number" },
+                          { "type": "number" },
+                          {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "description": "The radius of the arc that rounds it."
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3,
+                        "description": "A corner [x, y, radius] the track turns at, rounded with a tangent arc."
+                      },
+                      "description": "The section's corners, from its first joint to its second."
+                    }
+                  },
+                  "required": ["via"],
+                  "additionalProperties": false,
+                  "description": "The corners a section turns at."
+                }
+              }
+            },
+            "required": ["board", "seed", "joints"],
+            "additionalProperties": false,
+            "description": "One area's board in the 3D close-up."
+          },
+          "description": "A board for every area, by its id."
+        }
+      },
+      "required": ["metresPerUnit", "areas"],
+      "additionalProperties": false,
+      "description": "How the 3D close-up lays out each area's track (decision 0028)."
     }
   },
   "required": [

@@ -31,6 +31,7 @@ export {
   type HistoryOptions,
   type PastContext,
 } from './history.js';
+export { closeUpOf } from './close-up.js';
 export { faultTarget, railwayFaultOf } from './faults.js';
 export { areaLine, recordLine } from './live-run.js';
 export {

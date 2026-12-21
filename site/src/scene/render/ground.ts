@@ -24,10 +24,18 @@ export interface Hill {
 /** The board's corner radius, in units, as Little Railway's table's. */
 const CORNER = 3.6;
 
+/** The size of the grid the track's points are kept in, in units. */
+const TRACK_CELL = 2;
+const cellKey = (x: number, z: number) =>
+  `${String(Math.floor(x / TRACK_CELL))},${String(Math.floor(z / TRACK_CELL))}`;
+
 export class Ground {
   readonly hills: Hill[] = [];
   private readonly blockers: { x: number; z: number; r: number }[] = [];
   private readonly painters: Painter[] = [];
+  /** The track's points, by grid cell, each kept clear of scenery by `kept`. */
+  private readonly track = new Map<string, [number, number][]>();
+  private kept = 0;
 
   constructor(
     readonly w: number,
@@ -49,6 +57,36 @@ export class Ground {
     this.blockers.push({ x, z, r });
   }
 
+  /**
+   * Keeps scenery `r` clear of the track through `points`: thousands of them, so they're kept by
+   * grid cell, not with the other blockers, which `free` reads one by one.
+   */
+  keepClear(points: readonly (readonly [number, number])[], r: number): void {
+    this.kept = Math.max(this.kept, r);
+    for (const [x, z] of points) {
+      const key = cellKey(x, z);
+      const cell = this.track.get(key);
+      if (cell === undefined) this.track.set(key, [[x, z]]);
+      else cell.push([x, z]);
+    }
+  }
+
+  /** How near the track comes to a point, out to `within`, or Infinity if it's no nearer. */
+  nearTrack(x: number, z: number, within: number): number {
+    let near = Infinity;
+    const reach = Math.ceil(within / TRACK_CELL);
+    const cx = Math.floor(x / TRACK_CELL);
+    const cz = Math.floor(z / TRACK_CELL);
+    for (let i = -reach; i <= reach; i++) {
+      for (let j = -reach; j <= reach; j++) {
+        for (const [px, pz] of this.track.get(`${String(cx + i)},${String(cz + j)}`) ?? []) {
+          near = Math.min(near, Math.hypot(px - x, pz - z));
+        }
+      }
+    }
+    return near <= within ? near : Infinity;
+  }
+
   /** Whether a point is on the board's rounded top, inset by `m`. */
   onBoard(x: number, z: number, m = 0.6): boolean {
     const hw = this.w / 2 - m;
@@ -61,6 +99,7 @@ export class Ground {
   /** Whether something of radius `r` fits at a point, on the board and clear of the rest. */
   free(x: number, z: number, r: number): boolean {
     if (!this.onBoard(x, z, r * 0.5 + 0.5)) return false;
+    if (this.kept > 0 && this.nearTrack(x, z, this.kept + r) < this.kept + r) return false;
     for (const b of this.blockers) if (Math.hypot(x - b.x, z - b.z) < b.r + r) return false;
     return true;
   }

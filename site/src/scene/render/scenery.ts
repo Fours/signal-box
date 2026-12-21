@@ -2,8 +2,9 @@
 // windmill, a chapel, a well, haystacks, a tractor, a scarecrow, benches, lamp posts and fences,
 // built in code with no models. Their geometry is Little Railway's; their colours are the panel's
 // greys, and their windows are lit dimly from within, the one warm note (decision 0030). The
-// chimneys smoke no more, the tent and campfire are left behind with the smoke, and the station,
-// the signal box and the water tower come with the track, in T3.
+// chimneys smoke no more, and the tent, the campfire and the water tower are left behind with the
+// smoke. The station and the signal box came with the track (milestone 6, T3): the track places
+// them, beside a platform the timetable calls at and by an area's points.
 import * as THREE from 'three';
 import { at, blob, box, cone, cyl, dyn, grp, prism, sph, TAU, type Kit } from './kit.ts';
 import type { Ground } from './ground.ts';
@@ -587,6 +588,105 @@ export class Buildings {
       l.position.set(0, 2.4, 0);
       g.add(l);
     }
+    return g;
+  }
+
+  /**
+   * A country station's building, `w` long, with its front and a canopy facing +z, onto the
+   * platform, and lit windows under the canopy.
+   */
+  station(w: number): THREE.Group {
+    const { trim } = this;
+    const d = 2.2;
+    const h = 1.9;
+    const wall = night.walls[1];
+    const g = grp(
+      at(box(w, h, d, this.wallMat(wall), 0.08), 0, h / 2 + 0.1, 0),
+      at(box(w + 0.2, 0.2, d + 0.2, this.stone, 0.05), 0, 0.1, 0),
+    );
+    const roof = this.gableRoof(w, d, 0.9, this.roofMat(night.roofs[0]), this.wallMat(wall));
+    roof.position.y = h + 0.1;
+    g.add(roof);
+    this.chimney(g, w * 0.3, h + 0.5, -0.3, 1.1);
+    // The canopy over the platform, on iron posts, and the windows and doors under it.
+    g.add(
+      at(box(w * 0.8, 0.12, 1.5, this.roofMat(night.roofs[0]), 0.03), 0, 1.95, d / 2 + 0.72, 0.08),
+    );
+    const posts = Math.max(2, Math.round(w / 2.4));
+    for (let i = 0; i < posts; i++) {
+      const x = -w * 0.38 + (w * 0.76 * i) / (posts - 1);
+      g.add(at(cyl(0.05, 0.06, 1.9, this.iron, 8), x, 0.95, d / 2 + 1.3));
+    }
+    const bays = Math.max(2, Math.floor(w / 1.4));
+    for (let i = 0; i < bays; i++) {
+      const x = -w / 2 + (w * (i + 0.5)) / bays;
+      if (i === Math.floor(bays / 2))
+        g.add(at(this.door(0.7, 1.3, this.k.paint(night.roofs[2]), false), x, 0.1, d / 2));
+      else g.add(at(this.windowUnit(0.5, 0.75, undefined, this.litWin), x, 1.1, d / 2));
+    }
+    for (const s of [-1, 1])
+      g.add(at(this.windowUnit(0.5, 0.7), s * (w / 2), 1.1, 0, 0, (s * Math.PI) / 2));
+    g.add(at(box(1.4, 0.36, 0.08, trim, 0.03), 0, 1.72, d / 2 + 0.05));
+    return g;
+  }
+
+  /**
+   * A signal box: a brick locking room under a timber operating floor, windows lit all round, as
+   * the signaller works through the night, and its steps up one end. It faces +z, onto the line.
+   */
+  signalBox(): THREE.Group {
+    const w = 2.8;
+    const d = 2.0;
+    const g = grp(
+      at(box(w, 1.3, d, this.brick, 0.06), 0, 0.65, 0),
+      at(box(w + 0.15, 0.14, d + 0.15, this.stone, 0.04), 0, 1.34, 0),
+      at(box(w, 1.25, d, this.wallMat(night.walls[0]), 0.06), 0, 2.04, 0),
+    );
+    // The windows: a band all round the operating floor.
+    const glass = this.litWin;
+    for (let i = 0; i < 4; i++) {
+      const x = -w / 2 + (w * (i + 0.5)) / 4;
+      g.add(at(this.windowUnit(0.5, 0.6, undefined, glass), x, 2.1, d / 2));
+    }
+    for (const s of [-1, 1]) {
+      g.add(
+        at(
+          this.windowUnit(0.5, 0.6, undefined, glass),
+          s * (w / 2),
+          2.1,
+          0.3,
+          0,
+          (s * Math.PI) / 2,
+        ),
+      );
+      g.add(
+        at(this.windowUnit(0.5, 0.6, undefined, glass), s * (w * 0.25), 2.1, -d / 2, 0, Math.PI),
+      );
+    }
+    const roof = this.gableRoof(
+      w,
+      d,
+      0.7,
+      this.roofMat(night.roofs[1]),
+      this.wallMat(night.walls[0]),
+      0.5,
+    );
+    roof.position.y = 2.66;
+    g.add(roof);
+    this.chimney(g, -w * 0.3, 2.9, -0.3, 0.9);
+    // The steps up the end, to a landing at the door.
+    for (let i = 0; i < 6; i++) {
+      g.add(
+        at(
+          box(0.6, 0.08, 0.3, this.timber, 0.02),
+          w / 2 + 0.4,
+          0.2 + i * 0.22,
+          d / 2 - 0.2 - i * 0.26,
+        ),
+      );
+    }
+    g.add(at(box(0.7, 0.08, 0.7, this.timber, 0.02), w / 2 + 0.4, 1.4, -0.5));
+    g.add(at(sph(0.08, this.lantern, 8, 6), w / 2 + 0.05, 1.9, -0.2));
     return g;
   }
 

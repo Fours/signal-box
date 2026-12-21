@@ -204,3 +204,55 @@ ol {
     grid-template-columns: 1fr;
   }
 }
+
+.scene-plan {
+  margin-top: 16px;
+}
+
+.scene-plan figure {
+  margin: 8px 0 16px;
+}
+
+.scene-plan svg {
+  width: 100%;
+  max-width: 1100px;
+  display: block;
+}
+
+.scene-plan .edge {
+  fill: #1d2027;
+  stroke: var(--unknown);
+  stroke-width: 0.3;
+}
+
+.scene-plan polyline {
+  fill: none;
+  stroke: var(--free);
+  stroke-width: 1.1;
+}
+
+.scene-plan text {
+  fill: var(--muted);
+  font-size: 1.4px;
+  text-anchor: middle;
+}
+
+.scene-plan .portal rect {
+  fill: var(--authority);
+}
+
+.scene-plan .buffers rect {
+  fill: var(--occupied);
+}
+
+.scene-plan .points {
+  fill: var(--approach);
+}
+
+.scene-plan .signal {
+  fill: var(--locked);
+}
+
+.scene-problems li {
+  color: var(--occupied);
+}

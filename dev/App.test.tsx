@@ -2,13 +2,15 @@
 // The dev view's smoke test: it renders each built-in layout, sets and cancels routes from clicks
 // on its signals, and shows refusals with their reasons. It runs network-hour on three nodes, with
 // trains labelled by headcode and their ends of authority drawn, kills and restarts a node, and
-// turns the dispatcher off and on. On a ManualScheduler, so time moves only when the test moves it.
+// turns the dispatcher off and on. Under each layout, the plan of its scene's boards, with every
+// problem its scene's checks find. On a ManualScheduler, so time moves only when the test moves it.
 import { ManualScheduler, seededRandom } from '@kylewillett/troupe/testkit';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { App } from './App.tsx';
 import { layouts, timetables } from './layouts.ts';
+import { ScenePlan } from './ScenePlan.tsx';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -105,12 +107,51 @@ it('renders each built-in layout', async () => {
     });
     await run(1_000);
     expect(find('svg.railway').getAttribute('aria-label')).toBe(layout.name);
-    expect(container.querySelectorAll('[data-section]')).toHaveLength(layout.sections.length);
-    expect(container.querySelectorAll('[data-signal]')).toHaveLength(layout.signals.length);
-    expect(container.querySelectorAll('[data-points]')).toHaveLength(layout.points.length);
+    const railway = find('svg.railway');
+    expect(railway.querySelectorAll('[data-section]')).toHaveLength(layout.sections.length);
+    expect(railway.querySelectorAll('[data-signal]')).toHaveLength(layout.signals.length);
+    expect(railway.querySelectorAll('[data-points]')).toHaveLength(layout.points.length);
     // Once the field has reported, nothing is unknown.
     expect(container.querySelectorAll('.section.unknown')).toHaveLength(0);
   }
+});
+
+it("plans the network's boards under it, and says a layout without a scene has none", async () => {
+  await pick('Layout', 'network');
+  const network = layouts.find((l) => l.id === 'network');
+  expect(find('.scene-plan').textContent).toContain('Every check passes.');
+  const boards = [...container.querySelectorAll('.scene-board svg')];
+  expect(boards.map((b) => b.getAttribute('aria-label'))).toEqual([
+    "junction's board",
+    "single's board",
+    "terminus's board",
+  ]);
+  expect(container.querySelectorAll('[data-scene-section]')).toHaveLength(
+    network?.sections.length ?? 0,
+  );
+  await pick('Layout', 'passing-loop');
+  expect(find('.scene-plan').textContent).toContain('no scene block');
+});
+
+it('lists the problems of a scene block that fails its checks, and lays what it can', async () => {
+  const network = layouts.find((l) => l.id === 'network');
+  if (network?.scene === undefined) throw new Error('No scene');
+  const { junction } = network.scene.areas;
+  if (junction === undefined) throw new Error('No junction');
+  const draft = {
+    ...network.scene,
+    areas: { ...network.scene.areas, junction: { ...junction, board: [100, 61] as const } },
+  };
+  // The layout as the dev view loads one whose scene fails: without its scene block.
+  const bare = Object.fromEntries(
+    Object.entries(network).filter(([key]) => key !== 'scene'),
+  ) as unknown as typeof network;
+  await act(async () => {
+    root.render(<ScenePlan layout={bare} draft={draft} />);
+    await drain();
+  });
+  expect(find('[aria-label="Scene problems"]').textContent).toMatch(/runs off junction's board/);
+  expect(container.querySelectorAll('.scene-board')).toHaveLength(3);
 });
 
 it('sets a route from two clicks, refuses a conflicting one with its reason, and cancels', async () => {

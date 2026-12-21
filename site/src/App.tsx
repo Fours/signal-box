@@ -16,6 +16,7 @@ import {
 } from 'react';
 import type {
   AreaId,
+  CloseUp,
   Command,
   FromWorker,
   Layout,
@@ -63,6 +64,7 @@ interface Ready {
   readonly speeds: readonly number[];
   readonly dayStartsAt: number;
   readonly keeps: number;
+  readonly closeUp: CloseUp | null;
 }
 
 /** `?seed=` and `?speed=`, for tests and measuring, else a fresh seed and the default speed. */
@@ -446,7 +448,7 @@ export function App() {
         </>
       )}
       {/* The close-up, once the panel has drawn: it loads Three.js only then (milestone 6). */}
-      {view !== null && ready !== null && <Scene />}
+      {view !== null && ready !== null && <Scene closeUp={ready.closeUp} />}
     </main>
   );
 }

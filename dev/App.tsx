@@ -3,9 +3,10 @@
 // (decision 0007).
 import { realScheduler, type Scheduler } from '@kylewillett/troupe';
 import { useState } from 'react';
-import type { Layout, TimetablePlan } from 'signal-box';
+import type { Layout, SceneSpec, TimetablePlan } from 'signal-box';
 import { LayoutView } from './LayoutView.tsx';
 import { NetworkView } from './NetworkView.tsx';
+import { ScenePlan } from './ScenePlan.tsx';
 
 export interface AppProps {
   readonly layouts: readonly Layout[];
@@ -15,6 +16,8 @@ export interface AppProps {
   readonly base?: Scheduler;
   /** The plant's random stream. Default `Math.random`: the dev view needn't repeat. */
   readonly random?: () => number;
+  /** Scene blocks that failed their checks, by layout, for the scene plan. Default none. */
+  readonly drafts?: ReadonlyMap<string, SceneSpec>;
 }
 
 const SPEEDS = [1, 2, 5, 10, 20];
@@ -26,6 +29,7 @@ export function App({
   timetables = noTimetables,
   base = defaultBase,
   random = Math.random,
+  drafts = noDrafts,
 }: AppProps) {
   const [choice, setChoice] = useState(layouts[0]?.id ?? '');
   const [speed, setSpeed] = useState(1);
@@ -78,11 +82,15 @@ export function App({
       {plan !== undefined ? (
         <NetworkView key={choice} plan={plan} base={base} random={random} speed={speed} />
       ) : layout !== undefined ? (
-        <LayoutView key={layout.id} layout={layout} base={base} random={random} speed={speed} />
+        <>
+          <LayoutView key={layout.id} layout={layout} base={base} random={random} speed={speed} />
+          <ScenePlan layout={layout} draft={drafts.get(layout.id)} />
+        </>
       ) : null}
     </div>
   );
 }
 
 const noTimetables: readonly TimetablePlan[] = [];
+const noDrafts: ReadonlyMap<string, SceneSpec> = new Map();
 const defaultBase = realScheduler();

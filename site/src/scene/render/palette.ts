@@ -176,6 +176,12 @@ export const night = {
   window: life,
   lamp: life,
   glass: scale(rule, 0.8),
+  /** The track: ballast, steel rails, timber sleepers, a buffer stop's beam, a tunnel's dark. */
+  ballast: mix(scale(muted, 0.75), unknown, 0.05),
+  rail: mix(muted, locked, 0.45),
+  sleeper: mix(scale(trackGrey, 1.05), unknown, 0.12),
+  buffers: mix(scale(muted, 0.8), danger, 0.3),
+  tunnel: scale(bg, 0.6),
   /** An emergency stop's sparks: white-hot to red. */
   sparkHot: mix(locked, unknown, 0.4),
   sparkCool: danger,

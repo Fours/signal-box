@@ -319,6 +319,8 @@ describe('areas', () => {
     const t13 = json.sections.find((s) => s.id === 'L_T13');
     if (t13 === undefined) throw new Error('No L_T13');
     t13.length = 100;
+    // Its board was laid for its old length, which the scene's checks would refuse first.
+    delete json.scene;
     expect(problemsOf(json)).toContainEqual({
       object: 'route J_S2-L_S7',
       message:

@@ -35,6 +35,7 @@ import {
 import { buildView } from './view.js';
 import { faultTarget, railwayFaultOf } from './faults.js';
 import { backstageBridge, type Inspectable } from './backstage.js';
+import { closeUpOf } from './close-up.js';
 
 /** How much railway time a run goes on for before a fresh one starts, unless told otherwise. */
 export const FRESH_AFTER_MS = 100 * 3_600_000;
@@ -308,6 +309,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     throw new RangeError(`budgetMs must be a positive number of ms, got ${String(budgetMs)}`);
   }
   const { layout } = plan;
+  const closeUp = closeUpOf(plan);
   const views = options.views ?? true;
   const historyMs = options.historyMs ?? HISTORY_MS;
   if (!Number.isFinite(historyMs) || historyMs <= 0) {
@@ -612,6 +614,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       speeds: SPEEDS,
       dayStartsAt: DAY_STARTS_AT,
       keeps: historyMs,
+      closeUp,
     });
     // Backstage's connections move to the new run's systems, each with a new hello.
     bridge.follow();

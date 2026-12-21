@@ -1,11 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
-// The 3D close-up under the panel (milestone 6, T2). The page draws the panel first, and only
+// The 3D close-up under the panel (milestone 6, T2, T3). The page draws the panel first, and only
 // then loads the scene's chunk, with Three.js in it, which draws a board. Building and dropping a
 // board leaves nothing behind on the GPU, by the renderer's own counts, and a board drawn from the
 // same seed, with the scene's own time held, gives the same picture every time. This project draws
 // in SwiftShader, at the scene's low quality, so it checks what the scene drew, never how fast
-// (playwright.config.ts). `?scene-test` hangs the scene's probe on `window`.
+// (playwright.config.ts). `?scene-test` hangs the scene's probe on `window`. Each area's board,
+// laid out in the layout's scene block and sent sampled in the worker's `ready`, draws its whole
+// track: every section the area has, its points and its signals.
 
 /** What the probe in site/src/scene/render/scene.ts says. */
 interface Info {
@@ -15,6 +18,12 @@ interface Info {
   readonly triangles: number;
   readonly calls: number;
   readonly frames: number;
+  readonly board: {
+    readonly area: string | null;
+    readonly sections: readonly (readonly [string, number])[];
+    readonly points: number;
+    readonly signals: number;
+  } | null;
 }
 interface Snapshot {
   readonly hash: string;
@@ -26,11 +35,24 @@ interface Probe {
   drop(): void;
   hold(time: number | null): void;
   snapshot(): Snapshot;
+  areas(): string[];
+  buildArea(area: string): void;
 }
 type ProbeWindow = typeof globalThis & { signalBoxScene?: Probe };
 
 const SCENE = '/?seed=1&speed=1&scene-quality=low&scene-test';
 const SIZE = [110, 70] as const;
+
+/** The demo network, as the site's worker loads it: each area's sections, points and signals. */
+interface NetworkJson {
+  readonly areas: readonly { readonly id: string }[];
+  readonly sections: readonly { readonly id: string; readonly area: string }[];
+  readonly points: readonly { readonly id: string; readonly joint: string }[];
+  readonly signals: readonly { readonly id: string; readonly section: string }[];
+}
+const network = JSON.parse(
+  readFileSync(new URL('../layouts/network.json', import.meta.url), 'utf8'),
+) as NetworkJson;
 
 /** Opens the page and waits for the scene to start, with its probe. */
 async function openScene(page: Page): Promise<void> {
@@ -87,7 +109,9 @@ test('draws the panel first, then loads the scene, which draws a board', async (
   expect(errors).toEqual([]);
 });
 
-test('building and dropping a board ten times leaves nothing behind', async ({ page }) => {
+test('building and dropping a board ten times, with track or without, leaves nothing behind', async ({
+  page,
+}) => {
   await openScene(page);
   const counts = await page.evaluate((size) => {
     const probe = (globalThis as ProbeWindow).signalBoxScene;
@@ -99,7 +123,9 @@ test('building and dropping a board ten times leaves nothing behind', async ({ p
     const before = probe.info();
     const most = { geometries: 0, textures: 0 };
     for (let i = 0; i < 10; i++) {
-      probe.build({ seed: i + 1, size });
+      // Plain boards and the areas' boards, with their track, in turn.
+      if (i % 2 === 0) probe.build({ seed: i + 1, size });
+      else probe.buildArea(probe.areas()[i % 3] ?? 'junction');
       probe.snapshot();
       const built = probe.info();
       most.geometries = Math.max(most.geometries, built.geometries);
@@ -143,4 +169,41 @@ test('a board drawn from the same seed, held, gives the same picture twice', asy
   expect(shots.again).toEqual(shots.first);
   // A different seed is a different board, so the hash isn't the same for any picture.
   expect(shots.other.hash).not.toBe(shots.first.hash);
+});
+
+test("each area's board draws its whole track", async ({ page }) => {
+  await openScene(page);
+  // The page opens on the first area's board, the junction's.
+  const opened = await page.evaluate(
+    () => (globalThis as ProbeWindow).signalBoxScene?.info().board,
+  );
+  expect(opened?.area).toBe('junction');
+  const drawn = await page.evaluate(() => {
+    const probe = (globalThis as ProbeWindow).signalBoxScene;
+    if (probe === undefined) throw new Error('No probe');
+    probe.hold(3);
+    return probe.areas().map((area) => {
+      probe.buildArea(area);
+      const shot = probe.snapshot();
+      return { area, board: probe.info().board, spread: shot.spread };
+    });
+  });
+  expect(drawn.map((d) => d.area)).toEqual(network.areas.map((a) => a.id));
+  for (const { area, board, spread } of drawn) {
+    const sections = network.sections.filter((s) => s.area === area).map((s) => s.id);
+    const own = new Set(sections);
+    expect(board?.area).toBe(area);
+    expect(board?.sections.map(([id]) => id)).toEqual(sections);
+    // Every section's path was swept through its samples, at least a start and an end.
+    for (const [id, samples] of board?.sections ?? []) {
+      expect(samples, `${id}'s samples`).toBeGreaterThan(1);
+    }
+    // Every signal standing in one of the area's sections, and some points: each area has them.
+    expect(board?.signals).toBe(network.signals.filter((s) => own.has(s.section)).length);
+    expect(board?.points).toBeGreaterThan(0);
+    expect(spread).toBeGreaterThan(8);
+  }
+  // Every one of the network's points and signals is drawn on one board or another.
+  expect(drawn.reduce((n, d) => n + (d.board?.points ?? 0), 0)).toBe(network.points.length);
+  expect(drawn.reduce((n, d) => n + (d.board?.signals ?? 0), 0)).toBe(network.signals.length);
 });
