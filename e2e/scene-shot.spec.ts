@@ -1,0 +1,44 @@
+import { mkdirSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+
+// The screenshot in decision 0030: the board beside the panel, drawn on this machine's GPU at
+// full quality, with the timetable running on the panel. Only `npm run shot:scene` runs it, in
+// the `scene-shot` project, which isn't in `npm run test:e2e` (playwright.config.ts).
+
+const OUT = new URL('../docs/decisions/data/0030-t2/', import.meta.url);
+
+test('the board beside the panel', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/?seed=1&scene-test');
+  await expect(page.locator('.scene')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  // A few minutes of the timetable, so the panel has trains on it.
+  await page.waitForTimeout(20_000);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  const renderer = await page.evaluate(() => {
+    const probe = (
+      globalThis as typeof globalThis & {
+        signalBoxScene?: { hold(t: number): void; snapshot(): unknown };
+      }
+    ).signalBoxScene;
+    probe?.hold(8);
+    probe?.snapshot();
+    const gl = (
+      globalThis as unknown as {
+        document: { createElement(t: string): { getContext(n: string): WebGLContext | null } };
+      }
+    ).document
+      .createElement('canvas')
+      .getContext('webgl2');
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    return gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+  });
+  test.info().annotations.push({ type: 'renderer', description: renderer });
+  mkdirSync(OUT, { recursive: true });
+  await page.screenshot({ path: new URL('board-beside-panel.jpg', OUT).pathname, quality: 88 });
+});
+
+/** The little of WebGL the renderer's name needs, since e2e/ has no DOM types. */
+interface WebGLContext {
+  getExtension(name: string): { readonly UNMASKED_RENDERER_WEBGL: number } | null;
+  getParameter(name: number): unknown;
+}

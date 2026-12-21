@@ -14,6 +14,11 @@
 // - The site's page imports only types from the app, and nothing of Troupe but Backstage's UI, so
 //   its bundle holds no Troupe core, no Zod and no simulation. Only the worker's shell,
 //   site/src/worker.ts, loads the app, and only it touches the worker's globals (milestone 3).
+// - Only site/src/scene/render/ imports Three.js, and the page reaches it only by a dynamic
+//   import, so Three.js loads after the panel. site/src/scene/model/ is plain values, with no
+//   Three.js, no React and nothing of render/, so it runs under Vitest in Node. render/ draws what
+//   model/ says, and reaches nothing else of the page but its tokens. The scene draws chance from a
+//   seeded stream, never Math.random (milestone 6).
 import { builtinModules } from 'node:module';
 import tseslint from 'typescript-eslint';
 
@@ -53,11 +58,14 @@ const ALLOWED = {
 
 const FOLDERS = Object.keys(ALLOWED);
 
+const threeOnly = 'Only site/src/scene/render/ imports Three.js (milestone 6, "Repo shape").';
+const three = { group: ['three', 'three/*'], message: threeOnly };
+
 const nodeBan = {
   paths: builtinModules
     .filter((name) => !name.startsWith('_'))
     .map((name) => ({ name, message: 'src/ must not import Node built-ins.' })),
-  patterns: [{ group: ['node:*'], message: 'src/ must not import Node built-ins.' }],
+  patterns: [{ group: ['node:*'], message: 'src/ must not import Node built-ins.' }, three],
 };
 
 /**
@@ -87,6 +95,42 @@ const schedule = 'Schedule work on the injected scheduler or actor timers (decis
 const node = 'src/ must not use Node globals.';
 const page =
   "The page imports only types from the app, and only Backstage's UI from Troupe: the railway runs in the worker.";
+
+/**
+ * The page's import rule, with more patterns: only types from the app, nothing of Troupe but
+ * Backstage's UI, and no Zod. One rule entry per file, since a later entry replaces an earlier one.
+ * @param {...Record<string, unknown>} more
+ * @returns {import('eslint').Linter.RuleEntry}
+ */
+function pageImports(...more) {
+  return [
+    'error',
+    {
+      paths: [
+        { name: 'signal-box', message: page, allowTypeImports: true },
+        { name: 'signal-box/rehearsal', message: page, allowTypeImports: true },
+        { name: 'signal-box/replay', message: page, allowTypeImports: true },
+      ],
+      patterns: [
+        {
+          // Troupe, except Backstage's UI, which the page loads when it's opened (T8).
+          regex: '^@kylewillett/troupe(?!/backstage/ui$)(/|$)',
+          message: page,
+          allowTypeImports: true,
+        },
+        { group: ['zod', 'zod/*'], message: page, allowTypeImports: true },
+        ...more,
+      ],
+    },
+  ];
+}
+
+/** render/ is loaded by a dynamic import, after the panel's first render: never statically. */
+const staticRender = {
+  regex: '(^|/)render(/|$)',
+  message: "Load the scene's render/ with import(), after the panel's first render (milestone 6).",
+  allowTypeImports: true,
+};
 
 /** @type {import('eslint').Linter.Config[]} */
 export const fences = [
@@ -149,25 +193,7 @@ export const fences = [
     ignores: ['site/src/worker.ts', 'site/src/**/*.test.{ts,tsx}'],
     plugins: { '@typescript-eslint': tseslint.plugin },
     rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            { name: 'signal-box', message: page, allowTypeImports: true },
-            { name: 'signal-box/rehearsal', message: page, allowTypeImports: true },
-            { name: 'signal-box/replay', message: page, allowTypeImports: true },
-          ],
-          patterns: [
-            {
-              // Troupe, except Backstage's UI, which the page loads when it's opened (T8).
-              regex: '^@kylewillett/troupe(?!/backstage/ui$)(/|$)',
-              message: page,
-              allowTypeImports: true,
-            },
-            { group: ['zod', 'zod/*'], message: page, allowTypeImports: true },
-          ],
-        },
-      ],
+      '@typescript-eslint/no-restricted-imports': pageImports(three, staticRender),
       'no-restricted-globals': [
         'error',
         ...['self', 'postMessage', 'onmessage', 'importScripts'].map((name) => ({
@@ -175,6 +201,56 @@ export const fences = [
           message: "Only the worker's shell, site/src/worker.ts, touches the worker's globals.",
         })),
       ],
+    },
+  },
+  {
+    files: ['site/src/scene/**/*.{ts,tsx}'],
+    ignores: ['site/src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message:
+            "Draw the scene's chance from its seeded stream, so a board is the same each time.",
+        },
+      ],
+    },
+  },
+  {
+    files: ['site/src/scene/model/**/*.{ts,tsx}'],
+    ignores: ['site/src/**/*.test.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': pageImports(
+        { ...three, message: `${threeOnly} model/ is plain values, run in Node.` },
+        {
+          regex: '(^|/)render(/|$)',
+          message: 'model/ says what to draw; render/ draws it, so model/ never imports render/.',
+        },
+        {
+          group: ['react', 'react/*', 'react-dom', 'react-dom/*'],
+          message: 'model/ is plain values.',
+        },
+      ),
+    },
+  },
+  {
+    files: ['site/src/scene/render/**/*.{ts,tsx}'],
+    ignores: ['site/src/**/*.test.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': pageImports(
+        {
+          // Out of scene/ to anything but the panel's tokens, which the palette reads.
+          regex: '^\\.\\./\\.\\./(?!tokens\\.css\\?raw$)',
+          message:
+            'render/ draws what model/ says, and reaches nothing of the page but its tokens.',
+        },
+        {
+          group: ['react', 'react/*', 'react-dom', 'react-dom/*'],
+          message: 'render/ is Three.js, not React.',
+        },
+      ),
     },
   },
 ];

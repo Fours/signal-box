@@ -46,6 +46,7 @@ import {
   type ReplayAsk,
 } from './panel/Replay.tsx';
 import { marksOf, Timeline, type Mark } from './panel/Timeline.tsx';
+import { Scene } from './scene/Scene.tsx';
 
 /** The speed a visit starts at unless `?speed=` says otherwise: an hour's timetable in 15 minutes. */
 const DEFAULT_SPEED = 4;
@@ -444,6 +445,8 @@ export function App() {
           />
         </>
       )}
+      {/* The close-up, once the panel has drawn: it loads Three.js only then (milestone 6). */}
+      {view !== null && ready !== null && <Scene />}
     </main>
   );
 }

@@ -6,8 +6,10 @@ import { LOCAL } from './site.ts';
 // simulation: they load in the worker only (milestone 3, "Repo shape"). The site's build lists
 // which modules went into which chunk in site/dist/.vite/chunks.json. Backstage's UI, with React
 // inside it, is a chunk of its own, which the page loads only when Backstage is opened (T8). The
-// how-it-works and hunt pages load none of the panel, and posthog-js is a chunk of its own (T9). The chunk
-// list is the local build's, so against the live site there's nothing here to check.
+// how-it-works and hunt pages load none of the panel, and posthog-js is a chunk of its own (T9).
+// Three.js and the scene's render/ are a chunk of their own, which the page loads after the panel's
+// first render (milestone 6). The chunk list is the local build's, so against the live site there's
+// nothing here to check.
 
 test.skip(!LOCAL, "the chunk list is the local build's");
 
@@ -71,6 +73,32 @@ test("Backstage's UI is a chunk of its own, loaded only once it's opened", () =>
   expect(main.filter(ui)).toEqual([]);
   const own = chunks.filter((c) => c.build === 'page' && !c.entry && c.modules.some(ui));
   expect(own.map((c) => c.file)).toEqual([expect.stringMatching(/^assets\/ui-.*\.js$/) as unknown]);
+});
+
+test('Three.js and the scene are a chunk of their own, in no other', () => {
+  const three = (m: string) => m.startsWith('node_modules/three/');
+  const render = (m: string) => m.startsWith('site/src/scene/render/');
+  const page = chunks.filter((c) => c.build === 'page');
+  const entries = page.filter((c) => c.entry).flatMap((c) => c.modules);
+  expect(entries.filter(three)).toEqual([]);
+  expect(entries.filter(render)).toEqual([]);
+  // The shell that loads it is in the page's main chunk.
+  expect(entries).toContain('site/src/scene/Scene.tsx');
+  const own = page.filter((c) => c.modules.some((m) => three(m) || render(m)));
+  expect(own.map((c) => [c.file, c.entry])).toEqual([
+    [expect.stringMatching(/^assets\/scene-.*\.js$/) as unknown, false],
+  ]);
+  // With the panel's tokens, which the scene's palette reads as text.
+  const modules = own[0]?.modules ?? [];
+  expect(modules.filter((m) => !three(m) && !render(m))).toEqual(['site/src/tokens.css?raw']);
+  expect(modules).toContain('site/src/scene/render/scene.ts');
+  expect(modules.some(three)).toBe(true);
+  expect(
+    chunks
+      .filter((c) => c.build === 'worker')
+      .flatMap((c) => c.modules)
+      .filter(three),
+  ).toEqual([]);
 });
 
 test("the worker's chunk holds all three, so the check above would see them", () => {

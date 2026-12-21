@@ -78,6 +78,8 @@ export default defineConfig({
   build: {
     outDir,
     emptyOutDir: true,
+    // The scene's chunk is mostly Three.js, about 550 kB of it, and loads after the panel.
+    chunkSizeWarningLimit: 900,
     rolldownOptions: {
       // Three pages: the panel, and the how-it-works and hunt pages, which load none of it.
       input: {
@@ -86,8 +88,18 @@ export default defineConfig({
         hunt: join(root, 'hunt/index.html'),
       },
       // posthog-js in a chunk of its own, loaded only once the page is idle (src/analytics.ts).
+      // The 3D scene's render/ and Three.js in another, loaded after the panel's first render
+      // (milestone 6).
       output: {
-        codeSplitting: { groups: [{ name: 'posthog', test: /node_modules[\\/]posthog-js[\\/]/ }] },
+        codeSplitting: {
+          groups: [
+            { name: 'posthog', test: /node_modules[\\/]posthog-js[\\/]/ },
+            {
+              name: 'scene',
+              test: /node_modules[\\/]three[\\/]|site[\\/]src[\\/]scene[\\/]render[\\/]/,
+            },
+          ],
+        },
       },
     },
   },

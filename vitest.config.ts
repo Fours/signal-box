@@ -9,6 +9,8 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts', 'dev/**/*.test.tsx', 'site/**/*.test.{ts,tsx}'],
     passWithNoTests: true,
+    // Vitest hands CSS back empty, but the scene's palette reads the panel's tokens (milestone 6).
+    css: { include: [/tokens\.css/] },
     // Every plant a test makes is judged by the safety invariants when the test ends (milestone 4, T3).
     setupFiles: ['test/setup/every-plant.ts'],
     coverage: {

@@ -1,4 +1,5 @@
-/* The panel's colours, shared by the panel and the how-it-works page's key. */
+/* The panel's colours, shared by the panel, the how-it-works page's key and the 3D scene, whose
+   palette is derived from these (site/src/scene/render/palette.ts). */
 :root {
   --bg: #0f1115;
   --desk: #171a20;
@@ -16,4 +17,7 @@
   /* Milestone 5: a section its area suspects, and a lie that hides something from it. */
   --suspect: #c38cf0;
   --lie: #ff5fd2;
+  /* Milestone 6: life beside the line in the scene, lit windows and a station's lamps: the one warm
+     note, kept dim so it never competes with a signal. The panel never uses it. */
+  --life: #f2c27a;
 }

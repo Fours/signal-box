@@ -231,8 +231,8 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T1. How much room Little Railway's rendering has | Done | |
-| T2. The scene's code, moved here, and the look | | |
+| T1. How much room Little Railway's rendering has | Done | e954da3 |
+| T2. The scene's code, moved here, and the look | Done | |
 | T3. The 3D track as data | | |
 | T4. From a view to the scene | | |
 | T5. Trains on the board, and the frame rate | | |
@@ -264,14 +264,16 @@ The roadmap's measurement, before anything is built on it. Done in a scratch cop
 - The fences for `scene/model/` and `scene/render/`, with a planted import for each in `test/lint-fences.test.ts`
 - Decision records 0027 and 0030, Proposed
 
+The station, the signal box and the water tower move with the track, in T3, and the camera's controls are T6's: until then it drifts slowly over the board. `?scene-quality=low` draws the scene lightly, for software WebGL, and `?scene-test` gives the tests a probe to build and drop boards and read what it drew.
+
 **Done when** tests cover:
 
-- [ ] In Chromium, the built page draws the panel first, then loads the scene's chunk, and the scene draws a board.
-- [ ] The page's main chunk holds no Three.js, and the scene is a chunk of its own.
-- [ ] Building and disposing a board ten times leaves no WebGL resources behind, by the renderer's own counts.
-- [ ] A board drawn from the same seed, paused, gives the same picture twice.
-- [ ] Every colour `render/` uses is a token from `tokens.css`, or derived from one in a single file, which a test reads.
-- [ ] A screenshot of the board beside the panel is in 0030, and the board's buildings, trees and fields can be told apart in it.
+- [x] In Chromium, the built page draws the panel first, then loads the scene's chunk, and the scene draws a board.
+- [x] The page's main chunk holds no Three.js, and the scene is a chunk of its own.
+- [x] Building and disposing a board ten times leaves no WebGL resources behind, by the renderer's own counts.
+- [x] A board drawn from the same seed, paused, gives the same picture twice.
+- [x] Every colour `render/` uses is a token from `tokens.css`, or derived from one in a single file, which a test reads.
+- [x] A screenshot of the board beside the panel is in 0030, and the board's buildings, trees and fields can be told apart in it.
 
 ### T3. The 3D track as data
 

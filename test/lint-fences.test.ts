@@ -169,6 +169,63 @@ describe('the page fence', () => {
   });
 });
 
+describe('the scene fences', () => {
+  const RESTRICTED = /^@typescript-eslint\/no-restricted-imports: /;
+
+  it.each([
+    ['site/src/scene/model/track.ts', 'three', /render\/ imports Three\.js/],
+    ['site/src/scene/model/track.ts', 'three/addons/math/Capsule.js', /render\/ imports Three\.js/],
+    ['site/src/scene/model/track.ts', '../render/scene.ts', /never imports render/],
+    ['site/src/scene/model/track.ts', 'react', /plain values/],
+    [
+      'site/src/scene/render/board.ts',
+      '../../panel/words.ts',
+      /nothing of the page but its tokens/,
+    ],
+    ['site/src/scene/render/board.ts', 'react', /Three\.js, not React/],
+    ['site/src/scene/shell.ts', 'three', /render\/ imports Three\.js/],
+    ['site/src/scene/shell.ts', './render/index.ts', /with import\(\)/],
+    ['site/src/panel/geometry.ts', '../scene/render/scene.ts', /with import\(\)/],
+    ['site/src/panel/geometry.ts', 'three', /render\/ imports Three\.js/],
+  ])('%s may not import %s', async (path, target, message) => {
+    const found = await problems(path, `import { x } from '${target}';\nexport const y = x;\n`);
+    expect(found).toEqual([expect.stringMatching(RESTRICTED)]);
+    expect(found[0]).toMatch(message);
+  });
+
+  it('keeps Three.js out of src/', async () => {
+    const found = await problems(
+      'src/layout/scene.ts',
+      `import { Vector3 } from 'three';\nexport const y = Vector3;\n`,
+    );
+    expect(found).toEqual([expect.stringMatching(/^no-restricted-imports: .*Three\.js/)]);
+  });
+
+  it.each([
+    ['site/src/scene/render/board.ts', "import * as THREE from 'three';"],
+    [
+      'site/src/scene/render/board.ts',
+      "import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';",
+    ],
+    ['site/src/scene/render/board.ts', "import { boardOf } from '../model/index.ts';"],
+    ['site/src/scene/render/palette.ts', "import tokens from '../../tokens.css?raw';"],
+    ['site/src/scene/render/board.ts', "import { kit } from './kit.ts';"],
+    ['site/src/scene/shell.ts', "import type { SceneHandle } from './render/index.ts';"],
+    ['site/src/scene/shell.ts', "import { DEFAULT_BOARD } from './model/index.ts';"],
+    ['site/src/scene/model/track.ts', "import type { PanelView } from 'signal-box';"],
+  ])('%s may %s', async (path, line) => {
+    expect(await problems(path, `${line}\nexport const y = 1;\n`)).toEqual([]);
+  });
+
+  it.each(['site/src/scene/render/board.ts', 'site/src/scene/model/track.ts'])(
+    '%s draws no chance from Math.random',
+    async (path) => {
+      const found = await problems(path, 'export const y = Math.random();\n');
+      expect(found).toEqual([expect.stringMatching(/^no-restricted-properties: .*seeded stream/)]);
+    },
+  );
+});
+
 describe('the runtime fences', () => {
   it.each(['node:fs', 'fs', 'node:timers/promises'])('src/ may not import %s', async (target) => {
     const found = await problems(

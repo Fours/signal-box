@@ -46,3 +46,5 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0024](0024-axle-counters-sit-beside-track-circuits.md) | Axle counters sit beside track circuits on chosen sections; either reading occupied counts, and a reset needs the other to agree | Accepted | 5 |
 | [0025](0025-the-emergency-stop.md) | An area stops a train at once when its way ahead goes bad, at its emergency rate; the stop can't be refused, keeps its routes locked, and is lifted once the train stands with its way clear | Accepted | 5 |
 | [0026](0026-the-hunt-for-wrong-side-failures.md) | The hunt for wrong-side failures: twenty-three bugs, and 60,000 runs on the fixed code | Accepted | 5 |
+| [0027](0027-the-scenes-code-lives-here.md) | The scene's code lives here, moved from `tiny-trains` without its simulation, its steam or its smoke, and the scene only watches | Proposed | 6 |
+| [0030](0030-the-scene-is-the-panels-railway-before-dawn.md) | The scene is the panel's railway before dawn: Little Railway's assets in the panel's palette, where only signalling and life beside the line give light | Proposed | 6 |
