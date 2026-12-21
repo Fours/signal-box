@@ -7,10 +7,11 @@
 // The light is the blue hour before dawn (decision 0030): a cool sky over a dark ground, a faint
 // moon for the key, so there's still a shadow to read the board by, and a rim of sky behind.
 import * as THREE from 'three';
-import type { AreaId, SectionId } from 'signal-box';
-import type { BoardSpec } from '../model/index.ts';
+import type { AreaId, Aspect, PointsId, SectionId, SignalId } from 'signal-box';
+import type { BoardSpec, SceneValues } from '../model/index.ts';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildBoard, type Board } from './board.ts';
+import type { TrainsDrawn } from './trains.ts';
 import { clamp, type Quality } from './kit.ts';
 import { night } from './palette.ts';
 import { createPost } from './post.ts';
@@ -27,11 +28,21 @@ export interface BoardInfo {
   readonly sections: readonly (readonly [SectionId, number])[];
   readonly points: number;
   readonly signals: number;
+  /** Each train drawn on it last frame: its cars on the board, and whether its lights are. */
+  readonly trains: readonly TrainsDrawn[];
+  /** Each set of points' blades, and each signal's lit lamp, as drawn last frame. */
+  readonly blades: Readonly<Record<PointsId, number>>;
+  readonly lamps: Readonly<Record<SignalId, Aspect>>;
 }
 
 export interface SceneOptions {
   readonly quality: Quality;
   readonly board: BoardSpec;
+  /**
+   * What the railway looks like now, asked each frame: the adapter's values, from the views
+   * (decision 0029), or null before there are any. The scene keeps nothing of the railway's own.
+   */
+  readonly values?: () => SceneValues | null;
 }
 
 /** What a renderer has on the GPU, by its own counts, and what its last frame drew. */
@@ -54,6 +65,8 @@ export interface SceneProbe {
   hold(time: number | null): void;
   /** Draws one frame now, and returns a hash of its pixels and how much they vary. */
   snapshot(): { readonly hash: string; readonly spread: number };
+  /** The values the last frame drew, as the adapter gave them. */
+  values(): SceneValues | null;
 }
 
 export interface SceneHandle {
@@ -180,7 +193,10 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
 
   let ambient = 0;
   let frames = 0;
+  let shown: SceneValues | null = null;
   const draw = (dt: number, k: number) => {
+    shown = options.values?.() ?? null;
+    board?.show(shown);
     board?.tick(dt, ambient);
     aim(ambient, k);
     renderer.info.reset();
@@ -241,10 +257,18 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
               sections: [...(board?.track?.sections ?? [])],
               points: board?.track?.points.size ?? 0,
               signals: board?.track?.signals.size ?? 0,
+              trains: board?.trains() ?? [],
+              blades: Object.fromEntries(
+                [...(board?.track?.points ?? [])].map(([id, p]) => [id, p.blade]),
+              ),
+              lamps: Object.fromEntries(
+                [...(board?.track?.signals ?? [])].map(([id, s]) => [id, s.lit]),
+              ),
             },
     }),
     build: setBoard,
     drop: dropBoard,
+    values: () => shown,
     hold(time) {
       held = time !== null;
       if (time !== null) ambient = time;

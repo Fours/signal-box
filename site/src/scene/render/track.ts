@@ -2,16 +2,16 @@
 // and sleepers swept along each section as Little Railway's tracks.ts swept them along its two
 // loops; at points, the switch blades and a frog; at the diamond, a timber deck on a pad of
 // ballast; buffer stops at the platform ends; a portal where the track leaves the board; and a
-// signal at each signal, its lamps dark until T4 lights them from the plant. Nothing here lays the
+// signal at each signal, its lamps lit as the plant has them (T4). Nothing here lays the
 // track out: the worker sends it laid and sampled, since the page imports only types from
 // signal-box. A station stands beside each platform the timetable calls at, and a signal box by
 // each area's points.
 import * as THREE from 'three';
 import type {
+  Aspect,
   BoardTrack,
   JointTrack,
   PointsId,
-  PointsPosition,
   PointsTrack,
   SectionId,
   SectionTrack,
@@ -40,10 +40,12 @@ const PLATFORM_WIDTH = 2.2;
 type Point = readonly [number, number];
 type Profile = [number, number][];
 
-/** What the track hands T4, to drive: each turnout's blades and each signal's lamps. */
+/** What the scene drives on the track: each turnout's blades and each signal's lamps. */
 export interface TrackParts {
-  readonly points: ReadonlyMap<PointsId, { set(position: PointsPosition): void }>;
-  readonly signals: ReadonlyMap<SignalId, { readonly lamps: readonly THREE.Mesh[] }>;
+  /** Each turnout's blades, from 0 lying normal to 1 lying reverse. */
+  readonly points: ReadonlyMap<PointsId, { set(blade: number): void; readonly blade: number }>;
+  /** Each signal's lamps: the top one lit for proceed, the bottom one for danger. */
+  readonly signals: ReadonlyMap<SignalId, { set(aspect: Aspect): void; readonly lit: Aspect }>;
   /** Each section drawn, by id, with how many samples its path had. */
   readonly sections: ReadonlyMap<SectionId, number>;
 }
@@ -186,7 +188,7 @@ export function buildTrack(
   root.add(ties);
 
   // ----- points: blades at the toe, drawn at normal, and a frog where the inner rails cross -----
-  const points = new Map<PointsId, { set(position: PointsPosition): void }>();
+  const points = new Map<PointsId, { set(blade: number): void; readonly blade: number }>();
   for (const p of track.points) points.set(p.id, turnout(p));
 
   // ----- the diamond: a timber deck between the rails on a pad of ballast -----
@@ -211,7 +213,9 @@ export function buildTrack(
   }
 
   // ----- signals: a mast to the left of the line, its head facing the trains it speaks to -----
-  const signals = new Map<SignalId, { readonly lamps: readonly THREE.Mesh[] }>();
+  const proceed = k.mat(night.lampProceed, { emissive: night.lampProceed, emissiveIntensity: 4 });
+  const danger = k.mat(night.lampDanger, { emissive: night.lampDanger, emissiveIntensity: 4 });
+  const signals = new Map<SignalId, { set(aspect: Aspect): void; readonly lit: Aspect }>();
   for (const s of track.signals) signals.set(s.id, signal(s));
 
   // ----- a station beside each platform, and a signal box by the area's points -----
@@ -261,7 +265,7 @@ export function buildTrack(
     return s.ends[0] === joint ? s.samples : [...s.samples].reverse();
   }
 
-  function turnout(p: PointsTrack): { set(position: PointsPosition): void } {
+  function turnout(p: PointsTrack): { set(blade: number): void; readonly blade: number } {
     const [x, z] = p.at;
     const [lx, lz] = toward(p.legs);
     const ry = yaw(lx, lz);
@@ -300,17 +304,22 @@ export function buildTrack(
         root.add(frog);
       }
     }
-    const set = (position: PointsPosition) => {
-      // A closed blade turns the wheels away from its side: at normal, the one on the reverse
-      // leg's side lies closed, and at reverse, the other one does.
-      const swing = position === 'normal' ? side : -side;
-      for (const { pivot, s } of pair) {
-        const closed = s === swing;
-        pivot.rotation.y = Math.PI + (closed ? 0 : s * Math.atan2(BLADE_THROW, BLADE_LENGTH));
-      }
+    const open = Math.atan2(BLADE_THROW, BLADE_LENGTH);
+    const parts = {
+      blade: 0,
+      set(blade: number) {
+        // A closed blade turns the wheels away from its side: at normal, the one on the reverse
+        // leg's side lies closed, and at reverse, the other one does. Between, both swing across.
+        parts.blade = blade;
+        for (const { pivot, s } of pair) {
+          const atNormal = s === side ? 0 : s * open;
+          const atReverse = s === -side ? 0 : s * open;
+          pivot.rotation.y = Math.PI + atNormal + (atReverse - atNormal) * blade;
+        }
+      },
     };
-    set('normal');
-    return { set };
+    parts.set(0);
+    return parts;
   }
 
   function bufferStop(j: JointTrack): void {
@@ -354,7 +363,7 @@ export function buildTrack(
     ground.block(x - fx * 1.5, z - fz * 1.5, 3.4);
   }
 
-  function signal(s: SignalTrack): { readonly lamps: readonly THREE.Mesh[] } {
+  function signal(s: SignalTrack): { set(aspect: Aspect): void; readonly lit: Aspect } {
     const [fx, fz] = toward(s.facing);
     const [x, z] = s.at;
     const lamps = [0, 1].map((i) => at(cyl(0.11, 0.11, 0.06, lamp, 14), 0, 2.55 - i * 0.32, 0.17));
@@ -372,10 +381,21 @@ export function buildTrack(
     for (const i of [0, 1]) g.add(at(box(0.3, 0.05, 0.14, iron, 0.02), 0, 2.72 - i * 0.32, 0.2));
     g.position.set(x, 0, z);
     g.rotation.y = yaw(fx, fz);
-    // Baked with the rest but for its lamps, which T4 lights.
+    // Baked with the rest but for its lamps, lit as the plant has them.
     root.add(g);
     ground.block(x, z, 0.4);
-    return { lamps };
+    const [top, bottom] = lamps as [THREE.Mesh, THREE.Mesh];
+    const parts = {
+      lit: 'danger' as Aspect,
+      set(aspect: Aspect) {
+        parts.lit = aspect;
+        top.material = aspect === 'proceed' ? proceed : lamp;
+        bottom.material = aspect === 'danger' ? danger : lamp;
+      },
+    };
+    // Every signal the scene isn't told of is at danger (decision 0010).
+    parts.set('danger');
+    return parts;
   }
 
   /**

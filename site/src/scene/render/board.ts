@@ -7,7 +7,7 @@
 // about half the density, and draws about as many triangles (milestone 6, "Keeping the frame
 // rate").
 import type * as THREE from 'three';
-import type { BoardSpec } from '../model/index.ts';
+import type { BoardSpec, SceneValues } from '../model/index.ts';
 import { Animals } from './animals.ts';
 import { Ground } from './ground.ts';
 import { bake, grp, Kit, TAU, type Quality } from './kit.ts';
@@ -15,14 +15,19 @@ import { Nature, type Pond } from './nature.ts';
 import { night } from './palette.ts';
 import { Buildings } from './scenery.ts';
 import { buildTrack, type TrackParts } from './track.ts';
+import { buildTrains, type TrainsDrawn } from './trains.ts';
 
 /** A board built and ready to draw. */
 export interface Board {
   readonly root: THREE.Group;
   readonly w: number;
   readonly d: number;
-  /** Its track's parts, for T4 to drive, or null if it has no track. */
+  /** Its track's parts, driven by the scene's values, or null if it has no track. */
   readonly track: TrackParts | null;
+  /** Draws the railway on it as the values have it: trains, blades and lamps (decision 0029). */
+  show(values: SceneValues | null): void;
+  /** The trains it drew last, for the probe. */
+  trains(): readonly TrainsDrawn[];
   /** Steps everything on the board that moves, to the scene's ambient time. */
   tick(dt: number, time: number): void;
   /** Disposes every geometry, material and texture the board made. */
@@ -331,11 +336,27 @@ export function buildBoard(spec: BoardSpec, quality: Quality): Board {
   ground.build(k, root);
   bake(root);
 
+  // ----- the trains, moved each frame, so after the bake -----
+  const trains = spec.track === undefined ? null : buildTrains(k, root, spec.track.area);
+
   return {
     root,
     w,
     d,
     track,
+    show(values) {
+      trains?.show(values);
+      if (track === null || values === null) return;
+      for (const [id, blades] of track.points) {
+        const blade = values.blades[id];
+        if (blade !== undefined && blade !== blades.blade) blades.set(blade);
+      }
+      for (const [id, lamps] of track.signals) {
+        const lamp = values.lamps[id] ?? 'danger';
+        if (lamp !== lamps.lit) lamps.set(lamp);
+      }
+    },
+    trains: () => trains?.drawn() ?? [],
     tick(dt, time) {
       k.wind.value = time;
       for (const f of k.ticks) f(dt, time);

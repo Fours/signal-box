@@ -28,7 +28,7 @@ afterEach(() => {
 describe('the scene, for a layout with no scene block', () => {
   it('says there is no close-up for it, and draws nothing', () => {
     act(() => {
-      root.render(<Scene closeUp={null} />);
+      root.render(<Scene closeUp={null} view={null} />);
     });
     const scene = host.querySelector('.scene');
     expect(scene?.getAttribute('data-state')).toBe('none');

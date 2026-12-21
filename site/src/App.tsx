@@ -448,7 +448,7 @@ export function App() {
         </>
       )}
       {/* The close-up, once the panel has drawn: it loads Three.js only then (milestone 6). */}
-      {view !== null && ready !== null && <Scene closeUp={ready.closeUp} />}
+      {view !== null && ready !== null && <Scene closeUp={ready.closeUp} view={shown} />}
     </main>
   );
 }

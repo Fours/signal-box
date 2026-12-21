@@ -1,7 +1,29 @@
-// What the scene draws, as plain values, with no Three.js: from T4, the adapter from a view to the
-// scene (decision 0029). For now, which board to draw: an area's, laid out as data in the layout's
-// scene block and sent laid and sampled in the worker's `ready` (milestone 6, T3).
+// What the scene draws, as plain values, with no Three.js: which board to draw, an area's, laid out
+// as data in the layout's scene block and sent laid and sampled in the worker's `ready` (milestone
+// 6, T3), and the adapter from a view to the scene (T4, decision 0029).
 import type { AreaId, BoardTrack, CloseUp, SectionId } from 'signal-box';
+
+export {
+  COUPLING,
+  CAR_M,
+  EMPTY_FEED,
+  HOLD,
+  MAX_STEP_MS,
+  THROW_MS,
+  TICK_MS,
+  drawAt,
+  feedOn,
+  indexOf,
+  sceneOf,
+  type CarValue,
+  type Feed,
+  type IncidentValue,
+  type ObstructionValue,
+  type SceneValues,
+  type TrackIndex,
+  type TrainValue,
+} from './scene.ts';
+export type { Spot } from './route.ts';
 
 /** A board to build: its seed, its width and depth, and the track on it, if it has any. */
 export interface BoardSpec {

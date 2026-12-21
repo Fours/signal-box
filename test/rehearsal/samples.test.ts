@@ -43,7 +43,7 @@ describe('samples', () => {
     expect(later.some((s) => s.sample.trains.length > 0)).toBe(true);
     const train = later.flatMap((s) => s.sample.trains)[0];
     expect(Object.keys(train ?? {}).sort()).toEqual(
-      ['authority', 'headcode', 'id', 'offset', 'speed', 'steps'].sort(),
+      ['authority', 'headcode', 'id', 'length', 'offset', 'speed', 'steps'].sort(),
     );
   }, 60_000);
 });

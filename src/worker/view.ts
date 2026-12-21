@@ -142,6 +142,7 @@ function trainsOf({ plant, holders, areas }: RecordParts): TrainView[] {
     return {
       id: t.id,
       headcode: t.headcode,
+      length: t.length,
       sections: t.steps.map((s) => s.section),
       direction: t.steps.at(-1)?.direction ?? 'up',
       offset: t.offset,

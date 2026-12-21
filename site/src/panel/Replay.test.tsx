@@ -184,6 +184,7 @@ describe('the panel', () => {
       {
         id: 'u2',
         headcode: '1T02',
+        length: 120,
         sections: ['L_T1'],
         direction: 'up',
         offset: 100,

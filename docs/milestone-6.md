@@ -167,13 +167,13 @@ The scene draws the railway as the plant has it. The panel draws what the interl
 
 So a points detector that lies shows its blades where they really lie, and a track circuit that lies shows the train it hides. With the overlay on, a hidden train sits on track tinted clear, which is the gap the cross-checks close (milestone 5).
 
-**The adapter** is `sceneOf(track, previous, view, at)` in `model/`: a pure function from the sampled track, the last two views, and the railway time to draw at, to plain values for each train's cars (position, heading and the section each is on), each set of points' blade position from 0 to 1, each lamp, each obstruction and each incident. `render/` applies them. A component test can hand it views, as the panel's tests do.
+**The adapter** is `sceneOf(track, feed, at)` in `model/`: a pure function from the sampled track, a feed of the last two views and what it remembers of moving points, and the railway time to draw at, to plain values for each train's cars (position, heading and the section each is on), each set of points' blade position from 0 to 1, each lamp, each obstruction and each incident. `feedOn` adds a view to the feed, and `drawAt` says what time to draw at. `render/` applies them. A component test can hand it views, as the panel's tests do ([0029](decisions/0029-the-scene-draws-the-plant-from-the-views.md)).
 
-**Placing a train.** A view gives the train's sections from tail to head, and how far its head is along its head's section. Each section's 3D path is mapped onto its length in metres, by fraction, so a point 100 m into a 400 m section is a quarter of the way along its path. The head and the tail are placed exactly, in the sections the plant has them in. The cars are spaced evenly between them, with couplings that give a little, since a section's scale may be up to 15% off the area's. So every car is drawn on a section the train is really on.
+**Placing a train.** A view gives the train's sections from tail to head, how far its head is along its head's section, and, from T4, its length. Each section's 3D path is mapped onto its length in metres, by fraction, so a point 100 m into a 400 m section is a quarter of the way along its path. The head and the tail are placed exactly, in the sections the plant has them in. The cars are spaced evenly between them, with couplings that give a little, since a section's scale may be up to 15% off the area's. So every car is drawn on a section the train is really on.
 
 **Moving smoothly.** The plant moves trains once a tick, 100 ms of railway time, which is 400 ms of real time at ¼× and 25 ms at 4×. The scene draws each frame at the railway time of the latest view less one tick, and places each train between where the two views either side of that time have it, by distance along its track. It never draws a train further on than the plant has had it, so a train that stops at a signal is never drawn past it. Views that aren't a tick or two apart, after a scrub on the timeline or a jump in a replay, are drawn as they are, with no interpolation.
 
-**Points while moving.** The view says only that points are moving. The scene starts the blades moving when it first sees `moving`, at the rate of the plant's motor, toward the position routes want, and settles them wherever the next view has them lying. Points that stick stay mid-throw until the view says where they lie.
+**Points while moving.** The view says only that points are moving. The scene starts the blades moving when it first sees `moving`, from where they last lay, at the rate of the plant's slowest motor, 5 s, so they're never drawn home before the plant has them there, and settles them wherever the next view has them lying. A throw the view still calls moving holds short of the far side until the view says where they lie. Points whose motor sticks (`pointsStuck`) never move in the plant, so the view never says they're moving, and they're drawn where they lie, though a route wants them thrown (T4).
 
 **Fast railways.** At 16× and above, a train crosses a section in a second or two. The scene draws it, but stops turning its wheels, which would strobe.
 
@@ -235,8 +235,8 @@ Do these in order. Each one ends with passing tests.
 | --- | --- | --- |
 | T1. How much room Little Railway's rendering has | Done | e954da3 |
 | T2. The scene's code, moved here, and the look | Done | 0c9d9e2 |
-| T3. The 3D track as data | Done | |
-| T4. From a view to the scene | | |
+| T3. The 3D track as data | Done | c2feb3e |
+| T4. From a view to the scene | Done | |
 | T5. Trains on the board, and the frame rate | | |
 | T6. The scene beside the panel | | |
 | T7. Replays, the timeline and incidents | | |
@@ -300,15 +300,17 @@ The station and the signal box move with the track, in T3, and the water tower s
 - `render/` draws what it gives: trains as boxes still, with their lights, the blades, the lamps
 - Decision record 0029, Proposed
 
+`model/` places obstructions and incidents too, and T7 draws them. A train's length joins the view, since its tail can't be placed without it.
+
 **Done when** tests cover, in Node, on views from a run of network-hour:
 
-- [ ] At every frame of a run, drawn at every speed, each car of each train is on a section the view has the train on, and the head is never further along its track than the latest view puts it.
-- [ ] A train's headlights are at its head and its tail lights at its tail, and they change ends when it turns round in a platform.
-- [ ] A train standing at a signal at danger is drawn standing short of the signal's joint, at every frame while it stands.
-- [ ] Interpolated between two views a tick apart, a train's head moves monotonically along its track, through points and over a fringe.
-- [ ] Points thrown by a route are drawn moving and then settled for the leg they lie for, and points that stick stay mid-throw.
-- [ ] Views a scrub apart are drawn as they are.
-- [ ] A view with a lie in it draws the train the lie hides where the plant has it.
+- [x] At every frame of a run, drawn at every speed, each car of each train is on a section the view has the train on, and the head is never further along its track than the latest view puts it.
+- [x] A train's headlights are at its head and its tail lights at its tail, and they change ends when it turns round in a platform.
+- [x] A train standing at a signal at danger is drawn standing short of the signal's joint, at every frame while it stands.
+- [x] Interpolated between two views a tick apart, a train's head moves monotonically along its track, through points and over a fringe.
+- [x] Points thrown by a route are drawn moving and then settled for the leg they lie for, and points that stick stay where they lie. A stuck motor never moves points in the plant, so they never stick mid-throw. A throw still moving holds short of the far side.
+- [x] Views a scrub apart are drawn as they are.
+- [x] A view with a lie in it draws the train the lie hides where the plant has it.
 
 ### T5. Trains on the board, and the frame rate
 
@@ -341,7 +343,7 @@ The station and the signal box move with the track, in T3, and the water tower s
 
 ### T7. Replays, the timeline and incidents
 
-- Drawing incidents in the scene, and the scene on the run's violation
+- Drawing incidents and obstructions in the scene, where T4's adapter places them, and the scene on the run's violation
 - The timeline, replay lines and recorded runs in both views
 
 **Done when** tests cover:

@@ -259,6 +259,7 @@ function view(incidents: PanelView['incidents']): PanelView {
       {
         id: 'u1',
         headcode: '1T01',
+        length: 120,
         sections: ['J_T1'],
         direction: 'up',
         offset: 200,

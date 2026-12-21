@@ -8,7 +8,9 @@ import { expect, test, type Page } from '@playwright/test';
 // in SwiftShader, at the scene's low quality, so it checks what the scene drew, never how fast
 // (playwright.config.ts). `?scene-test` hangs the scene's probe on `window`. Each area's board,
 // laid out in the layout's scene block and sent sampled in the worker's `ready`, draws its whole
-// track: every section the area has, its points and its signals.
+// track: every section the area has, its points and its signals. And it draws the railway as the
+// adapter says, from the views (T4): each train's cars on the board, its lights, the blades and the
+// lamps.
 
 /** What the probe in site/src/scene/render/scene.ts says. */
 interface Info {
@@ -23,7 +25,29 @@ interface Info {
     readonly sections: readonly (readonly [string, number])[];
     readonly points: number;
     readonly signals: number;
+    readonly trains: readonly {
+      readonly id: string;
+      readonly cars: number;
+      readonly head: boolean;
+      readonly tail: boolean;
+    }[];
+    readonly blades: Readonly<Record<string, number>>;
+    readonly lamps: Readonly<Record<string, string>>;
   } | null;
+}
+/** What the adapter in site/src/scene/model/ said to draw, as far as these tests read it. */
+interface Spot {
+  readonly area: string;
+}
+interface Values {
+  readonly trains: readonly {
+    readonly id: string;
+    readonly cars: readonly Spot[];
+    readonly head: Spot | null;
+    readonly tail: Spot | null;
+  }[];
+  readonly blades: Readonly<Record<string, number>>;
+  readonly lamps: Readonly<Record<string, string>>;
 }
 interface Snapshot {
   readonly hash: string;
@@ -35,6 +59,7 @@ interface Probe {
   drop(): void;
   hold(time: number | null): void;
   snapshot(): Snapshot;
+  values(): Values | null;
   areas(): string[];
   buildArea(area: string): void;
 }
@@ -55,8 +80,8 @@ const network = JSON.parse(
 ) as NetworkJson;
 
 /** Opens the page and waits for the scene to start, with its probe. */
-async function openScene(page: Page): Promise<void> {
-  await page.goto(SCENE);
+async function openScene(page: Page, url = SCENE): Promise<void> {
+  await page.goto(url);
   await expect(page.locator('.scene')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
   await page.waitForFunction(() => (globalThis as ProbeWindow).signalBoxScene !== undefined);
 }
@@ -117,8 +142,21 @@ test('building and dropping a board ten times, with track or without, leaves not
     const probe = (globalThis as ProbeWindow).signalBoxScene;
     if (probe === undefined) throw new Error('No probe');
     probe.hold(0);
-    // What the scene holds with no board, once an empty frame has compiled what it needs.
-    probe.drop();
+    // What the scene holds with no board, once it has compiled what it keeps for good: the shadow
+    // map's depth programs, which three keeps for the renderer's life once a board has needed
+    // them, so a board of each kind is drawn and dropped first.
+    for (const build of [
+      () => {
+        probe.build({ seed: 99, size });
+      },
+      () => {
+        probe.buildArea('single');
+      },
+    ]) {
+      build();
+      probe.snapshot();
+      probe.drop();
+    }
     probe.snapshot();
     const before = probe.info();
     const most = { geometries: 0, textures: 0 };
@@ -206,4 +244,47 @@ test("each area's board draws its whole track", async ({ page }) => {
   // Every one of the network's points and signals is drawn on one board or another.
   expect(drawn.reduce((n, d) => n + (d.board?.points ?? 0), 0)).toBe(network.points.length);
   expect(drawn.reduce((n, d) => n + (d.board?.signals ?? 0), 0)).toBe(network.signals.length);
+});
+
+test('the junction draws the trains, blades and lamps the adapter gives it', async ({ page }) => {
+  await openScene(page, '/?seed=1&speed=16&scene-quality=low&scene-test');
+  await page.locator('.scene').scrollIntoViewIfNeeded();
+  // Until a train has a car on the junction's board.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (globalThis as ProbeWindow).signalBoxScene
+              ?.values()
+              ?.trains.some((t) => t.cars.some((c) => c.area === 'junction')) ?? false,
+        ),
+      { timeout: 60_000 },
+    )
+    .toBe(true);
+  const { values, board } = await page.evaluate(() => {
+    const probe = (globalThis as ProbeWindow).signalBoxScene;
+    if (probe === undefined) throw new Error('No probe');
+    probe.hold(3);
+    probe.snapshot();
+    return { values: probe.values(), board: probe.info().board };
+  });
+  if (values === null || board === null) throw new Error('Nothing drawn');
+  const here = values.trains.filter((t) => t.cars.some((c) => c.area === 'junction'));
+  expect(here.length).toBeGreaterThan(0);
+  for (const t of here) {
+    const drawn = board.trains.find((d) => d.id === t.id);
+    expect(drawn?.cars).toBe(t.cars.filter((c) => c.area === 'junction').length);
+    expect(drawn?.head).toBe(t.head?.area === 'junction');
+    expect(drawn?.tail).toBe(t.tail?.area === 'junction');
+  }
+  // Every train drawn is one the adapter put here.
+  for (const d of board.trains.filter((x) => x.cars > 0)) {
+    expect(here.map((t) => t.id)).toContain(d.id);
+  }
+  const own = new Set(network.sections.filter((s) => s.area === 'junction').map((s) => s.id));
+  const signals = network.signals.filter((s) => own.has(s.section)).map((s) => s.id);
+  expect(Object.keys(board.lamps).sort()).toEqual([...signals].sort());
+  for (const id of signals) expect(board.lamps[id]).toBe(values.lamps[id]);
+  for (const [id, blade] of Object.entries(board.blades)) expect(blade).toBe(values.blades[id]);
 });

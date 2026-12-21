@@ -31,6 +31,8 @@ export const SAMPLE_EVERY_MS = 1_000;
 export interface SampledTrain {
   readonly id: TrainId;
   readonly headcode: string;
+  /** Its length, in metres. */
+  readonly length: number;
   /** The sections under it, from tail to head, with the way it runs along each. */
   readonly steps: readonly Step[];
   readonly offset: number;
@@ -51,6 +53,7 @@ export function sampledTrains(plant: PlantState): SampledTrain[] {
   return Object.values(plant.trains).map((t) => ({
     id: t.id,
     headcode: t.headcode,
+    length: t.length,
     steps: t.steps,
     offset: t.offset,
     speed: t.speed,

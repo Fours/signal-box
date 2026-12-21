@@ -29,6 +29,7 @@ const layout: Layout = loadLayout(network);
 const train = (over: Partial<TrainView> = {}): TrainView => ({
   id: 'u1',
   headcode: '1T01',
+  length: 120,
   sections: ['L_T8'],
   direction: 'up',
   offset: 100,

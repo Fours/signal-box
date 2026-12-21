@@ -401,6 +401,8 @@ export interface RouteView {
 export interface TrainView {
   readonly id: TrainId;
   readonly headcode: string;
+  /** Its length, in metres: the close-up draws its cars from it (milestone 6, T4). */
+  readonly length: number;
   /** The sections under it, from tail to head. */
   readonly sections: readonly SectionId[];
   /** Which way its head moves along its head's section. */

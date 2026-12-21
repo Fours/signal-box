@@ -182,6 +182,13 @@ export const night = {
   sleeper: mix(scale(trackGrey, 1.05), unknown, 0.12),
   buffers: mix(scale(muted, 0.8), danger, 0.3),
   tunnel: scale(bg, 0.6),
+  /** A signal's lamps, lit: what the railway says. */
+  lampProceed: proceed,
+  lampDanger: danger,
+  /** The units: the panel's train, white headlights ahead and red tail lights behind. */
+  unit: mix(train, muted, 0.25),
+  headlight: locked,
+  tailLight: danger,
   /** An emergency stop's sparks: white-hot to red. */
   sparkHot: mix(locked, unknown, 0.4),
   sparkCool: danger,

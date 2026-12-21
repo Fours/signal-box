@@ -174,6 +174,7 @@ describe('the view of the lies', () => {
             {
               id: 'u2',
               headcode: '2U02',
+              length: 120,
               steps: [{ section: 'L_T5', direction: 'up' }],
               offset: 10,
               speed: 0,
@@ -182,6 +183,7 @@ describe('the view of the lies', () => {
             {
               id: 'u1',
               headcode: '2U01',
+              length: 120,
               steps: [{ section: 'L_T1', direction: 'up' }],
               offset: 10,
               speed: 0,
