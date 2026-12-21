@@ -34,6 +34,9 @@ import {
   type Sections,
   type Spot,
 } from './route.ts';
+import { CAR_M, carsOf } from './unit.ts';
+
+export { CAR_M };
 
 /** The plant's tick, in ms of railway time: it moves trains once a tick (DEFAULT_TICK_MS). */
 export const TICK_MS = 100;
@@ -46,19 +49,25 @@ export const MAX_STEP_MS = 2 * TICK_MS;
 export const THROW_MS = 5_000;
 /** How far through a throw blades go while the view still says moving, short of the far side. */
 export const HOLD = 0.9;
-/** A unit's car, in metres: a train is as many as fill its length. */
-export const CAR_M = 23;
 /** The gap between two cars, in the board's units. */
 export const COUPLING = 0.15;
+/**
+ * At this speed and above, a multiple of real time, a train's wheels stop turning, since they'd
+ * strobe: it crosses a section in a second or two (milestone 6, "Fast railways").
+ */
+export const SPIN_UNTIL = 16;
 
 /** The track the scene places things on, from the close-up the worker sent. */
 export interface TrackIndex {
+  /** The scene's scale: metres of track to a unit of the board. */
+  readonly metresPerUnit: number;
   readonly sections: Sections;
   readonly points: ReadonlyMap<PointsId, { readonly area: AreaId; readonly at: BoardPoint }>;
 }
 
 export function indexOf(track: SceneTrack): TrackIndex {
   return {
+    metresPerUnit: track.metresPerUnit,
     sections: sectionsOf(track),
     points: new Map(
       track.boards.flatMap((b) => b.points.map((p) => [p.id, { area: b.area, at: p.at }])),
@@ -87,9 +96,23 @@ export interface Feed {
   readonly points: Readonly<Record<PointsId, PointsMemory>>;
   /** The points as of the previous view, drawn until the latest view's time is reached. */
   readonly earlier: Readonly<Record<PointsId, PointsMemory>>;
+  /**
+   * How far each train's wheels have rolled, in metres, as of the latest view and the previous:
+   * its speed over the railway time between views, counted only below SPIN_UNTIL. Nothing rolls
+   * while the railway stands still, so a paused train's wheels are still.
+   */
+  readonly rolled: Readonly<Record<TrainId, number>>;
+  readonly rolledBefore: Readonly<Record<TrainId, number>>;
 }
 
-export const EMPTY_FEED: Feed = { previous: null, latest: null, points: {}, earlier: {} };
+export const EMPTY_FEED: Feed = {
+  previous: null,
+  latest: null,
+  points: {},
+  earlier: {},
+  rolled: {},
+  rolledBefore: {},
+};
 
 const opposite = (p: PointsPosition): PointsPosition => (p === 'normal' ? 'reverse' : 'normal');
 
@@ -109,11 +132,24 @@ export function feedOn(feed: Feed, view: PanelView, real: number): Feed {
       points[id] = { from: known?.from ?? 'normal', since: known?.since ?? view.at };
     }
   }
+  // Wheels roll on from where they were, whatever the jump, so a train's never spin back.
+  const rolled: Record<TrainId, number> = {};
+  const before = new Map((latest?.trains ?? []).map((t) => [t.id, t]));
+  const spin = !jump && view.speed < SPIN_UNTIL;
+  const dt = view.at - (latest?.at ?? view.at);
+  for (const t of view.trains) {
+    const known = feed.rolled[t.id] ?? 0;
+    const was = before.get(t.id);
+    const step = spin && was !== undefined ? (((was.speed + t.speed) / 2) * dt) / 1000 : 0;
+    rolled[t.id] = known + step;
+  }
   return {
     previous: jump ? null : feed.latest,
     latest: { view, real },
     points,
     earlier: jump ? {} : feed.points,
+    rolled,
+    rolledBefore: jump ? rolled : feed.rolled,
   };
 }
 
@@ -132,12 +168,18 @@ export function drawAt(feed: Feed, real: number): number | null {
 /** A car: where its middle is, the way it points, toward the train's head, and how long it is. */
 export interface CarValue extends Spot {
   readonly length: number;
+  /** Which car of the train it is, from 0 at the tail: cars through a portal aren't drawn. */
+  readonly index: number;
 }
 
 /** A train as the scene draws it. */
 export interface TrainValue {
   readonly id: TrainId;
   readonly headcode: string;
+  /** Its length, in metres, which its unit's cars are drawn from. */
+  readonly length: number;
+  /** How far its wheels have rolled, in the board's units: they turn by it, and only by it. */
+  readonly wheels: number;
   /** Its cars on the boards, from tail to head. A car through a portal is off them, not here. */
   readonly cars: readonly CarValue[];
   /** Where its headlights are, facing the way it runs, or null if its head is off the railway. */
@@ -230,13 +272,14 @@ function trainValue(
   before: TrainView | undefined,
   train: TrainView,
   f: number,
+  wheels: number,
 ): TrainValue | null {
   const placed = placing(sections, before, train, f);
   if (placed === null) return null;
   const { route, headM, nowM } = placed;
   const uHead = unitsAt(route, headM);
   const uTail = unitsAt(route, headM - train.length);
-  const n = Math.max(1, Math.round(train.length / CAR_M));
+  const n = carsOf(train.length);
   const span = uHead - uTail;
   const gap = Math.min(COUPLING, span / (4 * n));
   const car = (span - (n - 1) * gap) / n;
@@ -255,6 +298,7 @@ function trainValue(
       at: chord ? [(back.at[0] + front.at[0]) / 2, (back.at[1] + front.at[1]) / 2] : mid.at,
       heading: chord ? bearing(back.at, front.at) : mid.heading,
       length: car,
+      index: i,
     });
   }
   const start = startsOf(route).get(train.sections[0] ?? '') ?? 0;
@@ -262,6 +306,8 @@ function trainValue(
   return {
     id: train.id,
     headcode: train.headcode,
+    length: train.length,
+    wheels,
     cars,
     head: onRoute(route, uHead) ? spotAt(route, uHead) : null,
     tail: tail === null ? null : { ...tail, heading: (tail.heading + 180) % 360 },
@@ -349,8 +395,12 @@ export function sceneOf(track: TrackIndex, feed: Feed, at: number): SceneValues 
       ? 1
       : (at - before.at) / (latest.at - before.at);
   const earlier = new Map((before?.trains ?? []).map((t) => [t.id, t]));
+  const k = Math.min(Math.max(f, 0), 1);
   const trains = latest.trains.flatMap((t) => {
-    const value = trainValue(track.sections, earlier.get(t.id), t, f);
+    const now = feed.rolled[t.id] ?? 0;
+    const was = feed.rolledBefore[t.id] ?? now;
+    const wheels = (was + (now - was) * k) / track.metresPerUnit;
+    const value = trainValue(track.sections, earlier.get(t.id), t, f, wheels);
     return value === null ? [] : [value];
   });
   const byId = new Map(trains.map((t) => [t.id, t]));

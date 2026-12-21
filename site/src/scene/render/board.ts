@@ -6,7 +6,7 @@
 // any, and keeps the scenery off it, the hills too (milestone 6, T3). Totals stay near Little Railway's own, so a board twice its table's area has its scenery at
 // about half the density, and draws about as many triangles (milestone 6, "Keeping the frame
 // rate").
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { BoardSpec, SceneValues } from '../model/index.ts';
 import { Animals } from './animals.ts';
 import { Ground } from './ground.ts';
@@ -28,6 +28,14 @@ export interface Board {
   show(values: SceneValues | null): void;
   /** The trains it drew last, for the probe. */
   trains(): readonly TrainsDrawn[];
+  /**
+   * Where a real light may stand on it: its lamps', fixed, and its units' headlights', as last
+   * drawn. The scene lights only the few nearest the camera (T5).
+   */
+  lightSpots(): {
+    readonly lamps: readonly THREE.Vector3[];
+    readonly heads: readonly THREE.Vector3[];
+  };
   /** Steps everything on the board that moves, to the scene's ambient time. */
   tick(dt: number, time: number): void;
   /** Disposes every geometry, material and texture the board made. */
@@ -36,6 +44,9 @@ export interface Board {
 
 /** Faces a building at (x, z) toward (tx, tz). */
 const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
+
+/** The scene's scale, metres to a unit, for a board whose spec doesn't say: the network's. */
+const DEFAULT_SCALE = 8.5;
 
 /** How much of Little Railway's scenery each quality draws. */
 const SHARE: Record<Quality, number> = { full: 1, low: 0.3 };
@@ -337,7 +348,17 @@ export function buildBoard(spec: BoardSpec, quality: Quality): Board {
   bake(root);
 
   // ----- the trains, moved each frame, so after the bake -----
-  const trains = spec.track === undefined ? null : buildTrains(k, root, spec.track.area);
+  const trains =
+    spec.track === undefined
+      ? null
+      : buildTrains(k, root, spec.track.area, spec.metresPerUnit ?? DEFAULT_SCALE);
+
+  // ----- the lamps' places, left by the bake, where the scene may put a real light -----
+  root.updateMatrixWorld(true);
+  const lamps: THREE.Vector3[] = [];
+  root.traverse((o) => {
+    if (o.userData.lightSpot === true) lamps.push(o.getWorldPosition(new THREE.Vector3()));
+  });
 
   return {
     root,
@@ -357,8 +378,10 @@ export function buildBoard(spec: BoardSpec, quality: Quality): Board {
       }
     },
     trains: () => trains?.drawn() ?? [],
+    lightSpots: () => ({ lamps, heads: trains?.headlights() ?? [] }),
     tick(dt, time) {
       k.wind.value = time;
+      trains?.tick(dt);
       for (const f of k.ticks) f(dt, time);
     },
     dispose() {

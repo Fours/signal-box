@@ -43,6 +43,7 @@
     "test:e2e": "npm run site:build && playwright test",
     "test:e2e:live": "E2E_BASE_URL=https://signalbox.kylewillett.com playwright test",
     "measure:rate": "npm run site:build && MEASURE_RATE=1 playwright test --project=rate",
+    "measure:scene": "npm run site:build && MEASURE_SCENE=1 playwright test --project=measure-scene",
     "shot:scene": "npm run site:build && SCENE_SHOT=1 playwright test --project=scene-shot",
     "measure:memory": "npm run build --silent && node --expose-gc scripts/measure-memory.ts",
     "example": "npm run build --silent && node examples/outcome/main.ts",

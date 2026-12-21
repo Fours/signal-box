@@ -93,6 +93,7 @@ Milestone 6 proves the close-up. Its T1 first measured how much room Little Rail
     - Headless and headed agree, with vsync on or off, to within 0.5 fps, and a second pass of the whole matrix, one run a case, repeated every case to within 0.3 fps ([`diagnostics/repeat-matrix.json`](data/0007-t1/diagnostics/repeat-matrix.json)).
 
   So the room is set by triangles, not by trains, lights or the night, and what milestone 6's spec takes from it is in its "Changes from the roadmap".
+- **Milestone 6, T5 (2026-12-21): the close-up within that room.** Each area's board draws 2.0 to 2.3 million triangles at full quality, under the table's 3.1 million, and casts shadows from 1.7 to 2.1 million, under its 2.6 million, and a seven-car unit is about 5,100 triangles, a fiftieth of a steam train. Network-hour never has more than two units on a board at once. The frame budget it gives, beside the panel, is in [0008](0008-the-simulation-runs-in-a-web-worker.md).
 
 ## Consequences
 

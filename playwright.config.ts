@@ -32,6 +32,7 @@ export default defineConfig({
         /replay-budget\.spec/,
         /scene\.spec/,
         /scene-shot\.spec/,
+        /measure-scene\.spec/,
       ],
     },
     {
@@ -40,7 +41,7 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
       },
-      testMatch: /scene\.spec/,
+      testMatch: /[\\/]scene\.spec\.ts$/,
     },
     // The frame budget, once every other test has finished, so no second browser shares the
     // machine while it measures. On GitHub's four-core runner, Playwright's two workers had it
@@ -78,6 +79,30 @@ export default defineConfig({
             name: 'rate',
             use: { ...devices['Desktop Chrome'], ...noWebGL },
             testMatch: /rate\.spec/,
+          },
+        ]),
+    // `npm run measure:scene`: the scene's frame budget on this machine's GPU, with vsync and the
+    // frame-rate limit off, so the frame rate shows the room left (decision 0008).
+    ...(process.env.MEASURE_SCENE === undefined
+      ? []
+      : [
+          {
+            name: 'measure-scene',
+            use: {
+              ...devices['Desktop Chrome'],
+              viewport: { width: 1600, height: 1100 },
+              deviceScaleFactor: 2,
+              launchOptions: {
+                args: [
+                  '--use-angle=metal',
+                  '--enable-gpu',
+                  '--ignore-gpu-blocklist',
+                  '--disable-gpu-vsync',
+                  '--disable-frame-rate-limit',
+                ],
+              },
+            },
+            testMatch: /measure-scene\.spec/,
           },
         ]),
     ...(process.env.SCENE_SHOT === undefined

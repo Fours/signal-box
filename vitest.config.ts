@@ -16,8 +16,9 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      // Entry points only re-export, so they have no lines worth measuring.
-      exclude: ['src/index.ts', 'src/**/*.d.ts'],
+      // Entry points only re-export, so they have no lines worth measuring. The pattern above also
+      // matches site/src/, whose scene is drawn and measured in Chromium, not here (milestone 6).
+      exclude: ['src/index.ts', 'src/**/*.d.ts', 'site/**'],
       thresholds: { lines: 90 },
     },
   },

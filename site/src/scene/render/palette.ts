@@ -187,6 +187,17 @@ export const night = {
   lampDanger: danger,
   /** The units: the panel's train, white headlights ahead and red tail lights behind. */
   unit: mix(train, muted, 0.25),
+  /** A unit's band along its windows, its doors, roof, underframe, wheels and cab glass. */
+  unitBand: mix(authority, muted, 0.2),
+  unitDoor: scale(mix(train, muted, 0.25), 0.78),
+  unitRoof: mix(scale(muted, 0.7), train, 0.08),
+  underframe: scale(rule, 0.9),
+  wheel: mix(muted, locked, 0.2),
+  cabGlass: scale(bg, 0.8),
+  /** Its windows, lit dimly from inside, and its destination display's dots on their dark. */
+  unitWindow: mix(life, locked, 0.45),
+  displayInk: scale(bg, 0.7),
+  displayText: mix(locked, life, 0.35),
   headlight: locked,
   tailLight: danger,
   /** An emergency stop's sparks: white-hot to red. */

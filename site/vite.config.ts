@@ -89,14 +89,16 @@ export default defineConfig({
       },
       // posthog-js in a chunk of its own, loaded only once the page is idle (src/analytics.ts).
       // The 3D scene's render/ and Three.js in another, loaded after the panel's first render
-      // (milestone 6).
+      // (milestone 6), with the panel's tokens it reads its palette from. Only those: model/, which
+      // the page draws from too, stays in the page's chunk, or the scene's would load with the panel.
       output: {
         codeSplitting: {
           groups: [
             { name: 'posthog', test: /node_modules[\\/]posthog-js[\\/]/ },
             {
               name: 'scene',
-              test: /node_modules[\\/]three[\\/]|site[\\/]src[\\/]scene[\\/]render[\\/]/,
+              test: /node_modules[\\/]three[\\/]|site[\\/]src[\\/](?:scene[\\/]render[\\/]|tokens\.css\?raw)/,
+              includeDependenciesRecursively: false,
             },
           ],
         },

@@ -58,6 +58,7 @@ Design for these without building them. In particular:
 - **A scene per area, not one the camera moves across.** Each area is a board of its own, as a model railway's are, and the track runs off it into a portal where it meets the next area, or the edge of the layout. Decided in [0028](decisions/0028-the-scene-is-a-board-per-area-laid-out-as-data.md).
 - **The scene draws incidents.** A run from `/hunt/` that ends in a collision ends in one in the scene, which is the point of the roadmap's "safety you can watch".
 - **The boards are larger than the roadmap's guess.** T3 laid out the network's areas on boards of 168 × 61, 191 × 72 and 142.6 × 43 units, two to five times Little Railway's table, since each area's 4 km or so of track is mostly straight and has to fold to fit. The single line folds back in a hook, and the terminus round two U-turns, the inner one of 6.5 units' radius. The terminus's platforms are 3.2 units apart, too close for platforms between them, so they're staggered beyond each other's buffers. Each board still draws fewer triangles than Little Railway's table ([0028](decisions/0028-the-scene-is-a-board-per-area-laid-out-as-data.md)), and T5 fits the camera to them.
+- **The units cost far less than the spec allowed.** A seven-car unit is about 5,100 triangles, against the 50,000 a train T5 allowed, and network-hour never has more than two units on one board at once. Every board holds 50 fps with room, about 100 fps beside the panel at 4× on an M5 Pro, so T5 built no cascaded shadows, and the scene stays on the main thread ([0008](decisions/0008-the-simulation-runs-in-a-web-worker.md)). A unit's details mirror end to end, so it turns round with nothing remembered ([0030](decisions/0030-the-scene-is-the-panels-railway-before-dawn.md)).
 - **The code moves here.** The roadmap left it open. It moves, and `tiny-trains` stays as it is ([0027](decisions/0027-the-scenes-code-lives-here.md)).
 - **Little Railway's assets, not its style.** The roadmap keeps Little Railway's style: a warm, sunlit toy with steam engines. Beside the panel that's two looks on one page, and steam engines are out of period for trains that run on in-cab authority, whose emergency rate is the figure for new multiple units ([0025](decisions/0025-the-emergency-stop.md)). So the scene keeps Little Railway's procedural scenery, its post-processing and its way of building things in code, and changes the light, the palette and the trains ([0030](decisions/0030-the-scene-is-the-panels-railway-before-dawn.md)). Dropping steam also drops the smoke, which was the style's biggest cost.
 
@@ -236,8 +237,8 @@ Do these in order. Each one ends with passing tests.
 | T1. How much room Little Railway's rendering has | Done | e954da3 |
 | T2. The scene's code, moved here, and the look | Done | 0c9d9e2 |
 | T3. The 3D track as data | Done | c2feb3e |
-| T4. From a view to the scene | Done | |
-| T5. Trains on the board, and the frame rate | | |
+| T4. From a view to the scene | Done | 9514aec |
+| T5. Trains on the board, and the frame rate | Done | |
 | T6. The scene beside the panel | | |
 | T7. Replays, the timeline and incidents | | |
 | T8. Little Railway as a layout | | |
@@ -320,11 +321,11 @@ The station and the signal box move with the track, in T3, and the water tower s
 
 **Done when:**
 
-- [ ] A train's cars are the same each time it appears, in each area, live and in a replay, and its destination display shows its headcode.
-- [ ] Paused, every train stands still, with its wheels still.
-- [ ] `measure:scene` on an Apple M5 Pro, at 4× with the panel and the scene drawing the busiest area, gives 50 fps or more and no frame of 50 ms or more, and at 256× the worker keeps the speed asked. 0008 has the numbers.
-- [ ] Moving to an area already built takes no frame of 50 ms or more, and building one is measured.
-- [ ] Each area's board, its units included, draws no more triangles than Little Railway's table, and casts shadows from no more, by `measure:scene`'s count.
+- [x] A train's cars are the same each time it appears, in each area, live and in a replay, and its destination display shows its headcode.
+- [x] Paused, every train stands still, with its wheels still.
+- [x] `measure:scene` on an Apple M5 Pro, at 4× with the panel and the scene drawing the busiest area, gives 50 fps or more and no frame of 50 ms or more, and at 256× the worker keeps the speed asked. 0008 has the numbers.
+- [x] Moving to an area already built takes no frame of 50 ms or more, and building one is measured.
+- [x] Each area's board, its units included, draws no more triangles than Little Railway's table, and casts shadows from no more, by `measure:scene`'s count.
 
 ### T6. The scene beside the panel
 
@@ -403,10 +404,11 @@ Updates: 0005 (the `scene` block; workings round a loop), 0007 (T1's measurement
 
 1. **Laying out three boards by hand.** Each area's scene block is placed joint by joint, which for 15 or 16 sections with points and a diamond is a morning's work with the dev view, and easy to get wrong. If T3 finds it slow, a tool that proposes a board from the schematic, folding long straights and evening out the scale, is worth building in `dev/`, never in the layout's loading.
 2. **Train lengths at the scene's scale.** A 120 m train at 8.5 m to a unit is about 14 units, Little Railway's length, in five cars. The 160 m trains are about 19, in seven, longer than any of Little Railway's. If they look wrong, or crowd the platforms, the scale changes before the boards are laid out, which is why T1 comes first.
-3. **The scene in a worker.** Three.js can render to an `OffscreenCanvas` in a worker, which would take the scene off the panel's thread. Little Railway's code makes canvas textures with `document`, and reads the window's size, so it would need more changing to move. Only if T5's budget fails on the main thread. T1 found Little Railway's frame bound by the GPU, with the main thread slowed 2× changing nothing, so a worker would keep the scene's frames off the panel's thread but not make them faster.
+3. **The scene in a worker.** Three.js can render to an `OffscreenCanvas` in a worker, which would take the scene off the panel's thread. Little Railway's code makes canvas textures with `document`, and reads the window's size, so it would need more changing to move. Only if T5's budget fails on the main thread. T1 found Little Railway's frame bound by the GPU, with the main thread slowed 2× changing nothing, so a worker would keep the scene's frames off the panel's thread but not make them faster. T5's budget holds on the main thread ([0008](decisions/0008-the-simulation-runs-in-a-web-worker.md)), so the scene stays there.
 4. **Workings round a loop.** Every timetable so far runs trains that leave the railway at an edge, and a repeating one must leave it empty. Little Railway's trains never leave. The least that might do is a working whose calls repeat, `"laps"`, with the dispatcher setting each lap's routes as it sets a working's now. T8 decides, and if it's more than that, Little Railway's layout waits.
 5. **What the overlay costs.** Tinting the track bed by belief means a material per state per section, or a texture written each view. If either costs much in T5's budget, the overlay draws only what differs from the truth: a section believed clear with a train on it, and a suspect one.
 6. **Phones and tablets.** Milestone 3's open question 7 asked whether a read-only close-up could be the phone's view. Little Railway's post-processing is heavy for a phone's GPU, and the panel's notice is the floor. Not planned here. If T1 finds a low setting that holds 30 fps on a recent phone, it's worth a look after the milestone. T1 found the frame bound by geometry, which a lower resolution barely helps: at 320 × 180, Little Railway's table still takes 11 ms on an M5 Pro. So a phone's setting would need a lighter board, not a smaller picture.
 7. **Diesel or electric.** Electric units would need an overhead line: masts and wires over every track, a lot of thin geometry that shimmers under tilt-shift and costs frame time, and that hides the track from above. So the units are diesel. If the boards look bare without it, masts alone along the main line are the cheaper half.
 8. **A fixed hour, or the railway's clock.** The scene's light is fixed at the blue hour. The railway's clock runs from 07:00 for up to 100 hours, so the light could follow it, from dawn to day to dusk. That would put Little Railway's sunlit look back for most of a long visit, against the panel's palette, and cost a lighting setup per hour of the day. Not planned. Worth a look after the milestone, if dawn breaking over the board would be worth having.
 9. **Steam on Little Railway's layout.** `/little-railway/` runs units too, for one look across the site. Its steam engines could come back for that layout alone, smoke and all, as a nod to where the scene came from, at the cost of keeping the locomotives and the smoke in the code. Not planned.
+10. **A frame of about 95 ms at 256×.** `measure:scene` finds one in 15 s at 256×, at moments of the timetable, about four in 30 s, in the scene's render call, with no shader compiled, no geometry new to the board and nothing new on the GPU by the renderer's counts. T4's scene had one too. At 4× they come 64 times less often and none fell in T5's watches, so the budget holds as written, but a visitor at top speed would feel the odd stutter. T6, which puts the scene under the panel to stay, finds what it is, starting with a GPU trace of the frame.

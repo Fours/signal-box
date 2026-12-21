@@ -9,6 +9,7 @@ export {
   EMPTY_FEED,
   HOLD,
   MAX_STEP_MS,
+  SPIN_UNTIL,
   THROW_MS,
   TICK_MS,
   drawAt,
@@ -24,6 +25,18 @@ export {
   type TrainValue,
 } from './scene.ts';
 export type { Spot } from './route.ts';
+export {
+  UNIT_TRIANGLES,
+  buildsOf,
+  carsOf,
+  signatureOf,
+  unitOf,
+  type CarBuild,
+  type CarDesign,
+  type Nose,
+  type Roof,
+  type UnitDesign,
+} from './unit.ts';
 
 /** A board to build: its seed, its width and depth, and the track on it, if it has any. */
 export interface BoardSpec {
@@ -33,6 +46,8 @@ export interface BoardSpec {
   readonly track?: BoardTrack;
   /** The sections on it with platforms, the ones the timetable calls at. */
   readonly platforms?: readonly SectionId[];
+  /** The scene's scale, metres of track to a unit, which its units' cars are drawn at. */
+  readonly metresPerUnit?: number;
 }
 
 /** An area's board in a close-up, with its track, or null if the close-up has no board for it. */
@@ -45,6 +60,7 @@ export function boardOf(closeUp: CloseUp, area: AreaId): BoardSpec | null {
     size: track.board,
     track,
     platforms: closeUp.platforms.filter((p) => on.has(p)),
+    metresPerUnit: closeUp.track.metresPerUnit,
   };
 }
 

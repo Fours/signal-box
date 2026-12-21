@@ -15,6 +15,7 @@ import type { TrainsDrawn } from './trains.ts';
 import { clamp, type Quality } from './kit.ts';
 import { night } from './palette.ts';
 import { createPost } from './post.ts';
+import { fitShadow, footprint, type ShadowFit } from './shadow.ts';
 import { MOON_DIR } from './trees.ts';
 
 export type { BoardSpec };
@@ -33,6 +34,23 @@ export interface BoardInfo {
   /** Each set of points' blades, and each signal's lit lamp, as drawn last frame. */
   readonly blades: Readonly<Record<PointsId, number>>;
   readonly lamps: Readonly<Record<SignalId, Aspect>>;
+  /** What it draws, counted over its meshes: in one pass, and of that what casts shadows. */
+  readonly count: BoardCount;
+}
+
+/** What a board draws in one pass: its triangles, those casting shadows, and its meshes. */
+export interface BoardCount {
+  readonly triangles: number;
+  readonly shadows: number;
+  readonly meshes: number;
+  /** Of its triangles, the units': cars, wheels, displays and lamps. */
+  readonly units: number;
+}
+
+/** A board kept once built, and roughly what it holds on the GPU, in bytes. */
+export interface KeptBoard {
+  readonly area: AreaId;
+  readonly bytes: number;
 }
 
 export interface SceneOptions {
@@ -54,6 +72,14 @@ export interface SceneInfo {
   readonly calls: number;
   readonly frames: number;
   readonly board: BoardInfo | null;
+  /** How many real lights are lit, of the pool's, where they might be, and the shadows' fit. */
+  readonly lights: number;
+  readonly lightSpots: number;
+  readonly shadow: ShadowFit;
+  /** The areas' boards kept once built, how many boards have been built, and the last's cost. */
+  readonly kept: readonly KeptBoard[];
+  readonly builds: number;
+  readonly buildMs: number;
 }
 
 /** For tests: build and drop boards, hold the scene's own time, and read what it drew. */
@@ -67,6 +93,8 @@ export interface SceneProbe {
   snapshot(): { readonly hash: string; readonly spread: number };
   /** The values the last frame drew, as the adapter gave them. */
   values(): SceneValues | null;
+  /** Builds a board at `quality`, apart from the scene, counts what it would draw, and drops it. */
+  countBoard(spec: BoardSpec, quality: Quality): BoardCount;
 }
 
 export interface SceneHandle {
@@ -74,6 +102,14 @@ export interface SceneHandle {
   readonly probe: SceneProbe;
   dispose(): void;
 }
+
+/**
+ * How many real lights light the ground at once (milestone 6, "Keeping the frame rate"): each
+ * costs 0.3 to 0.6 ms at this size, so the few nearest the camera are lit, from the lamps and the
+ * units' headlights. There are always this many in the scene, unlit when there's nothing to light,
+ * so a change in how many are needed never recompiles a shader.
+ */
+export const REAL_LIGHTS = 4;
 
 /** The camera's heights over the board, from low to high, as Little Railway's. */
 const ELEVATIONS = [0.42, 0.62, 0.9] as const;
@@ -116,38 +152,77 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
   const rim = new THREE.DirectionalLight(night.skyLight, 0.4);
   rim.position.set(-24, 14, -30);
   scene.add(rim);
+  const pool = Array.from({ length: REAL_LIGHTS }, () => {
+    const l = new THREE.PointLight(night.lamp, 0, 8, 1.7);
+    scene.add(l);
+    return l;
+  });
 
   const camera = new THREE.PerspectiveCamera(24, 1, 10, 700);
   const rig = { side: 0, tilt: 1, az: Math.PI / 4, el: ELEVATIONS[1] as number, dist: 0 };
   const target = new THREE.Vector3(0, 1.0, 0.5);
   const post = createPost(renderer, scene, camera, quality);
 
+  // Each area's board is kept once built, so moving back to it is instant. A board with no track
+  // isn't an area's, and goes when another is drawn.
   let board: Board | null = null;
   let spec: BoardSpec | null = null;
+  const kept = new Map<AreaId, Board>();
+  let builds = 0;
+  let buildMs = 0;
   const setBoard = (next: BoardSpec) => {
-    board?.dispose();
-    board = buildBoard(next, quality);
+    if (board !== null) {
+      if ([...kept.values()].includes(board)) board.root.removeFromParent();
+      else board.dispose();
+    }
+    const area = next.track?.area;
+    let b = area === undefined ? undefined : kept.get(area);
+    if (b === undefined) {
+      const started = performance.now();
+      b = buildBoard(next, quality);
+      buildMs = performance.now() - started;
+      builds++;
+      if (area !== undefined) kept.set(area, b);
+    }
+    board = b;
     spec = next;
-    scene.add(board.root);
-    fitMoon(next.size);
+    scene.add(b.root);
   };
   const dropBoard = () => {
-    board?.dispose();
+    if (board !== null && ![...kept.values()].includes(board)) board.dispose();
+    for (const b of kept.values()) b.dispose();
+    kept.clear();
     board = null;
     spec = null;
   };
-  /** The moon's shadow camera over the whole board, until T5 fits it to the view. */
-  const fitMoon = ([w, d]: readonly [number, number]) => {
-    const r = Math.hypot(w, d) / 2 + 4;
-    const sc = moon.shadow.camera;
-    sc.left = -r;
-    sc.right = r;
-    sc.top = r;
-    sc.bottom = -r;
-    sc.near = 5;
-    sc.far = r * 4;
-    sc.updateProjectionMatrix();
-    moon.position.copy(MOON_DIR).multiplyScalar(r * 1.8);
+
+  // ---------- the moon's shadows, fitted to the view, and the few real lights ----------
+  let shadowFit: ShadowFit = { width: 0, height: 0, texel: 0 };
+  const fitMoon = () => {
+    const [w, d] = spec?.size ?? [58, 45];
+    shadowFit = fitShadow(moon, MOON_DIR, footprint(camera, w, d));
+  };
+  const near = (a: THREE.Vector3, b: THREE.Vector3) =>
+    a.distanceToSquared(camera.position) - b.distanceToSquared(camera.position);
+  let lit = 0;
+  let spotCount = 0;
+  const light = () => {
+    const spots = board?.lightSpots() ?? { lamps: [], heads: [] };
+    spotCount = spots.lamps.length + spots.heads.length;
+    const wanted = [
+      ...spots.lamps.map((at) => ({ at, lamp: true })),
+      ...spots.heads.map((at) => ({ at, lamp: false })),
+    ].sort((a, b) => near(a.at, b.at));
+    lit = 0;
+    for (const [i, l] of pool.entries()) {
+      const w = wanted[i];
+      l.intensity = w === undefined ? 0 : w.lamp ? 6 : 5;
+      if (w === undefined) continue;
+      lit++;
+      l.position.copy(w.at);
+      l.color.set(w.lamp ? night.lamp : night.headlight);
+      l.distance = w.lamp ? 8 : 7;
+    }
   };
 
   // ---------- size, and the camera's distance to fit the board ----------
@@ -199,6 +274,8 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
     board?.show(shown);
     board?.tick(dt, ambient);
     aim(ambient, k);
+    fitMoon();
+    light();
     renderer.info.reset();
     post.render(ambient, rig.dist);
     frames++;
@@ -264,11 +341,24 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
               lamps: Object.fromEntries(
                 [...(board?.track?.signals ?? [])].map(([id, s]) => [id, s.lit]),
               ),
+              count: board === null ? EMPTY_COUNT : countOf(board.root),
             },
+      lights: lit,
+      lightSpots: spotCount,
+      shadow: shadowFit,
+      kept: [...kept].map(([area, b]) => ({ area, bytes: bytesOf(b.root) })),
+      builds,
+      buildMs,
     }),
     build: setBoard,
     drop: dropBoard,
     values: () => shown,
+    countBoard(spec, q) {
+      const b = buildBoard(spec, q);
+      const count = countOf(b.root);
+      b.dispose();
+      return count;
+    },
     hold(time) {
       held = time !== null;
       if (time !== null) ambient = time;
@@ -297,10 +387,67 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
       post.dispose();
       environment.dispose();
       moon.dispose();
+      for (const l of pool) l.dispose();
       renderer.dispose();
       canvas.remove();
     },
   };
+}
+
+const EMPTY_COUNT: BoardCount = { triangles: 0, shadows: 0, meshes: 0, units: 0 };
+
+/** What a board draws in one pass, counted over its visible meshes, instances included. */
+export function countOf(root: THREE.Object3D): BoardCount {
+  let triangles = 0;
+  let shadows = 0;
+  let meshes = 0;
+  let units = 0;
+  const visit = (o: THREE.Object3D, unit: boolean) => {
+    if (!o.visible) return;
+    const isUnit = unit || o.userData.unit === true;
+    if (o instanceof THREE.Mesh) {
+      const g = o.geometry as THREE.BufferGeometry;
+      const drawn = g.index === null ? g.getAttribute('position').count : g.index.count;
+      let n = Math.min(drawn, g.drawRange.count) / 3;
+      if (o instanceof THREE.InstancedMesh) n *= o.count;
+      else if (g instanceof THREE.InstancedBufferGeometry) n *= g.instanceCount;
+      triangles += n;
+      if (o.castShadow) shadows += n;
+      if (isUnit) units += n;
+      meshes++;
+    }
+    for (const c of o.children) visit(c, isUnit);
+  };
+  visit(root, false);
+  return { triangles: Math.round(triangles), shadows: Math.round(shadows), meshes, units };
+}
+
+/** Roughly what a board holds on the GPU, in bytes: its geometries' buffers and its textures. */
+function bytesOf(root: THREE.Object3D): number {
+  const seen = new Set<unknown>();
+  let bytes = 0;
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const g = o.geometry as THREE.BufferGeometry;
+    for (const a of [...Object.values(g.attributes), g.index]) {
+      if (a === null || seen.has(a)) continue;
+      seen.add(a);
+      if ('array' in a) bytes += (a.array as ArrayLike<number> & { byteLength: number }).byteLength;
+    }
+    if (o instanceof THREE.InstancedMesh && !seen.has(o.instanceMatrix)) {
+      seen.add(o.instanceMatrix);
+      bytes += o.instanceMatrix.array.byteLength;
+    }
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      for (const v of Object.values(m as object)) {
+        if (!(v instanceof THREE.Texture) || seen.has(v)) continue;
+        seen.add(v);
+        const image = v.image as { width?: number; height?: number } | null;
+        bytes += (image?.width ?? 0) * (image?.height ?? 0) * 4 * 1.33;
+      }
+    }
+  });
+  return Math.round(bytes);
 }
 
 /** FNV-1a over a frame's pixels: equal frames hash equal. */

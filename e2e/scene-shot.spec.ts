@@ -1,9 +1,10 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-// The screenshot in decision 0030: the board beside the panel, drawn on this machine's GPU at
-// full quality, with the timetable running on the panel. Only `npm run shot:scene` runs it, in
-// the `scene-shot` project, which isn't in `npm run test:e2e` (playwright.config.ts).
+// The screenshots in decision 0030: the board beside the panel, drawn on this machine's GPU at
+// full quality, with the timetable running on the panel, and the junction's board with units on
+// it (milestone 6, T5). Only `npm run shot:scene` runs it, in the `scene-shot` project, which
+// isn't in `npm run test:e2e` (playwright.config.ts).
 
 const OUT = new URL('../docs/decisions/data/0030-t2/', import.meta.url);
 
@@ -42,3 +43,37 @@ interface WebGLContext {
   getExtension(name: string): { readonly UNMASKED_RENDERER_WEBGL: number } | null;
   getParameter(name: number): unknown;
 }
+
+/** What the shot reads of the probe: the adapter's trains, and holding the scene's own time. */
+interface UnitsProbe {
+  values(): { readonly trains: readonly { readonly cars: readonly { area: string }[] }[] } | null;
+  hold(time: number): void;
+}
+type UnitsWindow = typeof globalThis & { signalBoxScene?: UnitsProbe };
+
+test('units on the board', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto('/?seed=1&speed=16&scene-test');
+  await expect(page.locator('.scene')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await page.locator('.scene').scrollIntoViewIfNeeded();
+  // Until a unit is on the junction's board.
+  const onBoard = () =>
+    page.evaluate(
+      () =>
+        (globalThis as UnitsWindow).signalBoxScene
+          ?.values()
+          ?.trains.filter((t) => t.cars.some((c) => c.area === 'junction')).length ?? 0,
+    );
+  await expect.poll(onBoard, { timeout: 120_000 }).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.evaluate(() => {
+    (globalThis as UnitsWindow).signalBoxScene?.hold(8);
+  });
+  await page.waitForTimeout(500);
+  const out = new URL('../docs/decisions/data/0030-t5/', import.meta.url);
+  mkdirSync(out, { recursive: true });
+  await page.locator('.scene').screenshot({
+    path: new URL('units-on-the-board.jpg', out).pathname,
+    quality: 90,
+  });
+});

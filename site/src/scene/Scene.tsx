@@ -113,6 +113,11 @@ function CloseUpScene({
                 if (spec === null) throw new Error(`No board for area ${area}`);
                 probe.build(spec);
               },
+              countArea(area: AreaId, quality: Quality) {
+                const spec = boardOf(shown, area);
+                if (spec === null) throw new Error(`No board for area ${area}`);
+                return probe.countBoard(spec, quality);
+              },
             },
           });
         }

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { UNIT_TRIANGLES, signatureOf, unitOf } from '../site/src/scene/model/unit.ts';
 
 // The 3D close-up under the panel (milestone 6, T2, T3). The page draws the panel first, and only
 // then loads the scene's chunk, with Three.js in it, which draws a board. Building and dropping a
@@ -10,7 +11,11 @@ import { expect, test, type Page } from '@playwright/test';
 // laid out in the layout's scene block and sent sampled in the worker's `ready`, draws its whole
 // track: every section the area has, its points and its signals. And it draws the railway as the
 // adapter says, from the views (T4): each train's cars on the board, its lights, the blades and the
-// lamps.
+// lamps. Its trains are units built from their ids, the same on every board and every time, with
+// their headcodes in their displays, standing still, wheels and all, while paused (T5). An area's
+// board is kept once built, the few real lights light what's nearest the camera, and each board at
+// full quality, with as many units as a board ever holds, draws no more triangles than Little
+// Railway's table.
 
 /** What the probe in site/src/scene/render/scene.ts says. */
 interface Info {
@@ -30,10 +35,24 @@ interface Info {
       readonly cars: number;
       readonly head: boolean;
       readonly tail: boolean;
+      readonly signature: string;
+      readonly display: string;
+      readonly turn: number;
     }[];
     readonly blades: Readonly<Record<string, number>>;
     readonly lamps: Readonly<Record<string, string>>;
+    readonly count: Count;
   } | null;
+  readonly lights: number;
+  readonly lightSpots: number;
+  readonly shadow: { readonly width: number; readonly height: number };
+  readonly kept: readonly { readonly area: string; readonly bytes: number }[];
+  readonly builds: number;
+}
+interface Count {
+  readonly triangles: number;
+  readonly shadows: number;
+  readonly units: number;
 }
 /** What the adapter in site/src/scene/model/ said to draw, as far as these tests read it. */
 interface Spot {
@@ -42,7 +61,10 @@ interface Spot {
 interface Values {
   readonly trains: readonly {
     readonly id: string;
-    readonly cars: readonly Spot[];
+    readonly headcode: string;
+    readonly length: number;
+    readonly wheels: number;
+    readonly cars: readonly (Spot & { readonly at: readonly [number, number] })[];
     readonly head: Spot | null;
     readonly tail: Spot | null;
   }[];
@@ -62,6 +84,7 @@ interface Probe {
   values(): Values | null;
   areas(): string[];
   buildArea(area: string): void;
+  countArea(area: string, quality: 'full' | 'low'): Count;
 }
 type ProbeWindow = typeof globalThis & { signalBoxScene?: Probe };
 
@@ -71,6 +94,9 @@ const SIZE = [110, 70] as const;
 /** The demo network, as the site's worker loads it: each area's sections, points and signals. */
 interface NetworkJson {
   readonly areas: readonly { readonly id: string }[];
+  readonly scene: {
+    readonly areas: Readonly<Record<string, { readonly board: readonly [number, number] }>>;
+  };
   readonly sections: readonly { readonly id: string; readonly area: string }[];
   readonly points: readonly { readonly id: string; readonly joint: string }[];
   readonly signals: readonly { readonly id: string; readonly section: string }[];
@@ -287,4 +313,182 @@ test('the junction draws the trains, blades and lamps the adapter gives it', asy
   expect(Object.keys(board.lamps).sort()).toEqual([...signals].sort());
   for (const id of signals) expect(board.lamps[id]).toBe(values.lamps[id]);
   for (const [id, blade] of Object.entries(board.blades)) expect(blade).toBe(values.blades[id]);
+});
+
+/** Waits until some train has a car on `area`'s board, as the adapter says. */
+async function untilTrainOn(page: Page, area: string): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          (a) =>
+            (globalThis as ProbeWindow).signalBoxScene
+              ?.values()
+              ?.trains.some((t) => t.cars.some((c) => c.area === a)) ?? false,
+          area,
+        ),
+      { timeout: 60_000 },
+    )
+    .toBe(true);
+}
+
+test("a train's unit is the same on every board and every build, its headcode in its display", async ({
+  page,
+}) => {
+  await openScene(page, '/?seed=1&speed=64&scene-quality=low&scene-test');
+  await page.locator('.scene').scrollIntoViewIfNeeded();
+  await untilTrainOn(page, 'junction');
+  const seen = new Map<string, string>();
+  let drawn = 0;
+  // Each area's board in turn, again and again as the railway runs, and dropped and rebuilt.
+  for (let round = 0; round < 6; round++) {
+    const boards = await page.evaluate((r) => {
+      const probe = (globalThis as ProbeWindow).signalBoxScene;
+      if (probe === undefined) throw new Error('No probe');
+      if (r === 3) probe.drop();
+      return probe.areas().map((area) => {
+        probe.buildArea(area);
+        probe.snapshot();
+        return { values: probe.values(), board: probe.info().board };
+      });
+    }, round);
+    for (const { values, board } of boards) {
+      for (const t of board?.trains ?? []) {
+        if (t.cars === 0) continue;
+        const value = values?.trains.find((v) => v.id === t.id);
+        if (value === undefined) throw new Error(`${t.id} drawn with no value`);
+        expect(t.signature).toBe(signatureOf(unitOf(t.id, value.length)));
+        expect(t.display).toBe(value.headcode);
+        const known = seen.get(t.id);
+        if (known !== undefined) expect(t.signature).toBe(known);
+        seen.set(t.id, t.signature);
+        drawn++;
+      }
+    }
+    await page.waitForTimeout(2_000);
+  }
+  expect(drawn).toBeGreaterThan(4);
+});
+
+test('paused, every train stands still, its wheels too', async ({ page }) => {
+  await openScene(page, '/?seed=1&speed=4&scene-quality=low&scene-test');
+  await page.locator('.scene').scrollIntoViewIfNeeded();
+  const sample = () =>
+    page.evaluate(() => {
+      const probe = (globalThis as ProbeWindow).signalBoxScene;
+      const values = probe?.values();
+      return {
+        trains: (values?.trains ?? []).map((t) => ({ id: t.id, wheels: t.wheels, cars: t.cars })),
+        drawn: (probe?.info().board?.trains ?? []).map((t) => [t.id, t.turn, t.cars]),
+        frames: probe?.info().frames ?? 0,
+      };
+    });
+  // Running, some train's wheels turn.
+  await expect
+    .poll(
+      async () => {
+        const a = await sample();
+        await page.waitForTimeout(500);
+        const b = await sample();
+        return b.trains.some((t) => {
+          const was = a.trains.find((x) => x.id === t.id);
+          return was !== undefined && t.wheels > was.wheels;
+        });
+      },
+      { timeout: 60_000 },
+    )
+    .toBe(true);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  // The button is at the top, and the scene draws only while it's on screen.
+  await page.locator('.scene').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1_000);
+  const first = await sample();
+  // The scene draws on, slowly in software beside other browsers, and draws the same railway.
+  await expect
+    .poll(async () => (await sample()).frames, { timeout: 30_000 })
+    .toBeGreaterThanOrEqual(first.frames + 3);
+  const later = await sample();
+  expect(first.trains.length).toBeGreaterThan(0);
+  expect(later.trains).toEqual(first.trains);
+  expect(later.drawn).toEqual(first.drawn);
+});
+
+test("an area's board is kept once built, and moving back to it builds nothing", async ({
+  page,
+}) => {
+  await openScene(page);
+  const steps = await page.evaluate(() => {
+    const probe = (globalThis as ProbeWindow).signalBoxScene;
+    if (probe === undefined) throw new Error('No probe');
+    probe.hold(1);
+    const out: { builds: number; geometries: number; kept: string[] }[] = [];
+    for (const area of ['junction', 'single', 'terminus', 'junction', 'single', 'terminus']) {
+      probe.buildArea(area);
+      probe.snapshot();
+      const info = probe.info();
+      out.push({
+        builds: info.builds,
+        geometries: info.geometries,
+        kept: info.kept.map((k) => k.area).sort(),
+      });
+    }
+    return out;
+  });
+  const [, , built, ...back] = steps;
+  expect(built?.kept).toEqual(['junction', 'single', 'terminus']);
+  for (const step of back) {
+    expect(step.builds).toBe(built?.builds);
+    expect(step.geometries).toBe(built?.geometries);
+  }
+});
+
+test('lights only the few nearest the camera, and fits the shadows to the board', async ({
+  page,
+}) => {
+  await openScene(page);
+  const boards = await page.evaluate(() => {
+    const probe = (globalThis as ProbeWindow).signalBoxScene;
+    if (probe === undefined) throw new Error('No probe');
+    probe.hold(1);
+    return probe.areas().map((area) => {
+      probe.buildArea(area);
+      probe.snapshot();
+      const info = probe.info();
+      return { area, lights: info.lights, spots: info.lightSpots, shadow: info.shadow };
+    });
+  });
+  // Some board has more lamps than real lights, and none lights more than four.
+  expect(Math.max(...boards.map((b) => b.spots))).toBeGreaterThan(4);
+  for (const b of boards) expect(b.lights).toBe(Math.min(4, b.spots));
+  for (const b of boards) {
+    const size = network.scene.areas[b.area]?.board ?? [0, 0];
+    expect(b.shadow.width, b.area).toBeGreaterThan(size[1]);
+    expect(Math.max(b.shadow.width, b.shadow.height), b.area).toBeLessThan(
+      Math.hypot(...size) + 30,
+    );
+  }
+});
+
+/** Little Railway's table, by T1's count (decision 0007): its triangles, and those casting shadows. */
+const TABLE = { triangles: 3_100_000, shadows: 2_600_000 };
+/** The most units a board holds at once, which test/scene/unit.test.ts checks over network-hour. */
+const MOST_UNITS = 8;
+
+test("each area's board, with its units, draws no more triangles than Little Railway's table", async ({
+  page,
+}) => {
+  await openScene(page);
+  const counts = await page.evaluate(() => {
+    const probe = (globalThis as ProbeWindow).signalBoxScene;
+    if (probe === undefined) throw new Error('No probe');
+    return probe.areas().map((area) => ({ area, count: probe.countArea(area, 'full') }));
+  });
+  test.info().annotations.push({ type: 'counts', description: JSON.stringify(counts) });
+  for (const { area, count } of counts) {
+    expect(count.triangles, area).toBeGreaterThan(1_000_000);
+    expect(count.triangles + MOST_UNITS * UNIT_TRIANGLES, area).toBeLessThanOrEqual(
+      TABLE.triangles,
+    );
+    expect(count.shadows + MOST_UNITS * UNIT_TRIANGLES, area).toBeLessThanOrEqual(TABLE.shadows);
+  }
 });

@@ -51,8 +51,6 @@ export class Buildings {
   private readonly planks: THREE.Texture;
   private readonly shingles: THREE.Texture;
   private readonly glow: THREE.MeshBasicMaterial;
-  /** Real lights the lamps may carry: few, since each costs frame time (T5 caps them). */
-  private lights = 2;
 
   constructor(
     private readonly k: Kit,
@@ -582,12 +580,11 @@ export class Buildings {
     pool.userData.keep = true;
     pool.renderOrder = 2;
     g.add(pool);
-    if (this.lights > 0 && this.k.quality === 'full') {
-      this.lights--;
-      const l = new THREE.PointLight(night.lamp, 6, 8, 1.7);
-      l.position.set(0, 2.4, 0);
-      g.add(l);
-    }
+    // Where a real light may stand: the scene lights the few nearest the camera (T5).
+    const anchor = new THREE.Object3D();
+    anchor.position.set(0, 2.4, 0);
+    anchor.userData.lightSpot = true;
+    g.add(anchor);
     return g;
   }
 
