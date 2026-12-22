@@ -112,7 +112,9 @@ async function openScene(page: Page, url = SCENE): Promise<void> {
   await page.waitForFunction(() => (globalThis as ProbeWindow).signalBoxScene !== undefined);
 }
 
-test.describe.configure({ timeout: 120_000 });
+// A guard against a hang, not a budget: these check what's drawn, never how fast, and CI draws in
+// software on four cores that two of these tests share, at about half this Mac's speed.
+test.describe.configure({ timeout: 300_000 });
 
 test('draws the panel first, then loads the scene, which draws a board', async ({ page }) => {
   const errors: string[] = [];
@@ -335,8 +337,6 @@ async function untilTrainOn(page: Page, area: string): Promise<void> {
 test("a train's unit is the same on every board and every build, its headcode in its display", async ({
   page,
 }) => {
-  // Three boards drawn a round in software WebGL take a while on CI's four shared cores.
-  test.setTimeout(300_000);
   await openScene(page, '/?seed=1&speed=64&scene-quality=low&scene-test');
   await page.locator('.scene').scrollIntoViewIfNeeded();
   await untilTrainOn(page, 'junction');

@@ -240,7 +240,7 @@ Do these in order. Each one ends with passing tests.
 | T3. The 3D track as data | Done | c2feb3e |
 | T4. From a view to the scene | Done | 9514aec |
 | T5. Trains on the board, and the frame rate | Done | a04fe58 |
-| T6. The scene beside the panel | Done | |
+| T6. The scene beside the panel | Done | 3abcd60 |
 | T7. Replays, the timeline and incidents | | |
 | T8. Little Railway as a layout | | |
 | T9. The site | | |

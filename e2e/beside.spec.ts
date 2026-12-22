@@ -98,7 +98,9 @@ async function follow(page: Page, headcode: string): Promise<void> {
     .click();
 }
 
-test.describe.configure({ timeout: 180_000 });
+// A guard against a hang, not a budget: these check what's drawn, never how fast, and CI draws in
+// software on four cores that two of these tests share, at about half this Mac's speed.
+test.describe.configure({ timeout: 300_000 });
 
 test("a click on an area's name on the panel puts that area's board in view", async ({ page }) => {
   const errors: string[] = [];
