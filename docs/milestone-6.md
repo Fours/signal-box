@@ -246,7 +246,7 @@ Do these in order. Each one ends with passing tests.
 | T6. The scene beside the panel | Done | 3abcd60 |
 | T7. Replays, the timeline and incidents | Done | 1ca7b07 |
 | T8. Little Railway as a layout | Done | 7132367 |
-| T9. The site | Done | |
+| T9. The site | Done | 0417f63 |
 
 ### T1. How much room Little Railway's rendering has
 
