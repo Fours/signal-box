@@ -165,6 +165,8 @@ Scope:
 - What the hunt's `network`, `heavy` and `lies` mixes find on Little Railway: 10 failing seeds of 1 to 100, each fixed or named as a limit ([milestone 6](milestone-6.md), open question 11).
 - The design write-up, built from the decision records, published on the demo site.
 
+Changed by the spec ([milestone 7](milestone-7.md), "Changes from the roadmap"): Little Railway's failing seeds come first, since fixing them may change the rules everything else measures; the panel and the close-up are drawn from the real cluster, so a killed node is something to watch, not log lines; a real run is judged by the hunt's safety invariants; mutation testing asks whether the unit tests notice a broken rule and, on a sample, whether the invariants would have without them; and the hunt runs a last round on the finished code.
+
 ## Asks of Troupe
 
 Signal Box may need things Troupe doesn't do yet. Raise each in Troupe's roadmap, as Steadfast did, when a milestone finds it needs one.

@@ -19,7 +19,7 @@ Signal Box is a railway signalling system on a Troupe cluster (`@kylewillett/tro
 | 4 | Rehearsal: safety invariants on the plant, railway faults, and the hunt | Done — [spec](docs/milestone-4.md) |
 | 5 | Wrong-side failures and defence in depth | Done — [spec](docs/milestone-5.md) |
 | 6 | A 3D close-up of one area | Done — [spec](docs/milestone-6.md) |
-| 7 | Hardening: a real cluster, mutation testing, and the write-up | |
+| 7 | Hardening: a real cluster, mutation testing, and the write-up | In progress — [spec](docs/milestone-7.md) |
 
 ## Stack
 
