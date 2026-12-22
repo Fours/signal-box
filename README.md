@@ -27,8 +27,19 @@ That serves the demo site with Vite, at the address it prints: the signalling pa
 - **Make it lie.** Click a section to make its track circuit or axle counter read clear, or to drop something on the line, and click a set of points to stick or bypass their detection. A train on a section its area believes clear is drawn as a lie. Make one under a train standing on the single line, and the area marks the section suspect and holds every route over it at danger. Make the same lie on the junction, which has track circuits alone, with the train's radio cut and the junction's node killed, and the junction sets a route over a train it can't see: what no interlocking catches with the evidence it has.
 - **Look back.** Drag the timeline under the panel to see it as it was at any moment of the last hour, then go back to live.
 - **Look inside.** Open **Backstage** to see a node's actors, their state and their journals, and click an area or a train on the panel to select it there.
+- **See it up close.** Under the panel, a 3D scene shows one area as it really is. Click an area's name to see it, or a train to follow it.
 
 The panel is drawn from what the railway recorded, never by asking the control system ([0017](docs/decisions/0017-the-panel-is-drawn-from-what-the-railway-recorded.md)). The [how-it-works page](https://signalbox.kylewillett.com/how-it-works/) has the key to its colours.
+
+### The close-up
+
+[![The panel above the close-up of the junction: train 1T01, hidden from the interlocking, stands on track tinted white, believed clear, with the lie marked in pink](site/src/how-it-works/close-up.jpg)](https://signalbox.kylewillett.com/)
+
+The panel shows the railway as the interlocking knows it. The close-up under it shows the railway as it is: one area at a time, in 3D, in the hour before dawn, with its trains, its points throwing and its signals' lamps. Both are drawn from the same views, so they can't disagree about where a train is ([0029](docs/decisions/0029-the-scene-draws-the-plant-from-the-views.md)), and the close-up only watches. In the picture, a track circuit lies under 1T01, and **Show what the interlocking believes** tints the track white: locked in a route, and believed clear, with a train standing on it. Replays and recorded runs play in both views, and stop in both where they went wrong.
+
+Drag to walk round a board, or use the arrow keys, with `+`, `−` and `0` for nearer, further and the whole board. It needs WebGL, and without it the panel works as before. Each area's board is laid out by hand in the layout file ([0028](docs/decisions/0028-the-scene-is-a-board-per-area-laid-out-as-data.md)), and its scenery came from Little Railway, a scene in another project of mine.
+
+**[Little Railway](https://signalbox.kylewillett.com/little-railway/)** runs here too, at `/little-railway/`: two loops that cross at a diamond and over a bridge, [`layouts/little-railway.json`](layouts/little-railway.json), with two trains that lap for ever and take turns at the diamond.
 
 ### The examples
 
@@ -103,7 +114,7 @@ That runs seeds 1 to 1,000 of the `all` mix across worker processes, every core 
 npm run hunt -- --replay 'eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MzczMTAsIndvcmxkIjoibGF0ZUJyYWtpbmciLCJtcyI6ODU0NzIsImRhdGEiOnsidHJhaW4iOjcsImV4dHJhTSI6NDAwfX1dLCJ1bnRpbE1zIjoyMDAwMDAsInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub092ZXJydW4iLCJtZXNzYWdlIjoiVHJhaW4gdTIgcGFzc2VkIHRoZSBlbmQgb2YgaXRzIGF1dGhvcml0eSwgc2lnbmFsIExfUzgifSwidmVyc2lvbiI6IjEuOC4wIn0'
 ```
 
-That one is a run the code can't pass, made by hand, since the fixed code fails no seed the hunt draws: train u2 braking late by 400 m, twice the shortest overlap, overruns L_S8. Paste a line into **Replay a line** on the panel, or open it as `https://signalbox.kylewillett.com/#replay=<line>`, and the run plays there, drawn by the same code as the live railway, and stops where it went wrong ([0020](docs/decisions/0020-a-run-is-drawn-from-its-history.md)). `--mix` picks the faults (`all`, `nodes`, `network`, `railway`, `heavy`, or `lies`, the wrong-side failures of milestone 5), `--mode chaos` lets the network reorder messages, and `--planted <bug>` hunts for a bug planted on purpose. The options are at the top of [`scripts/hunt.ts`](scripts/hunt.ts).
+That one is a run the code can't pass, made by hand, since the fixed code fails no seed the hunt draws: train u2 braking late by 400 m, twice the shortest overlap, overruns L_S8. Paste a line into **Replay a line** on the panel, or open it as `https://signalbox.kylewillett.com/#replay=<line>`, and the run plays there, drawn by the same code as the live railway, and stops where it went wrong ([0020](docs/decisions/0020-a-run-is-drawn-from-its-history.md)). `--mix` picks the faults (`all`, `nodes`, `network`, `railway`, `heavy`, or `lies`, the wrong-side failures of milestone 5), `--mode chaos` lets the network reorder messages, `--planted <bug>` hunts for a bug planted on purpose, and `--railway little-railway` hunts Little Railway instead. There the `all` mix fails none of seeds 1 to 100, in either mode, but `network`, `heavy` and `lies` fail 10 between them. None is two trains meeting, and one is a train striking something on the line. They aren't fixed yet ([milestone 6](docs/milestone-6.md), open question 11). The options are at the top of [`scripts/hunt.ts`](scripts/hunt.ts).
 
 The hunt ran in rounds, each failure shrunk, recorded, fixed and kept as a regression in [`test/rehearsal/found.ts`](test/rehearsal/found.ts), until the last round, 10,000 seeds of every mix in both modes, 100,000 runs, broke no invariant. [The hunt page](https://signalbox.kylewillett.com/hunt/) lists each bug, in plain words, with a link that plays its run on the panel, and [0021](docs/decisions/0021-the-hunt.md) has the numbers.
 
@@ -145,6 +156,8 @@ npm run build       # tsc → dist/
 npm run schema      # build, then write layouts/layout.schema.json from the Zod schema
 npm run site        # the demo site, served by Vite from site/
 npm run site:build  # the demo site, built to site/dist/
+npm run measure:scene  # build the site, then time the close-up's frames on this machine's GPU
+npm run shot:scene  # build the site, then draw the close-up's pictures on this machine's GPU
 npm run test:e2e    # build the site, then drive it in Chromium with Playwright, on a desktop and a phone
 npm run hunt        # build, then hunt seeds across worker processes: -- --seeds 1..100 --mix railway
 npm run deploy      # build the site and publish it to signalbox.kylewillett.com (DEPLOY.md)
@@ -164,9 +177,9 @@ npm run deploy      # build the site and publish it to signalbox.kylewillett.com
 | `src/worker/` | The live run behind the site: pacing on virtual time, commands and the script, views built from the record, the timeline's history, and Backstage's bridge. It names no worker globals |
 | `src/sim/` | Wires the plant and the control system together: on one system (`createSim`), or as a cluster in one process (`createNetwork`), each member set up by the same code Rehearsal uses, and `scaledScheduler` for faster than real time |
 | `src/rehearsal/` | The railway as a Rehearsal scenario: its world, the railway's own faults, the fault mixes, the safety and liveness invariants, the planted bugs, and reading a replay line |
-| `layouts/` | The built-in layouts, as JSON: a double junction, a passing loop, a terminus, and the demo network that joins them |
+| `layouts/` | The built-in layouts, as JSON: a double junction, a passing loop, a terminus, the demo network that joins them, and Little Railway. The last two have a 3D board for each area |
 | `timetables/` | The built-in timetables, as JSON |
-| `site/` | The demo site, on Vite and React: the panel at `/`, `how-it-works/`, `hunt/`, and the worker's shell, the only file that touches the worker's globals |
+| `site/` | The demo site, on Vite and React: the panel at `/`, `little-railway/`, `how-it-works/`, `hunt/`, the close-up in `src/scene/`, and the worker's shell, the only file that touches the worker's globals |
 | `e2e/` | Playwright tests of the built site |
 | `dev/` | The dev view, on Vite and React |
 | `examples/` | `npm run example` and `npm run example:network` |

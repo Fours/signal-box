@@ -65,6 +65,14 @@ test('the how-it-works page reads on a phone', async ({ page }) => {
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
   expect(outside).toBe(0);
 
+  // The close-up's picture loads, and fits the column.
+  const picture = page.getByRole('figure').getByRole('img');
+  await picture.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => picture.evaluate((img: { naturalWidth: number }) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  expect((await picture.boundingBox())?.width).toBeLessThanOrEqual(375);
+
   // The key and the glossary, and a way back to the panel.
   await expect(page.getByRole('heading', { name: 'Reading the panel' })).toBeVisible();
   await expect(page.locator('.key li')).toHaveCount(14);

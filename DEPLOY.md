@@ -1,13 +1,13 @@
 # Deploying the demo site
 
-The demo site (`site/`: the signalling panel, the how-it-works page at `how-it-works/`, the hunt page at `hunt/`, and the hunt's recorded runs at `runs/`) is a static build, `site/dist/`, hosted on **S3 behind CloudFront**, the same way as the portfolio. Nothing runs behind it: the railway runs in the visitor's browser, in a Web Worker ([0008](docs/decisions/0008-the-simulation-runs-in-a-web-worker.md)). Signal Box is an app, never published to npm ([0004](docs/decisions/0004-an-app-not-a-library.md)).
+The demo site (`site/`: the signalling panel, the same panel on Little Railway at `little-railway/`, the how-it-works page at `how-it-works/`, the hunt page at `hunt/`, and the hunt's recorded runs at `runs/`) is a static build, `site/dist/`, hosted on **S3 behind CloudFront**, the same way as the portfolio. Nothing runs behind it: the railway runs in the visitor's browser, in a Web Worker ([0008](docs/decisions/0008-the-simulation-runs-in-a-web-worker.md)). Signal Box is an app, never published to npm ([0004](docs/decisions/0004-an-app-not-a-library.md)).
 
 - **Site:** https://signalbox.kylewillett.com/
 - **Bucket:** `kylewillett.com`, objects under the `signal-box/` prefix (`s3://kylewillett.com/signal-box/`)
 - **Region:** `us-east-1`
 - **Served at a subdomain root.** CloudFront's **Origin Path** is `/signal-box`, so the site sees itself at `/`. That's why Vite's `base` stays the default `/` and the site needs no path rewriting.
 - The bucket stays **private**. CloudFront reads it through an **Origin Access Control (OAC)**.
-- **A CloudFront Function serves folder URLs.** S3 behind OAC serves exact keys only, and the default root object covers just `/`, so without it `/how-it-works/` and `/hunt/` are a 403. The function is rate-limiter's `rate-limiter-folder-index` ([its source](https://github.com/Fours/rate-limiter/blob/main/deploy/cloudfront-function.js) and [record](https://github.com/Fours/rate-limiter/blob/main/docs/decisions/0035-folder-urls-with-a-cloudfront-function.md)), associated with this distribution too. It serves a path ending in `/` from that folder's `index.html`, sends `/how-it-works` to `/how-it-works/` with a 301 that keeps the query string, and passes anything else through. Nothing about it is specific to a site, so there's one copy, and a change to it there changes this site too.
+- **A CloudFront Function serves folder URLs.** S3 behind OAC serves exact keys only, and the default root object covers just `/`, so without it `/how-it-works/`, `/hunt/` and `/little-railway/` are a 403. The function is rate-limiter's `rate-limiter-folder-index` ([its source](https://github.com/Fours/rate-limiter/blob/main/deploy/cloudfront-function.js) and [record](https://github.com/Fours/rate-limiter/blob/main/docs/decisions/0035-folder-urls-with-a-cloudfront-function.md)), associated with this distribution too. It serves a path ending in `/` from that folder's `index.html`, sends `/how-it-works` to `/how-it-works/` with a 301 that keeps the query string, and passes anything else through. Nothing about it is specific to a site, so there's one copy, and a change to it there changes this site too.
 
 ## One-time setup
 
@@ -51,13 +51,13 @@ npm run deploy
 That runs [`scripts/deploy.sh`](scripts/deploy.sh), which:
 
 1. **Builds** the site (`npm run site:build` → `site/dist/`).
-2. **Syncs assets** to `s3://kylewillett.com/signal-box/` with a 1-year immutable cache: the page's and the worker's bundles, and Backstage's and PostHog's chunks. Their names are content-hashed, so they can be cached forever. `--delete` prunes old bundles. The build's chunk list, `.vite/chunks.json`, which `e2e/bundle.spec.ts` reads, stays behind.
+2. **Syncs assets** to `s3://kylewillett.com/signal-box/` with a 1-year immutable cache: the page's and the worker's bundles, the 3D scene's, Backstage's and PostHog's chunks, and the how-it-works page's picture. Their names are content-hashed, so they can be cached forever. `--delete` prunes old bundles. The build's chunk list, `.vite/chunks.json`, which `e2e/bundle.spec.ts` reads, stays behind.
 3. **Uploads the favicon** from `site/public/` with a 1-day cache, since its name never changes.
-4. **Uploads the HTML pages**, `index.html`, `how-it-works/index.html` and `hunt/index.html`, with `Cache-Control: no-cache`, so a new deploy is picked up immediately.
+4. **Uploads the HTML pages**, `index.html`, `little-railway/index.html`, `how-it-works/index.html` and `hunt/index.html`, with `Cache-Control: no-cache`, so a new deploy is picked up immediately.
 5. **Uploads the recorded runs**, `runs/*.json`, with `Cache-Control: no-cache` too, since a run recorded again keeps its name.
 6. **Invalidates CloudFront** (`/*`) so edge caches serve the new pages.
 
-Then run the Playwright suite against the live site. Nothing is served locally when `E2E_BASE_URL` is set, and the tests drive the deployed panel: the timetable, routes by hand, every fault, the timeline, Backstage, and every recorded run on the hunt page. PostHog never loads under Playwright, so the run counts no visits.
+Then run the Playwright suite against the live site. Nothing is served locally when `E2E_BASE_URL` is set, and the tests drive the deployed panel: the timetable, routes by hand, every fault, the timeline, Backstage, the close-up, Little Railway, and every recorded run on the hunt page. PostHog never loads under Playwright, so the run counts no visits.
 
 ```bash
 npm run test:e2e:live

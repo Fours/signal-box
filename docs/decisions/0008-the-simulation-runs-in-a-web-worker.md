@@ -90,6 +90,20 @@ Accepted in milestone 3, T8. T0's build config (no Node or DOM types) and lint r
     | Junction, whole, at 256× | 106.7 / 107.0 / 107.1 | 9.4 | 11.4 | 0 / 0 / 0 |
 
   - **What it says:** the budget holds, and the 95 ms frame at 256× is gone: the longest there is 26.4 ms. Close in, with the overlay on, a frame is cheaper than the whole board's, since the shadow camera takes in 88 × 35 units. The worker kept medians of 255.2 to 255.8 at 256×, and 252.8 at its lowest second. Building a board takes 325 to 369 ms, and its frame 366 to 407 ms on the single line and the terminus. Moving back to a kept one took at most 29.1 ms in 18 moves, and built nothing.
+- **Milestone 6, T9 (2026-12-22): the frame budget as deployed,** after T7's incidents and T8's bridge changed what draws the track and the trains, and with Little Railway's board, on its own page. The page was built once with `npm run site:build`, then measured three times, one after another, with `MEASURE_SCENE=1 npx playwright test --project=measure-scene --repeat-each=3 --workers=1`, which is what `npm run measure:scene` runs, on T5's setup.
+  - **Results:** three runs, [`data/0008-t9/`](data/0008-t9/).
+
+    | Watched | fps (three runs) | Mean frame (ms) | Worst p99 (ms) | Frames of 50 ms or more |
+    | --- | --- | --- | --- | --- |
+    | Junction, whole, at 4× | 104.2 / 104.3 / 105.7 | 9.6 | 11.4 | 0 / 0 / 0 |
+    | Single line, whole, at 4× | 98.3 / 99.3 / 99.6 | 10.1 | 11.9 | 0 / 0 / 0 |
+    | Terminus, whole, at 4× | 113.6 / 111.2 / 114.1 | 8.9 | 10.8 | 0 / 0 / 0 |
+    | A followed train, overlay on, at 4× | 171.6 / 170.9 / 171.7 | 5.8 | 7.3 | 0 / 0 / 0 |
+    | Junction, whole, at 256× | 105.7 / 105.7 / 105.8 | 9.5 | 11.4 | 0 / 0 / 0 |
+    | Little Railway, whole, at 4× | 108.2 / 108.1 / 108.2 | 9.2 | 10.7 | 0 / 0 / 0 |
+    | Little Railway, whole, at 256× | 107.4 / 107.3 / 107.6 | 9.3 | 11.3 | 0 / 0 / 0 |
+
+  - **What it says:** the budget holds on every board, one to three per cent slower than T6, and still about twice what's asked. Little Railway's board is 1.56 million triangles with its two trains, half its own table's in `tiny-trains`, and is built in 221 to 242 ms. The worker kept medians of 255.7 to 256 at 256×, on both railways, and 253.3 at its lowest second. Moving back to a kept board took at most 27.1 ms in 18 moves, and built nothing.
 
 ## Consequences
 

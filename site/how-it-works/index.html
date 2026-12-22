@@ -372,6 +372,53 @@
         <a href="/hunt/#wrong-side">See the wrong-side failures</a>
       </p>
 
+      <h2 id="close-up">The railway up close</h2>
+      <p>
+        The panel shows the railway as the interlocking knows it. Under it, the close-up shows the
+        railway as it is: one area at a time, in 3D, before dawn, with its trains, its points
+        throwing and its signals' lamps. Click an area's name on the panel to see that area, or
+        click a train and follow it. It runs into the portal at the edge of one area's board, and
+        comes out of the next.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0028-the-scene-is-a-board-per-area-laid-out-as-data.md"
+          >Decision 0028</a
+        >
+      </p>
+      <p>
+        Both are drawn from the same views of the same record, so they can't disagree about where a
+        train is. A train held at a red signal is held in both, and a run you replay stops in both
+        where it went wrong. The close-up only watches: opening it, moving about it or following a
+        train changes nothing on the railway.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0029-the-scene-draws-the-plant-from-the-views.md"
+          >Decision 0029</a
+        >
+      </p>
+      <figure>
+        <img
+          src="../src/how-it-works/close-up.jpg"
+          width="2560"
+          height="2000"
+          loading="lazy"
+          alt="The signalling panel above the close-up of the junction. On the panel, train 1T01 has a dashed outline on white track with a pink glow. In the close-up, the train stands on the same track, tinted white, with a pink line down each side."
+        />
+        <figcaption>
+          The junction can't see 1T01. The track under it is white, locked in a route and believed
+          clear, and pink marks the lie. The close-up shows the train standing there.
+        </figcaption>
+      </figure>
+      <p>
+        That's where the two views differ: what's there, and what the interlocking believes. Turn on
+        <strong>Show what the interlocking believes</strong> and the close-up tints the track as the
+        panel lights it. Make a track circuit read clear under a train, and you see the train
+        standing on track the area may believe is clear.
+      </p>
+      <p>
+        <a href="/little-railway/">Little Railway</a> is the scene this one's scenery came from. It
+        runs here on a layout of its own, two loops that cross at a diamond and over a bridge, with
+        its two trains kept apart by the same interlocking.
+      </p>
+
       <h2 id="key">Reading the panel</h2>
       <ul class="key">
         <li>
@@ -612,8 +659,7 @@
       </p>
       <p>
         <a href="/">Open the signalling panel</a>, or see the same system run
-        <a href="/little-railway/">Little Railway</a>, two loops that cross at a diamond and over a
-        bridge.
+        <a href="/little-railway/">Little Railway</a>.
       </p>
     </main>
     <script type="module" src="../src/how-it-works/main.ts"></script>

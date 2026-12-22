@@ -1,0 +1,241 @@
+{
+  "date": "2026-12-22",
+  "machine": "Apple M5 Pro",
+  "browser": "Chromium 159.0.8154.6",
+  "command": "npm run measure:scene",
+  "size": {
+    "css": [1566, 560],
+    "drawn": [3132, 1120],
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)"
+  },
+  "counts": [
+    {
+      "area": "junction",
+      "full": {
+        "triangles": 2095414,
+        "shadows": 1856700,
+        "meshes": 235,
+        "units": 0
+      }
+    },
+    {
+      "area": "single",
+      "full": {
+        "triangles": 2310856,
+        "shadows": 2067542,
+        "meshes": 239,
+        "units": 0
+      }
+    },
+    {
+      "area": "terminus",
+      "full": {
+        "triangles": 1961710,
+        "shadows": 1728500,
+        "meshes": 245,
+        "units": 0
+      }
+    }
+  ],
+  "boards": [
+    {
+      "area": "junction",
+      "buildMs": 382,
+      "buildLongFrames": [
+        [-1124, 87],
+        [-1034, 1031]
+      ],
+      "frames": 1579,
+      "fps": 104.3,
+      "meanMs": 9.6,
+      "p99Ms": 11.4,
+      "worstMs": 27.7,
+      "longFrames": [],
+      "drawn": {
+        "triangles": 7880203,
+        "calls": 919,
+        "boardTriangles": 2102578,
+        "boardShadows": 1863680,
+        "unitTriangles": 7164,
+        "units": 2,
+        "lights": 4,
+        "shadow": {
+          "width": 152.30810546875,
+          "height": 92.5654296875,
+          "texel": 0.03759765625
+        }
+      }
+    },
+    {
+      "area": "single",
+      "buildMs": 393,
+      "buildLongFrames": [[8, 452]],
+      "frames": 1504,
+      "fps": 99.3,
+      "meanMs": 10.1,
+      "p99Ms": 11.7,
+      "worstMs": 28.7,
+      "longFrames": [],
+      "drawn": {
+        "triangles": 8761647,
+        "calls": 919,
+        "boardTriangles": 2314472,
+        "boardShadows": 2071066,
+        "unitTriangles": 3616,
+        "units": 1,
+        "lights": 4,
+        "shadow": {
+          "width": 173.54736328125,
+          "height": 99.20654296875,
+          "texel": 0.042724609375
+        }
+      }
+    },
+    {
+      "area": "terminus",
+      "buildMs": 344,
+      "buildLongFrames": [[9, 385]],
+      "frames": 1685,
+      "fps": 111.2,
+      "meanMs": 9,
+      "p99Ms": 10.8,
+      "worstMs": 12.2,
+      "longFrames": [],
+      "drawn": {
+        "triangles": 7375867,
+        "calls": 929,
+        "boardTriangles": 1961854,
+        "boardShadows": 1728644,
+        "unitTriangles": 144,
+        "units": 0,
+        "lights": 4,
+        "shadow": {
+          "width": 124.06201171875,
+          "height": 78.380859375,
+          "texel": 0.03076171875
+        }
+      }
+    }
+  ],
+  "moves": [
+    {
+      "area": "junction",
+      "worstMs": 26.6,
+      "longFrames": []
+    },
+    {
+      "area": "single",
+      "worstMs": 26.9,
+      "longFrames": []
+    },
+    {
+      "area": "terminus",
+      "worstMs": 11.6,
+      "longFrames": []
+    },
+    {
+      "area": "junction",
+      "worstMs": 13.4,
+      "longFrames": []
+    },
+    {
+      "area": "single",
+      "worstMs": 13.6,
+      "longFrames": []
+    },
+    {
+      "area": "terminus",
+      "worstMs": 27,
+      "longFrames": []
+    }
+  ],
+  "following": {
+    "area": "single",
+    "frames": 2582,
+    "fps": 170.9,
+    "meanMs": 5.9,
+    "p99Ms": 7.3,
+    "worstMs": 12.5,
+    "longFrames": [],
+    "drawn": {
+      "triangles": 8409579,
+      "calls": 373,
+      "boardTriangles": 2316342,
+      "boardShadows": 2070998,
+      "unitTriangles": 3548,
+      "units": 1,
+      "lights": 4,
+      "shadow": {
+        "width": 87.500732421875,
+        "height": 34.98291015625,
+        "texel": 0.021728515625
+      }
+    }
+  },
+  "kept": [
+    {
+      "area": "junction",
+      "bytes": 138159943
+    },
+    {
+      "area": "single",
+      "bytes": 148902747
+    },
+    {
+      "area": "terminus",
+      "bytes": 132986154
+    }
+  ],
+  "builtOnMoving": 0,
+  "fast": {
+    "area": "junction",
+    "asked": 256,
+    "rates": [
+      256, 254.9, 255.2, 256, 255.9, 255.6, 256, 256, 256, 255.8, 256, 254.7, 253.3, 255.1, 256
+    ],
+    "min": 253.3,
+    "median": 255.9,
+    "frames": 1600,
+    "fps": 105.7,
+    "meanMs": 9.5,
+    "p99Ms": 11.4,
+    "worstMs": 27.3,
+    "longFrames": []
+  },
+  "littleRailway": {
+    "area": "loops",
+    "buildMs": 225,
+    "frames": 1636,
+    "fps": 108.1,
+    "meanMs": 9.3,
+    "p99Ms": 10.7,
+    "worstMs": 27,
+    "longFrames": [],
+    "drawn": {
+      "triangles": 5791811,
+      "calls": 761,
+      "boardTriangles": 1562924,
+      "boardShadows": 1332970,
+      "unitTriangles": 7200,
+      "units": 2,
+      "lights": 4,
+      "shadow": {
+        "width": 77.64990234375,
+        "height": 58.613525390625,
+        "texel": 0.019287109375
+      }
+    },
+    "fast": {
+      "asked": 256,
+      "rates": [256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256],
+      "min": 256,
+      "median": 256,
+      "frames": 1622,
+      "fps": 107.3,
+      "meanMs": 9.3,
+      "p99Ms": 11.3,
+      "worstMs": 24.7,
+      "longFrames": []
+    }
+  }
+}

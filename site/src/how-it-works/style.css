@@ -56,6 +56,24 @@ strong {
   font-weight: 600;
 }
 
+figure {
+  margin: 24px 0;
+}
+
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+figcaption {
+  margin-top: 10px;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
 .key {
   list-style: none;
   margin: 0 0 16px;

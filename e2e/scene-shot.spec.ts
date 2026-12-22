@@ -1,13 +1,13 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { hideOnTheJunction, open } from './railway.ts';
 
 // The screenshots in decision 0030: the board beside the panel, drawn on this machine's GPU at
 // full quality, with the timetable running on the panel; the junction's board with units on it
-// (milestone 6, T5); and a train the junction can't see, followed with the overlay on (T6);
-// and a train stopped at what it struck, as a recorded run ends (T7). Only
-// `npm run shot:scene` runs it, in the `scene-shot` project, which isn't in `npm run test:e2e`
-// (playwright.config.ts).
+// (milestone 6, T5); a train the junction can't see, followed with the overlay on (T6); and a
+// train stopped at what it struck, as a recorded run ends (T7). And the picture in the README and
+// on the how-it-works page, T6's drawn narrower (T9). Only `npm run shot:scene` runs it, in the
+// `scene-shot` project, which isn't in `npm run test:e2e` (playwright.config.ts).
 
 const OUT = new URL('../docs/decisions/data/0030-t2/', import.meta.url);
 
@@ -81,8 +81,8 @@ test('units on the board', async ({ page }) => {
   });
 });
 
-test('a train the interlocking can’t see', async ({ page }) => {
-  test.setTimeout(180_000);
+/** 1T01 on the junction, which believes the track under it clear, followed with the overlay on. */
+async function followTheHidden(page: Page) {
   const errors: string[] = [];
   await open(page, errors, '64', '&scene-test');
   await expect(page.locator('.scene')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
@@ -93,13 +93,32 @@ test('a train the interlocking can’t see', async ({ page }) => {
   await page.locator('.controls').scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(4_000);
+  expect(errors).toEqual([]);
+}
+
+test('a train the interlocking can’t see', async ({ page }) => {
+  test.setTimeout(180_000);
+  await followTheHidden(page);
   const out = new URL('../docs/decisions/data/0030-t6/', import.meta.url);
   mkdirSync(out, { recursive: true });
   await page.screenshot({
     path: new URL('a-train-the-interlocking-cant-see.jpg', out).pathname,
     quality: 88,
   });
-  expect(errors).toEqual([]);
+});
+
+test.describe('for the README and the how-it-works page', () => {
+  // Narrower, so the panel's words can still be read at the width of a column of text.
+  test.use({ viewport: { width: 1280, height: 1000 } });
+
+  test('the close-up', async ({ page }) => {
+    test.setTimeout(180_000);
+    await followTheHidden(page);
+    await page.screenshot({
+      path: new URL('../site/src/how-it-works/close-up.jpg', import.meta.url).pathname,
+      quality: 80,
+    });
+  });
 });
 
 test('a train at what it struck', async ({ page }) => {

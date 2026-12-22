@@ -2,7 +2,7 @@
 // cites what it says: a source for each fact about a real railway, checked against it when it was
 // written, or the decision record for what Signal Box does. The real railway's sources are primary:
 // the Hidden inquiry, UK law, RAIB, RSSB and the EU's railway agency.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const page = readFileSync(new URL('../../site/how-it-works/index.html', import.meta.url), 'utf8');
@@ -48,5 +48,36 @@ describe('"When the railway lies"', () => {
     expect(outside.filter((l) => l.includes('github.com')).every(ours)).toBe(true);
     // Clapham's facts are the Hidden report's.
     expect(section).toContain('DoT_Hidden001.pdf');
+  });
+});
+
+// Milestone 6, T9: the close-up's section, with its picture.
+describe('"The railway up close"', () => {
+  const closeUp = /<h2 id="close-up">([\s\S]*?)<h2 /.exec(page)?.[1] ?? '';
+
+  it('is on the page, and links to Little Railway and to its decision records', () => {
+    expect(closeUp).toMatch(/^The railway up close<\/h2>/);
+    expect(links(closeUp)).toContain('/little-railway/');
+    const records = links(closeUp).filter((l) => l.includes('/docs/decisions/'));
+    expect(records).toHaveLength(2);
+    for (const link of records) {
+      const file = link.slice(link.indexOf('docs/decisions/'));
+      expect(existsSync(new URL(`../../${file}`, import.meta.url)), file).toBe(true);
+    }
+  });
+
+  it('shows a picture, in words too, from a file the build can hash', () => {
+    const src = /<img[^>]*src="([^"]+)"/.exec(closeUp)?.[1] ?? '';
+    expect(existsSync(new URL(`../../site/how-it-works/${src}`, import.meta.url)), src).toBe(true);
+    // Not from site/public/, whose names the build keeps: the deploy caches it for a year.
+    expect(src).toMatch(/^\.\.\/src\//);
+    expect(/<img[^>]*alt="([^"]+)"/.exec(closeUp)?.[1]).toMatch(/1T01/);
+  });
+
+  it('names the overlay by the words on its switch', () => {
+    const scene = readFileSync(new URL('../../site/src/scene/Scene.tsx', import.meta.url), 'utf8');
+    const words = 'Show what the interlocking believes';
+    expect(closeUp.replace(/\s+/g, ' ')).toContain(`<strong>${words}</strong>`);
+    expect(scene).toContain(words);
   });
 });

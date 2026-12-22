@@ -10,7 +10,7 @@ The panel shows the whole railway as the interlocking sees it. This milestone ad
 - watches points throw, their blades moving as the plant's motor drives them, before a route's signal clears, and a signal's lamp change as the interlocking clears it and drop to danger behind the train
 - clicks an area's name on the panel and the camera moves to that area, or follows a train from the panel, through the portal at the end of one area's board and out of the next
 - makes a lie from the panel and sees what's really there, a train on a section the interlocking believes clear, and, with the overlay on, the track tinted by what the interlocking believes, so the gap shows
-- pastes a replay line, or plays a run from `/hunt/`, and watches it in both views up to the moment it went wrong: two trains meeting in a section, points moving under a train
+- pastes a replay line, or plays a run from `/hunt/`, and watches it in both views up to the moment it went wrong: two trains meeting in a section, points moving under a train. **As it turned out (T7):** no recorded run has either. Those that end in a collision end with a train at something it struck on the line, and the other two are drawn from histories made on the real plant with trains driven by hand ("Changes from the roadmap")
 - runs Little Railway's own two loops and diamond, as a layout of Signal Box's, with two trains kept apart by a real interlocking instead of the scene's own
 
 **Demo at the end:** on `signalbox.kylewillett.com`, the scene sits under the panel, on the junction by default, and the rest of the outcome works there. `/little-railway/` runs Little Railway's layout. Locally, `npm run site` serves both.
@@ -245,7 +245,7 @@ Do these in order. Each one ends with passing tests.
 | T5. Trains on the board, and the frame rate | Done | a04fe58 |
 | T6. The scene beside the panel | Done | 3abcd60 |
 | T7. Replays, the timeline and incidents | Done | 1ca7b07 |
-| T8. Little Railway as a layout | Done | |
+| T8. Little Railway as a layout | Done | 7132367 |
 | T9. The site | | |
 
 ### T1. How much room Little Railway's rendering has

@@ -13,10 +13,12 @@ import { expect, test, type Page } from '@playwright/test';
 // entries of 50 ms or more, and what the renderer drew. Once all three are built, it moves back to
 // each and watches the frames as it does, since a board kept is drawn again with nothing built.
 // Then it follows a train with the overlay on, the camera close in, as T6 lets a visitor. Then at
-// 256×, the top speed, with the busiest board drawing, it samples the rate the worker keeps. It
-// writes what it found to docs/decisions/data/0008-t6/, a file a run. T5's runs are in 0008-t5/.
+// 256×, the top speed, with the busiest board drawing, it samples the rate the worker keeps. Then it
+// does the same for Little Railway's board, on its own page, at 4× and at 256× (T9). It writes what
+// it found to docs/decisions/data/0008-t9/, a file a run. T5's and T6's runs are in 0008-t5/ and
+// 0008-t6/.
 
-const OUT = new URL('../docs/decisions/data/0008-t6/', import.meta.url);
+const OUT = new URL('../docs/decisions/data/0008-t9/', import.meta.url);
 /** How long it watches each board, in ms of real time, after letting it settle. */
 const WATCH_MS = 15_000;
 const SETTLE_MS = 3_000;
@@ -124,9 +126,29 @@ async function watch(page: Page, ms: number) {
   };
 }
 
+/** The frames, and the rate the worker keeps each second, on a page already running at 256×. */
+async function atTopSpeed(page: Page) {
+  const rate = page.getByLabel('Rate');
+  const rates: number[] = [];
+  await page.evaluate(RESET);
+  const started = Date.now();
+  while (Date.now() - started < WATCH_MS) {
+    await page.waitForTimeout(1_000);
+    rates.push(Number(await rate.textContent()));
+  }
+  return {
+    asked: 256,
+    rates,
+    min: Math.min(...rates),
+    median: [...rates].sort((a, b) => a - b)[Math.floor(rates.length / 2)],
+    ...stats(await page.evaluate(() => (globalThis as ProbeWindow).frameTimes ?? [])),
+    longFrames: await page.evaluate(() => (globalThis as ProbeWindow).longFrames ?? []),
+  };
+}
+
 /** Opens the page at 256× and waits until the railway is busy. */
-async function open(page: Page) {
-  await page.goto('/?seed=1&speed=256&scene-test');
+async function open(page: Page, path = '/') {
+  await page.goto(`${path}?seed=1&speed=256&scene-test`);
   await expect(page.locator('.scene')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   await page.waitForFunction(() => (globalThis as ProbeWindow).signalBoxScene !== undefined);
   await page.locator('.scene').scrollIntoViewIfNeeded();
@@ -223,23 +245,21 @@ test('measures the scene beside the panel', async ({ page, browser }) => {
   await open(page);
   await probe(page).build(busiest);
   await page.waitForTimeout(SETTLE_MS);
-  const rate = page.getByLabel('Rate');
-  const rates: number[] = [];
-  await page.evaluate(RESET);
-  const started = Date.now();
-  while (Date.now() - started < WATCH_MS) {
-    await page.waitForTimeout(1_000);
-    rates.push(Number(await rate.textContent()));
-  }
-  const fast = {
-    area: busiest,
-    asked: 256,
-    rates,
-    min: Math.min(...rates),
-    median: [...rates].sort((a, b) => a - b)[Math.floor(rates.length / 2)],
-    ...stats(await page.evaluate(() => (globalThis as ProbeWindow).frameTimes ?? [])),
-    longFrames: await page.evaluate(() => (globalThis as ProbeWindow).longFrames ?? []),
+  const fast = { area: busiest, ...(await atTopSpeed(page)) };
+
+  // Little Railway's one board, on its own page, with both its trains lapping.
+  await open(page, '/little-railway/');
+  await page.getByRole('button', { name: '4×', exact: true }).click();
+  await page.locator('.scene').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(SETTLE_MS);
+  const lapping = {
+    area: await page.locator('.scene').getAttribute('data-area'),
+    buildMs: Math.round((await probe(page).info())?.buildMs ?? 0),
+    ...(await watch(page, WATCH_MS)),
   };
+  await open(page, '/little-railway/');
+  await page.waitForTimeout(SETTLE_MS);
+  const littleRailway = { ...lapping, fast: await atTopSpeed(page) };
 
   const result = {
     date: new Date().toISOString().slice(0, 10),
@@ -254,6 +274,7 @@ test('measures the scene beside the panel', async ({ page, browser }) => {
     kept: after?.kept ?? [],
     builtOnMoving: (after?.builds ?? 0) - before,
     fast,
+    littleRailway,
   };
   console.log(
     JSON.stringify(
@@ -266,6 +287,7 @@ test('measures the scene beside the panel', async ({ page, browser }) => {
   const n = readdirSync(OUT).filter((f) => f.startsWith('run-')).length + 1;
   writeFileSync(new URL(`run-${String(n)}.json`, OUT), `${JSON.stringify(result, null, 2)}\n`);
   expect(boards.length).toBe(areas.length);
+  expect(littleRailway.drawn.units).toBe(2);
 });
 
 /** The little of a canvas this needs, since e2e/ has no DOM types. */
