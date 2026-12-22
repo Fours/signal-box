@@ -134,7 +134,7 @@ test('a train at a berth with its radio cut stays, and restored, starts', async 
   await radio(page, train, 'cut');
   await expect(train).toHaveAttribute('data-radio-cut', '');
   await expect(train.locator('[data-aerial-cut]')).toBeAttached();
-  await expect(log(page).first()).toHaveText(/1T01's radio cut$/);
+  await expect(log(page).filter({ hasText: /1T01's radio cut$/ })).toHaveCount(1);
   // Its route set and cleared, it can't hear its authority, so it stays.
   await signal(page, 'J_S1').click();
   await signal(page, 'J_S2').click();
@@ -187,7 +187,9 @@ test('a failed track circuit flashes and holds the train behind it, and repaired
   await expect(section).toHaveAttribute('data-failed', '');
   await expect(section).toHaveClass(/failed/);
   await expect(section).toHaveAttribute('data-light', 'occupied', { timeout: 30_000 });
-  await expect(log(page).first()).toHaveText(/J_T2's track circuit failed$/);
+  // Not always the newest line: its axle counter still reads clear, so the junction soon says the two
+  // disagree.
+  await expect(log(page).filter({ hasText: /J_T2's track circuit failed$/ })).toHaveCount(1);
 
   // The route over it sets, but its signal stays at danger, and 1T01 waits behind it.
   await signal(page, 'J_S1').click();
