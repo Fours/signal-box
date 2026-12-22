@@ -57,6 +57,8 @@ Design for these without building them. In particular:
 - **The 3D track is data, not derived from the schematic.** The schematic's grid is for drawing: on the demo network a grid unit is anywhere from 33 m to 150 m of track, a spread of 4.5×, so a train drawn on it would be stretched or squashed by that much from one section to the next. And the single line's area is 35 grid units long and 2 deep. Each area's 3D track is laid out for the scene, as Little Railway's loops are, folded onto a board, in the layout file ([0005](decisions/0005-layouts-are-data.md)).
 - **A scene per area, not one the camera moves across.** Each area is a board of its own, as a model railway's are, and the track runs off it into a portal where it meets the next area, or the edge of the layout. Decided in [0028](decisions/0028-the-scene-is-a-board-per-area-laid-out-as-data.md).
 - **The scene draws incidents.** A run from `/hunt/` that ends in a collision ends in one in the scene, which is the point of the roadmap's "safety you can watch".
+- **No recorded run has two trains meeting, or points moved under one.** This spec had T7 end `/hunt/`'s collisions with "the trains standing where they met", and draw a run with points moved under a train. But the twelve recorded runs that end in a collision are all a train striking something on the line, and in the one with points moved, `on-moving-points`, what stood on them was the obstruction. Some 80 more runs, with planted bugs, the heavy seeds that once collided and hand-made plans, gave neither. So the twelve are held to ending with the scene on the train at what it struck. The collision and the derailed car are tested on histories made on the real plant with trains driven by hand, and `/hunt/` gets no made-up entry for them (T7).
+- **A replay's trains are placed between its samples, in both views.** A history has the trains once a second. The panel drew the last sample, up to 20 m behind at line speed, and in runs that end within a second of the collision, never showed it. The worker now places each train between samples from the plant's record, up to the end of the run ([0020](decisions/0020-a-run-is-drawn-from-its-history.md)). The live timeline still draws the last whole second (T7).
 - **The boards are larger than the roadmap's guess.** T3 laid out the network's areas on boards of 168 × 61, 191 × 72 and 142.6 × 43 units, two to five times Little Railway's table, since each area's 4 km or so of track is mostly straight and has to fold to fit. The single line folds back in a hook, and the terminus round two U-turns, the inner one of 6.5 units' radius. The terminus's platforms are 3.2 units apart, too close for platforms between them, so they're staggered beyond each other's buffers. Each board still draws fewer triangles than Little Railway's table ([0028](decisions/0028-the-scene-is-a-board-per-area-laid-out-as-data.md)), and T5 fits the camera to them.
 - **The units cost far less than the spec allowed.** A seven-car unit is about 5,100 triangles, against the 50,000 a train T5 allowed, and network-hour never has more than two units on one board at once. Every board holds 50 fps with room, about 100 fps beside the panel at 4× on an M5 Pro, so T5 built no cascaded shadows, and the scene stays on the main thread ([0008](decisions/0008-the-simulation-runs-in-a-web-worker.md)). A unit's details mirror end to end, so it turns round with nothing remembered ([0030](decisions/0030-the-scene-is-the-panels-railway-before-dawn.md)).
 - **A hidden train sits on white track, not grey.** With the overlay on, this spec had a train a lie hides on track "tinted clear". The overlay tints each section exactly as the panel lights it, and ahead of a train a route nearly always has the section locked, which the panel lights white. So the track under a hidden train is tinted as believed clear: white where it's locked, grey where it isn't, and never red (T6, [0029](decisions/0029-the-scene-draws-the-plant-from-the-views.md)).
@@ -218,8 +220,9 @@ Little Railway runs two trains on a 58 × 45 table, with smoke simulated per puf
 The scene draws whatever view the panel draws, live, from the timeline, or from a replay, so the three need nothing of their own ([0020](decisions/0020-a-run-is-drawn-from-its-history.md)):
 
 - **Scrubbing the timeline** draws the scene at that moment, read only, with no interpolation between scrubbed views.
-- **A replay line or a recorded run** plays in both views, and the scene opens on the area of the run's violation, if it has one, with the camera on where it happened.
-- **An incident** is drawn where the plant recorded it, and the clock stops there, as on the panel: two trains in one section stand where they met, their cars buckled at the joint and their lights flashing; points that moved under a train have its car tipped off the rails; a train that ran through points set against it is drawn on them. Nothing in the live demo should ever show one, so they're seen in `/hunt/`'s runs.
+- **A replay line or a recorded run** plays in both views, and the scene opens on the area of the run's violation, if it has one, with the camera on where it happened. From there the visitor moves it as ever.
+- **An incident** is drawn where the plant recorded it, and the clock stops there, as on the panel: two trains in one section stand where they met, their cars buckled at the joint and their lights flashing; points that moved under a train have its car tipped off the rails; a train that ran through points set against it is drawn on them, its first car askew.
+- **Something on the line** is a tree, fallen across the track where the plant has it. Nothing in the live demo should ever show an incident, so a struck one is seen in `/hunt/`'s runs. No recorded run has the others.
 
 ### Little Railway as a layout
 
@@ -241,7 +244,7 @@ Do these in order. Each one ends with passing tests.
 | T4. From a view to the scene | Done | 9514aec |
 | T5. Trains on the board, and the frame rate | Done | a04fe58 |
 | T6. The scene beside the panel | Done | 3abcd60 |
-| T7. Replays, the timeline and incidents | | |
+| T7. Replays, the timeline and incidents | Done | |
 | T8. Little Railway as a layout | | |
 | T9. The site | | |
 
@@ -350,10 +353,10 @@ The station and the signal box move with the track, in T3, and the water tower s
 
 **Done when** tests cover:
 
-- [ ] Scrubbing the timeline draws the scene at the moment scrubbed to, read only.
-- [ ] A replay line plays in both views, and stops in both where it went wrong.
-- [ ] Each recorded run on `/hunt/` that ends in a collision ends with the scene on its area, the trains standing where they met.
-- [ ] A run with points moved under a train draws its car off the rails, where the plant recorded it.
+- [x] Scrubbing the timeline draws the scene at the moment scrubbed to, read only.
+- [x] A replay line plays in both views, and stops in both where it went wrong.
+- [x] Each recorded run on `/hunt/` that ends in a collision ends with the scene on its area, the train standing at what it struck. Two trains that met, on the real plant with trains driven by hand, stand where they met, buckled there with their lights flashing.
+- [x] Points moved under a train, on the real plant with the train driven by hand, draw its car off the rails, where the plant recorded it.
 
 ### T8. Little Railway as a layout
 

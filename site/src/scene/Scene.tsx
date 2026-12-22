@@ -19,8 +19,8 @@
 // probe on `window.signalBoxScene`, for the e2e tests to build and drop boards, build any area's,
 // and read what it drew.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import type { AreaId, CloseUp, Layout, PanelView, TrainId } from 'signal-box';
-import { pointsWords, signalWords, trainWords } from '../panel/words.ts';
+import type { AreaId, CloseUp, Layout, PanelView, TrainId, ViolationPlace } from 'signal-box';
+import { obstructionWords, pointsWords, signalWords, trainWords } from '../panel/words.ts';
 import {
   EMPTY_FEED,
   FOLLOW_ZOOM,
@@ -33,6 +33,7 @@ import {
   drawAt,
   feedOn,
   firstBoard,
+  focusOn,
   followed,
   indexOf,
   keyed,
@@ -70,7 +71,12 @@ export interface SceneProps {
   readonly following: TrainId | null;
   /** The train picked out, on the panel or here, if one is. */
   readonly selected: TrainId | null;
-  /** The camera has gone on to another area, after the train it follows. */
+  /**
+   * Where a replay's violation happened, which the camera opens on as the replay is ready, or null
+   * for none. The visitor moves it from there.
+   */
+  readonly opening: ViolationPlace | null;
+  /** The camera has gone on to another area, after the train it follows, or to a violation. */
   readonly onArea: (area: AreaId) => void;
   /** A train is to be followed, or, for null, followed no more. */
   readonly onFollow: (train: TrainId | null) => void;
@@ -97,7 +103,7 @@ export function Scene(props: SceneProps) {
 }
 
 function CloseUpScene(props: SceneProps & { readonly closeUp: CloseUp }) {
-  const { layout, closeUp, view, following, selected, onArea, onFollow } = props;
+  const { layout, closeUp, view, following, selected, opening, onArea, onFollow } = props;
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<SceneHandle | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | { readonly failed: string }>('loading');
@@ -161,6 +167,25 @@ function CloseUpScene(props: SceneProps & { readonly closeUp: CloseUp }) {
       cut: lessMotion().matches,
     });
   }, [state, area, following]);
+
+  // A replay opens on its violation: its board, then the spot on it. This comes after the board's own
+  // effect, which looks at the whole of a new one, so the spot stands. It waits for the scene, so a
+  // link to a run opens on it however long the scene takes to load.
+  const opened = useRef<ViolationPlace | null>(null);
+  useEffect(() => {
+    if (state !== 'ready' || opened.current === opening) return;
+    if (opening === null) {
+      opened.current = null;
+      return;
+    }
+    const focus = focusOn(track, opening);
+    if (focus.area !== area) {
+      onArea(focus.area);
+      return;
+    }
+    opened.current = opening;
+    look.current = { ...look.current, ...focus.look };
+  }, [state, area, opening]);
 
   // Following begins near the train, and ends where it is.
   useEffect(() => {
@@ -409,7 +434,7 @@ function CloseUpScene(props: SceneProps & { readonly closeUp: CloseUp }) {
       {ready && (
         <p className="scene-words" aria-live="polite">
           {(view === null || picked === null ? undefined : wordsFor(layout, view, picked)) ??
-            'Hover over a train, a signal or points to read what’s there. Drag to walk round.'}
+            'Hover over a train, a signal, points or anything on the line to read what’s there. Drag to walk round.'}
         </p>
       )}
       {state === 'loading' && <p className="scene-note">Building the close-up…</p>}
@@ -430,6 +455,8 @@ function wordsFor(layout: Layout, view: PanelView, picked: Picked): string | und
       const train = view.trains.find((t) => t.id === picked.id);
       return train === undefined ? undefined : trainWords(layout, train);
     }
+    case 'obstruction':
+      return obstructionWords(view, picked.id);
     case 'signal':
       return signalWords(layout, view, picked.id);
     case 'points':

@@ -4,7 +4,8 @@ import { hideOnTheJunction, open } from './railway.ts';
 
 // The screenshots in decision 0030: the board beside the panel, drawn on this machine's GPU at
 // full quality, with the timetable running on the panel; the junction's board with units on it
-// (milestone 6, T5); and a train the junction can't see, followed with the overlay on (T6). Only
+// (milestone 6, T5); and a train the junction can't see, followed with the overlay on (T6);
+// and a train stopped at what it struck, as a recorded run ends (T7). Only
 // `npm run shot:scene` runs it, in the `scene-shot` project, which isn't in `npm run test:e2e`
 // (playwright.config.ts).
 
@@ -97,6 +98,29 @@ test('a train the interlocking can’t see', async ({ page }) => {
   await page.screenshot({
     path: new URL('a-train-the-interlocking-cant-see.jpg', out).pathname,
     quality: 88,
+  });
+  expect(errors).toEqual([]);
+});
+
+test('a train at what it struck', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?speed=256&scene-test#recorded=obstruction-struck');
+  await expect(page.locator('.scene')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await expect(page.getByRole('region', { name: 'Timeline' })).toHaveClass(/replay/);
+  await expect(page.getByRole('button', { name: 'Pause' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+    { timeout: 60_000 },
+  );
+  await page.locator('.scene').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(4_000);
+  const out = new URL('../docs/decisions/data/0030-t7/', import.meta.url);
+  mkdirSync(out, { recursive: true });
+  await page.locator('.scene').screenshot({
+    path: new URL('a-train-at-what-it-struck.jpg', out).pathname,
+    quality: 90,
   });
   expect(errors).toEqual([]);
 });

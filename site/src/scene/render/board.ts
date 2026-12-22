@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import type { SectionId } from 'signal-box';
 import type { Belief, BoardSpec, SceneValues } from '../model/index.ts';
 import { Animals } from './animals.ts';
+import { buildFallen } from './fallen.ts';
 import { Ground } from './ground.ts';
 import { bake, grp, Kit, TAU, type Quality } from './kit.ts';
 import { Nature, type Pond } from './nature.ts';
@@ -26,7 +27,10 @@ export interface Board {
   readonly d: number;
   /** Its track's parts, driven by the scene's values, or null if it has no track. */
   readonly track: TrackParts | null;
-  /** Draws the railway on it as the values have it: trains, blades and lamps (decision 0029). */
+  /**
+   * Draws the railway on it as the values have it: trains, blades, lamps, and what lies on the line
+   * (decision 0029).
+   */
   show(values: SceneValues | null): void;
   /** Tints its track as the interlocking believes it, or not at all for null (T6). */
   tint(belief: Readonly<Record<SectionId, Belief>> | null): void;
@@ -34,6 +38,8 @@ export interface Board {
   tints(): Readonly<Record<SectionId, Belief>> | null;
   /** The trains it drew last, for the probe. */
   trains(): readonly TrainsDrawn[];
+  /** The sections it drew something lying on last, for the probe. */
+  fallen(): readonly SectionId[];
   /**
    * Where a real light may stand on it: its lamps', fixed, and its units' headlights', as last
    * drawn. The scene lights only the few nearest the camera (T5).
@@ -362,6 +368,9 @@ export function buildBoard(spec: BoardSpec, quality: Quality): Board {
       ? null
       : buildTrains(k, root, spec.track.area, spec.metresPerUnit ?? DEFAULT_SCALE);
 
+  // ----- what falls on the line -----
+  const fallen = spec.track === undefined ? null : buildFallen(k, root, spec.track.area);
+
   // ----- the overlay, for what the interlocking believes, off until it's asked for -----
   const overlay = spec.track === undefined ? null : buildOverlay(k, root, spec.track);
 
@@ -380,6 +389,7 @@ export function buildBoard(spec: BoardSpec, quality: Quality): Board {
     show(values) {
       trains?.show(values);
       if (track === null || values === null) return;
+      fallen?.show(values);
       for (const [id, blades] of track.points) {
         const blade = values.blades[id];
         if (blade !== undefined && blade !== blades.blade) blades.set(blade);
@@ -394,9 +404,10 @@ export function buildBoard(spec: BoardSpec, quality: Quality): Board {
     },
     tints: () => overlay?.drawn() ?? null,
     trains: () => trains?.drawn() ?? [],
+    fallen: () => fallen?.drawn() ?? [],
     lightSpots: () => ({ lamps, heads: trains?.headlights() ?? [] }),
     tick(dt, time, still = false) {
-      trains?.tick(dt);
+      trains?.tick(dt, time, still);
       if (still) return;
       k.wind.value = time;
       for (const f of k.ticks) f(dt, time);

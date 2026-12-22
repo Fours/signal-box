@@ -70,8 +70,8 @@ async function watch(p: Page, id: string) {
 }
 
 /**
- * Waits for the run to stop at its first violation, paused. The panel draws the last sample at or
- * before it, and the world samples each second, so the clock may read up to a second before it.
+ * Waits for the run to stop at its first violation, paused, drawn at that very moment, though the
+ * run is sampled each second (milestone 6, T7).
  */
 async function stopsAtViolation(p: Page): Promise<void> {
   const violations = timeline(p).locator('[data-mark="violation"]');
@@ -85,8 +85,7 @@ async function stopsAtViolation(p: Page): Promise<void> {
     },
   );
   // Paused, the page still draws the last view it asked for when that comes.
-  await expect.poll(() => clock(p)).toBeGreaterThanOrEqual(Math.floor(first) - 1);
-  expect(await clock(p)).toBeLessThanOrEqual(first);
+  await expect.poll(() => clock(p)).toBe(Math.floor(first));
 }
 
 test('lists every recorded run, with no small-screen note on a desktop', async ({ page: p }) => {

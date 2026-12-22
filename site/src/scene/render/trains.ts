@@ -49,12 +49,16 @@ const GLOW = 4;
 const WINDOW_GLOW = 0.9;
 /** How many sparks a braking train throws a second of real time, while the railway moves. */
 const SPARKS_PER_S = 90;
+/** How often a wrecked train's lights flash, a second: slow enough to be safe to watch. */
+const FLASHES_PER_S = 1.2;
 
 /** The yaw that turns an object's +z along a board bearing: 0 toward −z, 90 toward +x. */
 const yawOf = (heading: number): number => {
   const r = (heading * Math.PI) / 180;
   return Math.atan2(Math.sin(r), -Math.cos(r));
 };
+
+const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 
 // ---------- a car's shapes ----------
 
@@ -353,13 +357,20 @@ export interface TrainsDrawn {
   readonly turn: number;
   /** Sparks flying on the board. */
   readonly sparks: number;
+  /** How far each of its cars on the board leans, in degrees, from the tail. */
+  readonly leans: readonly number[];
+  /** Whether its lights flash, as they do once it has met another train. */
+  readonly flashing: boolean;
 }
 
 export interface Trains {
   /** Puts every train with a car on this board where the values say. */
   show(values: SceneValues | null): void;
-  /** Steps the sparks by `dt` seconds of real time. */
-  tick(dt: number): void;
+  /**
+   * Steps the sparks by `dt` seconds of real time, and flashes the lights of trains that met, by
+   * the scene's ambient `time`. `still` holds those lit, for a visitor who asks for less motion.
+   */
+  tick(dt: number, time: number, still: boolean): void;
   /** Where each train on this board has its headlights, for the scene's few real lights. */
   headlights(): readonly THREE.Vector3[];
   drawn(): readonly TrainsDrawn[];
@@ -539,12 +550,23 @@ export function buildTrains(
     return t;
   };
 
-  /** Puts a pair of lamps at a spot on this board, facing its heading, or hides them. */
-  const place = (g: THREE.Group, spot: Spot | null) => {
+  /**
+   * A car's frame: its track, tipped `lean` degrees over the rail on the side it leans to, so it
+   * stands on its wheels there and doesn't sink into the ballast.
+   */
+  const standing = new THREE.Euler();
+  const lifted = (lean: number) => RAIL_Y + (Math.abs(Math.sin(radians(lean))) * GAUGE) / 2;
+  const stood = (heading: number, lean: number) => standing.set(0, yawOf(heading), radians(lean));
+
+  /** Puts a pair of lamps at a spot on this board, on a car leaning `lean`, or hides them. */
+  const place = (g: THREE.Group, spot: Spot | null, lean: number) => {
     g.visible = spot !== null && spot.area === area;
     if (spot === null || !g.visible) return;
-    g.position.set(spot.at[0], RAIL_Y + LAMP_Y, spot.at[1]);
-    g.rotation.set(0, yawOf(spot.heading), 0);
+    g.rotation.copy(stood(spot.heading, lean));
+    g.position.set(0, LAMP_Y, 0).applyEuler(g.rotation);
+    g.position.x += spot.at[0];
+    g.position.y += lifted(lean);
+    g.position.z += spot.at[1];
   };
 
   const m4 = new THREE.Matrix4();
@@ -561,8 +583,8 @@ export function buildTrains(
       if (g === undefined) continue;
       here++;
       g.visible = true;
-      g.position.set(c.at[0], RAIL_Y, c.at[1]);
-      g.rotation.set(0, yawOf(c.heading), 0);
+      g.position.set(c.at[0], lifted(c.lean), c.at[1]);
+      g.rotation.copy(stood(c.heading, c.lean));
       const stretch = c.length / L;
       g.scale.set(1, 1, stretch);
       g.updateMatrix();
@@ -571,14 +593,15 @@ export function buildTrains(
       for (const z of g.userData.axles as number[]) {
         growWheels(axleCount + 1);
         shift.makeTranslation(0, WHEEL_R, z * stretch);
-        m4.makeRotationY(yawOf(c.heading)).setPosition(c.at[0], RAIL_Y, c.at[1]);
+        m4.makeRotationFromEuler(g.rotation).setPosition(g.position);
         m4.multiply(shift).multiply(spin);
         wheels.setMatrixAt(axleCount++, m4);
       }
     }
     t.root.visible = here > 0;
-    place(t.head, value.head);
-    place(t.tail, value.tail);
+    // The tail's lamps face back, so lean the other way as they see it.
+    place(t.head, value.head, value.cars.at(-1)?.lean ?? 0);
+    place(t.tail, value.tail, -(value.cars[0]?.lean ?? 0));
   };
 
   let lastAt: number | null = null;
@@ -612,8 +635,13 @@ export function buildTrains(
         trains.delete(id);
       }
     },
-    tick(dt) {
+    tick(dt, time, still) {
       sparks.update(dt);
+      const lit = still || (time * FLASHES_PER_S) % 1 < 0.5;
+      for (const t of trains.values()) {
+        const on = lit || t.value?.flashing !== true;
+        for (const lamp of [...t.head.children, ...t.tail.children]) lamp.visible = on;
+      }
       if (!moving) return;
       for (const t of trains.values()) {
         const v = t.value;
@@ -664,6 +692,8 @@ export function buildTrains(
         display: t.headcode,
         turn: (t.value?.wheels ?? 0) / WHEEL_R,
         sparks: sparks.count,
+        leans: (t.value?.cars ?? []).filter((c) => c.area === area).map((c) => c.lean),
+        flashing: t.value?.flashing ?? false,
       })),
   };
 }

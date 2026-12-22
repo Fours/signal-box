@@ -2,7 +2,9 @@
 // view is built from, read from what the run recorded, and handed to the live view's own
 // `buildView`, so a replay, the timeline and the live panel can't drift apart.
 //
-// - The plant from its notes, replayed to the moment drawn, and the trains from the last `sample`.
+// - The plant from its notes, replayed to the moment drawn, and the trains from the `sample`s either
+//   side of it, placed between them by what the plant recorded (between.ts). The run is drawn to its
+//   end, past its last sample, so what went wrong there is drawn where it happened.
 // - Each area's and the dispatcher's state from the history's `journal` entry, each event timed by
 //   the `db` append that stored it, folded with their own `onEvent` and drawn with `statusOf`. A
 //   recorded run found with a bug in the area's rules is folded with them, as its areas kept
@@ -47,6 +49,7 @@ import {
   streamEvents,
   type RailwayViolation,
   type Sample,
+  type SampledTrain,
   type PlantedBug,
   type TimedEvent,
   type Timings,
@@ -55,6 +58,7 @@ import type { TimetablePlan } from '../timetable/index.js';
 import type { NodeView, PanelView, ReplayMark, ReplayViolation } from './protocol.js';
 
 export type { ReplayMark, ReplayViolation };
+import { between, type TrainsAt } from './between.js';
 import {
   initialDiscrete,
   replayPlant,
@@ -62,7 +66,6 @@ import {
   type Holders,
   type PlantDiscrete,
   type RecordParts,
-  type TrainPicture,
 } from './record.js';
 import { buildView } from './view.js';
 
@@ -76,7 +79,10 @@ export interface Replay {
   railwayAt(time: number): number;
   /** Simulation time at a moment of railway time. */
   timeAt(railway: number): number;
-  /** The view at simulation time `time`, held to the span sampled. Null with no sample. */
+  /**
+   * The view at simulation time `time`, held to the first sample and the run's end, which may be up
+   * to a second past the last. Null with no sample.
+   */
   viewAt(time: number): PanelView | null;
   /** A mark for each fault of the plan as it began and ended, and each violation found. */
   readonly marks: readonly ReplayMark[];
@@ -287,14 +293,34 @@ function messageFaultText(fault: Fault): string {
   return 'A fault';
 }
 
-/** The history's samples of the trains, in time order. */
-function samplesOf(history: History): { time: number; sample: Sample }[] {
-  return history.flatMap((e) =>
-    e.kind === 'worldNote' && e.name === SAMPLE_NOTE && e.data !== undefined
-      ? [{ time: e.time, sample: e.data as unknown as Sample }]
-      : [],
-  );
+/**
+ * The history's samples of the trains, in time order. A run recorded before milestone 6 has no
+ * train's length in its samples, so it's the timetable's, which is the train the run placed.
+ */
+function samplesOf(
+  history: History,
+  plan: TimetablePlan,
+): (TrainsAt & { readonly startsAt: number | null })[] {
+  return history.flatMap((e) => {
+    if (e.kind !== 'worldNote' || e.name !== SAMPLE_NOTE || e.data === undefined) return [];
+    const { startsAt, trains } = e.data as unknown as RecordedSample;
+    return [
+      {
+        time: e.time,
+        startsAt,
+        trains: trains.map((t) => ({
+          ...t,
+          length: t.length ?? plan.trains.get(t.id)?.length ?? 0,
+        })),
+      },
+    ];
+  });
 }
+
+/** A sample as a run kept it: from before milestone 6, with no train's length. */
+type RecordedSample = Omit<Sample, 'trains'> & {
+  readonly trains: readonly (Omit<SampledTrain, 'length'> & { readonly length?: number })[];
+};
 
 /** A mark for each fault of the run's plan as it began and ended, at railway time. */
 function faultMarks(history: History, railwayAt: (time: number) => number): ReplayMark[] {
@@ -322,8 +348,10 @@ export function replayOf(history: History, plan: TimetablePlan, rules?: RulesKep
   const run = history[0];
   if (run?.kind !== 'run') throw new TypeError('A history starts with its run entry');
   const records: PlantRecord[] = plantRecords(history);
-  const samples = samplesOf(history);
-  const startsAt = samples.find((s) => s.sample.startsAt !== null)?.sample.startsAt ?? null;
+  const samples = samplesOf(history, plan);
+  const trainsAt = between(layout, records);
+  const end = history.at(-1)?.time ?? 0;
+  const startsAt = samples.find((s) => s.startsAt !== null)?.startsAt ?? null;
   const railwayAt = (time: number): number =>
     startsAt === null ? 0 : Math.max(0, time - startsAt);
 
@@ -383,10 +411,10 @@ export function replayOf(history: History, plan: TimetablePlan, rules?: RulesKep
     marks,
     viewAt(asked) {
       if (span === null) return null;
-      const time = Math.min(Math.max(asked, span.from), span.to);
-      const sample = samples[lastAtOrBefore(samples, time, (s) => s.time)] as (typeof samples)[0];
+      const time = Math.min(Math.max(asked, span.from), Math.max(span.to, end));
+      const i = lastAtOrBefore(samples, time, (s) => s.time);
       const placing = placings[lastAtOrBefore(placings, time, (p) => p.time)] as Placing;
-      const trains: TrainPicture[] = [...sample.sample.trains];
+      const trains = trainsAt(samples[i] as TrainsAt, samples[i + 1], time);
       const parts: RecordParts = {
         plant: { ...plantAt(time), trains },
         areas: Object.fromEntries(areas.map((a) => [a.id, a.at(time)])),

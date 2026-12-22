@@ -1,7 +1,8 @@
 // What the scene draws, as plain values, with no Three.js: which board to draw, an area's, laid out
 // as data in the layout's scene block and sent laid and sampled in the worker's `ready` (milestone
 // 6, T3), and the adapter from a view to the scene (T4, decision 0029), where
-// the camera looks, what the pointer is on, and what the overlay tints (T6).
+// the camera looks, what the pointer is on, and what the overlay tints (T6), and how a train stands
+// after an incident, and where a replay opens (T7).
 import type { AreaId, BoardTrack, CloseUp, SectionId } from 'signal-box';
 
 export {
@@ -41,6 +42,7 @@ export {
   zoomed,
   type CameraView,
 } from './camera.ts';
+export { focusOn, type Focus } from './focus.ts';
 export { followed, type Followed } from './follow.ts';
 export { nearest, pickOn, type Picked, type Point3, type Ray } from './pick.ts';
 export {
@@ -55,6 +57,7 @@ export {
   type Roof,
   type UnitDesign,
 } from './unit.ts';
+export { TIPPED_MS } from './wreck.ts';
 
 /** A board to build: its seed, its width and depth, and the track on it, if it has any. */
 export interface BoardSpec {

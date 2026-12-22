@@ -14,6 +14,7 @@ import {
 import type { TimetablePlan } from '../timetable/index.js';
 import type { FromWorker, ReplayMark, Replayed, ToWorker } from './protocol.js';
 import { recordedRunOf } from './recorded.js';
+import { whereOf } from './where.js';
 import { replayOf, rulesOf, violationsOf, type Replay, type RulesKept } from './replay.js';
 
 /** How often a replay says how far it has run, in ms of simulation time. */
@@ -75,8 +76,10 @@ function replayedOf(
   ].sort((a, b) => a.at - b.at);
   const span = r.span ?? { from: 0, to: 0 };
   // A shrunk run ends soon after its violation, which can fall after its last sample, a second
-  // apart: the span runs on to it, drawn as the last sample has it, so the panel stops there.
+  // apart: the span runs on to it, so the panel stops there, with the trains where they were by
+  // then.
   const to = Math.max(r.railwayAt(span.to), ...violations.map((v) => v.at));
+  const first = violations[0];
   return {
     replay: r,
     replayed: {
@@ -87,6 +90,7 @@ function replayedOf(
       from: r.railwayAt(span.from),
       to,
       violations,
+      where: first === undefined ? null : whereOf(plan.layout, first, r.viewAt(r.timeAt(first.at))),
       expected,
       marks,
       recordedViolation: line.violation ?? null,

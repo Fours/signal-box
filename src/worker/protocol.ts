@@ -186,6 +186,16 @@ export interface ReplayViolation {
   readonly expected?: string;
 }
 
+/**
+ * Where a violation happened, for the close-up to look at: its area, and, if it's about anything on
+ * the track, how many metres along a section, from the section's first end.
+ */
+export interface ViolationPlace {
+  readonly area: AreaId;
+  readonly section?: SectionId;
+  readonly offset?: number;
+}
+
 /** What a replayed or recorded run is, for the panel to play it. */
 export interface Replayed {
   /** The line it was run from. */
@@ -208,6 +218,8 @@ export interface Replayed {
    * says why).
    */
   readonly violations: readonly ReplayViolation[];
+  /** Where the first of `violations`, which it stops at, happened, or null for none or no place. */
+  readonly where: ViolationPlace | null;
   /** The violations its invariants marked as stated limits. */
   readonly expected: readonly ReplayViolation[];
   /** A mark for each fault of the plan as it began and ended, and each violation. */

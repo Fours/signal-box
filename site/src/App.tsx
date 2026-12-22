@@ -499,6 +499,7 @@ export function App() {
               area={area}
               following={following}
               selected={pickedTrain}
+              opening={replayed?.where ?? null}
               onArea={setArea}
               onFollow={follow}
               onSelect={(train) => {

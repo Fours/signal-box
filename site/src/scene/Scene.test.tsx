@@ -200,6 +200,7 @@ async function render(over: Partial<SceneProps> = {}): Promise<void> {
     area: null,
     following: null,
     selected: null,
+    opening: null,
     onArea: (area) => asked.push(`area ${area}`),
     onFollow: (id) => asked.push(`follow ${String(id)}`),
     onSelect: (id) => asked.push(`select ${String(id)}`),
@@ -391,6 +392,79 @@ describe('the pointer', () => {
     expect(host.querySelector('[data-follow]')?.textContent).toBe('Stop following 1T01');
     click();
     expect(asked).toEqual(['follow u1', 'follow null']);
+  });
+});
+
+describe('a replay', () => {
+  /** A replay's view: not live, at the moment the page asked for. */
+  const pastOf = (trains: readonly TrainView[], at: number): PanelView => ({
+    ...viewOf(trains, at),
+    live: false,
+  });
+
+  it('is drawn at the moment the panel draws, not a tick behind it', async () => {
+    await render({ view: pastOf([train('J_T3')], 60_000) });
+    expect(frame().values?.at).toBe(60_000);
+    await render({ view: pastOf([train('J_T3', { offset: 102 })], 60_100) });
+    expect(frame().values?.at).toBe(60_100);
+    // Scrubbed back.
+    await render({ view: pastOf([train('J_T3')], 30_000) });
+    expect(frame().values?.at).toBe(30_000);
+  });
+
+  it('opens on its violation, once its board is there, and is the visitor’s from then on', async () => {
+    const opening = { area: 'single', section: 'L_T1', offset: 0 };
+    await render({ opening });
+    // It asks the page for the area, as the panel marks it too.
+    expect(asked).toEqual(['area single']);
+    await render({ opening, area: 'single' });
+    expect(drawing.boards).toEqual([['single', expect.anything()]]);
+    const { look } = frame();
+    expect(look.at[0]).toBeCloseTo(-40, 6);
+    expect(look.zoom).toBeLessThan(0.5);
+    // Another moment of the run leaves the camera where the visitor put it.
+    press('0');
+    await render({ opening, area: 'single', view: pastOf([], 70_000) });
+    expect(frame().look).toMatchObject({ zoom: 1, at: [0, 0] });
+    await render({ opening, area: 'junction' });
+    expect(asked).toEqual(['area single']);
+    expect(frame().look).toMatchObject({ zoom: 1, at: [0, 0] });
+    // The same run played again opens on it again.
+    await render({ opening: null, area: 'junction' });
+    await render({ opening, area: 'junction' });
+    expect(asked).toEqual(['area single', 'area single']);
+  });
+
+  it('says in words what lies on the line, and that a train struck it', async () => {
+    const view = pastOf([], 60_000);
+    const lying: PanelView = {
+      ...view,
+      sections: {
+        ...view.sections,
+        J_T3: { ...(view.sections['J_T3'] as PanelView['sections'][string]), obstruction: 50 },
+      },
+    };
+    await render({ view: lying });
+    drawing.under = [0, 0, 1.5];
+    pointer('pointermove');
+    expect(words()).toBe('Something lies on the line, 50 m along section J_T3.');
+    await render({
+      view: {
+        ...lying,
+        incidents: [
+          {
+            type: 'incident',
+            kind: 'obstructionStruck',
+            train: 'u1',
+            section: 'J_T3',
+            fault: 1,
+            at: 60_000,
+          },
+        ],
+      },
+    });
+    pointer('pointermove');
+    expect(words()).toMatch(/A train has struck it\.$/);
   });
 });
 

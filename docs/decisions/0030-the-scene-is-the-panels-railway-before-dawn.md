@@ -49,6 +49,9 @@ The scene keeps Little Railway's procedural scenery, its post-processing and its
   - ![1T01 on the junction, which believes the track under it clear, drawn on an Apple M5 Pro at full quality](data/0030-t6/a-train-the-interlocking-cant-see.jpg)
   - The picture: `npm run shot:scene` makes milestone 5's uncaught lie on the junction, follows the train it hides, and writes [a-train-the-interlocking-cant-see.jpg](data/0030-t6/a-train-the-interlocking-cant-see.jpg). The train stands on white track, with the lie's line down each side, and the panel above says the same.
   - `site/src/scene/render/palette.test.ts` checks the overlay's tints are the panel's tokens, unmixed.
+- **A collision (milestone 6, T7, 2026-12-22).**
+  - ![2W00 stopped at a tree across the junction's track, drawn on an Apple M5 Pro at full quality](data/0030-t7/a-train-at-what-it-struck.jpg)
+  - The picture: `npm run shot:scene` plays `obstruction-struck` from `/hunt/` to its violation and writes [a-train-at-what-it-struck.jpg](data/0030-t7/a-train-at-what-it-struck.jpg). The scene opened there by itself. The tree is Little Railway's, in the palette's bark and leaves, so nothing new glows: what stands out is the train stopped at it.
 
 ## Consequences
 

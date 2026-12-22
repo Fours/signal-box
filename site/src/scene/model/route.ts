@@ -169,8 +169,3 @@ export function spotAt(route: Route, units: number): Spot {
 export function onRoute(route: Route, units: number): boolean {
   return units >= 0 && units <= route.units;
 }
-
-/** The point `offset` metres along a section from its first end. */
-export function pointIn(placed: Placed, offset: number): BoardPoint {
-  return sampleAt(placed.track.samples, offset / placed.track.metres);
-}

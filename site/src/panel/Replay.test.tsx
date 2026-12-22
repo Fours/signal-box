@@ -40,6 +40,7 @@ const replayed = (over: Partial<Replayed> = {}): Replayed => ({
       about: { areas: ['single'], signals: ['L_S1', 'L_S6'] },
     },
   ],
+  where: { area: 'junction' },
   expected: [],
   marks: [
     { at: 6_000, kind: 'fault', text: 'Partition' },

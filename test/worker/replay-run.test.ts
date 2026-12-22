@@ -144,8 +144,7 @@ describe('playing a recorded run', () => {
     expect(replayed.to).toBe(at);
     s.run.receive({ type: 'viewAt', at, ask: 1 });
     const past = s.posted.find((m) => m.type === 'past');
-    expect(past?.type === 'past' && past.view.at).toBeLessThan(at);
-    expect(past?.type === 'past' && past.view.at).toBeGreaterThan(at - 1_000);
+    expect(past?.type === 'past' && past.view.at).toBe(at);
   });
 
   it('keeps its own violation one, though the invariants have since come to expect it', async () => {

@@ -40,6 +40,8 @@ export interface BoardInfo {
   readonly signals: number;
   /** Each train drawn on it last frame: its cars on the board, and whether its lights are. */
   readonly trains: readonly TrainsDrawn[];
+  /** The sections with something lying on them, as drawn last frame. */
+  readonly fallen: readonly SectionId[];
   /** Each set of points' blades, and each signal's lit lamp, as drawn last frame. */
   readonly blades: Readonly<Record<PointsId, number>>;
   readonly lamps: Readonly<Record<SignalId, Aspect>>;
@@ -401,6 +403,7 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
               points: board?.track?.points.size ?? 0,
               signals: board?.track?.signals.size ?? 0,
               trains: board?.trains() ?? [],
+              fallen: board?.fallen() ?? [],
               blades: Object.fromEntries(
                 [...(board?.track?.points ?? [])].map(([id, p]) => [id, p.blade]),
               ),

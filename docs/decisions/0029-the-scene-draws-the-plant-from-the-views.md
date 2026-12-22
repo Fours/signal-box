@@ -46,7 +46,12 @@ The scene draws the plant's truth from the views the panel draws, through one pu
   - an obstruction struck at the obstruction
   - a SPAD or an authority overrun at the train's head
 
-  T7 draws them. Obstructions are placed now, and drawn in T7 too.
+- **Incidents are drawn as poses of the trains** (T7, `model/wreck.ts`), added to the values once the trains are placed, so `render/` still only applies them:
+  - Two trains that met have the car at the joint swung 20° off its line and the next one 9° the other way, both trains to the same side, and their lights flash. A visitor who asks for less motion sees them lit.
+  - The car nearest points that moved under its train is tipped 24° over, half a unit off its track. The plant doesn't stop the train, or say which it was, so it's the train on that section, for the 30 s of railway time the panel draws a violation for.
+  - A train that ran through points, or was derailed by them, has its first car askew on them.
+- **An obstruction is a fallen tree** (T7, `render/fallen.ts`) across its track. The view says only that something lies there. The pointer picks it, and reads it out in the panel's words.
+- **A view that isn't live is drawn at its own moment** (T7), not a tick behind it. The timeline and a replay are the moment the page asked for, and their views have a speed of 0, so a tick behind would leave the scene a view behind the panel, short of where the replay stopped.
 - **T4's drawing** (`render/trains.ts`): each car a box, two white headlights at the head and two red tail lights at the tail, all emissive. A signal's top lamp is lit for proceed and its bottom lamp for danger. The blades are swung by fraction. T5 builds the units on these boxes.
 
 ## Alternatives considered
@@ -81,6 +86,11 @@ T6 shows the scene beside the panel (`e2e/beside.spec.ts`), in Chromium:
 - 1T01, held at L3 on the single line, is held in both. The panel draws it at the signal, and the scene draws its head on the same board, less than six units short of the signal's joint, with every car behind it, and in the same place a frame later.
 - With J_T6's track circuit lying, 1T01's radio cut and the junction's node killed, which is the lie nothing catches ([0022](0022-any-one-lie-and-what-is-beyond.md)), the scene draws 1T01 standing on J_T6. With the overlay on, J_T6 is tinted white, for locked, with the lie marked, and every other section on the board is tinted as the panel lights it at that moment.
 - `test/scene/look.test.ts`, in Node, holds the overlay to the panel's lights at every view of three minutes of network-hour.
+
+T7 draws replays, the timeline and incidents:
+
+- `test/scene/incidents.test.ts`, in Node, plays each of the twelve recorded runs that end in a collision to its violation. The view is that very moment, the train stands within 5 m of what it struck, and the scene opens on its area, looking at it. On histories from the real plant with trains driven by hand, two trains stand where they met, buckled there, and only the car over points that moved is off its rails.
+- `e2e/incidents.spec.ts`, in Chromium: a scrub draws the scene at the moment scrubbed to, with the panel's trains and nothing to work; `/hunt/`'s line to paste stops both views at the same moment, played at 256× and at 4×; and `obstruction-struck` ends on the junction with the tree drawn, the train at it, and its words on hovering it.
 
 ## Consequences
 

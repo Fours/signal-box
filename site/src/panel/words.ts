@@ -87,6 +87,15 @@ export function sectionWords(layout: Layout, view: PanelView, id: SectionId): st
   return words.join(' ');
 }
 
+/** What lies on a section, by the section it's on, or nothing once it's cleared away. */
+export function obstructionWords(view: PanelView, id: SectionId): string | undefined {
+  const metres = view.sections[id]?.obstruction;
+  if (metres === undefined) return undefined;
+  const where = `Something lies on the line, ${String(metres)} m along section ${id}.`;
+  const struck = view.incidents.some((i) => i.kind === 'obstructionStruck' && i.section === id);
+  return struck ? `${where} A train has struck it.` : where;
+}
+
 export function pointsWords(view: PanelView, id: PointsId): string {
   const points = view.points[id];
   if (points === undefined) return id;

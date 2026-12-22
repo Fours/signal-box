@@ -7,7 +7,9 @@
 // The plant moves trains once a tick, so the scene draws each frame a tick behind the latest view,
 // and places each train between where the two views either side of that time have it, by distance
 // along its track. It never draws a train further on than the plant has had it. Views more than
-// two ticks apart, or out of order, after a scrub or a jump in a replay, are drawn as they are.
+// two ticks apart, or out of order, after a scrub or a jump in a replay, are drawn as they are. So
+// is a view that isn't live, the timeline's or a replay's, since the page asked for that moment
+// (T7).
 import type {
   AreaId,
   Aspect,
@@ -25,7 +27,6 @@ import type {
 import {
   bearing,
   onRoute,
-  pointIn,
   routeOf,
   sectionsOf,
   spotAt,
@@ -35,6 +36,7 @@ import {
   type Spot,
 } from './route.ts';
 import { CAR_M, carsOf } from './unit.ts';
+import { wrecked } from './wreck.ts';
 
 export { CAR_M };
 
@@ -155,12 +157,14 @@ export function feedOn(feed: Feed, view: PanelView, real: number): Feed {
 
 /**
  * The railway time to draw at, at `real` ms of the page's real time: a tick behind the latest
- * view, moving on at the view's speed, held between the two views. Null before the first view.
+ * view, moving on at the view's speed, held between the two views. A view that isn't live, from
+ * the timeline or a replay, is the moment the page asked for, so it's drawn at its own time, and the
+ * scene stops where the panel does. Null before the first view.
  */
 export function drawAt(feed: Feed, real: number): number | null {
   const { previous, latest } = feed;
   if (latest === null) return null;
-  if (previous === null) return latest.view.at;
+  if (previous === null || !latest.view.live) return latest.view.at;
   const t = latest.view.at - TICK_MS + (real - latest.real) * latest.view.speed;
   return Math.min(Math.max(t, previous.view.at), latest.view.at);
 }
@@ -170,6 +174,8 @@ export interface CarValue extends Spot {
   readonly length: number;
   /** Which car of the train it is, from 0 at the tail: cars through a portal aren't drawn. */
   readonly index: number;
+  /** How far it's tipped over, in degrees, to the right of the way it points: 0 on its rails. */
+  readonly lean: number;
 }
 
 /** A train as the scene draws it. */
@@ -193,14 +199,12 @@ export interface TrainValue {
   readonly speed: number;
   /** Under an emergency stop. */
   readonly emergency: boolean;
+  /** Whether its lights flash: it has met another train. */
+  readonly flashing: boolean;
 }
 
-/** Something on the line. */
-export interface ObstructionValue {
-  readonly section: SectionId;
-  readonly area: AreaId;
-  readonly at: BoardPoint;
-}
+/** Something on the line: where it lies, and which way the track runs there. */
+export type ObstructionValue = Spot;
 
 /** An incident, where it happened, at the railway time the plant recorded it. */
 export interface IncidentValue {
@@ -299,6 +303,7 @@ function trainValue(
       heading: chord ? bearing(back.at, front.at) : mid.heading,
       length: car,
       index: i,
+      lean: 0,
     });
   }
   const start = startsOf(route).get(train.sections[0] ?? '') ?? 0;
@@ -315,7 +320,14 @@ function trainValue(
     viewAlong: nowM - start,
     speed: train.speed,
     emergency: train.emergency !== undefined,
+    flashing: false,
   };
+}
+
+/** Where `offset` metres along a section, from its first end, is, or null for one on no board. */
+export function spotOn(track: TrackIndex, id: SectionId, offset: number): Spot | null {
+  const route = routeOf(track.sections, [id], 'up');
+  return route === null ? null : spotAt(route, unitsAt(route, offset));
 }
 
 /** Where an incident happened, on its board, or null if the scene can't place it. */
@@ -328,10 +340,6 @@ function incidentAt(
   const ends = (id: TrainId): Spot[] => {
     const t = trains.get(id);
     return t === undefined ? [] : [t.head, t.tail].flatMap((s) => (s === null ? [] : [s]));
-  };
-  const section = (id: SectionId, offset: number) => {
-    const placed = track.sections.get(id);
-    return placed === undefined ? null : { area: placed.area, at: pointIn(placed, offset) };
   };
   switch (incident.kind) {
     case 'pointsMovedUnderTrain':
@@ -354,8 +362,8 @@ function incidentAt(
     }
     case 'obstructionStruck': {
       const offset = view.sections[incident.section]?.obstruction;
-      if (offset !== undefined) return section(incident.section, offset);
-      return ends(incident.train)[0] ?? null;
+      const lies = offset === undefined ? null : spotOn(track, incident.section, offset);
+      return lies ?? ends(incident.train)[0] ?? null;
     }
     case 'spad':
     case 'authorityOverrun':
@@ -417,13 +425,28 @@ export function sceneOf(track: TrackIndex, feed: Feed, at: number): SceneValues 
   const lamps: Record<SignalId, Aspect> = {};
   for (const [id, s] of Object.entries(shown.signals)) lamps[id] = s.lamp;
   const obstructions = Object.entries(shown.sections).flatMap(([id, s]) => {
-    const placed = track.sections.get(id);
-    if (s.obstruction === undefined || placed === undefined) return [];
-    return [{ section: id, area: placed.area, at: pointIn(placed, s.obstruction) }];
+    const spot = s.obstruction === undefined ? null : spotOn(track, id, s.obstruction);
+    return spot === null ? [] : [spot];
   });
-  const incidents = shown.incidents.flatMap((incident) => {
+  const happened = shown.incidents.flatMap((incident) => {
     const where = incidentAt(track, shown, byId, incident);
-    return where === null ? [] : [{ kind: incident.kind, time: incident.at, ...where }];
+    return where === null ? [] : [{ incident, ...where }];
   });
-  return { at, trains, blades, lamps, obstructions, incidents };
+  return {
+    at,
+    trains: wrecked(
+      trains,
+      happened.map(({ incident, at: met }) => ({ incident, met })),
+      { points: track.points, views: shown.trains, at },
+    ),
+    blades,
+    lamps,
+    obstructions,
+    incidents: happened.map(({ incident, area, at: met }) => ({
+      kind: incident.kind,
+      time: incident.at,
+      area,
+      at: met,
+    })),
+  };
 }

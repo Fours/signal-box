@@ -1,9 +1,9 @@
 // What the pointer is on (milestone 6, T6), worked out from where the adapter put things rather
 // than by testing a ray against the board's two million triangles. Everything that can be picked
-// is a line with a thickness: a car lies along its track, a signal stands at its mast, and a set of
-// points is a short line across its joint. The ray picks the one it passes closest to, a train
-// first, then a signal, then points, with a few pixels to spare however far off the camera is.
-import type { BoardTrack, PointsId, SignalId, TrainId } from 'signal-box';
+// is a line with a thickness: a car lies along its track, something on the line lies across it, a
+// signal stands at its mast, and a set of points is a short line across its joint. The ray picks the
+// one it passes closest to, a train first, then something on the line, a signal, then points, with a few pixels to spare however far off the camera is.
+import type { BoardTrack, PointsId, SectionId, SignalId, TrainId } from 'signal-box';
 import type { SceneValues } from './scene.ts';
 
 /** A point in the scene: across the board, up, and down the board. */
@@ -19,6 +19,8 @@ export interface Ray {
 
 export type Picked =
   | { readonly kind: 'train'; readonly id: TrainId }
+  /** Something on the line, by the section it's on. */
+  | { readonly kind: 'obstruction'; readonly id: SectionId }
   | { readonly kind: 'signal'; readonly id: SignalId }
   | { readonly kind: 'points'; readonly id: PointsId };
 
@@ -30,8 +32,10 @@ interface Line {
   readonly r: number;
 }
 
-/** A car's middle height and half its width, a signal's height, and a points' reach. */
+/** A car's middle height and half its width, a fallen tree's reach across the track, a signal's height, and
+    a points' reach. */
 const CAR = { up: 1.3, r: 0.95 } as const;
+const FALLEN = { up: 0.8, half: 1.9, r: 0.7 } as const;
 const SIGNAL = { top: 2.8, r: 0.3 } as const;
 const POINTS = { up: 0.35, r: 1.3 } as const;
 
@@ -76,6 +80,18 @@ function linesOn(board: BoardTrack, values: SceneValues): Line[][] {
         };
       }),
   );
+  const fallen = values.obstructions
+    .filter((o) => o.area === board.area)
+    .map((o): Line => {
+      const r = ((o.heading + 90) * Math.PI) / 180;
+      const [dx, dy] = [Math.sin(r) * FALLEN.half, -Math.cos(r) * FALLEN.half];
+      return {
+        picked: { kind: 'obstruction', id: o.section },
+        a: [o.at[0] - dx, FALLEN.up, o.at[1] - dy],
+        b: [o.at[0] + dx, FALLEN.up, o.at[1] + dy],
+        r: FALLEN.r,
+      };
+    });
   const signals = board.signals.map((s): Line => ({
     picked: { kind: 'signal', id: s.id },
     a: [s.at[0], 0, s.at[1]],
@@ -86,7 +102,7 @@ function linesOn(board: BoardTrack, values: SceneValues): Line[][] {
     const at: Point3 = [p.at[0], POINTS.up, p.at[1]];
     return { picked: { kind: 'points', id: p.id }, a: at, b: at, r: POINTS.r };
   });
-  return [cars, signals, points];
+  return [cars, fallen, signals, points];
 }
 
 /** What `ray` points at on a board, or null for nothing worth a word. */
