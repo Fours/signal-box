@@ -113,7 +113,7 @@ async function openScene(page: Page, url = SCENE): Promise<void> {
 }
 
 // A guard against a hang, not a budget: these check what's drawn, never how fast, and CI draws in
-// software on four cores that two of these tests share, at about half this Mac's speed.
+// software, on four cores, at half this Mac's speed or less.
 test.describe.configure({ timeout: 300_000 });
 
 test('draws the panel first, then loads the scene, which draws a board', async ({ page }) => {

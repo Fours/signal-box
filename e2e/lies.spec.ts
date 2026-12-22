@@ -70,6 +70,7 @@ test('the same lie on the junction, the train unheard and its node killed, is no
   await expect(section(page, 'J_T6')).toHaveAttribute('data-light', 'locked');
   await expect(signal(page, 'J_S9')).toHaveAttribute('data-lamp', 'proceed');
   const from = await clock(page);
+  await speed(page, '16×');
   await expect.poll(() => clock(page), { timeout: 60_000 }).toBeGreaterThan(from + 20);
   await expect(section(page, 'J_T6')).not.toHaveAttribute('data-suspect');
   await expect(log(page).filter({ hasText: 'J_T6 suspect' })).toHaveCount(0);

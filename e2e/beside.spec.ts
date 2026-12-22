@@ -84,9 +84,43 @@ type Drawn = Awaited<ReturnType<typeof drawn>>;
 const trainIn = (d: Drawn, headcode: string) =>
   d.values?.trains.find((t) => t.headcode === headcode);
 
-async function openScene(page: Page, errors: string[], at: string): Promise<void> {
-  await open(page, errors, at, QUERY);
+/**
+ * Opens the page paused, and waits for the scene: in software it can take a minute to start, and
+ * the railway mustn't run on meanwhile.
+ */
+async function openScene(page: Page, errors: string[]): Promise<void> {
+  await open(page, errors, '0', QUERY);
   await expect(scene(page)).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+}
+
+/**
+ * Opens the page at `at`×, takes the railway to the moment `reach` leaves it paused at, and only
+ * then lets the scene's code load. Drawing in software can hold the page up for most of a minute,
+ * minutes of the railway's, so nothing here has to be pressed in time once the scene is drawing.
+ */
+async function openSceneAt<T>(
+  page: Page,
+  errors: string[],
+  at: string,
+  reach: () => Promise<T>,
+): Promise<T> {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/assets\/scene-[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await open(page, errors, at, QUERY);
+  const reached = await reach();
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  release();
+  await expect(scene(page)).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  return reached;
 }
 
 /** Follows a train from its menu on the panel. */
@@ -99,12 +133,13 @@ async function follow(page: Page, headcode: string): Promise<void> {
 }
 
 // A guard against a hang, not a budget: these check what's drawn, never how fast, and CI draws in
-// software on four cores that two of these tests share, at about half this Mac's speed.
+// software, on four cores, at half this Mac's speed or less.
 test.describe.configure({ timeout: 300_000 });
 
 test("a click on an area's name on the panel puts that area's board in view", async ({ page }) => {
   const errors: string[] = [];
-  await openScene(page, errors, '1');
+  await openScene(page, errors);
+  await speed(page, '1×');
   expect((await drawn(page)).board?.area).toBe('junction');
   const label = (area: string) => panel(page).locator(`[data-area-label="${area}"]`);
   await expect(label('junction')).toHaveAttribute('data-in-view', '');
@@ -134,9 +169,9 @@ test("a click on an area's name on the panel puts that area's board in view", as
 
 test('a train held at a red signal is held in both views', async ({ page }) => {
   const errors: string[] = [];
-  await openScene(page, errors, '16');
   // 1T01 waits at L3, at L_T5's far end, from about 07:03 to 07:06.
-  await at(page, 200, '¼×');
+  await openSceneAt(page, errors, '16', () => at(page, 200, 'Pause'));
+  await speed(page, '¼×');
   await panel(page).locator('[data-area-label="single"]').click();
   await expect(signal(page, 'L_S3')).toHaveAttribute('data-lamp', 'danger');
   await expect(section(page, 'L_T5')).toHaveAttribute('data-light', 'occupied');
@@ -176,8 +211,8 @@ test('a followed train leaves one board through its portal, and is picked up on 
   page,
 }) => {
   const errors: string[] = [];
-  await openScene(page, errors, '4');
-  await expect(trainOf(page, '1T01')).toBeAttached({ timeout: 60_000 });
+  // 1T01 is on the junction from the start until about 07:01:15.
+  await openSceneAt(page, errors, '4', () => at(page, 20, 'Pause'));
   await follow(page, '1T01');
   await expect(trainOf(page, '1T01')).toHaveAttribute('data-followed', '');
   await expect(scene(page)).toHaveAttribute('data-following', /./);
@@ -229,23 +264,9 @@ test('a lie hides a train from the interlocking, not the scene, whose track is t
   page,
 }) => {
   const errors: string[] = [];
-  // The scene's chunk is held until the train is hidden: hiding it means pressing things at the
-  // right moment of the railway's, and software WebGL can hold the page up past it.
-  let release = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(/\/assets\/scene-[^/]*\.js$/, async (route) => {
-    await held;
-    await route.continue();
-  });
-  await open(page, errors, '64', QUERY);
-  const train = await hideOnTheJunction(page);
+  const train = await openSceneAt(page, errors, '64', () => hideOnTheJunction(page));
   await expect(train).toHaveAttribute('data-unseen', '');
   await expect(section(page, 'J_T6')).toHaveAttribute('data-hidden', '');
-  await speed(page, '¼×');
-  release();
-  await expect(scene(page)).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   await expect(scene(page)).toHaveAttribute('data-area', 'junction');
 
   // The scene draws 1T01 where it is, whatever is believed.
@@ -365,6 +386,8 @@ async function script(page: Page, errors: string[]): Promise<void> {
 test('moving about the scene leaves the plant’s record as it is with the scene closed', async ({
   browser,
 }) => {
+  // The whole of it twice over, once with every key and drag waiting on a frame drawn in software.
+  test.setTimeout(600_000);
   const errors: string[] = [];
   // Closed: the scene's chunk never loads, so nothing is drawn, and the page says so.
   const closed = await browser.newPage();

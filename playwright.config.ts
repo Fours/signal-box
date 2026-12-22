@@ -10,6 +10,8 @@ import { BASE_URL, LOCAL, PORT } from './e2e/site.ts';
 // Every project but `scene` turns WebGL off, so the scene says it couldn't start and draws
 // nothing, and no test times a page with a software renderer drawing beside it. `scene` draws it
 // in SwiftShader, here as on CI, at its low quality, and checks what it drew, never how fast.
+// SwiftShader takes every core it's given, so on CI `scene` has a job and a runner of its own, one
+// test at a time: beside them, other tests were starved, and read the page before it caught up.
 // `SCENE_SHOT=1` adds `scene-shot`, which draws it on this machine's GPU for decision 0030's
 // screenshot.
 const CI = process.env.CI !== undefined;
@@ -43,6 +45,7 @@ export default defineConfig({
         launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
       },
       testMatch: /[\\/](scene|beside)\.spec\.ts$/,
+      ...(CI ? { workers: 1 } : {}),
     },
     // The frame budget, once every other test has finished, so no second browser shares the
     // machine while it measures. On GitHub's four-core runner, Playwright's two workers had it
@@ -51,7 +54,8 @@ export default defineConfig({
       name: 'frames',
       use: { ...devices['Desktop Chrome'], ...noWebGL },
       testMatch: /frames\.spec/,
-      dependencies: ['chromium', 'phone', 'scene'],
+      // On CI the scene has another runner, so there's nothing of it to wait for.
+      dependencies: CI ? ['chromium', 'phone'] : ['chromium', 'phone', 'scene'],
     },
     // The replay budget, alone after the frames, for the same reason: beside the hunt page's
     // replays on that runner it timed them too (milestone 5, T9).

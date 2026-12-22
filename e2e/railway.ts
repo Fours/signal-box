@@ -64,9 +64,10 @@ export async function lie(page: Page, id: string, along: number) {
 }
 
 /**
- * Hides 1T01 from the junction, on seed 1 opened at 64×: J_T6 has a track circuit alone, which lies, the
- * train's radio is cut, and the junction's node is killed, so nothing says it's there. It ends with
- * 1T01 standing on J_T6, at about 07:19, the page at 16×.
+ * Hides 1T01 from the junction, on seed 1 opened at 64×: J_T6 has a track circuit alone, which
+ * lies, the train's radio is cut, and the junction's node is killed, so nothing says it's there. It
+ * ends paused, at about 07:19, with 1T01 standing on J_T6: the route it came in on stays locked
+ * under it for only some 12 s more.
  */
 export async function hideOnTheJunction(page: Page): Promise<Locator> {
   // 1T01 runs on the single line towards J9, with authority over the junction. Its cab, hearing
@@ -93,6 +94,8 @@ export async function hideOnTheJunction(page: Page): Promise<Locator> {
   // cab hears nothing, so it brakes, and stands there, hidden.
   await speed(page, '16×');
   await expect(junction.locator('.area-node')).toHaveText(/^node-\d$/, { timeout: 30_000 });
+  await speed(page, '4×');
   await expect(train).toHaveAttribute('data-standing', '', { timeout: 60_000 });
+  await speed(page, 'Pause');
   return train;
 }

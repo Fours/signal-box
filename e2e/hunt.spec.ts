@@ -84,9 +84,9 @@ async function stopsAtViolation(p: Page): Promise<void> {
       timeout: 30_000,
     },
   );
-  const stopped = await clock(p);
-  expect(stopped).toBeLessThanOrEqual(first);
-  expect(stopped).toBeGreaterThanOrEqual(Math.floor(first) - 1);
+  // Paused, the page still draws the last view it asked for when that comes.
+  await expect.poll(() => clock(p)).toBeGreaterThanOrEqual(Math.floor(first) - 1);
+  expect(await clock(p)).toBeLessThanOrEqual(first);
 }
 
 test('lists every recorded run, with no small-screen note on a desktop', async ({ page: p }) => {

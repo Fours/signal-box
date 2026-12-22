@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { hideOnTheJunction, open, speed } from './railway.ts';
+import { hideOnTheJunction, open } from './railway.ts';
 
 // The screenshots in decision 0030: the board beside the panel, drawn on this machine's GPU at
 // full quality, with the timetable running on the panel; the junction's board with units on it
@@ -86,7 +86,6 @@ test('a train the interlocking can’t see', async ({ page }) => {
   await open(page, errors, '64', '&scene-test');
   await expect(page.locator('.scene')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
   const train = await hideOnTheJunction(page);
-  await speed(page, 'Pause');
   await page.getByRole('switch', { name: 'Show what the interlocking believes' }).check();
   await train.dispatchEvent('click');
   await page.getByRole('button', { name: 'Follow it up close', exact: true }).click();
