@@ -1,6 +1,6 @@
 # 0029. The scene draws the plant from the views, by a pure adapter, interpolating between the plant's ticks and never ahead of them; belief is an overlay
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-21
 - **Milestone:** 6
 
@@ -20,7 +20,8 @@ The scene draws the plant's truth from the views the panel draws, through one pu
   - each obstruction and each incident, placed on their boards
 
   `feedOn(feed, view, real)` adds a view to the feed. `drawAt(feed, real)` says what time to draw at. All three are pure and run in Node, so a test hands them views from a real run, as the panel's tests do.
-- **The truth, never belief.** It reads the plant's side of a view: a train's sections, its offset, its length, its speed, a points' `lying` and a signal's `lamp`. It never reads `indication`, `detected` or `suspect`. So a lie shows what it hides: a train on a section its track circuit says is clear is drawn there. Belief is an overlay, T6's, off by default.
+- **The truth, never belief.** It reads the plant's side of a view: a train's sections, its offset, its length, its speed, a points' `lying` and a signal's `lamp`. It never reads `indication`, `detected` or `suspect`. So a lie shows what it hides: a train on a section its track circuit says is clear is drawn there. Belief is an overlay, off by default.
+- **The overlay** (T6) is a second function, `beliefOf(feed, at)`, from the same view `sceneOf` draws, so the two are always of one moment. It tints each section as the panel lights it, by the panel's own `sectionLight`: grey for clear, white for locked, red for occupied, amber for unknown, and the suspect colour over any of them. A section where a lie hides something also has a line in the lie's colour down each side of its track. So a train a lie hides stands on track tinted as believed clear, which ahead of a train is nearly always white, since a route has it locked, and never red.
 - **Placing a train.**
   - The view gives a train's sections from tail to head, and its head's offset and direction in the last one. Its length is in the view from T4.
   - Each section before the head's is run toward the joint it shares with the next.
@@ -62,7 +63,7 @@ The scene draws the plant's truth from the views the panel draws, through one pu
 
 ## Evidence
 
-Proposed until T6 shows the scene beside the panel, held at a red signal in both. T4 proves the adapter in Node, on views from a live run of network-hour, a view a tick apart for 25 minutes of railway time. For each of ¼×, 1×, 4×, 16× and 256×, the run is drawn at 60 fps from the views a page would have had at that speed, up to 60,000 frames a speed (`test/scene/adapter.test.ts`):
+T4 proves the adapter in Node, on views from a live run of network-hour, a view a tick apart for 25 minutes of railway time. For each of ¼×, 1×, 4×, 16× and 256×, the run is drawn at 60 fps from the views a page would have had at that speed, up to 60,000 frames a speed (`test/scene/adapter.test.ts`):
 
 - At every frame and every speed, each car is on a section one of the two views has its train on, and the head is never further along than the latest view has it, nor drawn back between views.
 - At each turn round in a platform, the headlights are at the head and the tail lights at the tail, facing out, and they change ends, each within 0.2 units of where the other was.
@@ -74,6 +75,12 @@ Proposed until T6 shows the scene beside the panel, held at a red signal in both
 - Obstructions and each kind of incident are placed where the plant recorded them.
 
 In Chromium (`e2e/scene.spec.ts`), the junction's board draws each train's cars on it, its lights, the blades and the lamps exactly as the adapter's values for that frame say.
+
+T6 shows the scene beside the panel (`e2e/beside.spec.ts`), in Chromium:
+
+- 1T01, held at L3 on the single line, is held in both. The panel draws it at the signal, and the scene draws its head on the same board, less than six units short of the signal's joint, with every car behind it, and in the same place a frame later.
+- With J_T6's track circuit lying, 1T01's radio cut and the junction's node killed, which is the lie nothing catches ([0022](0022-any-one-lie-and-what-is-beyond.md)), the scene draws 1T01 standing on J_T6. With the overlay on, J_T6 is tinted white, for locked, with the lie marked, and every other section on the board is tinted as the panel lights it at that moment.
+- `test/scene/look.test.ts`, in Node, holds the overlay to the panel's lights at every view of three minutes of network-hour.
 
 ## Consequences
 

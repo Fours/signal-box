@@ -381,15 +381,22 @@ const EMPTY: Omit<SceneValues, 'at'> = {
   incidents: [],
 };
 
+/** The view at or before railway time `at`: what everything but the trains is drawn from. */
+export function shownView(feed: Feed, at: number): PanelView | undefined {
+  const latest = feed.latest?.view;
+  const before = feed.previous?.view;
+  return latest !== undefined && before !== undefined && at < latest.at ? before : latest;
+}
+
 /**
  * What the scene draws at railway time `at`, from the feed's views. Trains are placed between the
  * two views, and everything else is as the view at or before `at` has it.
  */
 export function sceneOf(track: TrackIndex, feed: Feed, at: number): SceneValues {
   const latest = feed.latest?.view;
-  if (latest === undefined) return { at, ...EMPTY };
+  const shown = shownView(feed, at);
+  if (latest === undefined || shown === undefined) return { at, ...EMPTY };
   const before = feed.previous?.view;
-  const shown = before !== undefined && at < latest.at ? before : latest;
   const f =
     before === undefined || latest.at === before.at
       ? 1

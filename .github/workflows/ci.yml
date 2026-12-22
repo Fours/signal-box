@@ -38,7 +38,7 @@ jobs:
   # and runs after the rest of the suite, in its own Playwright project, for the same reason.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

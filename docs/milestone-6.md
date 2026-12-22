@@ -59,6 +59,7 @@ Design for these without building them. In particular:
 - **The scene draws incidents.** A run from `/hunt/` that ends in a collision ends in one in the scene, which is the point of the roadmap's "safety you can watch".
 - **The boards are larger than the roadmap's guess.** T3 laid out the network's areas on boards of 168 × 61, 191 × 72 and 142.6 × 43 units, two to five times Little Railway's table, since each area's 4 km or so of track is mostly straight and has to fold to fit. The single line folds back in a hook, and the terminus round two U-turns, the inner one of 6.5 units' radius. The terminus's platforms are 3.2 units apart, too close for platforms between them, so they're staggered beyond each other's buffers. Each board still draws fewer triangles than Little Railway's table ([0028](decisions/0028-the-scene-is-a-board-per-area-laid-out-as-data.md)), and T5 fits the camera to them.
 - **The units cost far less than the spec allowed.** A seven-car unit is about 5,100 triangles, against the 50,000 a train T5 allowed, and network-hour never has more than two units on one board at once. Every board holds 50 fps with room, about 100 fps beside the panel at 4× on an M5 Pro, so T5 built no cascaded shadows, and the scene stays on the main thread ([0008](decisions/0008-the-simulation-runs-in-a-web-worker.md)). A unit's details mirror end to end, so it turns round with nothing remembered ([0030](decisions/0030-the-scene-is-the-panels-railway-before-dawn.md)).
+- **A hidden train sits on white track, not grey.** With the overlay on, this spec had a train a lie hides on track "tinted clear". The overlay tints each section exactly as the panel lights it, and ahead of a train a route nearly always has the section locked, which the panel lights white. So the track under a hidden train is tinted as believed clear: white where it's locked, grey where it isn't, and never red (T6, [0029](decisions/0029-the-scene-draws-the-plant-from-the-views.md)).
 - **The code moves here.** The roadmap left it open. It moves, and `tiny-trains` stays as it is ([0027](decisions/0027-the-scenes-code-lives-here.md)).
 - **Little Railway's assets, not its style.** The roadmap keeps Little Railway's style: a warm, sunlit toy with steam engines. Beside the panel that's two looks on one page, and steam engines are out of period for trains that run on in-cab authority, whose emergency rate is the figure for new multiple units ([0025](decisions/0025-the-emergency-stop.md)). So the scene keeps Little Railway's procedural scenery, its post-processing and its way of building things in code, and changes the light, the palette and the trains ([0030](decisions/0030-the-scene-is-the-panels-railway-before-dawn.md)). Dropping steam also drops the smoke, which was the style's biggest cost.
 
@@ -166,7 +167,7 @@ The scene draws the railway as the plant has it. The panel draws what the interl
 | An incident | Where it happened, with the clock stopped there, as on the panel (milestone 3, T7) |
 | What the interlocking believes: `indication`, `suspect`, `lockedBy`, a points' `detected` | Only with the overlay on: the track bed tinted with the panel's colours, from `site/src/tokens.css` |
 
-So a points detector that lies shows its blades where they really lie, and a track circuit that lies shows the train it hides. With the overlay on, a hidden train sits on track tinted clear, which is the gap the cross-checks close (milestone 5).
+So a points detector that lies shows its blades where they really lie, and a track circuit that lies shows the train it hides. With the overlay on, a hidden train sits on track tinted as believed clear, white where a route has it locked and never red, which is the gap the cross-checks close (milestone 5).
 
 **The adapter** is `sceneOf(track, feed, at)` in `model/`: a pure function from the sampled track, a feed of the last two views and what it remembers of moving points, and the railway time to draw at, to plain values for each train's cars (position, heading and the section each is on), each set of points' blade position from 0 to 1, each lamp, each obstruction and each incident. `feedOn` adds a view to the feed, and `drawAt` says what time to draw at. `render/` applies them. A component test can hand it views, as the panel's tests do ([0029](decisions/0029-the-scene-draws-the-plant-from-the-views.md)).
 
@@ -204,10 +205,10 @@ Little Railway runs two trains on a 58 × 45 table, with smoke simulated per puf
 
 - **Under the panel,** full width, as Backstage is ([0008](decisions/0008-the-simulation-runs-in-a-web-worker.md)). The network is wide and short, so the panel keeps its height. With Backstage open, the two share the space under the panel as tabs, "Scene" and "Backstage".
 - **Picking an area.** A click on an area's name on the panel moves the camera to that area's board, as it already selects the area in Backstage. The area in view is marked on the panel's margin.
-- **The camera** walks around the board and tilts, with the arrow keys as Little Railway's does while the scene has the focus, and by dragging. It never takes the panel's keys.
+- **The camera** walks around the board and tilts, with the arrow keys as Little Railway's does while the scene has the focus, and by dragging. `+` and `−`, a pinch, or a wheel with Ctrl held move it nearer and further, never further than the whole board, since the board is dark and should fill the frame, and `0` shows the whole board again. A plain wheel scrolls the page. It never takes the panel's keys.
 - **Following a train.** "Follow" in a train's popover on the panel keeps the camera on the train, and when it leaves the board through a portal, moves to the next area's board and picks it up coming out of its portal. A train that leaves the railway ends the follow.
 - **The overlay** is off by default, since the panel is where belief is read ([0007](decisions/0007-the-panel-shows-the-system-the-3d-view-is-a-close-up.md)), and a switch turns it on.
-- **Hovering** a train, signal, points or obstruction in the scene says in words what's there, with the panel's words from `site/src/panel/words.ts`. A click on a train selects it, on the panel and in Backstage, as a click on the panel does. Nothing in the scene sets a route or makes a fault.
+- **Hovering** a train, signal or points in the scene, and from T7, which draws them, an obstruction, says in words what's there, with the panel's words from `site/src/panel/words.ts`. A click on a train selects it, on the panel and in Backstage, as a click on the panel does. Nothing in the scene sets a route or makes a fault.
 - **Without WebGL,** or if the scene fails to start, the space under the panel says so, and the panel works as before.
 - **Reduced motion.** With `prefers-reduced-motion`, the camera cuts between boards instead of flying, and the trees stay still.
 - **PostHog** gets `scene_area_viewed`, with the area, and `train_followed`, naming only areas.
@@ -239,7 +240,7 @@ Do these in order. Each one ends with passing tests.
 | T3. The 3D track as data | Done | c2feb3e |
 | T4. From a view to the scene | Done | 9514aec |
 | T5. Trains on the board, and the frame rate | Done | a04fe58 |
-| T6. The scene beside the panel | | |
+| T6. The scene beside the panel | Done | |
 | T7. Replays, the timeline and incidents | | |
 | T8. Little Railway as a layout | | |
 | T9. The site | | |
@@ -335,16 +336,16 @@ The station and the signal box move with the track, in T3, and the water tower s
 
 **Done when** tests cover, in Chromium on the built site:
 
-- [ ] A click on an area's name on the panel puts that area's board in view.
-- [ ] A train held at a red signal is held in both views: the panel draws it at the signal, and the scene's values put it short of the signal's joint.
-- [ ] A followed train leaves one board through its portal and is picked up on the next.
-- [ ] A lie made from the panel draws the hidden train in the scene, and with the overlay on, its section tinted clear.
-- [ ] With the scene open and moved about, the run's plant record is the same as with it closed, for the same seed and script.
-- [ ] Without WebGL, the page says so under the panel, and the panel works.
+- [x] A click on an area's name on the panel puts that area's board in view.
+- [x] A train held at a red signal is held in both views: the panel draws it at the signal, and the scene's values put it short of the signal's joint.
+- [x] A followed train leaves one board through its portal and is picked up on the next.
+- [x] A lie made from the panel draws the hidden train in the scene, and with the overlay on, its section is tinted as believed clear: white where it's locked, never red.
+- [x] With the scene open and moved about, the run's plant record is the same as with it closed, for the same seed and script.
+- [x] Without WebGL, the page says so under the panel, and the panel works.
 
 ### T7. Replays, the timeline and incidents
 
-- Drawing incidents and obstructions in the scene, where T4's adapter places them, and the scene on the run's violation
+- Drawing incidents and obstructions in the scene, where T4's adapter places them, an obstruction's words on hovering it, and the scene on the run's violation
 - The timeline, replay lines and recorded runs in both views
 
 **Done when** tests cover:
@@ -406,9 +407,9 @@ Updates: 0005 (the `scene` block; workings round a loop), 0007 (T1's measurement
 2. **Train lengths at the scene's scale.** A 120 m train at 8.5 m to a unit is about 14 units, Little Railway's length, in five cars. The 160 m trains are about 19, in seven, longer than any of Little Railway's. If they look wrong, or crowd the platforms, the scale changes before the boards are laid out, which is why T1 comes first.
 3. **The scene in a worker.** Three.js can render to an `OffscreenCanvas` in a worker, which would take the scene off the panel's thread. Little Railway's code makes canvas textures with `document`, and reads the window's size, so it would need more changing to move. Only if T5's budget fails on the main thread. T1 found Little Railway's frame bound by the GPU, with the main thread slowed 2× changing nothing, so a worker would keep the scene's frames off the panel's thread but not make them faster. T5's budget holds on the main thread ([0008](decisions/0008-the-simulation-runs-in-a-web-worker.md)), so the scene stays there.
 4. **Workings round a loop.** Every timetable so far runs trains that leave the railway at an edge, and a repeating one must leave it empty. Little Railway's trains never leave. The least that might do is a working whose calls repeat, `"laps"`, with the dispatcher setting each lap's routes as it sets a working's now. T8 decides, and if it's more than that, Little Railway's layout waits.
-5. **What the overlay costs.** Tinting the track bed by belief means a material per state per section, or a texture written each view. If either costs much in T5's budget, the overlay draws only what differs from the truth: a section believed clear with a train on it, and a suspect one.
+5. **What the overlay costs.** Tinting the track bed by belief means a material per state per section, or a texture written each view. If either costs much in T5's budget, the overlay draws only what differs from the truth: a section believed clear with a train on it, and a suspect one. **Answered in T6:** it costs nothing that shows. The boards share one flat material for each colour, and a section's strip swaps one for another, so the overlay draws everything. Following a train with it on runs at 172 fps or more on an M5 Pro ([0008](decisions/0008-the-simulation-runs-in-a-web-worker.md)).
 6. **Phones and tablets.** Milestone 3's open question 7 asked whether a read-only close-up could be the phone's view. Little Railway's post-processing is heavy for a phone's GPU, and the panel's notice is the floor. Not planned here. If T1 finds a low setting that holds 30 fps on a recent phone, it's worth a look after the milestone. T1 found the frame bound by geometry, which a lower resolution barely helps: at 320 × 180, Little Railway's table still takes 11 ms on an M5 Pro. So a phone's setting would need a lighter board, not a smaller picture.
 7. **Diesel or electric.** Electric units would need an overhead line: masts and wires over every track, a lot of thin geometry that shimmers under tilt-shift and costs frame time, and that hides the track from above. So the units are diesel. If the boards look bare without it, masts alone along the main line are the cheaper half.
 8. **A fixed hour, or the railway's clock.** The scene's light is fixed at the blue hour. The railway's clock runs from 07:00 for up to 100 hours, so the light could follow it, from dawn to day to dusk. That would put Little Railway's sunlit look back for most of a long visit, against the panel's palette, and cost a lighting setup per hour of the day. Not planned. Worth a look after the milestone, if dawn breaking over the board would be worth having.
 9. **Steam on Little Railway's layout.** `/little-railway/` runs units too, for one look across the site. Its steam engines could come back for that layout alone, smoke and all, as a nod to where the scene came from, at the cost of keeping the locomotives and the smoke in the code. Not planned.
-10. **A frame of about 95 ms at 256×.** `measure:scene` finds one in 15 s at 256×, at moments of the timetable, about four in 30 s, in the scene's render call, with no shader compiled, no geometry new to the board and nothing new on the GPU by the renderer's counts. T4's scene had one too. At 4× they come 64 times less often and none fell in T5's watches, so the budget holds as written, but a visitor at top speed would feel the odd stutter. T6, which puts the scene under the panel to stay, finds what it is, starting with a GPU trace of the frame.
+10. **A frame of about 95 ms at 256×.** `measure:scene` finds one in 15 s at 256×, at moments of the timetable, about four in 30 s, in the scene's render call, with no shader compiled, no geometry new to the board and nothing new on the GPU by the renderer's counts. T4's scene had one too. At 4× they come 64 times less often and none fell in T5's watches, so the budget holds as written, but a visitor at top speed would feel the odd stutter. T6, which puts the scene under the panel to stay, finds what it is, starting with a GPU trace of the frame. **Answered in T6:** it was a shader after all, compiled again when a train came on to an empty railway, or drawn for the first time long after its board was built. Every shader a board can use is now compiled with it and kept, and three runs at 256× had no frame over 27 ms ([0008](decisions/0008-the-simulation-runs-in-a-web-worker.md)).

@@ -91,6 +91,9 @@ const train = token('train');
 const authority = token('authority');
 const danger = token('danger');
 const life = token('life');
+const occupied = token('occupied');
+const suspect = token('suspect');
+const lie = token('lie');
 
 /** A grey between the panel's darkest and lightest, for the detail in canvas textures. */
 export const grey = (level: number): number => mix(bg, locked, level);
@@ -203,6 +206,8 @@ export const night = {
   /** An emergency stop's sparks: white-hot to red. */
   sparkHot: mix(locked, unknown, 0.4),
   sparkCool: danger,
+  /** The overlay's tints: the panel's own colours for what an interlocking believes. */
+  tint: { clear: trackGrey, locked, occupied, unknown, suspect, lie },
   /** The grade: highlights a touch toward the moon, shadows toward the sky. */
   gradeHighlight: mix(locked, authority, 0.3),
   gradeShadow: mix(bg, train, 0.5),

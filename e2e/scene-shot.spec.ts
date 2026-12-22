@@ -1,10 +1,12 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { hideOnTheJunction, open, speed } from './railway.ts';
 
 // The screenshots in decision 0030: the board beside the panel, drawn on this machine's GPU at
-// full quality, with the timetable running on the panel, and the junction's board with units on
-// it (milestone 6, T5). Only `npm run shot:scene` runs it, in the `scene-shot` project, which
-// isn't in `npm run test:e2e` (playwright.config.ts).
+// full quality, with the timetable running on the panel; the junction's board with units on it
+// (milestone 6, T5); and a train the junction can't see, followed with the overlay on (T6). Only
+// `npm run shot:scene` runs it, in the `scene-shot` project, which isn't in `npm run test:e2e`
+// (playwright.config.ts).
 
 const OUT = new URL('../docs/decisions/data/0030-t2/', import.meta.url);
 
@@ -76,4 +78,27 @@ test('units on the board', async ({ page }) => {
     path: new URL('units-on-the-board.jpg', out).pathname,
     quality: 90,
   });
+});
+
+test('a train the interlocking can’t see', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  await open(page, errors, '0', '&scene-test');
+  await expect(page.locator('.scene')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
+  await speed(page, '256×');
+  const train = await hideOnTheJunction(page);
+  await speed(page, 'Pause');
+  await page.getByRole('switch', { name: 'Show what the interlocking believes' }).check();
+  await train.dispatchEvent('click');
+  await page.getByRole('button', { name: 'Follow it up close', exact: true }).click();
+  await page.locator('.controls').scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(4_000);
+  const out = new URL('../docs/decisions/data/0030-t6/', import.meta.url);
+  mkdirSync(out, { recursive: true });
+  await page.screenshot({
+    path: new URL('a-train-the-interlocking-cant-see.jpg', out).pathname,
+    quality: 88,
+  });
+  expect(errors).toEqual([]);
 });

@@ -7,8 +7,10 @@
 // section fails or repairs its track circuit or makes a lie or an obstruction on it, one on points
 // sticks or bypasses their detection, and one on a train, or Enter on it, cuts or restores its
 // radio. A section its area suspects is drawn as suspect, and a lie that hides something, with
-// the train it hides, in the warning style (milestone 5). Given Backstage, a click on an area's name, or on a train, selects its entity there,
-// and what Backstage has selected is marked. Any incident the plant recorded, which should never
+// the train it hides, in the warning style (milestone 5). Given Backstage, a click on an area's
+// name, or on a train, selects its entity there, and what Backstage has selected is marked. Given
+// the close-up, a click on an area's name brings that area into view in it, in any view, live or
+// past, the area in view is marked, and a train's popover follows it (milestone 6). Any incident the plant recorded, which should never
 // happen, is marked where it happened, and so is what a replayed run's violation is about.
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import type {
@@ -56,6 +58,8 @@ export interface PanelProps {
   readonly faults?: PanelFaults;
   /** Backstage, when it's open: what a click selects there, and what it has selected. */
   readonly inspect?: PanelInspect;
+  /** The 3D close-up, when there is one: what it has in view, and what the panel asks of it. */
+  readonly closeUp?: PanelCloseUp;
   /** What a replayed run's violation is about, drawn as broken (milestone 4, T7). Default none. */
   readonly violation?: ViolationAbout;
 }
@@ -65,6 +69,18 @@ export interface PanelInspect {
   readonly onTrain: (train: TrainId) => void;
   /** The entity selected in Backstage, an area or a train, to mark on the panel, or null. */
   readonly selected: { readonly kind: string; readonly id: string } | null;
+}
+
+export interface PanelCloseUp {
+  /** The area in view. */
+  readonly area: AreaId | null;
+  readonly onArea: (area: AreaId) => void;
+  /** The train the camera follows, if it follows one. */
+  readonly following: TrainId | null;
+  readonly onFollow: (train: TrainId | null) => void;
+  /** The train picked out, here or in the close-up. */
+  readonly selected: TrainId | null;
+  readonly onTrain: (train: TrainId) => void;
 }
 
 export interface PanelFaults {
@@ -137,7 +153,8 @@ function areaLabels(layout: Layout, top: number) {
 const dropped = (signal: SignalView | undefined): boolean =>
   signal?.aspect === 'proceed' && signal.lamp === 'danger';
 
-export function Panel({ layout, view, picking, faults, inspect, violation }: PanelProps) {
+export function Panel(props: PanelProps) {
+  const { layout, view, picking, faults, inspect, closeUp, violation } = props;
   // What's hovered or focused is kept by its key, and its words read from this render's, so they
   // follow the view as it changes underneath.
   const [hovered, setHovered] = useState<string | null>(null);
@@ -175,7 +192,8 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
   };
   const dark = (area: AreaId | undefined) => view.areas[area ?? '']?.node === null;
   const selected = (kind: string, id: string) =>
-    inspect?.selected?.kind === kind && inspect.selected.id === id;
+    (inspect?.selected?.kind === kind && inspect.selected.id === id) ||
+    (kind === 'train' && closeUp?.selected === id);
   const label = (id: SignalId | null) =>
     id === null ? '' : (layout.signals.find((s) => s.id === id)?.label ?? id);
 
@@ -245,38 +263,46 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
         <svg
           ref={svg}
           viewBox={`${String(box.minX)} ${String(box.minY)} ${String(box.width)} ${String(box.height)}`}
-          // A picture to read, or, worked, a group of the signals to press: an image's children
-          // are hidden from assistive technology, its buttons included.
-          role={picking === undefined ? 'img' : 'group'}
+          // A picture to read, or a group of what there is to press, the signals or the areas'
+          // names: an image's children are hidden from assistive technology, its buttons included.
+          role={picking === undefined && closeUp === undefined ? 'img' : 'group'}
           aria-label={`Signalling panel: ${layout.name}`}
           onClick={onClick}
         >
           {areaLabels(layout, box.top).map(({ area, at }) => {
             const node = view.areas[area.id]?.node ?? null;
             const words = `${area.name}: ${node === null ? 'no interlocking running' : `its interlocking runs on ${node}`}.`;
+            const inView = closeUp?.area === area.id;
+            const pressable = inspect !== undefined || closeUp !== undefined;
             const select = () => {
+              closeUp?.onArea(area.id);
               inspect?.onArea(area.id);
             };
-            const button =
-              inspect === undefined
-                ? {}
-                : {
-                    tabIndex: 0,
-                    role: 'button',
-                    'aria-label': `${words} Click to select it in Backstage.`,
-                    onClick: select,
-                    onKeyDown: pressed(select),
-                  };
+            const does = [
+              ...(closeUp === undefined ? [] : ['see it up close']),
+              ...(inspect === undefined ? [] : ['select it in Backstage']),
+            ].join(' and ');
+            const button = !pressable
+              ? {}
+              : {
+                  tabIndex: 0,
+                  role: 'button',
+                  'aria-label': `${words} Click to ${does}.`,
+                  ...(closeUp === undefined ? {} : { 'aria-pressed': inView }),
+                  onClick: select,
+                  onKeyDown: pressed(select),
+                };
             return (
               <g
                 key={area.id}
-                className={`area-label${node === null ? ' dark' : ''}${selected('area', area.id) ? ' selected' : ''}${marked('areas', area.id).className}`}
+                className={`area-label${node === null ? ' dark' : ''}${selected('area', area.id) ? ' selected' : ''}${inView ? ' in-view' : ''}${marked('areas', area.id).className}`}
                 data-area-label={area.id}
+                data-in-view={inView ? '' : undefined}
                 {...marked('areas', area.id).data}
                 data-selected={selected('area', area.id) ? '' : undefined}
                 {...button}
               >
-                {inspect === undefined ? null : (
+                {!pressable ? null : (
                   // The names' text takes no clicks, so the label has a box of its own to hit.
                   <rect
                     className="area-hit"
@@ -287,6 +313,13 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
                     rx={0.15}
                   />
                 )}
+                {inView ? (
+                  // On the panel's top margin, over the area the close-up shows.
+                  <path
+                    className="in-view-mark"
+                    d={`M ${String(at[0] - 0.45)} ${String(box.minY + 0.05)} h 0.9 l -0.45 0.4 z`}
+                  />
+                ) : null}
                 <text x={at[0]} y={at[1]} className="area-name">
                   {area.name}
                 </text>
@@ -502,13 +535,16 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
               trainWords(layout, train),
               ...(faults === undefined
                 ? []
-                : [`Click to ${train.radioCut ? 'restore' : 'cut'} its radio.`]),
+                : [
+                    `Click to ${train.radioCut ? 'restore' : 'cut'} its radio${closeUp === undefined ? '' : ', or follow it up close'}.`,
+                  ]),
               ...(inspect === undefined ? [] : ['Click to select its computer in Backstage.']),
             ].join(' ');
             const open = () => {
               if (faults !== undefined) {
                 openFault({ kind: 'train', id: train.id, at: heads.get(train.id) ?? null });
               }
+              closeUp?.onTrain(train.id);
               inspect?.onTrain(train.id);
             };
             return (
@@ -520,6 +556,7 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
                 words={words}
                 hovering={hover(`train ${train.id}`, words)}
                 selected={selected('train', train.id)}
+                followed={closeUp?.following === train.id}
                 broken={broken.trains.has(train.id)}
                 unseen={train.sections.some((id) => view.sections[id]?.hidden === true)}
                 {...(faults === undefined && inspect === undefined ? {} : { onOpen: open })}
@@ -574,7 +611,14 @@ export function Panel({ layout, view, picking, faults, inspect, violation }: Pan
           />
         )}
         {faults === undefined || faulting === null ? null : (
-          <Fault view={view} faulting={faulting} faults={faults} place={place} onDrop={dropFault} />
+          <Fault
+            view={view}
+            faulting={faulting}
+            faults={faults}
+            closeUp={closeUp}
+            place={place}
+            onDrop={dropFault}
+          />
         )}
       </div>
       <figcaption className="hover" aria-live="polite">
@@ -631,6 +675,7 @@ interface FaultProps {
   readonly view: PanelView;
   readonly faulting: Faulting;
   readonly faults: PanelFaults;
+  readonly closeUp: PanelCloseUp | undefined;
   readonly place: (at: Point) => CSSProperties;
   readonly onDrop: () => void;
 }
@@ -639,7 +684,7 @@ interface FaultProps {
  * The popover for the section, points or train picked: a track circuit to fail or repair, a lie to
  * make or end, something on the line, a radio to cut.
  */
-function Fault({ view, faulting, faults, place, onDrop }: FaultProps) {
+function Fault({ view, faulting, faults, closeUp, place, onDrop }: FaultProps) {
   const style = faulting.at === null ? {} : place(faulting.at);
   if (faulting.kind === 'section') {
     const section = view.sections[faulting.id];
@@ -689,6 +734,15 @@ function Fault({ view, faulting, faults, place, onDrop }: FaultProps) {
         faults.onRadio(train.id, cut);
         onDrop();
       }}
+      {...(closeUp === undefined
+        ? {}
+        : {
+            following: closeUp.following === train.id,
+            onFollow: (follow: boolean) => {
+              closeUp.onFollow(follow ? train.id : null);
+              onDrop();
+            },
+          })}
       onDrop={onDrop}
     />
   );
@@ -814,6 +868,8 @@ interface TrainProps {
   readonly hovering: ReturnType<Hover>;
   /** Whether Backstage has its computer selected. */
   readonly selected: boolean;
+  /** Whether the close-up's camera follows it. */
+  readonly followed: boolean;
   /** Whether a replayed run's violation is about it. */
   readonly broken: boolean;
   /** Whether a lie hides it from its area: it's on a section a lie reads clear under it. */
@@ -823,7 +879,8 @@ interface TrainProps {
 }
 
 function Train(props: TrainProps) {
-  const { layout, train, head, words, hovering, selected, broken, unseen, onOpen } = props;
+  const { layout, train, head, words, hovering, selected, followed, broken, unseen, onOpen } =
+    props;
   if (head === null) return null;
   const end = train.authority === null ? null : endAt(layout, train.authority.end);
   const [x, y] = head;
@@ -845,10 +902,11 @@ function Train(props: TrainProps) {
       data-standing={standing(train) ? '' : undefined}
       data-moving={train.speed > 0 ? '' : undefined}
       data-selected={selected ? '' : undefined}
+      data-followed={followed ? '' : undefined}
       data-violation={broken ? '' : undefined}
       data-unseen={unseen ? '' : undefined}
       data-emergency={train.emergency === undefined ? undefined : ''}
-      className={`train${standing(train) ? ' standing' : ''}${selected ? ' selected' : ''}${broken ? ' violation' : ''}${unseen ? ' unseen' : ''}${train.emergency === undefined ? '' : ' emergency'}`}
+      className={`train${standing(train) ? ' standing' : ''}${selected ? ' selected' : ''}${followed ? ' followed' : ''}${broken ? ' violation' : ''}${unseen ? ' unseen' : ''}${train.emergency === undefined ? '' : ' emergency'}`}
       {...hovering}
       {...open}
     >

@@ -1,19 +1,12 @@
 // The demo site's page: starts the live run in its worker, draws what it posts on the panel, and
 // sends the visitor's routes and switches back as commands. The timeline below asks the worker for
-// views from its history, and the panel draws them, read only, until back to live. Backstage opens
-// beside the panel, on a client over the worker, with the selection linked both ways. A replay
-// line, pasted or in the link's fragment, or a recorded run, plays on the panel read only in the
-// live run's place, until back to the live railway (milestone 4, T7). It imports only types from
-// the app, since the railway runs in the worker.
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+// views from its history, and the panel draws them, read only, until back to live. The 3D close-up
+// sits under the panel, on the area picked there, and Backstage opens beside it as a tab, on a
+// client over the worker, with the selection linked both ways. A replay line, pasted or in the
+// link's fragment, or a recorded run, plays on the panel read only in the live run's place, until
+// back to the live railway (milestone 4, T7). It imports only types from the app, since the railway
+// runs in the worker.
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type {
   AreaId,
   CloseUp,
@@ -32,8 +25,9 @@ import { BackstagePane } from './panel/Backstage.tsx';
 import { entityOf, workerBackstage, type EntityKind } from './panel/backstage-client.ts';
 import { Clock, Dispatcher, Incidents, NodeList, SpeedControl } from './panel/Controls.tsx';
 import { Log, LOG_LENGTH } from './panel/Log.tsx';
-import { Panel, type PanelInspect } from './panel/Panel.tsx';
+import { Panel, type PanelCloseUp, type PanelInspect } from './panel/Panel.tsx';
 import { useRoutePicking } from './panel/routes.ts';
+import { Space, type SpaceTab } from './panel/Space.tsx';
 import type { PageLogEntry } from './panel/text.ts';
 import {
   hashOf,
@@ -66,6 +60,9 @@ interface Ready {
   readonly keeps: number;
   readonly closeUp: CloseUp | null;
 }
+
+/** The entity at an actor's path in Backstage, an area or a train, or null for neither. */
+const entityAt = (path: string | undefined) => (path === undefined ? null : entityOf(path));
 
 /** `?seed=` and `?speed=`, for tests and measuring, else a fresh seed and the default speed. */
 function fromUrl(): { seed: number; speed: number } {
@@ -109,6 +106,22 @@ export function App() {
   const replayed = replay?.status === 'ready' ? replay.replayed : null;
   const playback = usePlayback({ replayed, speed: playSpeed, onSpeed: setPlaySpeed });
 
+  // The close-up under the panel (milestone 6): the area in view, null for its first, the train its
+  // camera follows, the train picked out here or there, and the tab the space under the panel shows
+  // with Backstage open.
+  const [area, setArea] = useState<AreaId | null>(null);
+  const [following, setFollowing] = useState<TrainId | null>(null);
+  const [pickedTrain, setPickedTrain] = useState<TrainId | null>(null);
+  const [sceneFailed, setSceneFailed] = useState(false);
+  const [tab, setTab] = useState<SpaceTab>('scene');
+  // The areas already seen up close, so each counts once a visit.
+  const seenAreas = useRef(new Set<AreaId>());
+  const onSeen = useCallback((seen: AreaId) => {
+    if (seenAreas.current.has(seen)) return;
+    seenAreas.current.add(seen);
+    analytics.track({ event: 'scene_area_viewed', properties: { area: seen } });
+  }, []);
+
   const send = (message: ToWorker) => {
     worker.current?.postMessage(message);
   };
@@ -128,6 +141,7 @@ export function App() {
   const onSelect = useCallback((picked: string) => {
     setWant(null);
     setPath(picked);
+    setPickedTrain(null);
   }, []);
   const command = (c: Command) => {
     send({ type: 'command', command: c });
@@ -154,12 +168,18 @@ export function App() {
     drawn.current = asked.current;
     setPast(null);
   };
+  /** Another run, live or a replay: the trains of the last are followed and picked out no more. */
+  const letTrainsGo = () => {
+    setFollowing(null);
+    setPickedTrain(null);
+  };
   // The live run's last view, for its speed as a replay takes its place.
   const lastView = useRef<PanelView | null>(null);
   const startReplay = (ask: ReplayAsk) => {
     if (!replaying.current) liveSpeed.current = lastView.current?.speed ?? DEFAULT_SPEED;
     replaying.current = true;
     goLive();
+    letTrainsGo();
     setAsking(false);
     setReplayError(null);
     setReplay({ status: 'running', doneMs: 0, untilMs: 0 });
@@ -174,6 +194,7 @@ export function App() {
   const leaveReplay = () => {
     replaying.current = false;
     goLive();
+    letTrainsGo();
     setReplay(null);
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     send({ type: 'speed', speed: liveSpeed.current });
@@ -194,6 +215,7 @@ export function App() {
         // Backstage's connection follows its system into the new run, but nothing selected does.
         setWant(null);
         setPath(undefined);
+        letTrainsGo();
       } else if (message.type === 'view') {
         const live = message.view;
         lastView.current = live;
@@ -246,6 +268,63 @@ export function App() {
   const replayView = replayed === null ? null : past;
   const shown = replayView ?? past ?? view;
 
+  // ----- what the panel and the close-up ask of each other, and of Backstage -----
+  const selectTrain = (train: TrainId | null) => {
+    setPickedTrain(train);
+    if (train === null) return;
+    setWant(null);
+    setPath(undefined);
+  };
+  const follow = (train: TrainId | null) => {
+    setFollowing(train);
+    if (train === null || train === following) return;
+    const on = shown?.trains.find((t) => t.id === train)?.sections.at(-1);
+    const from = ready?.layout.sections.find((s) => s.id === on)?.area;
+    if (from !== undefined) {
+      analytics.track({ event: 'train_followed', properties: { area: from } });
+    }
+  };
+  const nothingToSelect = (text: string) => {
+    if (view !== null) {
+      addLog([{ at: view.at, kind: 'note', text: `${text}, so Backstage has nothing to select.` }]);
+    }
+  };
+  const inspectArea = (id: AreaId) => {
+    const node = view?.areas[id]?.node ?? null;
+    if (node === null) {
+      const name = ready?.layout.areas.find((a) => a.id === id)?.name ?? id;
+      nothingToSelect(`No interlocking is running for ${name}`);
+      return;
+    }
+    setSystem(node);
+    setWant({ kind: 'area', id });
+  };
+  const inspectTrain = (id: TrainId) => {
+    const found = view?.trains.find((t) => t.id === id);
+    if (found?.node == null) {
+      nothingToSelect(`${found?.headcode ?? id}'s computer isn't running on any node`);
+      return;
+    }
+    setSystem(found.node);
+    setWant({ kind: 'train', id });
+  };
+  // Without a scene laid out, or without WebGL, there's no close-up for the panel to work.
+  const panelCloseUp: PanelCloseUp | undefined =
+    ready === null || ready.closeUp === null || sceneFailed
+      ? undefined
+      : {
+          area: area ?? ready.closeUp.track.boards[0]?.area ?? null,
+          onArea: (picked) => {
+            setFollowing(null);
+            setPickedTrain(null);
+            setArea(picked);
+          },
+          following,
+          onFollow: follow,
+          selected: pickedTrain,
+          onTrain: selectTrain,
+        };
+
   return (
     <main className="site">
       <header className="controls">
@@ -283,6 +362,7 @@ export function App() {
                 onClick={() => {
                   if (!inspecting) analytics.track({ event: 'backstage_opened' });
                   setInspecting(!inspecting);
+                  setTab(inspecting ? 'scene' : 'backstage');
                 }}
               >
                 Backstage
@@ -356,6 +436,7 @@ export function App() {
               log={replayLog(replayed, playback.at)}
               command={command}
               note={() => undefined}
+              closeUp={panelCloseUp}
               violation={violationAt(replayed, playback.at)}
             />
             <Timeline
@@ -383,55 +464,13 @@ export function App() {
             {...(inspecting
               ? {
                   inspect: {
-                    selected: want ?? (selected === undefined ? null : entityOf(selected)),
-                    onArea: (area: AreaId) => {
-                      const node = view.areas[area]?.node ?? null;
-                      const name = ready.layout.areas.find((a) => a.id === area)?.name ?? area;
-                      if (node === null) {
-                        addLog([
-                          {
-                            at: view.at,
-                            kind: 'note',
-                            text: `No interlocking is running for ${name}, so Backstage has nothing to select.`,
-                          },
-                        ]);
-                        return;
-                      }
-                      setSystem(node);
-                      setWant({ kind: 'area', id: area });
-                    },
-                    onTrain: (train: TrainId) => {
-                      const found = view.trains.find((t) => t.id === train);
-                      if (found?.node == null) {
-                        addLog([
-                          {
-                            at: view.at,
-                            kind: 'note',
-                            text: `${found?.headcode ?? train}'s computer isn't running on any node, so Backstage has nothing to select.`,
-                          },
-                        ]);
-                        return;
-                      }
-                      setSystem(found.node);
-                      setWant({ kind: 'train', id: train });
-                    },
+                    selected: want ?? entityAt(selected),
+                    onArea: inspectArea,
+                    onTrain: inspectTrain,
                   },
-                  beside: (
-                    <BackstagePane
-                      hub={hub}
-                      systems={ready.systems}
-                      client={client}
-                      onSystem={(picked) => {
-                        setSystem(picked);
-                        setWant(null);
-                        setPath(undefined);
-                      }}
-                      selected={selected}
-                      onSelect={onSelect}
-                    />
-                  ),
                 }
               : {})}
+            closeUp={panelCloseUp}
           />
           <Timeline
             from={Math.max(0, view.at - ready.keeps)}
@@ -448,7 +487,48 @@ export function App() {
         </>
       )}
       {/* The close-up, once the panel has drawn: it loads Three.js only then (milestone 6). */}
-      {view !== null && ready !== null && <Scene closeUp={ready.closeUp} view={shown} />}
+      {view !== null && ready !== null && (
+        <Space
+          tab={tab}
+          onTab={setTab}
+          scene={
+            <Scene
+              layout={ready.layout}
+              closeUp={ready.closeUp}
+              view={shown}
+              area={area}
+              following={following}
+              selected={pickedTrain}
+              onArea={setArea}
+              onFollow={follow}
+              onSelect={(train) => {
+                selectTrain(train);
+                if (inspecting && train !== null) inspectTrain(train);
+              }}
+              onSeen={onSeen}
+              onFailed={() => {
+                setSceneFailed(true);
+              }}
+            />
+          }
+          backstage={
+            inspecting && replayed === null ? (
+              <BackstagePane
+                hub={hub}
+                systems={ready.systems}
+                client={client}
+                onSystem={(picked) => {
+                  setSystem(picked);
+                  setWant(null);
+                  setPath(undefined);
+                }}
+                selected={selected}
+                onSelect={onSelect}
+              />
+            ) : null
+          }
+        />
+      )}
     </main>
   );
 }
@@ -461,8 +541,8 @@ interface DeskProps {
   readonly note: (text: string) => void;
   /** Backstage's selection, when it's open. */
   readonly inspect?: PanelInspect;
-  /** Backstage, beside the panel and the log, when it's open. */
-  readonly beside?: ReactNode;
+  /** The close-up, when there is one, for the panel to work. */
+  readonly closeUp: PanelCloseUp | undefined;
   /** What a replayed run's violation is about, drawn on the panel. */
   readonly violation?: ViolationAbout | undefined;
 }
@@ -471,7 +551,7 @@ interface DeskProps {
  * The panel, worked by clicks and the keyboard, with its faults, and the nodes, to kill and start,
  * and the log beside it. A view from the past is drawn read only: nothing on it can be worked.
  */
-function Desk({ ready, view, log, command, note, inspect, beside, violation }: DeskProps) {
+function Desk({ ready, view, log, command, note, inspect, closeUp, violation }: DeskProps) {
   const { layout } = ready;
   const picking = useRoutePicking(
     layout,
@@ -483,13 +563,14 @@ function Desk({ ready, view, log, command, note, inspect, beside, violation }: D
     { cancelByClick: true },
   );
   return (
-    <div className={`desk${view.live ? '' : ' past'}${beside === undefined ? '' : ' inspecting'}`}>
+    <div className={`desk${view.live ? '' : ' past'}`}>
       {view.live ? (
         <Panel
           layout={layout}
           view={view}
           picking={picking}
           {...(inspect === undefined ? {} : { inspect })}
+          {...(closeUp === undefined ? {} : { closeUp })}
           faults={{
             onTrackCircuit: (section, failed) => {
               command({ type: 'failTrackCircuit', section, failed });
@@ -503,7 +584,12 @@ function Desk({ ready, view, log, command, note, inspect, beside, violation }: D
           }}
         />
       ) : (
-        <Panel layout={layout} view={view} {...(violation === undefined ? {} : { violation })} />
+        <Panel
+          layout={layout}
+          view={view}
+          {...(closeUp === undefined ? {} : { closeUp })}
+          {...(violation === undefined ? {} : { violation })}
+        />
       )}
       <aside>
         <h2>Nodes</h2>
@@ -520,7 +606,6 @@ function Desk({ ready, view, log, command, note, inspect, beside, violation }: D
         />
         <Log entries={log} dayStartsAt={ready.dayStartsAt} layout={layout} />
       </aside>
-      {beside}
     </div>
   );
 }

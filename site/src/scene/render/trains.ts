@@ -437,6 +437,32 @@ export function buildTrains(
   const sparks = new Sparks(k, 400);
   root.add(sparks.mesh);
 
+  // Three.js drops a shader once nothing uses it, and a display's goes with its train. So with no
+  // train on the railway the next one compiled it again, a frame of about 95 ms (decision 0008,
+  // T6). These keep each of a unit's shaders in use from the board's first frame to its last, and
+  // draw nothing: each is a point, scaled to nothing.
+  const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+  blank.colorSpace = THREE.SRGBColorSpace;
+  blank.needsUpdate = true;
+  const spare = k.own(new THREE.MeshBasicMaterial({ map: k.own(blank) }));
+  const point = k.own(boxAt(1, 1, 1, 0, 0, 0));
+  const painting = k.own(painted([[point.clone(), night.unit]]));
+  const kept = [
+    new THREE.Mesh(displayShape, spare),
+    new THREE.Mesh(painting, body),
+    new THREE.Mesh(point, lit),
+    new THREE.Mesh(point, white),
+    new THREE.Mesh(point, red),
+  ];
+  for (const m of kept) {
+    m.scale.setScalar(0);
+    m.frustumCulled = false;
+    m.castShadow = m.material === body;
+    m.receiveShadow = m.material === body;
+    root.add(dyn(m));
+  }
+  const nowhere = new THREE.Matrix4().makeScale(0, 0, 0);
+
   const trains = new Map<TrainId, Drawn>();
 
   const lamps = (material: THREE.Material): THREE.Group => {
@@ -572,6 +598,7 @@ export function buildTrains(
         seen.add(value.id);
         showTrain(made(value), value);
       }
+      if (axleCount === 0) wheels.setMatrixAt(axleCount++, nowhere);
       wheels.count = axleCount;
       wheels.instanceMatrix.needsUpdate = true;
       for (const [id, t] of trains) {

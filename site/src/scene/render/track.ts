@@ -38,7 +38,7 @@ const PLATFORM_EDGE = 1.0;
 const PLATFORM_WIDTH = 2.2;
 
 type Point = readonly [number, number];
-type Profile = [number, number][];
+export type Profile = [number, number][];
 
 /** What the scene drives on the track: each turnout's blades and each signal's lamps. */
 export interface TrackParts {
@@ -51,7 +51,7 @@ export interface TrackParts {
 }
 
 /** A section's path as frames: a point, its unit tangent and its normal, to the left of travel. */
-interface Frame {
+export interface Frame {
   readonly x: number;
   readonly z: number;
   readonly tx: number;
@@ -60,7 +60,7 @@ interface Frame {
   readonly nz: number;
 }
 
-function framesOf(samples: readonly Point[]): Frame[] {
+export function framesOf(samples: readonly Point[]): Frame[] {
   return samples.map(([x, z], i) => {
     const a = samples[Math.max(0, i - 1)] ?? [x, z];
     const b = samples[Math.min(samples.length - 1, i + 1)] ?? [x, z];
@@ -73,7 +73,11 @@ function framesOf(samples: readonly Point[]): Frame[] {
 }
 
 /** Sweeps a cross-section, across and up, along a path's frames, as Little Railway's `sweep`. */
-function sweep(frames: readonly Frame[], profile: Profile, closed = false): THREE.BufferGeometry {
+export function sweep(
+  frames: readonly Frame[],
+  profile: Profile,
+  closed = false,
+): THREE.BufferGeometry {
   const pos: number[] = [];
   const uv: number[] = [];
   const m = profile.length;

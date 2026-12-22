@@ -7,11 +7,13 @@
 // about half the density, and draws about as many triangles (milestone 6, "Keeping the frame
 // rate").
 import * as THREE from 'three';
-import type { BoardSpec, SceneValues } from '../model/index.ts';
+import type { SectionId } from 'signal-box';
+import type { Belief, BoardSpec, SceneValues } from '../model/index.ts';
 import { Animals } from './animals.ts';
 import { Ground } from './ground.ts';
 import { bake, grp, Kit, TAU, type Quality } from './kit.ts';
 import { Nature, type Pond } from './nature.ts';
+import { buildOverlay } from './overlay.ts';
 import { night } from './palette.ts';
 import { Buildings } from './scenery.ts';
 import { buildTrack, type TrackParts } from './track.ts';
@@ -26,6 +28,10 @@ export interface Board {
   readonly track: TrackParts | null;
   /** Draws the railway on it as the values have it: trains, blades and lamps (decision 0029). */
   show(values: SceneValues | null): void;
+  /** Tints its track as the interlocking believes it, or not at all for null (T6). */
+  tint(belief: Readonly<Record<SectionId, Belief>> | null): void;
+  /** The tints it drew last, for the probe. */
+  tints(): Readonly<Record<SectionId, Belief>> | null;
   /** The trains it drew last, for the probe. */
   trains(): readonly TrainsDrawn[];
   /**
@@ -36,8 +42,11 @@ export interface Board {
     readonly lamps: readonly THREE.Vector3[];
     readonly heads: readonly THREE.Vector3[];
   };
-  /** Steps everything on the board that moves, to the scene's ambient time. */
-  tick(dt: number, time: number): void;
+  /**
+   * Steps everything on the board that moves, to the scene's ambient time. `still` holds what
+   * moves of itself, the trees and the animals, for a visitor who asks for less motion.
+   */
+  tick(dt: number, time: number, still?: boolean): void;
   /** Disposes every geometry, material and texture the board made. */
   dispose(): void;
 }
@@ -353,6 +362,9 @@ export function buildBoard(spec: BoardSpec, quality: Quality): Board {
       ? null
       : buildTrains(k, root, spec.track.area, spec.metresPerUnit ?? DEFAULT_SCALE);
 
+  // ----- the overlay, for what the interlocking believes, off until it's asked for -----
+  const overlay = spec.track === undefined ? null : buildOverlay(k, root, spec.track);
+
   // ----- the lamps' places, left by the bake, where the scene may put a real light -----
   root.updateMatrixWorld(true);
   const lamps: THREE.Vector3[] = [];
@@ -377,11 +389,16 @@ export function buildBoard(spec: BoardSpec, quality: Quality): Board {
         if (lamp !== lamps.lit) lamps.set(lamp);
       }
     },
+    tint(belief) {
+      overlay?.show(belief);
+    },
+    tints: () => overlay?.drawn() ?? null,
     trains: () => trains?.drawn() ?? [],
     lightSpots: () => ({ lamps, heads: trains?.headlights() ?? [] }),
-    tick(dt, time) {
-      k.wind.value = time;
+    tick(dt, time, still = false) {
       trains?.tick(dt);
+      if (still) return;
+      k.wind.value = time;
       for (const f of k.ticks) f(dt, time);
     },
     dispose() {

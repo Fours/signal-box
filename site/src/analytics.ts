@@ -2,7 +2,7 @@
 // it stays off the critical path of every page. The automatic pageview fires at init, so the first
 // view is still captured, a moment after the first render. Beside pageviews, a few events with no
 // personal data: a route set by hand, a fault started, Backstage opened, the timeline scrubbed, a
-// replay opened.
+// replay opened, an area seen up close, a train followed.
 //
 // No DOM or Vite types here, so the tests can run it under Node. browser-analytics.ts fills in the
 // environment from the page and the build.
@@ -31,6 +31,11 @@ export type SiteEvent =
   | { readonly event: 'backstage_opened'; readonly properties?: undefined }
   | { readonly event: 'timeline_scrubbed'; readonly properties?: undefined }
   | { readonly event: 'replay_opened'; readonly properties: ReplayProperties }
+  /** An area's board on screen in the close-up, once a visit, and a train followed, from where. */
+  | {
+      readonly event: 'scene_area_viewed' | 'train_followed';
+      readonly properties: { readonly area: string };
+    }
   /** A lie, a lost count or an obstruction made on the panel (milestone 5): its kind, never where. */
   | { readonly event: 'lie_made'; readonly properties: { readonly kind: PanelFaultKind } };
 

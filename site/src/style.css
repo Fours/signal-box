@@ -517,7 +517,8 @@ button:focus-visible {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 420px;
+  /* Short, and scrolled, so a long log doesn't push the close-up away from the panel. */
+  max-height: 150px;
   overflow-y: auto;
   font-size: 12px;
 }
@@ -675,15 +676,31 @@ button:focus-visible {
 }
 
 /*
- * Backstage, when it's open: the network is wide and short, so the panel keeps the full width,
- * and Backstage sits beside the nodes and the log under it, scrolling within its own height.
+ * The space under the panel: the 3D close-up, or, with Backstage open, the two as tabs, each the
+ * full width, since the network is wide and short. Backstage scrolls within its own height.
  */
-.desk.inspecting {
-  grid-template-columns: 220px minmax(0, 1fr);
+.space {
+  margin-top: 12px;
 }
 
-.desk.inspecting > .panel {
-  grid-column: 1 / -1;
+.space-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.space-tabs [role='tab'] {
+  border-color: transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.space-tabs [role='tab'][aria-selected='true'] {
+  color: var(--fg);
+  border-bottom-color: var(--authority);
 }
 
 .backstage-pane {
@@ -742,6 +759,16 @@ button:focus-visible {
 .area-label:focus-visible .area-hit {
   stroke: var(--rule);
   stroke-width: 0.06;
+}
+
+/* The area the close-up shows, marked on the panel's top margin. */
+.area-label .in-view-mark {
+  fill: var(--authority);
+}
+
+.train.followed .box {
+  stroke: var(--authority);
+  stroke-width: 0.14;
 }
 
 .area-label.selected .area-hit {
@@ -903,7 +930,6 @@ button:focus-visible {
  */
 .scene {
   position: relative;
-  margin-top: 12px;
   height: 560px;
   border: 1px solid var(--rule);
   border-radius: 6px;
@@ -927,4 +953,72 @@ button:focus-visible {
   margin: 0;
   max-width: 60ch;
   color: var(--muted);
+}
+
+/* Dragged to walk round the board, so a touch or a drag on it isn't the page's. */
+.scene-view[tabindex] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.scene-view[tabindex]:active {
+  cursor: grabbing;
+}
+
+.scene-view.on-train {
+  cursor: pointer;
+}
+
+.scene-view:focus-visible {
+  outline: 2px solid var(--authority);
+  outline-offset: -2px;
+}
+
+/* What's in view and how it's drawn, over the scene's top left, and what's hovered, under it. */
+.scene-bar {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  pointer-events: none;
+}
+
+.scene-bar > * {
+  pointer-events: auto;
+}
+
+.scene-bar h2 {
+  margin: 0;
+}
+
+.scene-bar label,
+.scene-words {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+}
+
+.scene-zoom {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.scene-zoom button {
+  min-width: 28px;
+}
+
+.scene-words {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  margin: 0;
+  color: var(--muted);
+  pointer-events: none;
 }

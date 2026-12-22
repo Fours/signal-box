@@ -1,0 +1,205 @@
+{
+  "date": "2026-12-22",
+  "machine": "Apple M5 Pro",
+  "browser": "Chromium 159.0.8154.6",
+  "command": "npm run measure:scene",
+  "size": {
+    "css": [1566, 560],
+    "drawn": [3132, 1120],
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)"
+  },
+  "counts": [
+    {
+      "area": "junction",
+      "full": {
+        "triangles": 2095402,
+        "shadows": 1856688,
+        "meshes": 233,
+        "units": 0
+      }
+    },
+    {
+      "area": "single",
+      "full": {
+        "triangles": 2310844,
+        "shadows": 2067530,
+        "meshes": 237,
+        "units": 0
+      }
+    },
+    {
+      "area": "terminus",
+      "full": {
+        "triangles": 1961698,
+        "shadows": 1728488,
+        "meshes": 243,
+        "units": 0
+      }
+    }
+  ],
+  "boards": [
+    {
+      "area": "junction",
+      "buildMs": 342,
+      "buildLongFrames": [
+        [-1111, 86],
+        [-1022, 1020]
+      ],
+      "frames": 1620,
+      "fps": 107,
+      "meanMs": 9.3,
+      "p99Ms": 10.9,
+      "worstMs": 25.7,
+      "longFrames": [],
+      "drawn": {
+        "triangles": 7880155,
+        "calls": 911,
+        "boardTriangles": 2102566,
+        "boardShadows": 1863668,
+        "unitTriangles": 7164,
+        "units": 2,
+        "lights": 4,
+        "shadow": {
+          "width": 152.30810546875,
+          "height": 92.5654296875,
+          "texel": 0.03759765625
+        }
+      }
+    },
+    {
+      "area": "single",
+      "buildMs": 363,
+      "buildLongFrames": [[9, 396]],
+      "frames": 1527,
+      "fps": 100.8,
+      "meanMs": 9.9,
+      "p99Ms": 11.4,
+      "worstMs": 27.2,
+      "longFrames": [],
+      "drawn": {
+        "triangles": 8760227,
+        "calls": 911,
+        "boardTriangles": 2314460,
+        "boardShadows": 2071054,
+        "unitTriangles": 3616,
+        "units": 1,
+        "lights": 4,
+        "shadow": {
+          "width": 173.54736328125,
+          "height": 99.20654296875,
+          "texel": 0.042724609375
+        }
+      }
+    },
+    {
+      "area": "terminus",
+      "buildMs": 325,
+      "buildLongFrames": [[10, 366]],
+      "frames": 1745,
+      "fps": 115.4,
+      "meanMs": 8.7,
+      "p99Ms": 10.2,
+      "worstMs": 10.9,
+      "longFrames": [],
+      "drawn": {
+        "triangles": 7375819,
+        "calls": 921,
+        "boardTriangles": 1961842,
+        "boardShadows": 1728632,
+        "unitTriangles": 144,
+        "units": 0,
+        "lights": 4,
+        "shadow": {
+          "width": 124.06201171875,
+          "height": 78.380859375,
+          "texel": 0.03076171875
+        }
+      }
+    }
+  ],
+  "moves": [
+    {
+      "area": "junction",
+      "worstMs": 13.5,
+      "longFrames": []
+    },
+    {
+      "area": "single",
+      "worstMs": 26.7,
+      "longFrames": []
+    },
+    {
+      "area": "terminus",
+      "worstMs": 10.9,
+      "longFrames": []
+    },
+    {
+      "area": "junction",
+      "worstMs": 10.9,
+      "longFrames": []
+    },
+    {
+      "area": "single",
+      "worstMs": 12.4,
+      "longFrames": []
+    },
+    {
+      "area": "terminus",
+      "worstMs": 26.9,
+      "longFrames": []
+    }
+  ],
+  "following": {
+    "area": "single",
+    "frames": 2622,
+    "fps": 173.4,
+    "meanMs": 5.8,
+    "p99Ms": 7.3,
+    "worstMs": 11.9,
+    "longFrames": [],
+    "drawn": {
+      "triangles": 8404811,
+      "calls": 363,
+      "boardTriangles": 2316330,
+      "boardShadows": 2070986,
+      "unitTriangles": 3548,
+      "units": 1,
+      "lights": 4,
+      "shadow": {
+        "width": 87.500732421875,
+        "height": 34.98291015625,
+        "texel": 0.021728515625
+      }
+    }
+  },
+  "kept": [
+    {
+      "area": "junction",
+      "bytes": 137810572
+    },
+    {
+      "area": "single",
+      "bytes": 148553376
+    },
+    {
+      "area": "terminus",
+      "bytes": 132636782
+    }
+  ],
+  "builtOnMoving": 0,
+  "fast": {
+    "area": "junction",
+    "asked": 256,
+    "rates": [
+      256, 255.2, 254.7, 254.9, 255, 255.1, 255.1, 256, 256, 256, 256, 256, 254.1, 256, 254
+    ],
+    "min": 254,
+    "median": 255.2,
+    "frames": 1619,
+    "fps": 107.1,
+    "meanMs": 9.3,
+    "p99Ms": 11.3,
+    "worstMs": 26.3,
+    "longFrames": []
+  }
+}

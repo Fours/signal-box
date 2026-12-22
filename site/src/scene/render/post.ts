@@ -101,6 +101,16 @@ class ScenePass extends Pass {
     this.quad.render(renderer);
   }
 
+  /** Compiles every material in the scene for this pass's target, the hidden ones too. */
+  warm(renderer: THREE.WebGLRenderer): void {
+    renderer.setRenderTarget(this.rt);
+    renderer.compile(this.scene, this.camera);
+    renderer.setRenderTarget(null);
+    // Three.js reads a shader's log the first time it's drawn with, which waits for every frame
+    // the GPU has queued. Asked for now, it waits once, while the board is being built.
+    for (const program of renderer.info.programs ?? []) program.getUniforms();
+  }
+
   override dispose(): void {
     this.rt.dispose();
     this.copy.dispose();
@@ -246,6 +256,11 @@ export interface Post {
   readonly excludeFromAO: THREE.Object3D[];
   render(time: number, focus: number): void;
   resize(w: number, h: number, pixelRatio: number): void;
+  /**
+   * Compiles every shader the scene can draw with, what's hidden or out of view now included, and
+   * waits for them, so no later frame does, which would take it about 95 ms (decision 0008).
+   */
+  warm(): void;
   dispose(): void;
 }
 
@@ -266,7 +281,7 @@ export function createPost(
     return pass;
   };
 
-  add(new ScenePass(scene, camera, full ? 4 : 0));
+  const main = add(new ScenePass(scene, camera, full ? 4 : 0));
   const excludeFromAO: THREE.Object3D[] = [];
   let gtao: GTAOPass | null = null;
   let tiltShift: TiltShiftPass | null = null;
@@ -317,6 +332,9 @@ export function createPost(
       composer.setSize(w, h);
       // Occlusion is the dearest pass, and at half resolution looks the same once denoised.
       gtao?.setSize(Math.round(w * pixelRatio * 0.5), Math.round(h * pixelRatio * 0.5));
+    },
+    warm() {
+      main.warm(renderer);
     },
     dispose() {
       for (const pass of passes) pass.dispose();

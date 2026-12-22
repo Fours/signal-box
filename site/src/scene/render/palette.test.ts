@@ -75,7 +75,9 @@ describe("the scene's palette", () => {
   });
 
   it('derives every colour it exports from a token', () => {
-    const values = Object.values(night).flatMap((v) => (Array.isArray(v) ? v : [v]) as unknown[]);
+    const values = Object.values(night).flatMap((v) =>
+      typeof v === 'object' ? (Object.values(v) as unknown[]) : [v],
+    );
     for (const value of values) {
       expect(typeof value).toBe('number');
       expect(value).toBeGreaterThanOrEqual(0);
@@ -83,6 +85,15 @@ describe("the scene's palette", () => {
     }
     // The warm note is the token's own, and the lamps glow in it.
     expect(night.window).toBe(token('life'));
+    // The overlay's tints are the panel's colours as they are, not mixed with anything.
+    expect(night.tint).toEqual({
+      clear: token('track'),
+      locked: token('locked'),
+      occupied: token('occupied'),
+      unknown: token('unknown'),
+      suspect: token('suspect'),
+      lie: token('lie'),
+    });
   });
 
   it('mixes, scales and writes out colours', () => {

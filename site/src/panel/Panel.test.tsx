@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import network from '../../../layouts/network.json' with { type: 'json' };
 import { Clock, Dispatcher, NodeList, SpeedControl } from './Controls.tsx';
 import { endAt } from './geometry.ts';
-import { Panel } from './Panel.tsx';
+import { Panel, type PanelCloseUp } from './Panel.tsx';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -366,5 +366,109 @@ describe('the panel beside Backstage', () => {
     });
     expect(container.querySelector('[data-area-label="single"]')?.hasAttribute('role')).toBe(false);
     expect(container.querySelector('.area-hit')).toBeNull();
+  });
+});
+
+describe('the close-up, worked from the panel', () => {
+  const asked: string[] = [];
+  const closeUp = (over: Partial<PanelCloseUp> = {}): PanelCloseUp => ({
+    area: 'junction',
+    onArea: (area) => asked.push(`area ${area}`),
+    following: null,
+    onFollow: (id) => asked.push(`follow ${String(id)}`),
+    selected: null,
+    onTrain: (id) => asked.push(`train ${id}`),
+    ...over,
+  });
+  const faults = {
+    onRadio: () => undefined,
+    onTrackCircuit: () => undefined,
+    onFault: () => undefined,
+  };
+  const draw = (element: React.ReactElement) => {
+    act(() => {
+      root.render(element);
+    });
+  };
+  const click = (selector: string) => {
+    act(() => {
+      container.querySelector(selector)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+  };
+  beforeEach(() => {
+    asked.length = 0;
+  });
+
+  it('brings an area into view from its name, in a past view too, and marks the one in view', () => {
+    draw(<Panel layout={layout} view={{ ...quiet(), live: false }} closeUp={closeUp()} />);
+    // Something in it can be pressed, so it's no picture, whose children assistive tech can't see.
+    expect(container.querySelector('svg')?.getAttribute('role')).toBe('group');
+    const label = container.querySelector('[data-area-label="single"]');
+    expect(label?.getAttribute('aria-label')).toBe(
+      'Single line: its interlocking runs on node-2. Click to see it up close.',
+    );
+    click('[data-area-label="single"]');
+    expect(asked).toEqual(['area single']);
+    const inView = () =>
+      [...container.querySelectorAll('[data-in-view]')].map((e) =>
+        e.getAttribute('data-area-label'),
+      );
+    expect(inView()).toEqual(['junction']);
+    draw(<Panel layout={layout} view={quiet()} closeUp={closeUp({ area: 'terminus' })} />);
+    expect(inView()).toEqual(['terminus']);
+  });
+
+  it('selects the area in Backstage with the same click, when that is open', () => {
+    draw(
+      <Panel
+        layout={layout}
+        view={quiet()}
+        closeUp={closeUp()}
+        inspect={{
+          selected: null,
+          onArea: (area) => asked.push(`inspect ${area}`),
+          onTrain: () => undefined,
+        }}
+      />,
+    );
+    expect(container.querySelector('[data-area-label="single"]')?.getAttribute('aria-label')).toBe(
+      'Single line: its interlocking runs on node-2. Click to see it up close and select it in Backstage.',
+    );
+    click('[data-area-label="single"]');
+    expect(asked).toEqual(['area single', 'inspect single']);
+  });
+
+  it('follows a train from its menu, or stops, and marks the train followed or picked out', () => {
+    const view = { ...quiet(), trains: [train({})] };
+    draw(<Panel layout={layout} view={view} closeUp={closeUp()} faults={faults} />);
+    click('[data-train="u1"]');
+    expect(container.querySelector('[data-follow]')?.textContent).toBe('Follow it up close');
+    click('[data-follow]');
+    // The menu has done its work.
+    expect(container.querySelector('[data-follow]')).toBeNull();
+    draw(
+      <Panel
+        layout={layout}
+        view={view}
+        closeUp={closeUp({ following: 'u1', selected: 'u1' })}
+        faults={faults}
+      />,
+    );
+    const box = container.querySelector('[data-train="u1"]');
+    expect(box?.hasAttribute('data-followed')).toBe(true);
+    expect(box?.hasAttribute('data-selected')).toBe(true);
+    click('[data-train="u1"]');
+    expect(container.querySelector('[data-follow]')?.textContent).toBe('Stop following it');
+    click('[data-follow]');
+    expect(asked).toEqual(['train u1', 'follow u1', 'train u1', 'follow null']);
+  });
+
+  it('offers no close-up without one', () => {
+    draw(<Panel layout={layout} view={{ ...quiet(), trains: [train({})] }} faults={faults} />);
+    expect(container.querySelector('svg')?.getAttribute('role')).toBe('img');
+    expect(container.querySelector('[data-in-view]')).toBeNull();
+    click('[data-train="u1"]');
+    expect(container.querySelector('[data-radio]')).not.toBeNull();
+    expect(container.querySelector('[data-follow]')).toBeNull();
   });
 });

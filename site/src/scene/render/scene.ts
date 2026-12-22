@@ -8,14 +8,23 @@
 // moon for the key, so there's still a shadow to read the board by, and a rim of sky behind.
 import * as THREE from 'three';
 import type { AreaId, Aspect, PointsId, SectionId, SignalId } from 'signal-box';
-import type { BoardSpec, SceneValues } from '../model/index.ts';
+import {
+  WHOLE,
+  wholeDistance,
+  type Belief,
+  type BoardSpec,
+  type CameraView,
+  type Point3,
+  type Ray,
+  type SceneValues,
+} from '../model/index.ts';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildBoard, type Board } from './board.ts';
-import type { TrainsDrawn } from './trains.ts';
 import { clamp, type Quality } from './kit.ts';
 import { night } from './palette.ts';
 import { createPost } from './post.ts';
 import { fitShadow, footprint, type ShadowFit } from './shadow.ts';
+import type { TrainsDrawn } from './trains.ts';
 import { MOON_DIR } from './trees.ts';
 
 export type { BoardSpec };
@@ -34,6 +43,8 @@ export interface BoardInfo {
   /** Each set of points' blades, and each signal's lit lamp, as drawn last frame. */
   readonly blades: Readonly<Record<PointsId, number>>;
   readonly lamps: Readonly<Record<SignalId, Aspect>>;
+  /** What each section is tinted, as drawn last frame, or null with the overlay off. */
+  readonly tints: Readonly<Record<SectionId, Belief>> | null;
   /** What it draws, counted over its meshes: in one pass, and of that what casts shadows. */
   readonly count: BoardCount;
 }
@@ -56,11 +67,26 @@ export interface KeptBoard {
 export interface SceneOptions {
   readonly quality: Quality;
   readonly board: BoardSpec;
-  /**
-   * What the railway looks like now, asked each frame: the adapter's values, from the views
-   * (decision 0029), or null before there are any. The scene keeps nothing of the railway's own.
-   */
-  readonly values?: () => SceneValues | null;
+  /** What to draw now, asked each frame. The scene keeps nothing of the railway's own. */
+  readonly frame?: () => Frame;
+}
+
+/** What one frame draws, and from where. */
+export interface Frame {
+  /** The adapter's values, from the views (decision 0029), or null before there are any. */
+  readonly values: SceneValues | null;
+  /** What the overlay tints the track, or null with it off. */
+  readonly belief: Readonly<Record<SectionId, Belief>> | null;
+  /** Where to look from. The camera eases there. */
+  readonly look: CameraView;
+  /** Whether it's following a train, so keeps up with it rather than drifting after it. */
+  readonly following: boolean;
+}
+
+/** How the camera comes to a board: from over a portal, or, for `cut`, by being there already. */
+export interface Coming {
+  readonly from: Pick<CameraView, 'at' | 'zoom'> | null;
+  readonly cut: boolean;
 }
 
 /** What a renderer has on the GPU, by its own counts, and what its last frame drew. */
@@ -91,6 +117,16 @@ export interface SceneProbe {
   hold(time: number | null): void;
   /** Draws one frame now, and returns a hash of its pixels and how much they vary. */
   snapshot(): { readonly hash: string; readonly spread: number };
+  /** Where the camera is, as it eases: how far off, and the point of the board it looks at. */
+  camera(): {
+    readonly distance: number;
+    readonly whole: number;
+    readonly at: readonly [number, number];
+    readonly round: number;
+    readonly tilt: number;
+  };
+  /** Where a point of the scene is on the page, in CSS pixels from the canvas's top left. */
+  onPage(point: Point3): readonly [number, number];
   /** The values the last frame drew, as the adapter gave them. */
   values(): SceneValues | null;
   /** Builds a board at `quality`, apart from the scene, counts what it would draw, and drops it. */
@@ -98,7 +134,14 @@ export interface SceneProbe {
 }
 
 export interface SceneHandle {
-  setBoard(spec: BoardSpec): void;
+  /** Draws a board from now on, kept from before or built, with the camera coming to it. */
+  setBoard(spec: BoardSpec, coming?: Coming): void;
+  /** The ray from the camera through a point of the canvas, in CSS pixels from its top left. */
+  ray(x: number, y: number): Ray;
+  /** Where a ray meets the ground, on the board, or null if it doesn't. */
+  ground(ray: Ray): readonly [number, number] | null;
+  /** Holds what moves of itself, the trees, the animals and the camera's sway, or lets it go. */
+  setStill(still: boolean): void;
   readonly probe: SceneProbe;
   dispose(): void;
 }
@@ -111,8 +154,15 @@ export interface SceneHandle {
  */
 export const REAL_LIGHTS = 4;
 
-/** The camera's heights over the board, from low to high, as Little Railway's. */
-const ELEVATIONS = [0.42, 0.62, 0.9] as const;
+/** How fast the camera eases to where it should be, a second, and to a train it's following. */
+const EASE = 3.2;
+const KEEP_UP = 10;
+/** How many pixels off a thing the pointer may be, and still be on it. */
+const SPARE_PX = 7;
+/** The height of the point the camera looks at. */
+const LOOK_UP = 1;
+/** What a scene with nothing to ask draws: a board on its own. */
+const NOTHING: Frame = { values: null, belief: null, look: WHOLE, following: false };
 
 export function mountScene(container: HTMLElement, options: SceneOptions): SceneHandle {
   const { quality } = options;
@@ -159,8 +209,9 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
   });
 
   const camera = new THREE.PerspectiveCamera(24, 1, 10, 700);
-  const rig = { side: 0, tilt: 1, az: Math.PI / 4, el: ELEVATIONS[1] as number, dist: 0 };
-  const target = new THREE.Vector3(0, 1.0, 0.5);
+  /** Where the camera is, easing to where the frame looks from. A distance of 0 is not yet set. */
+  const rig = { az: WHOLE.round, el: WHOLE.tilt, dist: 0 };
+  const target = new THREE.Vector3(0, LOOK_UP, 0);
   const post = createPost(renderer, scene, camera, quality);
 
   // Each area's board is kept once built, so moving back to it is instant. A board with no track
@@ -170,13 +221,14 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
   const kept = new Map<AreaId, Board>();
   let builds = 0;
   let buildMs = 0;
-  const setBoard = (next: BoardSpec) => {
+  const setBoard = (next: BoardSpec, coming?: Coming) => {
     if (board !== null) {
       if ([...kept.values()].includes(board)) board.root.removeFromParent();
       else board.dispose();
     }
     const area = next.track?.area;
     let b = area === undefined ? undefined : kept.get(area);
+    const fresh = b === undefined;
     if (b === undefined) {
       const started = performance.now();
       b = buildBoard(next, quality);
@@ -187,6 +239,13 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
     board = b;
     spec = next;
     scene.add(b.root);
+    if (fresh) post.warm();
+    if (coming === undefined) return;
+    if (coming.cut) rig.dist = 0;
+    else if (coming.from !== null) {
+      target.set(coming.from.at[0], LOOK_UP, coming.from.at[1]);
+      rig.dist = wholeOff() * coming.from.zoom;
+    }
   };
   const dropBoard = () => {
     if (board !== null && ![...kept.values()].includes(board)) board.dispose();
@@ -230,6 +289,8 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
   let height = 1;
   let scale = 1;
   const resize = () => {
+    // Behind Backstage's tab it has no size, and keeps the one it had.
+    if (container.clientWidth === 0 || container.clientHeight === 0) return;
     width = Math.max(1, container.clientWidth);
     height = Math.max(1, container.clientHeight);
     camera.aspect = width / height;
@@ -243,21 +304,23 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
   observer.observe(container);
   resize();
 
-  const fitDistance = () => {
-    const [w, d] = spec?.size ?? [58, 45];
-    const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    return Math.max((w + 8) / (2 * t * camera.aspect), (d * 0.9) / (2 * t));
-  };
+  /** How far off the whole of the board drawn is. */
+  const wholeOff = () =>
+    wholeDistance(spec?.size ?? [58, 45], THREE.MathUtils.degToRad(camera.fov), camera.aspect);
 
-  /** Moves the camera toward where the rig wants it, by `k` of the way: 1 snaps it there. */
-  const aim = (time: number, k: number) => {
-    rig.az += (Math.PI / 4 + (rig.side * Math.PI) / 2 + Math.sin(time * 0.17) * 0.035 - rig.az) * k;
-    const el = ELEVATIONS[rig.tilt] ?? ELEVATIONS[1];
-    rig.el += (el + Math.sin(time * 0.23) * 0.012 - rig.el) * k;
-    const want = fitDistance();
-    if (Number.isFinite(want))
-      rig.dist =
-        rig.dist > 0 && Number.isFinite(rig.dist) ? rig.dist + (want - rig.dist) * k : want;
+  /**
+   * Moves the camera toward where the frame looks from, over `dt` seconds, or straight there for
+   * null. It sways a little, less the nearer it is.
+   */
+  const aim = (time: number, look: CameraView, following: boolean, dt: number | null) => {
+    const ease = (rate: number) => (dt === null || rig.dist <= 0 ? 1 : 1 - Math.exp(-dt * rate));
+    const k = ease(EASE);
+    const keep = ease(following ? KEEP_UP : EASE);
+    rig.az += (look.round + Math.sin(time * 0.17) * 0.035 * look.zoom - rig.az) * k;
+    rig.el += (look.tilt + Math.sin(time * 0.23) * 0.012 * look.zoom - rig.el) * k;
+    target.x += (look.at[0] - target.x) * keep;
+    target.z += (look.at[1] - target.z) * keep;
+    rig.dist += (wholeOff() * look.zoom - rig.dist) * k;
     camera.position.set(
       target.x + Math.sin(rig.az) * Math.cos(rig.el) * rig.dist,
       target.y + Math.sin(rig.el) * rig.dist,
@@ -269,11 +332,14 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
   let ambient = 0;
   let frames = 0;
   let shown: SceneValues | null = null;
-  const draw = (dt: number, k: number) => {
-    shown = options.values?.() ?? null;
-    board?.show(shown);
-    board?.tick(dt, ambient);
-    aim(ambient, k);
+  let still = false;
+  const draw = (dt: number, snap = false) => {
+    const { values, belief, look, following } = options.frame?.() ?? NOTHING;
+    shown = values;
+    board?.show(values);
+    board?.tint(belief);
+    board?.tick(dt, ambient, still);
+    aim(ambient, look, following, snap ? null : dt);
     fitMoon();
     light();
     renderer.info.reset();
@@ -299,8 +365,8 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
         resize();
       }
     }
-    ambient += dt;
-    draw(dt, 1 - Math.exp(-dt * 3.2));
+    if (!still) ambient += dt;
+    draw(dt);
   };
   const run = () => {
     const go = onScreen && !held && document.visibilityState === 'visible';
@@ -341,6 +407,7 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
               lamps: Object.fromEntries(
                 [...(board?.track?.signals ?? [])].map(([id, s]) => [id, s.lit]),
               ),
+              tints: board?.tints() ?? null,
               count: board === null ? EMPTY_COUNT : countOf(board.root),
             },
       lights: lit,
@@ -353,6 +420,18 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
     build: setBoard,
     drop: dropBoard,
     values: () => shown,
+    camera: () => ({
+      distance: rig.dist,
+      whole: wholeOff(),
+      at: [target.x, target.z],
+      round: rig.az,
+      tilt: rig.el,
+    }),
+    onPage([x, up, y]) {
+      camera.updateMatrixWorld();
+      const p = new THREE.Vector3(x, up, y).project(camera);
+      return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height];
+    },
     countBoard(spec, q) {
       const b = buildBoard(spec, q);
       const count = countOf(b.root);
@@ -365,7 +444,7 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
       run();
     },
     snapshot() {
-      draw(0, 1);
+      draw(0, true);
       const gl = renderer.getContext();
       const w = gl.drawingBufferWidth;
       const h = gl.drawingBufferHeight;
@@ -377,6 +456,26 @@ export function mountScene(container: HTMLElement, options: SceneOptions): Scene
 
   return {
     setBoard,
+    ray(x, y) {
+      camera.updateMatrixWorld();
+      const from = camera.position;
+      const p = new THREE.Vector3((x / width) * 2 - 1, 1 - (y / height) * 2, 0.5);
+      p.unproject(camera).sub(from).normalize();
+      const pixel = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / height;
+      return {
+        from: [from.x, from.y, from.z],
+        toward: [p.x, p.y, p.z],
+        spread: pixel * SPARE_PX,
+      };
+    },
+    ground({ from, toward }) {
+      if (toward[1] >= -1e-6) return null;
+      const t = -from[1] / toward[1];
+      return [from[0] + toward[0] * t, from[2] + toward[2] * t];
+    },
+    setStill(on) {
+      still = on;
+    },
     probe,
     dispose() {
       renderer.setAnimationLoop(null);

@@ -268,15 +268,23 @@ export function PointsFaults(
   );
 }
 
-/** Cuts a train's radio, or restores it: from a click on the train. */
+/**
+ * Cuts a train's radio, or restores it, and follows it in the close-up, if there is one: from a
+ * click on the train.
+ */
 export function RadioFault(
   props: Omit<PopoverProps, 'layout'> & {
     readonly headcode: string;
     readonly cut: boolean;
     readonly onCut: (cut: boolean) => void;
+    /** Whether the close-up's camera follows it. */
+    readonly following?: boolean;
+    /** Follows it in the close-up, or stops. Without it, there's no close-up to follow it in. */
+    readonly onFollow?: (follow: boolean) => void;
   },
 ) {
-  const { headcode, cut, onCut, onDrop } = props;
+  const { headcode, cut, onCut, onFollow, onDrop } = props;
+  const following = props.following === true;
   const ref = useFirstFocus();
   return (
     <div
@@ -301,6 +309,17 @@ export function RadioFault(
       >
         {cut ? 'Restore the radio' : 'Cut the radio'}
       </button>
+      {onFollow === undefined ? null : (
+        <button
+          type="button"
+          data-follow={following ? 'stop' : 'start'}
+          onClick={() => {
+            onFollow(!following);
+          }}
+        >
+          {following ? 'Stop following it' : 'Follow it up close'}
+        </button>
+      )}
       <button type="button" className="quiet" onClick={onDrop}>
         Leave it
       </button>

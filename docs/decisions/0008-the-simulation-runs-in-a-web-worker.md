@@ -19,7 +19,7 @@ Backstage's inspector protocol crosses the same boundary (milestone 3, T8). Its 
 - **A connection follows its system by name.** When the node is killed, the worker closes the source and tells the page it's dead, and Backstage shows it as it last was. When the node starts again, or a fresh run begins, the worker attaches to the new system, and the connection gets a new `hello`, which is how Backstage starts over.
 - **Backstage only watches,** so inspecting isn't a command and isn't in the run's script ([0016](0016-the-demos-railway-runs-on-virtual-time-paced-from-real-time.md)).
 
-The network is wide and short, so with Backstage open the panel keeps the full width, and Backstage sits under it, beside the nodes and the log.
+The network is wide and short, so the panel keeps the full width, and what's looked at more closely sits under it and the timeline: the 3D close-up, and, once Backstage is open, the two as tabs, "Scene" and "Backstage", sharing the space (milestone 6, T6). The tab not shown is kept as it was, and the close-up draws nothing while it's behind. The log scrolls within a short height, so it doesn't push the space away from the panel.
 
 The 3D close-up (milestone 6) draws on the page's main thread, beside the panel, from the views the worker already sends, and adds nothing to the run. Its frame is bound by the GPU, not the main thread ([0007](0007-the-panel-shows-the-system-the-3d-view-is-a-close-up.md)), so a worker of its own, on an `OffscreenCanvas`, would keep its frames off the panel's thread without making them faster. It's kept to a budget, measured locally with `npm run measure:scene`, since CI has no GPU: in the space under the panel, at full quality, with the panel drawing at 4×, 50 fps or more and no animation frame of 50 ms or more, and at 256× the worker still keeps the speed asked.
 
@@ -71,7 +71,25 @@ Accepted in milestone 3, T8. T0's build config (no Node or DOM types) and lint r
     - **The shadow camera is fitted to the view:** 124 × 79 to 174 × 101 units, against squares of 187, 212 and 157 units a side round each whole board before. The camera frames the whole board until T6 gives it controls, so the saving grows as it moves in.
     - **Building a board** takes 320 to 350 ms, and its first frame, which compiles what it hasn't drawn yet, 366 to 401 ms. That's one long frame, once an area, since every board is kept once built: the three keep about 137, 148 and 132 MB of geometry and textures between them. **Moving back to a kept board** builds nothing and took no frame of 50 ms or more, at most 28.3 ms, in 18 moves.
     - **At 256×** the worker kept 254 to 256 with the junction drawing: medians of 255.2, 255.6 and 255.9, lowest seconds of 247.7, 254.1 and 254.3, the scene at 102 to 107 fps.
-    - **But at 256× there is one frame of about 95 ms in 15 s.** It comes in every run at the same moment, and at moments of the timetable through the hour, about four in 30 s of real time. It's the scene's own frame, blocked in its render call, with no shader compiled by Three.js, no geometry new to the board (warming every car a unit can be built with into the board's first frame changed nothing), no texture added, and no drop in the JS heap across it. T4's scene, with trains as boxes, had one in the same 30 s too. At 4× the same moments come 64 times less often in real time, and none fell in the watches. T6 puts the scene under the panel to stay, and finds it first.
+    - **But at 256× there is one frame of about 95 ms in 15 s.** It comes in every run at the same moment, and at moments of the timetable through the hour, about four in 30 s of real time. It's the scene's own frame, blocked in its render call, with no shader compiled by Three.js, no geometry new to the board (warming every car a unit can be built with into the board's first frame changed nothing), no texture added, and no drop in the JS heap across it. (T6 found the first of these wrong, below.) T4's scene, with trains as boxes, had one in the same 30 s too. At 4× the same moments come 64 times less often in real time, and none fell in the watches. T6 puts the scene under the panel to stay, and finds it first.
+
+- **Milestone 6, T6 (2026-12-21): the 95 ms frame, found and fixed.** A trace of the built page at 256× timed each WebGL call. Every long frame was blocked for 86 to 92 ms in `getProgramInfoLog`, which waits for the GPU to finish what it's been given, and which Three.js calls the first time it draws with a shader. It came about in two ways:
+  - **A shader compiled again.** Three.js drops a shader once no material uses it. When the last train left the railway its destination display went with it, so the next train's compiled the same shader afresh. Each board now keeps one of each of a unit's materials in use, drawn at no size.
+  - **A shader first drawn late.** One compiled with the board, but first drawn many minutes later, has its log read only then. A board now compiles all its shaders and reads their logs as it's built, whatever is hidden or out of view, where the wait is part of the one long frame building already takes.
+
+  T5's note said no shader was compiled, from the renderer's count of programs, which is the same after one is dropped and another compiled.
+- **Milestone 6, T6 (2026-12-21): the frame budget again,** with the camera's controls, the overlay and the fix. `npm run measure:scene`, on T5's setup, now also follows a train for 15 s with the overlay on.
+  - **Results:** three runs, [`data/0008-t6/`](data/0008-t6/).
+
+    | Watched | fps (three runs) | Mean frame (ms) | Worst p99 (ms) | Frames of 50 ms or more |
+    | --- | --- | --- | --- | --- |
+    | Junction, whole, at 4× | 107.1 / 107.0 / 107.0 | 9.3 | 10.9 | 0 / 0 / 0 |
+    | Single line, whole, at 4× | 100.9 / 100.9 / 100.8 | 9.9 | 11.6 | 0 / 0 / 0 |
+    | Terminus, whole, at 4× | 115.5 / 115.3 / 115.4 | 8.7 | 10.2 | 0 / 0 / 0 |
+    | A followed train, overlay on, at 4× | 173.2 / 172.0 / 173.4 | 5.8 | 7.4 | 0 / 0 / 0 |
+    | Junction, whole, at 256× | 106.7 / 107.0 / 107.1 | 9.4 | 11.4 | 0 / 0 / 0 |
+
+  - **What it says:** the budget holds, and the 95 ms frame at 256× is gone: the longest there is 26.4 ms. Close in, with the overlay on, a frame is cheaper than the whole board's, since the shadow camera takes in 88 × 35 units. The worker kept medians of 255.2 to 255.8 at 256×, and 252.8 at its lowest second. Building a board takes 325 to 369 ms, and its frame 366 to 407 ms on the single line and the terminus. Moving back to a kept one took at most 29.1 ms in 18 moves, and built nothing.
 
 ## Consequences
 

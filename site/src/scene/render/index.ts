@@ -4,6 +4,8 @@ export { mountScene } from './scene.ts';
 export type {
   BoardInfo,
   BoardSpec,
+  Coming,
+  Frame,
   SceneHandle,
   SceneInfo,
   SceneOptions,

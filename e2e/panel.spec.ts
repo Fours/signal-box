@@ -90,3 +90,38 @@ test('draws the whole network running the timetable, and pauses it', async ({ pa
   await expect.poll(async () => seconds(await time.textContent())).toBeGreaterThan(seconds(paused));
   expect(errors).toEqual([]);
 });
+
+// Milestone 6, T6. This project turns WebGL off, as some visitors' browsers do.
+test('without WebGL, says so under the panel, which works without it', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?seed=1&speed=0');
+  const scene = page.locator('.scene');
+  await expect(scene).toHaveAttribute('data-state', 'failed', { timeout: 30_000 });
+  await expect(scene.getByRole('note')).toContainText(
+    'The close-up couldn’t start here, so there’s no 3D view',
+  );
+  await expect(scene.locator('canvas')).toHaveCount(0);
+  await expect(scene.getByRole('switch')).toHaveCount(0);
+  const panel = page.getByRole('group', { name: 'Signalling panel: Demo network' });
+  const above = await panel.boundingBox();
+  const under = await scene.boundingBox();
+  expect(under?.y).toBeGreaterThan((above?.y ?? 0) + (above?.height ?? 0));
+  // There's no close-up to bring an area into, or to follow a train in, so none is offered.
+  await expect(panel.locator('[data-area-label="junction"]')).not.toHaveAttribute('role');
+  await expect(panel.locator('[data-in-view]')).toHaveCount(0);
+
+  // A route sets by hand, and its signal clears.
+  await page.getByRole('switch', { name: 'Dispatcher' }).click();
+  await page.getByRole('button', { name: '16×', exact: true }).click();
+  await expect(panel.locator('[data-area-label="single"] .area-node')).toHaveText(/^node-\d$/, {
+    timeout: 30_000,
+  });
+  await expect(page.locator('.dispatcher:not([data-on])')).toBeAttached({ timeout: 30_000 });
+  await panel.locator('[data-signal="L_S1"]').click();
+  await panel.locator('[data-signal="L_S3"]').click();
+  await expect(panel.locator('[data-signal="L_S1"]')).toHaveAttribute('data-lamp', 'proceed', {
+    timeout: 30_000,
+  });
+  expect(errors).toEqual([]);
+});

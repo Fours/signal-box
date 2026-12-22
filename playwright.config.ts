@@ -31,6 +31,7 @@ export default defineConfig({
         /frames\.spec/,
         /replay-budget\.spec/,
         /scene\.spec/,
+        /beside\.spec/,
         /scene-shot\.spec/,
         /measure-scene\.spec/,
       ],
@@ -41,7 +42,7 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
       },
-      testMatch: /[\\/]scene\.spec\.ts$/,
+      testMatch: /[\\/](scene|beside)\.spec\.ts$/,
     },
     // The frame budget, once every other test has finished, so no second browser shares the
     // machine while it measures. On GitHub's four-core runner, Playwright's two workers had it

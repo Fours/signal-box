@@ -93,6 +93,12 @@ describe('createAnalytics', () => {
 
     analytics.track({ event: 'backstage_opened' });
     expect(e.capture).toHaveBeenLastCalledWith('backstage_opened');
+
+    // The close-up's (milestone 6): an area seen, and a train followed, by its area alone.
+    analytics.track({ event: 'scene_area_viewed', properties: { area: 'single' } });
+    expect(e.capture).toHaveBeenLastCalledWith('scene_area_viewed', { area: 'single' });
+    analytics.track({ event: 'train_followed', properties: { area: 'junction' } });
+    expect(e.capture).toHaveBeenLastCalledWith('train_followed', { area: 'junction' });
   });
 });
 

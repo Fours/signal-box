@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { expect, test, type Page } from '@playwright/test';
 
-// `npm run measure:scene`: the scene's frame budget (milestone 6, T5, decision 0008), on this
+// `npm run measure:scene`: the scene's frame budget (milestone 6, T5 and T6, decision 0008), on this
 // machine's GPU, at full quality, in the space under the panel. Only it runs this, in the
 // `measure-scene` project, with vsync and Chromium's frame-rate limit off as T1 measured, so the
 // frame rate shows the room left, not the display's (playwright.config.ts). CI has no GPU, and
@@ -12,10 +12,11 @@ import { expect, test, type Page } from '@playwright/test';
 // watches 15 s of frames on it: the frame rate, each frame's time, Chromium's long-animation-frame
 // entries of 50 ms or more, and what the renderer drew. Once all three are built, it moves back to
 // each and watches the frames as it does, since a board kept is drawn again with nothing built.
-// Then at 256×, the top speed, with the busiest board drawing, it samples the rate the worker
-// keeps. It writes what it found to docs/decisions/data/0008-t5/, a file a run.
+// Then it follows a train with the overlay on, the camera close in, as T6 lets a visitor. Then at
+// 256×, the top speed, with the busiest board drawing, it samples the rate the worker keeps. It
+// writes what it found to docs/decisions/data/0008-t6/, a file a run. T5's runs are in 0008-t5/.
 
-const OUT = new URL('../docs/decisions/data/0008-t5/', import.meta.url);
+const OUT = new URL('../docs/decisions/data/0008-t6/', import.meta.url);
 /** How long it watches each board, in ms of real time, after letting it settle. */
 const WATCH_MS = 15_000;
 const SETTLE_MS = 3_000;
@@ -123,22 +124,25 @@ async function watch(page: Page, ms: number) {
   };
 }
 
-async function open(page: Page, speed: number) {
-  await page.goto(`/?seed=1&speed=${String(speed)}&scene-test`);
+/** Opens the page at 256× and waits until the railway is busy. */
+async function open(page: Page) {
+  await page.goto('/?seed=1&speed=256&scene-test');
   await expect(page.locator('.scene')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   await page.waitForFunction(() => (globalThis as ProbeWindow).signalBoxScene !== undefined);
   await page.locator('.scene').scrollIntoViewIfNeeded();
   // Past the first trains, so the railway is busy.
   const time = page.getByLabel('Railway time');
   await expect
-    .poll(async () => seconds(await time.textContent()), { timeout: 240_000 })
+    .poll(async () => seconds(await time.textContent()), { timeout: 60_000, intervals: [100] })
     .toBeGreaterThan(7 * 3_600 + 15 * 60);
   await page.evaluate(WATCH);
 }
 
 test('measures the scene beside the panel', async ({ page, browser }) => {
   test.setTimeout(900_000);
-  await open(page, 4);
+  await open(page);
+  await page.getByRole('button', { name: '4×', exact: true }).click();
+  await page.locator('.scene').scrollIntoViewIfNeeded();
   const size = await page.evaluate(() => {
     const doc = (
       globalThis as unknown as { document: { querySelector(s: string): Canvasish | null } }
@@ -199,9 +203,24 @@ test('measures the scene beside the panel', async ({ page, browser }) => {
   }
   const after = await probe(page).info();
 
+  // On a train, close in, with the overlay on. The page brings its own board back first, since
+  // the boards above were the probe's.
+  for (const area of ['terminus', 'junction']) {
+    await page.locator(`[data-area-label="${area}"]`).click();
+  }
+  await page.getByRole('switch', { name: 'Show what the interlocking believes' }).check();
+  await page.locator('[data-train]').first().dispatchEvent('click');
+  await page.getByRole('button', { name: 'Follow it up close', exact: true }).click();
+  await page.locator('.scene').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(SETTLE_MS);
+  const following = {
+    area: await page.locator('.scene').getAttribute('data-area'),
+    ...(await watch(page, WATCH_MS)),
+  };
+
   // At 256×, on the busiest board.
   const busiest = [...boards].sort((a, b) => b.drawn.units - a.drawn.units)[0]?.area ?? 'junction';
-  await open(page, 256);
+  await open(page);
   await probe(page).build(busiest);
   await page.waitForTimeout(SETTLE_MS);
   const rate = page.getByLabel('Rate');
@@ -231,6 +250,7 @@ test('measures the scene beside the panel', async ({ page, browser }) => {
     counts,
     boards,
     moves,
+    following,
     kept: after?.kept ?? [],
     builtOnMoving: (after?.builds ?? 0) - before,
     fast,
