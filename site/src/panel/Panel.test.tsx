@@ -196,9 +196,9 @@ describe('the panel', () => {
     draw(view);
     const drawn = one('[data-train="u1"]');
     expect(drawn.querySelector('.headcode')?.textContent).toBe('1T01');
-    const line = one('[data-authority="u1"] line');
+    const line = one('[data-authority="u1"] polyline').getAttribute('points')?.split(' ') ?? [];
     const end = endAt(layout, { signal: 'L_S3' });
-    expect([Number(line.getAttribute('x2')), Number(line.getAttribute('y2'))]).toEqual(end);
+    expect(line.at(-1)?.split(',').map(Number)).toEqual(end);
     expect(drawn.hasAttribute('data-radio-cut')).toBe(false);
     expect(drawn.hasAttribute('data-standing')).toBe(false);
     const label = layout.signals.find((s) => s.id === 'L_S3')?.label ?? '';

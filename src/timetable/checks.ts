@@ -37,7 +37,8 @@ export function checkTimetable(timetable: Timetable, layout: Layout): TimetableP
     const real = run as Route[];
     if (!checkChain(real, report)) continue;
     checkStart(layout, timetable, working, real, report);
-    checkEnd(layout, byHeadcode, working, real, report);
+    if (working.laps === true) checkLaps(layout, timetable, working, real, report);
+    else checkEnd(layout, byHeadcode, working, real, report);
     checkCalls(layout, byHeadcode, working, real, report);
   }
   problems.push(...checkOneAtATime(timetable));
@@ -186,6 +187,39 @@ function checkEnd(
   const step = last.steps.at(-1) as Step;
   if (!facesBack(layout, formed, step)) {
     report(`forms ${formed.headcode}, which doesn't start standing on ${step.section} facing back`);
+  }
+}
+
+/**
+ * One that laps comes back to the signal it starts from, over more than one route, since its calls
+ * are renewed as it sets the next. It never ends, so it forms nothing, and its timetable can't
+ * repeat. It keeps off single lines: the dispatcher claims those a working at a time, and lets a
+ * claim go once the working is past, which a lap never is.
+ */
+function checkLaps(
+  layout: Layout,
+  timetable: Timetable,
+  working: Working,
+  run: readonly Route[],
+  report: (message: string) => void,
+): void {
+  const first = (run[0] as Route).entrance;
+  const last = run.at(-1) as Route;
+  if (last.exit !== first) {
+    report(`laps, but ends at ${last.exit ?? last.end}, not at ${first}, where it starts`);
+  }
+  if (run.length < 2) report('laps over one route, but needs two or more');
+  if (working.forms !== undefined) {
+    report(`laps, so it never ends, but forms ${working.forms}`);
+  }
+  if (timetable.repeatsEvery !== undefined) {
+    report('laps, so it never leaves the railway, but the timetable repeats');
+  }
+  const over = new Set(run.flatMap((r) => r.steps.map((s) => s.section)));
+  for (const line of layout.singleLines ?? []) {
+    if (line.sections.some((s) => over.has(s))) {
+      report(`laps over single line ${line.id}, which it would never let go`);
+    }
   }
 }
 

@@ -157,6 +157,11 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9_]+$",
             "description": "The id of the working it forms once it has changed ends at the buffer stop it runs to: letters, digits and underscores."
+          },
+          "laps": {
+            "description": "It runs its routes round and round, for ever, making its calls on every lap: its last route ends at the signal its first starts at.",
+            "type": "boolean",
+            "const": true
           }
         },
         "required": ["headcode", "train", "starts", "routes", "calls"],

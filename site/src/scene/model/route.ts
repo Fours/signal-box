@@ -33,12 +33,18 @@ export function sectionsOf(scene: SceneTrack): Sections {
   );
 }
 
-/** A point on a board, and the bearing, in degrees, of the way the train runs there. */
+/**
+ * A point on a board, the bearing, in degrees, of the way the train runs there, how high the track
+ * is over the board, in units, and how steeply it climbs that way, in degrees: 0 for both but on a
+ * bridge and its banks (T8).
+ */
 export interface Spot {
   readonly area: AreaId;
   readonly section: SectionId;
   readonly at: BoardPoint;
   readonly heading: number;
+  readonly up: number;
+  readonly pitch: number;
 }
 
 /** A section of a train's track: where it starts, in metres and in units, and the way it's run. */
@@ -128,6 +134,20 @@ function sampleAt(samples: readonly BoardPoint[], fraction: number): BoardPoint 
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 }
 
+/** The height `along` a section's track, by fraction of its length, from its first end. */
+function heightOn({ heights }: SectionTrack, fraction: number): number {
+  if (heights === undefined) return 0;
+  const last = heights.length - 1;
+  const f = Math.min(Math.max(fraction, 0), 1) * last;
+  const i = Math.min(Math.floor(f), Math.max(0, last - 1));
+  const a = heights[i] ?? 0;
+  return a + ((heights[i + 1] ?? a) - a) * (f - i);
+}
+
+/** How steeply a line climbs, in degrees, that rises by `rise` over `run`. */
+export const climb = (rise: number, run: number): number =>
+  rise === 0 ? 0 : (Math.atan2(rise, run) * 180) / Math.PI;
+
 /** The bearing, in degrees, from `a` to `b` on a board: 0 toward −y, 90 toward +x. */
 export function bearing(a: BoardPoint, b: BoardPoint): number {
   const deg = (Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180) / Math.PI;
@@ -154,15 +174,26 @@ export function spotAt(route: Route, units: number): Spot {
   const within = Math.min(Math.max(local, 0), t.length);
   const toFraction = (u: number) => (forward ? u / t.length : 1 - u / t.length);
   const step = TANGENT * (t.length / Math.max(1, t.samples.length - 1));
-  const p0 = sampleAt(t.samples, toFraction(Math.max(0, within - step)));
-  const p1 = sampleAt(t.samples, toFraction(Math.min(t.length, within + step)));
+  const [f0, f1] = [Math.max(0, within - step), Math.min(t.length, within + step)].map(
+    toFraction,
+  ) as [number, number];
+  const p0 = sampleAt(t.samples, f0);
+  const p1 = sampleAt(t.samples, f1);
+  const rise = heightOn(t, f1) - heightOn(t, f0);
   const heading = bearing(p0, p1);
   const here = sampleAt(t.samples, toFraction(within));
   const over = local - within;
   const r = (heading * Math.PI) / 180;
   const at: BoardPoint =
     over === 0 ? here : [here[0] + Math.sin(r) * over, here[1] - Math.cos(r) * over];
-  return { area: l.placed.area, section: t.id, at, heading };
+  return {
+    area: l.placed.area,
+    section: t.id,
+    at,
+    heading,
+    up: heightOn(t, toFraction(within)),
+    pitch: climb(rise, Math.hypot(p1[0] - p0[0], p1[1] - p0[1])),
+  };
 }
 
 /** Whether a distance in units is on the route's track, not beyond either end. */

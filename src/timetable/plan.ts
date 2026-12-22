@@ -52,6 +52,8 @@ export interface WorkingPlan {
   /** The working it forms, and the one it's formed by, if any, by key. */
   readonly forms: Headcode | null;
   readonly formedBy: Headcode | null;
+  /** Whether it runs its routes round and round, for ever: its last ends where its first starts. */
+  readonly laps: boolean;
   /** Its calls, by signal, with each `notBefore` in its cycle. */
   readonly calls: ReadonlyMap<SignalId, Call>;
 }
@@ -98,6 +100,7 @@ export function planTimetable(timetable: Timetable, layout: Layout): TimetablePl
       end: last.end,
       forms: working.forms ?? null,
       formedBy: formedBy.get(working.headcode) ?? null,
+      laps: working.laps === true,
       calls: new Map(working.calls.map((c) => [c.signal, c])),
     };
   });

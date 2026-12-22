@@ -42,6 +42,7 @@ export {
   zoomed,
   type CameraView,
 } from './camera.ts';
+export { BRIDGE_HALF, bridgesOf, type Bridge } from './bridge.ts';
 export { focusOn, type Focus } from './focus.ts';
 export { followed, type Followed } from './follow.ts';
 export { nearest, pickOn, type Picked, type Point3, type Ray } from './pick.ts';

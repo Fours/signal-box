@@ -155,8 +155,18 @@ const sceneSection = z
     via: z
       .array(
         z
-          .tuple([z.number(), z.number(), distance('The radius of the arc that rounds it.')])
-          .describe('A corner [x, y, radius] the track turns at, rounded with a tangent arc.'),
+          .union([
+            z.tuple([z.number(), z.number(), distance('The radius of the arc that rounds it.')]),
+            z.tuple([
+              z.number(),
+              z.number(),
+              distance('The radius of the arc that rounds it.'),
+              distance('How high the track is there, in units, over the board.'),
+            ]),
+          ])
+          .describe(
+            'A corner [x, y, radius] the track turns at, rounded with a tangent arc, or [x, y, radius, height] to raise the track there, for a bridge. The track eases between heights, and is on the board at both joints.',
+          ),
       )
       .min(1, { error: 'must have at least one corner' })
       .describe("The section's corners, from its first joint to its second."),

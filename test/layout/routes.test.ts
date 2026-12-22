@@ -11,7 +11,7 @@ import {
 } from '../../src/layout/index.js';
 import { baseLayout, nth, problemsOf, type LayoutJson } from './base.js';
 
-const LAYOUTS = ['double-junction', 'passing-loop', 'terminus', 'network'];
+const LAYOUTS = ['double-junction', 'passing-loop', 'terminus', 'network', 'little-railway'];
 
 /** The routes each layout lists by hand. */
 const LISTED: Readonly<Record<string, readonly string[]>> = {

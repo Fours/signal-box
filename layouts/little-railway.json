@@ -1,0 +1,331 @@
+{
+  "$schema": "./layout.schema.json",
+  "id": "little-railway",
+  "name": "Little Railway",
+  "description": "Little Railway's two loops, from tiny-trains, as one area. Loop A runs along the front, past the station, and back along the hills; loop B crosses it twice, on the flat at the diamond in front, and over a bridge at the back, where the two have no joint and no crossing. Each loop has a signal before the diamond and one beyond it. Trains run one way round each loop, and every section's up is the way they run.",
+  "lineSpeed": 15,
+  "areas": [
+    {
+      "id": "loops",
+      "name": "Little Railway"
+    }
+  ],
+  "joints": [
+    {
+      "id": "AJ1",
+      "at": [26, 5]
+    },
+    {
+      "id": "AJ2",
+      "at": [21, 8]
+    },
+    {
+      "id": "AJ3",
+      "at": [19, 8]
+    },
+    {
+      "id": "AJ4",
+      "at": [8, 8]
+    },
+    {
+      "id": "AJ5",
+      "at": [2, 6]
+    },
+    {
+      "id": "AJ6",
+      "at": [16, 3]
+    },
+    {
+      "id": "BJ1",
+      "at": [30, 11]
+    },
+    {
+      "id": "BJ2",
+      "at": [20, 9]
+    },
+    {
+      "id": "BJ3",
+      "at": [20, 7]
+    },
+    {
+      "id": "BJ4",
+      "at": [26, 0]
+    },
+    {
+      "id": "BJ5",
+      "at": [42, 3]
+    },
+    {
+      "id": "BJ6",
+      "at": [42, 7]
+    }
+  ],
+  "sections": [
+    {
+      "id": "AT1",
+      "area": "loops",
+      "ends": ["AJ1", "AJ2"],
+      "length": 126,
+      "path": [
+        [26, 5],
+        [26, 8],
+        [21, 8]
+      ]
+    },
+    {
+      "id": "AT2",
+      "area": "loops",
+      "ends": ["AJ2", "AJ3"],
+      "length": 50,
+      "path": [
+        [21, 8],
+        [19, 8]
+      ]
+    },
+    {
+      "id": "AT3",
+      "area": "loops",
+      "ends": ["AJ3", "AJ4"],
+      "length": 152,
+      "path": [
+        [19, 8],
+        [8, 8]
+      ]
+    },
+    {
+      "id": "AT4",
+      "area": "loops",
+      "ends": ["AJ4", "AJ5"],
+      "length": 108,
+      "path": [
+        [8, 8],
+        [2, 8],
+        [2, 6]
+      ]
+    },
+    {
+      "id": "AT5",
+      "area": "loops",
+      "ends": ["AJ5", "AJ6"],
+      "length": 255,
+      "path": [
+        [2, 6],
+        [2, 3],
+        [16, 3]
+      ]
+    },
+    {
+      "id": "AT6",
+      "area": "loops",
+      "ends": ["AJ6", "AJ1"],
+      "length": 186,
+      "path": [
+        [16, 3],
+        [26, 3],
+        [26, 5]
+      ]
+    },
+    {
+      "id": "BT1",
+      "area": "loops",
+      "ends": ["BJ1", "BJ2"],
+      "length": 124,
+      "path": [
+        [30, 11],
+        [20, 11],
+        [20, 9]
+      ]
+    },
+    {
+      "id": "BT2",
+      "area": "loops",
+      "ends": ["BJ2", "BJ3"],
+      "length": 50,
+      "path": [
+        [20, 9],
+        [20, 7]
+      ]
+    },
+    {
+      "id": "BT3",
+      "area": "loops",
+      "ends": ["BJ3", "BJ4"],
+      "length": 324,
+      "path": [
+        [20, 7],
+        [20, 0],
+        [26, 0]
+      ]
+    },
+    {
+      "id": "BT4",
+      "area": "loops",
+      "ends": ["BJ4", "BJ5"],
+      "length": 175,
+      "path": [
+        [26, 0],
+        [42, 0],
+        [42, 3]
+      ]
+    },
+    {
+      "id": "BT5",
+      "area": "loops",
+      "ends": ["BJ5", "BJ6"],
+      "length": 101,
+      "path": [
+        [42, 3],
+        [42, 7]
+      ]
+    },
+    {
+      "id": "BT6",
+      "area": "loops",
+      "ends": ["BJ6", "BJ1"],
+      "length": 173,
+      "path": [
+        [42, 7],
+        [42, 11],
+        [30, 11]
+      ]
+    }
+  ],
+  "points": [],
+  "crossings": [
+    {
+      "id": "X1",
+      "sections": ["AT2", "BT2"],
+      "at": [20, 8]
+    }
+  ],
+  "signals": [
+    {
+      "id": "S1",
+      "section": "AT6",
+      "end": "AJ1",
+      "label": "1"
+    },
+    {
+      "id": "S2",
+      "section": "AT3",
+      "end": "AJ4",
+      "label": "2"
+    },
+    {
+      "id": "S3",
+      "section": "BT6",
+      "end": "BJ1",
+      "label": "3"
+    },
+    {
+      "id": "S4",
+      "section": "BT4",
+      "end": "BJ5",
+      "label": "4"
+    }
+  ],
+  "routes": [],
+  "overlap": 100,
+  "approach": 600,
+  "scene": {
+    "metresPerUnit": 8.5,
+    "areas": {
+      "loops": {
+        "board": [58, 45],
+        "seed": 5,
+        "joints": {
+          "AJ1": {
+            "at": [7, 1],
+            "heading": 180
+          },
+          "AJ2": {
+            "at": [2, 13],
+            "heading": 270
+          },
+          "AJ3": {
+            "at": [-3.2, 13],
+            "heading": 270
+          },
+          "AJ4": {
+            "at": [-21, 13],
+            "heading": 270
+          },
+          "AJ5": {
+            "at": [-25.5, 3],
+            "heading": 0
+          },
+          "AJ6": {
+            "at": [-4, -12],
+            "heading": 90
+          },
+          "BJ1": {
+            "at": [12, 19.5],
+            "heading": 270
+          },
+          "BJ2": {
+            "at": [0, 15],
+            "heading": 0
+          },
+          "BJ3": {
+            "at": [0, 9.8],
+            "heading": 0
+          },
+          "BJ4": {
+            "at": [12, -18.5],
+            "heading": 90
+          },
+          "BJ5": {
+            "at": [25.5, -5],
+            "heading": 180
+          },
+          "BJ6": {
+            "at": [23.029, 6.145],
+            "heading": 218.16
+          }
+        },
+        "sections": {
+          "AT1": {
+            "via": [[7, 13, 5]]
+          },
+          "AT4": {
+            "via": [[-25.5, 13, 4.5]]
+          },
+          "AT5": {
+            "via": [
+              [-25.5, -5, 5],
+              [-13.5, -5, 6],
+              [-8, -12, 5]
+            ]
+          },
+          "AT6": {
+            "via": [[7, -12, 5]]
+          },
+          "BT1": {
+            "via": [[0, 19.5, 4.5]]
+          },
+          "BT3": {
+            "via": [
+              [0, -12, 5, 3.6],
+              [0, -18.5, 5]
+            ]
+          },
+          "BT4": {
+            "via": [
+              [14, -18.5, 5],
+              [25.5, -9.5, 6]
+            ]
+          },
+          "BT5": {
+            "via": [[25.5, 3, 5]]
+          },
+          "BT6": {
+            "via": [
+              [20, 10, 5],
+              [20, 19.5, 4.5]
+            ]
+          }
+        }
+      }
+    }
+  }
+}

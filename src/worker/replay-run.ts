@@ -5,6 +5,7 @@
 import { replay, scenario, type History } from '@kylewillett/troupe/rehearsal';
 import {
   codeOf,
+  railwayNamed,
   RUN_MS,
   railwayScenarioOptions,
   readLine,
@@ -21,7 +22,10 @@ import { replayOf, rulesOf, violationsOf, type Replay, type RulesKept } from './
 export const PROGRESS_EVERY_MS = 10_000;
 
 export interface ReplayRunOptions {
-  /** The timetable the hunt rehearses, once through, on its layout: `network-rush`. */
+  /**
+   * The timetable the hunt rehearses on its layout: `network-rush` once through, or Little
+   * Railway's, which goes round for as long as the run does. Only that railway's lines play.
+   */
   readonly plan: TimetablePlan;
   readonly post: (message: FromWorker) => void;
   /** Fetches a recorded run's JSON. In the worker, `fetch(url).then((r) => r.json())`. */
@@ -41,6 +45,28 @@ export interface ReplayRun {
 
 /** The message for anything thrown, in words. */
 const words = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** Each railway the site plays lines on: its name, and its page. */
+const PAGES: Readonly<Record<string, { readonly name: string; readonly page: string }>> = {
+  network: { name: 'the demo network', page: '/' },
+  'little-railway': { name: 'Little Railway', page: '/little-railway/' },
+};
+
+/**
+ * Refuses a line found on another railway than the plan's: its seed and its faults mean nothing
+ * here (milestone 6, T8).
+ * @throws RangeError saying which railway it's from, and where it plays.
+ */
+function onlyFrom(plan: TimetablePlan, line: LineSummary): void {
+  const from = railwayNamed(line.scenarioVersion);
+  if (from === plan.layout.id) return;
+  const its = PAGES[from];
+  throw new RangeError(
+    its === undefined
+      ? `It's from ${from}, a railway this site doesn't have.`
+      : `It's from ${its.name}, so it plays at ${its.page}, not here.`,
+  );
+}
 
 /**
  * What the panel plays a run with, from its history. A recorded run's own violation, the one it
@@ -127,6 +153,7 @@ export function createReplayRun(options: ReplayRunOptions): ReplayRun {
 
   const fromLine = async (n: number, text: string): Promise<void> => {
     const line = { ...readLine(text), text: text.trim() };
+    onlyFrom(plan, line);
     const untilMs = line.untilMs ?? RUN_MS;
     const opts = railwayScenarioOptions({
       layout: plan.layout,
@@ -176,6 +203,7 @@ export function createReplayRun(options: ReplayRunOptions): ReplayRun {
   const fromRecording = async (n: number, url: string): Promise<void> => {
     const run = recordedRunOf(await fetchJson(url));
     const line = { ...readLine(run.line), text: run.line };
+    onlyFrom(plan, line);
     const { replay: r, replayed } = replayedOf(
       plan,
       run.history,

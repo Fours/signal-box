@@ -1,0 +1,42 @@
+{
+  "$schema": "./timetable.schema.json",
+  "id": "little-railway",
+  "layout": "little-railway",
+  "description": "Little Railway's two trains, each round its own loop for ever. 1A01 calls at the station on every lap. They meet at the diamond, where whichever has no route waits at its signal for the other to clear it.",
+  "trains": [
+    {
+      "id": "a1",
+      "length": 120,
+      "maxSpeed": 15,
+      "acceleration": 0.6,
+      "braking": 0.7,
+      "emergencyBraking": 1.2
+    },
+    {
+      "id": "b1",
+      "length": 120,
+      "maxSpeed": 15,
+      "acceleration": 0.6,
+      "braking": 0.7,
+      "emergencyBraking": 1.2
+    }
+  ],
+  "workings": [
+    {
+      "headcode": "1A01",
+      "train": "a1",
+      "starts": { "standsAt": "S2", "at": 30 },
+      "routes": ["S2-S1", "S1-S2"],
+      "calls": [{ "signal": "S2", "dwell": 30 }],
+      "laps": true
+    },
+    {
+      "headcode": "2B01",
+      "train": "b1",
+      "starts": { "standsAt": "S3", "at": 0 },
+      "routes": ["S3-S4", "S4-S3"],
+      "calls": [],
+      "laps": true
+    }
+  ]
+}

@@ -5,8 +5,8 @@
 //
 // The checks here refuse a board a train couldn't be drawn on: one that leaves a section or a joint
 // out, or places what isn't the area's; track that kinks at a joint, points whose legs don't run
-// as a turnout's do, a section much longer or shorter than its metres at the board's scale, track
-// off the board or crowding other track, and the ends of the track anywhere but square to the
+// as a turnout's do, a section much longer or shorter than its metres at the board's scale, a bridge
+// too steep or too low over the track it crosses, track off the board or crowding other track, and the ends of the track anywhere but square to the
 // board's edge, where a portal stands. The page never runs this: the worker samples the track and
 // sends it in `ready`, a plain value (milestone 6, "Repo shape").
 import type { LayoutProblem } from './checks.js';
@@ -36,6 +36,13 @@ export const TURNOUT_LENGTH = 5;
 export const LENGTH_TOLERANCE = 0.15;
 /** How close two tracks may come, centre to centre, in the scene's units: their sleepers, 1.72, and a gap. */
 export const TRACK_WIDTH = 2;
+/**
+ * How much higher one track must be than another to pass over it, in the scene's units: a train,
+ * 1.92 of them tall, and a bridge's deck.
+ */
+export const BRIDGE_CLEARANCE = 3;
+/** The steepest a section's track may climb: a toy's gradient, a little over Little Railway's. */
+export const MAX_GRADIENT = 0.4;
 /** How far apart a section's track is sampled, at most, in the scene's units. */
 export const SAMPLE_STEP = 0.5;
 /** How far a signal stands back from its joint, and out to the driver's side, in units. */
@@ -80,6 +87,11 @@ export interface SectionTrack {
   readonly length: number;
   /** Points along it, evenly spaced by distance, the first at `ends[0]` and the last at `ends[1]`. */
   readonly samples: readonly BoardPoint[];
+  /**
+   * How high the track is over the board at each sample, in the scene's units, for a section with
+   * a bridge. Absent, it's on the board all the way.
+   */
+  readonly heights?: readonly number[];
 }
 
 /** A set of points on a board. */
@@ -156,6 +168,13 @@ type Piece =
 interface Path {
   readonly pieces: readonly Piece[];
   readonly length: number;
+  /** Where along it, in units, its height is given, in order: 0 at both ends. Empty if it's flat. */
+  readonly rises: readonly Rise[];
+}
+
+interface Rise {
+  readonly s: number;
+  readonly height: number;
 }
 
 /** Every problem with a layout's scene block, if it has one. Empty when it passes. */
@@ -219,6 +238,8 @@ interface Laid {
   readonly section: Section;
   readonly path: Path;
   readonly samples: Vec[];
+  /** The height at each sample. */
+  readonly heights: number[];
 }
 
 function planBoard(
@@ -239,12 +260,13 @@ function planBoard(
     area,
     board: board.board,
     seed: board.seed,
-    sections: [...laid.values()].map(({ section, path, samples }) => ({
+    sections: [...laid.values()].map(({ section, path, samples, heights }) => ({
       id: section.id,
       ends: section.ends,
       metres: section.length,
       length: round(path.length),
       samples: samples.map(([x, y]) => [round(x), round(y)] as const),
+      ...(path.rises.length === 0 ? {} : { heights: heights.map(round) }),
     })),
     joints,
     points: pointsOn(spec, laid, board),
@@ -298,7 +320,17 @@ function laySections(
     const path = pathOf(section, jointAt, board.sections?.[section.id]?.via ?? [], where, report);
     if (path === null) continue;
     const samples = sample(path);
-    laid.set(section.id, { section, path, samples });
+    const heights = samples.map((_, i) =>
+      heightAt(path, (path.length * i) / Math.max(1, samples.length - 1)),
+    );
+    laid.set(section.id, { section, path, samples, heights });
+    const steep = steepest(path);
+    if (steep > MAX_GRADIENT) {
+      report(
+        `section ${section.id}`,
+        `climbs at ${pct(steep)} ${where}, steeper than ${pct(MAX_GRADIENT)}`,
+      );
+    }
     const off = path.length / (section.length / metresPerUnit) - 1;
     if (Math.abs(off) > LENGTH_TOLERANCE) {
       report(
@@ -367,7 +399,58 @@ function pathOf(
       from = pointOn(arc, length);
     }
   }
-  return { pieces, length: pieces.reduce((sum, p) => sum + p.length, 0) };
+  const length = pieces.reduce((sum, p) => sum + p.length, 0);
+  return { pieces, length, rises: risesOf(corners, turns, via, length) };
+}
+
+/** Where a path's corners give it a height: at the middle of each one's arc, and 0 at both ends. */
+function risesOf(
+  corners: readonly Vec[],
+  turns: ReturnType<typeof turnsAt>,
+  via: readonly SceneCorner[],
+  length: number,
+): Rise[] {
+  if (via.every((corner) => corner[3] === undefined)) return [];
+  const rises: Rise[] = [{ s: 0, height: 0 }];
+  let run = 0;
+  for (const [i, turn] of turns.entries()) {
+    const before = distance(corners[i] as Vec, turn.at);
+    run += before - (turns[i - 1]?.tangent ?? 0) - turn.tangent;
+    const arc = turn.radius * Math.abs(turn.turn);
+    const height = via[i]?.[3];
+    if (height !== undefined) rises.push({ s: run + arc / 2, height });
+    run += arc;
+  }
+  return [...rises, { s: length, height: 0 }];
+}
+
+/** The rises either side of a distance along a path that has any. */
+function between(path: Path, s: number): [Rise, Rise] | null {
+  for (let i = 1; i < path.rises.length; i++) {
+    const [a, b] = [path.rises[i - 1] as Rise, path.rises[i] as Rise];
+    if (s <= b.s || i === path.rises.length - 1) return [a, b];
+  }
+  return null;
+}
+
+/** How high a path is over the board, eased between the heights given, as Little Railway's ramps. */
+function heightAt(path: Path, s: number): number {
+  const rises = between(path, s);
+  if (rises === null) return 0;
+  const [a, b] = rises;
+  const k = b.s > a.s ? Math.min(Math.max((s - a.s) / (b.s - a.s), 0), 1) : 1;
+  return a.height + ((b.height - a.height) * (1 - Math.cos(Math.PI * k))) / 2;
+}
+
+/** The steepest a path climbs or falls: halfway between two heights, where the easing is. */
+function steepest(path: Path): number {
+  let steep = 0;
+  for (const [i, b] of path.rises.entries()) {
+    const a = path.rises[i - 1];
+    if (a === undefined || a.height === b.height) continue;
+    steep = Math.max(steep, (Math.PI * Math.abs(b.height - a.height)) / (2 * (b.s - a.s)));
+  }
+  return steep;
 }
 
 /** The turn at each corner, and how far back along each straight its arc begins. */
@@ -392,7 +475,7 @@ function single(a: SceneJoint, b: SceneJoint): Path {
   const turn = wrap(arrive - leave);
   const length = Math.hypot(...chord);
   if (Math.abs(turn) <= HEADING_TOLERANCE * DEG) {
-    return { pieces: [{ kind: 'line', from: a.at, bearing: along, length }], length };
+    return { pieces: [{ kind: 'line', from: a.at, bearing: along, length }], length, rises: [] };
   }
   const radius = length / (2 * Math.sin(Math.abs(turn) / 2));
   const arc: Piece = {
@@ -403,7 +486,7 @@ function single(a: SceneJoint, b: SceneJoint): Path {
     turn,
     length: radius * Math.abs(turn),
   };
-  return { pieces: [arc], length: arc.length };
+  return { pieces: [arc], length: arc.length, rises: [] };
 }
 
 /** `heading`, or the opposite way, whichever is nearer `bearing`. */
@@ -596,6 +679,13 @@ function checkCrossings(
       );
       continue;
     }
+    const [up, over] = [a, b].map((l) => heightNear(l, hit.at)) as [number, number];
+    if (Math.abs(up - over) > 0.01) {
+      report(
+        name,
+        `has sections ${crossing.sections.join(' and ')} at different heights on ${area}'s board, ${fixed(up)} and ${fixed(over)} units, but it crosses on the flat`,
+      );
+    }
     const angle = offLine(hit.bearings[0], hit.bearings[1]);
     found.push({
       id: crossing.id,
@@ -609,7 +699,8 @@ function checkCrossings(
 
 /**
  * No two sections come closer than a track's width, except where they meet, at a joint or a
- * crossing, and only as far from there as their tracks take to part.
+ * crossing, and only as far from there as their tracks take to part, or where one passes over the
+ * other on a bridge.
  */
 function checkClearance(
   area: AreaId,
@@ -644,14 +735,12 @@ function checkClearance(
       const crossingAt = crossingOf.get(key);
       if (crossingAt !== undefined) anchors.push(crossingAt);
       const exempt = contact(l, other, anchors);
-      const close = ks.find(
-        (k) => !exempt.has(k) && gap(l.samples[k] as Vec, other.samples) < TRACK_WIDTH - 1e-6,
-      );
+      const close = ks.find((k) => !exempt.has(k) && gapOnLevel(l, k, other) < TRACK_WIDTH - 1e-6);
       if (close !== undefined) {
         reported.add(key);
         report(
           `section ${l.section.id}`,
-          `comes within ${fixed(gap(l.samples[close] as Vec, other.samples))} units of section ${other.section.id} at ${point(l.samples[close] as Vec)} on ${area}'s board, closer than a track's width of ${String(TRACK_WIDTH)}`,
+          `comes within ${fixed(gap(l.samples[close] as Vec, other.samples))} units of section ${other.section.id} at ${point(l.samples[close] as Vec)} on ${area}'s board, closer than a track's width of ${String(TRACK_WIDTH)}${low(l, close, other)}`,
         );
       }
     }
@@ -831,6 +920,39 @@ function intersect(
   }
   return null;
 }
+
+/** A section's height at the sample nearest a point. */
+function heightNear(l: Laid, p: Vec): number {
+  let best = 0;
+  for (const [k, q] of l.samples.entries()) {
+    if (distance(p, q) < distance(p, l.samples[best] as Vec)) best = k;
+  }
+  return l.heights[best] ?? 0;
+}
+
+/** The distance from a section's `k`th sample to the part of another's track it isn't clear over or under. */
+function gapOnLevel(l: Laid, k: number, other: Laid): number {
+  if (l.path.rises.length === 0 && other.path.rises.length === 0) {
+    return gap(l.samples[k] as Vec, other.samples);
+  }
+  const height = l.heights[k] ?? 0;
+  let best = Infinity;
+  for (let i = 1; i < other.samples.length; i++) {
+    const clear = [i - 1, i].every(
+      (n) => Math.abs((other.heights[n] ?? 0) - height) >= BRIDGE_CLEARANCE,
+    );
+    if (clear) continue;
+    const [a, b] = [other.samples[i - 1] as Vec, other.samples[i] as Vec];
+    best = Math.min(best, toSegment(l.samples[k] as Vec, a, b));
+  }
+  return best;
+}
+
+/** What to say of two tracks too close where either is on a bridge: how far apart they'd need to be. */
+const low = (l: Laid, k: number, other: Laid): string =>
+  (l.heights[k] ?? 0) > 0 || heightNear(other, l.samples[k] as Vec) > 0
+    ? `, and less than the ${String(BRIDGE_CLEARANCE)} units of height a bridge needs`
+    : '';
 
 /** The distance from a point to a sampled track. */
 function gap(p: Vec, samples: readonly Vec[]): number {

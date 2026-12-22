@@ -6,6 +6,7 @@ import type {
   AreaState,
   Authority,
   EmergencyStop,
+  RouteSetting,
   TrainAuthority,
   TrainEvent,
 } from './protocol.js';
@@ -210,12 +211,17 @@ function shortened(
     end: event.end,
     replaced: train.replaced ?? authorityOf(train),
     ...stopOf(train),
+    ...behindOf(train),
   });
 }
 
 /** The emergency stop a train is under, to keep through a change of its authority. */
 const stopOf = (train: TrainAuthority): { emergency?: EmergencyStop } =>
   train.emergency === undefined ? {} : { emergency: train.emergency };
+
+/** The routes a train has left behind, to keep through a change of its authority. */
+const behindOf = (train: TrainAuthority): { behind?: readonly RouteId[] } =>
+  train.behind === undefined ? {} : { behind: train.behind };
 
 /**
  * An emergency stop: the train is told to stand, under a new version. What it holds is kept, its
@@ -242,6 +248,7 @@ function emergencyLifted(state: AreaState, event: Event<'emergencyLifted'>): Are
     steps,
     end,
     replaced,
+    ...behindOf(train),
   });
 }
 
@@ -279,14 +286,37 @@ function refused(state: AreaState, event: Event<'shorteningRefused'>): AreaState
     version,
     replaced: null,
     ...stopOf(train),
+    ...behindOf(train),
   });
 }
 
 /**
+ * The routes of an authority its train isn't wholly past. Its steps are the last of its routes'
+ * steps, end to end, so the routes that run through what's left of them are the last ones, back to
+ * where they cover it. Always the last at least: a train at the end of its authority still holds it.
+ */
+function routesLeft(
+  model: TrainFoldModel,
+  { routes, steps }: Pick<Authority, 'routes' | 'steps'>,
+): readonly RouteSetting[] {
+  let covered = 0;
+  for (let i = routes.length - 1; i > 0; i -= 1) {
+    covered += model.routes.get(routes[i]?.route ?? '')?.steps.length ?? 0;
+    if (covered >= steps.length) return routes.slice(i);
+  }
+  return routes;
+}
+
+/**
  * Trims every authority through a route that has released a section: the section and everything
- * before it, which the train has passed.
+ * before it, which the train has passed, and each route that leaves wholly behind the train. A
+ * train that laps never leaves its area, so without that its authority would hold every route it
+ * had ever run through: one that a failed track circuit kept locked behind it could never be let
+ * go, and the train would stand at its signal for good when it came round again (milestone 6, T8).
+ * The train's `behind` keeps their names, to know an old report by.
  */
 export function trimPassed(
+  model: TrainFoldModel,
   state: AreaState,
   route: RouteId,
   setting: number,
@@ -297,14 +327,21 @@ export function trimPassed(
   const trim = <A extends Authority>(a: A): A => {
     if (!through(a)) return a;
     const at = a.steps.findIndex((s) => s.section === section);
-    return at === -1 ? a : { ...a, steps: a.steps.slice(at + 1) };
+    if (at === -1) return a;
+    const steps = a.steps.slice(at + 1);
+    return { ...a, steps, routes: routesLeft(model, { routes: a.routes, steps }) };
   };
   let trains = state.trains;
   for (const [id, train] of Object.entries(state.trains)) {
     const trimmed = trim(train);
     const replaced = train.replaced === null ? null : trim(train.replaced);
     if (trimmed !== train || replaced !== train.replaced) {
-      trains = { ...trains, [id]: { ...trimmed, replaced } };
+      const dropped = train.routes.slice(0, train.routes.length - trimmed.routes.length);
+      const behind = new Set([...(train.behind ?? []), ...dropped.map((r) => r.route)]);
+      trains = {
+        ...trains,
+        [id]: { ...trimmed, replaced, ...(behind.size === 0 ? {} : { behind: [...behind] }) },
+      };
     }
   }
   return trains === state.trains ? state : { ...state, trains };

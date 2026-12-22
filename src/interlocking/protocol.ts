@@ -408,6 +408,12 @@ export interface TrainAuthority extends Authority {
    * whatever the rest says, which is kept for when the stop is lifted.
    */
   readonly emergency?: EmergencyStop;
+  /**
+   * The routes it has run through and left wholly behind, each once, so a train that laps has no
+   * more than its area's. It uses none of them, but a report from one is an old one: the train has
+   * moved on into its steps.
+   */
+  readonly behind?: readonly RouteId[];
 }
 
 /**

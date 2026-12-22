@@ -5,10 +5,12 @@ export { layoutJsonSchema } from './json-schema.js';
 export { LayoutError, loadLayout } from './load.js';
 export { conflictTable, deriveRoutes, routesConflict, shortestOverlap } from './routes.js';
 export {
+  BRIDGE_CLEARANCE,
   checkScene,
   HEADING_TOLERANCE,
   layScene,
   LENGTH_TOLERANCE,
+  MAX_GRADIENT,
   SAMPLE_STEP,
   sceneTrack,
   SIGNAL_PLACE,

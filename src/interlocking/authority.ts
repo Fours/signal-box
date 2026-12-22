@@ -354,6 +354,7 @@ export function reportEvents(
     apply([{ type: 'shorteningRefused', train: report.train, version: train.version }]);
   }
   apply(passedEvents(model, now, report.train, report.head));
+  apply(overdueEvents(model, now, alive, overdue));
   if (report.speed === 0) apply(stoppedEvents(model, now, report, alive));
   return events;
 }
@@ -778,9 +779,22 @@ export function lapseEvents(
   const authority = state.trains[train];
   if (authority === undefined) return [];
   const lapsed: InterlockingEvent = { type: 'authorityLapsed', train, version: authority.version };
-  const after = model.onEvent(state, lapsed);
-  const still = reached(after, live);
-  const freed = setRoutes(model, after)
+  return [lapsed, ...overdueEvents(model, model.onEvent(state, lapsed), live, overdue)];
+}
+
+/**
+ * The releases of the overdue routes, whose approach locking ran out while a live authority reached
+ * them, that none reaches any more: its authority lapsed, or its train has run on past them.
+ */
+function overdueEvents(
+  model: AreaModel,
+  state: AreaState,
+  live: ReadonlySet<TrainId>,
+  overdue: ReadonlySet<string>,
+): InterlockingEvent[] {
+  if (overdue.size === 0) return [];
+  const still = reached(state, live);
+  return setRoutes(model, state)
     .filter(([route, lock]) => {
       const key = settingKey(route.id, lock.setting);
       return lock.phase === 'approachLocked' && overdue.has(key) && !still.has(key);
@@ -790,7 +804,6 @@ export function lapseEvents(
       route: route.id,
       setting: lock.setting,
     }));
-  return [lapsed, ...freed];
 }
 
 /**

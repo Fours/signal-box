@@ -822,18 +822,25 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     log(run, { kind: 'freshRun', seed, previous: r.seed, after: freshAfterMs });
   };
 
+  /** The page's start: a run on its seed, or why not. */
+  const begin = (asked: Extract<ToWorker, { type: 'start' }>): void => {
+    const { railway, seed, speed } = asked;
+    try {
+      // The worker keeps to one railway, so a start that names another is a mistake.
+      if (railway !== undefined && railway !== layout.id) {
+        throw new RangeError(`The worker runs ${layout.id}, and can't start ${railway}`);
+      }
+      start({ seed, speed });
+    } catch (error) {
+      post({ type: 'failed', message: error instanceof Error ? error.message : String(error) });
+    }
+  };
+
   return {
     receive(message) {
       switch (message.type) {
         case 'start':
-          try {
-            start({ seed: message.seed, speed: message.speed });
-          } catch (error) {
-            post({
-              type: 'failed',
-              message: error instanceof Error ? error.message : String(error),
-            });
-          }
+          begin(message);
           return;
         case 'speed': {
           const problem = speedProblem(message.speed);

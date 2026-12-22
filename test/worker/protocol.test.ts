@@ -50,6 +50,19 @@ const SENT: readonly (readonly [pace: number, message: ToWorker])[] = [
 ];
 
 describe('the protocol', () => {
+  it('starts the railway the worker opened, and refuses to start another', () => {
+    const s = liveSetup();
+    s.run.receive({ type: 'start', seed: 3, speed: 4, railway: 'little-railway' });
+    expect(s.posted).toEqual([
+      {
+        type: 'failed',
+        message: "The worker runs network, and can't start little-railway",
+      },
+    ]);
+    s.run.receive({ type: 'start', seed: 3, speed: 4, railway: 'network' });
+    expect(s.posted.at(-1)?.type).toBe('ready');
+  });
+
   it('carries only JSON values, both ways', { timeout: 60_000 }, async () => {
     const s = liveSetup();
     s.run.receive({ type: 'command', command: { type: 'dispatcher', on: true } });

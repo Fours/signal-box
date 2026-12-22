@@ -14,6 +14,7 @@ import type {
   FromWorker,
   Layout,
   PanelView,
+  RailwayName,
   Replayed,
   ToWorker,
   TrainId,
@@ -75,7 +76,8 @@ function fromUrl(): { seed: number; speed: number } {
   };
 }
 
-export function App() {
+/** The app, on one railway: its page's. */
+export function App({ railway }: { readonly railway: RailwayName }) {
   const worker = useRef<Worker | null>(null);
   const [ready, setReady] = useState<Ready | null>(null);
   const [view, setView] = useState<PanelView | null>(null);
@@ -188,7 +190,7 @@ export function App() {
     send(
       ask.kind === 'line'
         ? { type: 'replay', line: ask.line }
-        : { type: 'recorded', url: new URL(`runs/${ask.name}.json`, window.location.href).href },
+        : { type: 'recorded', url: new URL(`/runs/${ask.name}.json`, window.location.href).href },
     );
   };
   const leaveReplay = () => {
@@ -249,7 +251,7 @@ export function App() {
         setReplayError(message.message);
       } else setFailed(message.message);
     };
-    w.postMessage({ type: 'start', ...fromUrl() } satisfies ToWorker);
+    w.postMessage({ type: 'start', railway, ...fromUrl() } satisfies ToWorker);
     const linked = replayFromHash(window.location.hash);
     if (linked !== null) startReplay(linked);
     return () => {
@@ -328,7 +330,8 @@ export function App() {
   return (
     <main className="site">
       <header className="controls">
-        <h1>Signal Box</h1>
+        <h1>{railway === 'network' ? 'Signal Box' : 'Signal Box: Little Railway'}</h1>
+        {railway === 'network' ? null : <a href="/">← The demo network</a>}
         {view === null || ready === null || shown === null ? null : (
           <>
             <Clock view={shown} dayStartsAt={ready.dayStartsAt} />
@@ -416,7 +419,7 @@ export function App() {
             type="button"
             onClick={() => {
               setFailed(null);
-              send({ type: 'start', seed: fromUrl().seed, speed: DEFAULT_SPEED });
+              send({ type: 'start', railway, seed: fromUrl().seed, speed: DEFAULT_SPEED });
             }}
           >
             Start a new run

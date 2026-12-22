@@ -42,7 +42,7 @@ export interface Call {
 /**
  * One train's journey through the layout: the routes it runs over, in order, and where it stops.
  * It ends by leaving at an edge, its last route running to it, or by forming another working once
- * it has changed ends at a buffer stop.
+ * it has changed ends at a buffer stop. One that laps never ends.
  */
 export interface Working {
   readonly headcode: Headcode;
@@ -56,6 +56,11 @@ export interface Working {
   readonly calls: readonly Call[];
   /** The working this one forms, which must start standing where this one ends, facing back. */
   readonly forms?: Headcode;
+  /**
+   * Runs its routes round and round, for ever, with every call made on every lap. Its last route
+   * ends at the signal its first starts at.
+   */
+  readonly laps?: true;
 }
 
 /** A timetable file, as written. */

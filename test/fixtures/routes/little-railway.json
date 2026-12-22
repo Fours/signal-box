@@ -1,0 +1,38 @@
+[
+  {
+    "id": "S1-S2",
+    "exit": "S2",
+    "end": "AJ4",
+    "sections": ["AT1 up", "AT2 up", "AT3 up"],
+    "points": {},
+    "overlap": { "sections": ["AT4 up"], "points": {} },
+    "approach": ["AT6", "AT5", "AT4", "AT3"]
+  },
+  {
+    "id": "S2-S1",
+    "exit": "S1",
+    "end": "AJ1",
+    "sections": ["AT4 up", "AT5 up", "AT6 up"],
+    "points": {},
+    "overlap": { "sections": ["AT1 up"], "points": {} },
+    "approach": ["AT3", "AT2", "AT1", "AT6", "AT5"]
+  },
+  {
+    "id": "S3-S4",
+    "exit": "S4",
+    "end": "BJ5",
+    "sections": ["BT1 up", "BT2 up", "BT3 up", "BT4 up"],
+    "points": {},
+    "overlap": { "sections": ["BT5 up"], "points": {} },
+    "approach": ["BT6", "BT5", "BT4", "BT3"]
+  },
+  {
+    "id": "S4-S3",
+    "exit": "S3",
+    "end": "BJ1",
+    "sections": ["BT5 up", "BT6 up"],
+    "points": {},
+    "overlap": { "sections": ["BT1 up"], "points": {} },
+    "approach": ["BT4", "BT3", "BT2", "BT1"]
+  }
+]

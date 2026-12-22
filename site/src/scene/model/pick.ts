@@ -72,10 +72,11 @@ function linesOn(board: BoardTrack, values: SceneValues): Line[][] {
         const r = (c.heading * Math.PI) / 180;
         const half = Math.max(0, c.length / 2 - CAR.r / 2);
         const [dx, dy] = [Math.sin(r) * half, -Math.cos(r) * half];
+        const [up, rise] = [CAR.up + c.up, Math.sin((c.pitch * Math.PI) / 180) * half];
         return {
           picked: { kind: 'train', id: t.id },
-          a: [c.at[0] - dx, CAR.up, c.at[1] - dy],
-          b: [c.at[0] + dx, CAR.up, c.at[1] + dy],
+          a: [c.at[0] - dx, up - rise, c.at[1] - dy],
+          b: [c.at[0] + dx, up + rise, c.at[1] + dy],
           r: CAR.r,
         };
       }),
@@ -87,8 +88,8 @@ function linesOn(board: BoardTrack, values: SceneValues): Line[][] {
       const [dx, dy] = [Math.sin(r) * FALLEN.half, -Math.cos(r) * FALLEN.half];
       return {
         picked: { kind: 'obstruction', id: o.section },
-        a: [o.at[0] - dx, FALLEN.up, o.at[1] - dy],
-        b: [o.at[0] + dx, FALLEN.up, o.at[1] + dy],
+        a: [o.at[0] - dx, FALLEN.up + o.up, o.at[1] - dy],
+        b: [o.at[0] + dx, FALLEN.up + o.up, o.at[1] + dy],
         r: FALLEN.r,
       };
     });

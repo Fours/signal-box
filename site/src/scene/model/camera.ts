@@ -127,5 +127,8 @@ export function wholeDistance(
   aspect: number,
 ): number {
   const t = Math.tan(fov / 2);
-  return Math.max((w + 8) / (2 * t * aspect), (d * 0.9) / (2 * t));
+  // The view opens on a corner, which on a squarer board than the network's, Little Railway's,
+  // comes well forward of the middle: the more so, the nearer it is to square (T8).
+  const corner = Math.max(0, d - w / 2) * 0.75;
+  return Math.max((w + 8) / (2 * t * aspect), (d * 0.9 + corner) / (2 * t));
 }

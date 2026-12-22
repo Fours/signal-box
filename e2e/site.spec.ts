@@ -15,6 +15,11 @@ const PAGES = [
     ready: (page: Page) => page.getByRole('group', { name: /^Signalling panel/ }),
   },
   {
+    path: '/little-railway/',
+    url: `${SITE}little-railway/`,
+    ready: (page: Page) => page.getByRole('group', { name: /^Signalling panel: Little Railway/ }),
+  },
+  {
     path: '/how-it-works/',
     url: `${SITE}how-it-works/`,
     ready: (page: Page) => page.getByRole('heading', { name: 'How Signal Box works' }),

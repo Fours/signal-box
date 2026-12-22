@@ -8,10 +8,13 @@
 //               L3, curving south to J4 on the south edge
 //
 // Its crossing X1 is taken out, since L3 and L4 don't cross on this board; a case puts it back.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  BRIDGE_CLEARANCE,
   checkScene,
   loadLayout,
+  MAX_GRADIENT,
   SAMPLE_STEP,
   sceneTrack,
   type BoardTrack,
@@ -19,7 +22,7 @@ import {
 } from '../../src/layout/index.js';
 import { baseLayout, problemsOf, type LayoutJson } from './base.js';
 
-type Corner = [number, number, number];
+type Corner = [number, number, number] | [number, number, number, number];
 interface SceneJson {
   metresPerUnit: number;
   areas: Record<
@@ -370,5 +373,77 @@ describe("the scene's track", () => {
   it('throws if handed a layout whose scene fails its checks', () => {
     const broken = { ...layout, scene: { ...layout.scene, metresPerUnit: 1 } } as Layout;
     expect(() => sceneTrack(broken)).toThrow(/Layout base's scene has problems: section L1/);
+  });
+});
+
+// Little Railway's bridge (milestone 6, T8): loop B's BT3 rises over loop A's AT6 with no crossing.
+describe('a bridge', () => {
+  const file = new URL('../../layouts/little-railway.json', import.meta.url);
+  const loops = () => {
+    const json = JSON.parse(readFileSync(file, 'utf8')) as WithScene;
+    const bt3 = json.scene.areas.loops?.sections?.BT3;
+    if (bt3 === undefined) throw new Error('No BT3');
+    return { json, bt3 };
+  };
+
+  it('has heights at each sample, on the board at both joints and highest at its corner', () => {
+    const track = sceneTrack(loadLayout(loops().json));
+    const sections = track?.boards[0]?.sections ?? [];
+    expect(sections.filter((s) => s.heights !== undefined).map((s) => s.id)).toEqual(['BT3']);
+    const { samples, heights = [] } = sections.find((s) => s.id === 'BT3') ?? { samples: [] };
+    expect(heights).toHaveLength(samples.length);
+    expect(heights[0]).toBe(0);
+    expect(heights.at(-1)).toBe(0);
+    const top = heights.indexOf(Math.max(...heights));
+    expect(heights[top]).toBeCloseTo(3.6, 1);
+    expect(samples[top]?.[0]).toBeCloseTo(0, 1);
+    expect(samples[top]?.[1]).toBeCloseTo(-12, 0);
+    // It rises all the way up and falls all the way down, never faster than the steepest allowed.
+    for (let i = 1; i < heights.length; i++) {
+      const rise = (heights[i] ?? 0) - (heights[i - 1] ?? 0);
+      if (i <= top) expect(rise).toBeGreaterThanOrEqual(0);
+      else expect(rise).toBeLessThanOrEqual(0);
+      expect(Math.abs(rise)).toBeLessThanOrEqual(MAX_GRADIENT * SAMPLE_STEP + 2e-3);
+    }
+    expect(3.6).toBeGreaterThan(BRIDGE_CLEARANCE);
+  });
+
+  it('is refused too low over the track it crosses', () => {
+    const { json, bt3 } = loops();
+    bt3.via[0] = [0, -12, 5, 2];
+    expect(problemsOf(json).map((p) => p.message)).toContainEqual(
+      expect.stringMatching(
+        /closer than a track's width of 2, and less than the 3 units of height a bridge needs$/,
+      ),
+    );
+  });
+
+  it('is refused with no height, as two tracks in one place', () => {
+    const { json, bt3 } = loops();
+    bt3.via[0] = [0, -12, 5];
+    expect(problemsOf(json).map((p) => p.message)).toContainEqual(
+      expect.stringMatching(/closer than a track's width of 2$/),
+    );
+  });
+
+  it('is refused steeper than a train could climb', () => {
+    const { json, bt3 } = loops();
+    bt3.via[0] = [0, -12, 5, 9];
+    expect(problemsOf(json)).toContainEqual({
+      object: 'section BT3',
+      message: expect.stringMatching(
+        /^climbs at \d+% on loops's board, steeper than 40%$/,
+      ) as string,
+    });
+  });
+
+  it('is refused at a crossing, where both tracks must be at one height', () => {
+    const { json } = loops();
+    const loop = json.scene.areas.loops;
+    if (loop?.sections !== undefined) loop.sections.AT2 = { via: [[0, 13, 1, 0.5]] };
+    expect(problemsOf(json)).toContainEqual({
+      object: 'crossing X1',
+      message: expect.stringMatching(/^has sections AT2 and BT2 at different heights/) as string,
+    });
   });
 });

@@ -133,6 +133,10 @@ describe('the camera', () => {
     const tall = wholeDistance(SIZE, fov, 0.6);
     expect(tall).toBeGreaterThan(wide);
     expect(2 * tall * Math.tan(fov / 2) * 0.6).toBeGreaterThanOrEqual(SIZE[0]);
+    // The network's boards are long enough that their width decides it, as before Little Railway.
+    expect(2 * wide * Math.tan(fov / 2) * 2.8).toBeCloseTo(SIZE[0] + 8, 9);
+    // Little Railway's nearly square one stands on its corner, and needs more than its depth.
+    expect(2 * wholeDistance([58, 45], fov, 2.8) * Math.tan(fov / 2)).toBeGreaterThan(45);
   });
 });
 

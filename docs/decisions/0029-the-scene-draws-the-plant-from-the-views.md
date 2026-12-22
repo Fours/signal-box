@@ -91,6 +91,7 @@ T7 draws replays, the timeline and incidents:
 
 - `test/scene/incidents.test.ts`, in Node, plays each of the twelve recorded runs that end in a collision to its violation. The view is that very moment, the train stands within 5 m of what it struck, and the scene opens on its area, looking at it. On histories from the real plant with trains driven by hand, two trains stand where they met, buckled there, and only the car over points that moved is off its rails.
 - `e2e/incidents.spec.ts`, in Chromium: a scrub draws the scene at the moment scrubbed to, with the panel's trains and nothing to work; `/hunt/`'s line to paste stops both views at the same moment, played at 256× and at 4×; and `obstruction-struck` ends on the junction with the tree drawn, the train at it, and its words on hovering it.
+- Milestone 6's T8, `test/scene/bridge.test.ts`: over Little Railway's bridge each car stands at the track's height and as steep as the track there, a train under it stays on the ground, and a pointer level with the deck picks the train on it, not the one below. The lights, the sparks, the overlay and the camera following a train go by the same height. `e2e/little-railway.spec.ts`, in Chromium: 2B01 held at signal 3 while 1A01 has the diamond is held there in the panel and in the scene.
 
 ## Consequences
 

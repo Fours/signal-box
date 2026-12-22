@@ -19,6 +19,8 @@ export interface ChunkList {
   readonly build: 'page' | 'worker';
   readonly file: string;
   readonly entry: boolean;
+  /** The chunks it imports statically, which load with it. */
+  readonly imports: readonly string[];
   /** Each module in it, relative to the repo. */
   readonly modules: readonly string[];
 }
@@ -34,7 +36,8 @@ function listChunks(build: ChunkList['build']): Plugin {
       for (const out of Object.values(bundle)) {
         if (out.type !== 'chunk') continue;
         const modules = Object.keys(out.modules).map((id) => relative(repo, id.replace(/^\0/, '')));
-        chunks.push({ build, file: out.fileName, entry: out.isEntry, modules });
+        const { fileName: file, isEntry: entry, imports } = out;
+        chunks.push({ build, file, entry, imports, modules });
       }
     },
     closeBundle() {
@@ -81,9 +84,11 @@ export default defineConfig({
     // The scene's chunk is mostly Three.js, about 550 kB of it, and loads after the panel.
     chunkSizeWarningLimit: 900,
     rolldownOptions: {
-      // Three pages: the panel, and the how-it-works and hunt pages, which load none of it.
+      // Four pages: the panel, on the demo network and on Little Railway, and the how-it-works and
+      // hunt pages, which load none of it.
       input: {
         index: join(root, 'index.html'),
+        littleRailway: join(root, 'little-railway/index.html'),
         howItWorks: join(root, 'how-it-works/index.html'),
         hunt: join(root, 'hunt/index.html'),
       },

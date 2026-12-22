@@ -328,7 +328,11 @@ function checkRun(index: Index, line: SingleLine, name: string, report: Report):
   }
 }
 
-/** Every section is reachable from every other one, so a layout is one railway. */
+/**
+ * Every section is reachable from every other one, so a layout is one railway. A crossing joins its
+ * two sections here, though no train runs from one to the other: Little Railway's two loops share
+ * nothing but their diamond, and one interlocking keeps their trains apart at it.
+ */
 function checkConnected(index: Index, report: Report): void {
   const byJoint = new Map<JointId, Section[]>();
   for (const section of index.spec.sections) {
@@ -336,10 +340,22 @@ function checkConnected(index: Index, report: Report): void {
   }
   const [first] = index.spec.sections;
   if (first === undefined) return;
+  const byId = new Map(index.spec.sections.map((s) => [s.id, s]));
+  const across = new Map<SectionId, Section[]>();
+  for (const { sections } of index.spec.crossings) {
+    for (const [from, to] of [sections, [sections[1], sections[0]]] as const) {
+      const other = byId.get(to);
+      if (other !== undefined) across.set(from, [...(across.get(from) ?? []), other]);
+    }
+  }
   const reached = new Set<SectionId>([first.id]);
   const queue: Section[] = [first];
   for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
-    for (const neighbour of next.ends.flatMap((end) => byJoint.get(end) ?? [])) {
+    const neighbours = [
+      ...next.ends.flatMap((end) => byJoint.get(end) ?? []),
+      ...(across.get(next.id) ?? []),
+    ];
+    for (const neighbour of neighbours) {
       if (!reached.has(neighbour.id)) {
         reached.add(neighbour.id);
         queue.push(neighbour);

@@ -256,6 +256,8 @@ interface Poll {
   readonly view: View;
   readonly now: number;
   readonly pending: ReadonlySet<RouteId>;
+  /** The routes refused for a conflict and still wanted, the longest waiting first. */
+  readonly waiting: readonly RouteId[];
   /** The bug a rehearsal planted, or null: always null outside one (T6). */
   readonly planted: DispatcherBug | null;
   /** The state, with every event decided so far folded in. */
@@ -327,12 +329,13 @@ function claimStretches(poll: Poll, train: TimetableTrainId, h: Headcode, k: num
 
 /**
  * A working not yet started: its train's first working, standing at a signal, claims the place it
- * stands; it starts once the train has authority to its first signal.
+ * stands, unless it laps, since one that laps keeps off the single lines places are claimed for.
+ * It starts once the train has authority to its first signal.
  */
 function startWorking(poll: Poll, train: TimetableTrainId, h: Headcode): void {
   const w = workingOf(poll, h);
   const { starts } = w.working;
-  if (w.formedBy === null && 'standsAt' in starts) {
+  if (w.formedBy === null && !w.laps && 'standsAt' in starts) {
     const berth = signalBerth(poll.plan.layout, starts.standsAt) as Step;
     if (poll.state.places[berth.section] === undefined) {
       add(poll, { type: 'claimed', train, working: h, stretch: null, place: berth.section });
@@ -397,6 +400,19 @@ function turnRound(poll: Poll, train: TimetableTrainId, h: Headcode, w: WorkingP
   if (callKept(poll, h, call, w.path.at(-1))) poll.changeEnds.push({ train, berth });
 }
 
+/**
+ * Whether a route one that laps wants next conflicts with one refused before it. Trains are taken
+ * in timetable order, so without this the earlier of two that lap would take a diamond again as
+ * soon as it was free, on every lap, and the other would never cross. On a railway its trains
+ * leave, order is enough: each runs out of routes.
+ */
+function givesWay(poll: Poll, w: WorkingPlan, route: RouteId): boolean {
+  if (!w.laps) return false;
+  const conflicts = poll.plan.layout.conflicts[route] ?? [];
+  const first = poll.waiting.find((r) => r === route || conflicts.includes(r));
+  return first !== undefined && first !== route;
+}
+
 /** Takes one train a step on along its working: ends, turns or calls, claims and asks. */
 function advance(poll: Poll, train: TimetableTrainId, h: Headcode): void {
   const w = workingOf(poll, h);
@@ -419,6 +435,7 @@ function advance(poll: Poll, train: TimetableTrainId, h: Headcode): void {
   if (!callKept(poll, h, w.calls.get(signal), signalBerth(poll.plan.layout, signal))) return;
   const route = w.routes[k] as WorkingPlan['routes'][number];
   if (poll.view.routePhase(route.id) !== 'unset' || poll.pending.has(route.id)) return;
+  if (givesWay(poll, w, route.id)) return;
   if (!claimStretches(poll, train, h, k)) return;
   poll.asks.push({
     working: h,
@@ -472,7 +489,8 @@ function trainsToAdvance(poll: Poll): { train: TimetableTrainId; current: Headco
  * by its authority lapsing, then, for each train in timetable order,
  * starts and ends its working, records its calls, claims single lines, and asks for its next route,
  * or tells it to change ends, and last ends any cycle every working of which has. `now` is in ms
- * from the start of the run; `pending` holds the routes asked for and not yet answered.
+ * from the start of the run; `pending` holds the routes asked for and not yet answered, and
+ * `waiting` those refused for a conflict and still wanted, the longest waiting first.
  */
 export function decide(
   plan: TimetablePlan,
@@ -481,12 +499,14 @@ export function decide(
   now: number,
   pending: ReadonlySet<RouteId>,
   planted: DispatcherBug | null = null,
+  waiting: readonly RouteId[] = [],
 ): Decision {
   const poll: Poll = {
     plan,
     view,
     now,
     pending,
+    waiting,
     planted,
     state,
     events: [],

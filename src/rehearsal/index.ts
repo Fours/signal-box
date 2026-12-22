@@ -106,6 +106,7 @@ export {
   type OwnReason,
 } from './tally.js';
 export { trimHistory } from './trim.js';
+export { DEFAULT_RAILWAY, railwayNamed, railwayVersion } from './railways.js';
 export { faultsOf, isMix, MIXES, type Mix } from './mixes.js';
 export {
   isTimings,

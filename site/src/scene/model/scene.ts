@@ -26,6 +26,7 @@ import type {
 } from 'signal-box';
 import {
   bearing,
+  climb,
   onRoute,
   routeOf,
   sectionsOf,
@@ -301,7 +302,11 @@ function trainValue(
       ...mid,
       at: chord ? [(back.at[0] + front.at[0]) / 2, (back.at[1] + front.at[1]) / 2] : mid.at,
       heading: chord ? bearing(back.at, front.at) : mid.heading,
-      length: car,
+      up: chord ? (back.up + front.up) / 2 : mid.up,
+      pitch: chord
+        ? climb(front.up - back.up, Math.hypot(front.at[0] - back.at[0], front.at[1] - back.at[1]))
+        : mid.pitch,
+      length: chord ? Math.hypot(car, front.up - back.up) : car,
       index: i,
       lean: 0,
     });
@@ -315,7 +320,15 @@ function trainValue(
     wheels,
     cars,
     head: onRoute(route, uHead) ? spotAt(route, uHead) : null,
-    tail: tail === null ? null : { ...tail, heading: (tail.heading + 180) % 360 },
+    // Facing back, so what climbs the way the train runs falls away the way they face.
+    tail:
+      tail === null
+        ? null
+        : {
+            ...tail,
+            heading: (tail.heading + 180) % 360,
+            pitch: tail.pitch === 0 ? 0 : -tail.pitch,
+          },
     along: headM - start,
     viewAlong: nowM - start,
     speed: train.speed,
@@ -352,7 +365,7 @@ function incidentAt(
       let gap = Infinity;
       for (const a of ends(incident.trains[0])) {
         for (const b of ends(incident.trains[1])) {
-          const d = Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]);
+          const d = Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.up - b.up);
           if (a.area !== b.area || d >= gap) continue;
           gap = d;
           best = { area: a.area, at: [(a.at[0] + b.at[0]) / 2, (a.at[1] + b.at[1]) / 2] };

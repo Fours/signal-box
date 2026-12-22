@@ -11,13 +11,14 @@ function load(file: string) {
 }
 
 describe('the built-in layouts', () => {
-  it('include the double junction, the passing loop, the terminus and the network', () => {
+  it('include the double junction, the passing loop, the terminus, the network and Little Railway', () => {
     expect(files).toEqual(
       expect.arrayContaining([
         'double-junction.json',
         'passing-loop.json',
         'terminus.json',
         'network.json',
+        'little-railway.json',
       ]),
     );
   });
@@ -55,6 +56,7 @@ describe('the built-in layouts', () => {
     ['passing-loop', { sections: 12, points: 2, crossings: 0, signals: 6, areas: 1 }],
     ['terminus', { sections: 14, points: 5, crossings: 0, signals: 6, areas: 1 }],
     ['network', { sections: 47, points: 13, crossings: 1, signals: 25, areas: 3 }],
+    ['little-railway', { sections: 12, points: 0, crossings: 1, signals: 4, areas: 1 }],
   ])('%s has the size the spec gives it', (name, size) => {
     const layout = load(`${name}.json`);
     expect({

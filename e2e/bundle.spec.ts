@@ -17,6 +17,7 @@ interface ChunkList {
   readonly build: 'page' | 'worker';
   readonly file: string;
   readonly entry: boolean;
+  readonly imports: readonly string[];
   readonly modules: readonly string[];
 }
 
@@ -24,23 +25,38 @@ const chunks = JSON.parse(
   readFileSync(new URL('../site/dist/.vite/chunks.json', import.meta.url), 'utf8'),
 ) as ChunkList[];
 
+/** Every module a page loads at once: its entry's, and those of each chunk it imports statically. */
+function loadedBy(entry: string): string[] {
+  const seen = new Set<ChunkList>();
+  const load = (c: ChunkList | undefined) => {
+    if (c === undefined || seen.has(c)) return;
+    seen.add(c);
+    for (const file of c.imports) load(chunks.find((x) => x.build === 'page' && x.file === file));
+  };
+  load(chunks.find((c) => c.build === 'page' && c.entry && c.file.startsWith(`assets/${entry}-`)));
+  return [...seen].flatMap((c) => c.modules);
+}
+/** The pages that draw the panel: the demo network's, and Little Railway's (milestone 6, T8). */
+const PANELS = ['index', 'littleRailway'] as const;
+
 const troupeCore = (m: string) =>
   m.startsWith('node_modules/@kylewillett/troupe/') && !m.includes('/backstage/ui');
 const zod = (m: string) => m.startsWith('node_modules/zod/');
 const app = (m: string) => m.startsWith('src/');
 
-test("the page's main chunk holds no Troupe core, no Zod and no simulation", () => {
-  const main = chunks.filter(
-    (c) => c.build === 'page' && c.entry && c.file.startsWith('assets/index-'),
-  );
-  expect(main.map((c) => c.file)).toEqual([
-    expect.stringMatching(/^assets\/index-.*\.js$/) as unknown,
-  ]);
-  const modules = main.flatMap((c) => c.modules);
-  expect(modules.filter(troupeCore)).toEqual([]);
-  expect(modules.filter(zod)).toEqual([]);
-  expect(modules.filter(app)).toEqual([]);
-  expect(modules).toContain('site/src/panel/Panel.tsx');
+test('the pages with the panel load no Troupe core, no Zod and no simulation', () => {
+  for (const page of PANELS) {
+    const modules = loadedBy(page);
+    expect(modules.filter(troupeCore)).toEqual([]);
+    expect(modules.filter(zod)).toEqual([]);
+    expect(modules.filter(app)).toEqual([]);
+    expect(modules).toContain('site/src/panel/Panel.tsx');
+  }
+});
+
+test("Little Railway's page loads what the demo network's does, and nothing more", () => {
+  const code = (page: string) => loadedBy(page).filter((m) => !m.endsWith('.html'));
+  expect(code('littleRailway').sort()).toEqual(code('index').sort());
 });
 
 test('the how-it-works and hunt pages load none of the panel, nor React', () => {
@@ -49,28 +65,32 @@ test('the how-it-works and hunt pages load none of the panel, nor React', () => 
     expect.stringMatching(/^assets\/howItWorks-.*\.js$/) as unknown,
     expect.stringMatching(/^assets\/hunt-.*\.js$/) as unknown,
     expect.stringMatching(/^assets\/index-.*\.js$/) as unknown,
+    expect.stringMatching(/^assets\/littleRailway-.*\.js$/) as unknown,
   ]);
   for (const name of ['howItWorks', 'hunt']) {
-    const page = entries.find((c) => c.file.startsWith(`assets/${name}-`));
-    expect(page?.modules.filter((m) => m.startsWith('node_modules/'))).toEqual([]);
-    expect(page?.modules.filter((m) => m.includes('/panel/'))).toEqual([]);
+    const modules = loadedBy(name);
+    expect(modules).toContain(`site/src/${name === 'hunt' ? 'hunt' : 'how-it-works'}/main.ts`);
+    expect(modules.filter((m) => m.startsWith('node_modules/'))).toEqual([]);
+    expect(modules.filter((m) => m.includes('/panel/'))).toEqual([]);
   }
 });
 
-test('posthog-js is a chunk of its own, in neither page', () => {
+test('posthog-js is a chunk of its own, which no page loads at once', () => {
   const posthog = (m: string) => m.startsWith('node_modules/posthog-js/');
   const own = chunks.filter((c) => c.build === 'page' && c.modules.some(posthog));
   expect(own.map((c) => [c.file, c.entry])).toEqual([
     [expect.stringMatching(/^assets\/posthog-.*\.js$/) as unknown, false],
   ]);
   expect(own[0]?.modules.every(posthog)).toBe(true);
+  for (const page of [...PANELS, 'howItWorks', 'hunt']) {
+    expect(loadedBy(page).filter(posthog)).toEqual([]);
+  }
 });
 
 test("Backstage's UI is a chunk of its own, loaded only once it's opened", () => {
   const ui = (m: string) =>
     m.includes('node_modules/@kylewillett/troupe/') && m.includes('/backstage/ui');
-  const main = chunks.filter((c) => c.build === 'page' && c.entry).flatMap((c) => c.modules);
-  expect(main.filter(ui)).toEqual([]);
+  for (const page of PANELS) expect(loadedBy(page).filter(ui)).toEqual([]);
   const own = chunks.filter((c) => c.build === 'page' && !c.entry && c.modules.some(ui));
   expect(own.map((c) => c.file)).toEqual([expect.stringMatching(/^assets\/ui-.*\.js$/) as unknown]);
 });
@@ -79,11 +99,13 @@ test('Three.js and the scene are a chunk of their own, in no other', () => {
   const three = (m: string) => m.startsWith('node_modules/three/');
   const render = (m: string) => m.startsWith('site/src/scene/render/');
   const page = chunks.filter((c) => c.build === 'page');
-  const entries = page.filter((c) => c.entry).flatMap((c) => c.modules);
-  expect(entries.filter(three)).toEqual([]);
-  expect(entries.filter(render)).toEqual([]);
-  // The shell that loads it is in the page's main chunk.
-  expect(entries).toContain('site/src/scene/Scene.tsx');
+  for (const name of PANELS) {
+    const modules = loadedBy(name);
+    expect(modules.filter(three)).toEqual([]);
+    expect(modules.filter(render)).toEqual([]);
+    // The shell that loads it comes with the page.
+    expect(modules).toContain('site/src/scene/Scene.tsx');
+  }
   const own = page.filter((c) => c.modules.some((m) => three(m) || render(m)));
   expect(own.map((c) => [c.file, c.entry])).toEqual([
     [expect.stringMatching(/^assets\/scene-.*\.js$/) as unknown, false],

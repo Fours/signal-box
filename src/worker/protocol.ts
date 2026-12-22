@@ -27,10 +27,21 @@ import type { Incident } from '../plant/index.js';
 
 export type { BackstageRequest, BackstageResponse, Frame };
 
+/** A railway the site has a page for, by its layout's id (milestone 6, T8). */
+export type RailwayName = 'network' | 'little-railway';
+
 /** Page to worker. */
 export type ToWorker =
-  /** Starts a run on a seed, replacing any run already going. */
-  | { readonly type: 'start'; readonly seed: number; readonly speed: number }
+  /**
+   * Starts a run on a seed, replacing any run already going. `railway` is the page's: the worker's
+   * shell opens it on the first start, and keeps to it. Default the network.
+   */
+  | {
+      readonly type: 'start';
+      readonly seed: number;
+      readonly speed: number;
+      readonly railway?: RailwayName;
+    }
   /** Sets the speed, as a multiple of real time. 0 pauses. */
   | { readonly type: 'speed'; readonly speed: number }
   | { readonly type: 'command'; readonly command: Command }

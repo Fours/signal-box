@@ -1,4 +1,4 @@
-// The railway as a Rehearsal scenario: the demo network's three nodes and the plant's member, a
+// The railway as a Rehearsal scenario: the demo network's, or Little Railway's, three nodes and the plant's member, a
 // client, on Rehearsal's simulated clock, network and database, with the plant in the run's world
 // (decision 0018). Every member is set up by the code createNetwork runs, with the timings the
 // site runs, so the hunt rehearses the railway visitors watch.
@@ -16,6 +16,7 @@ import { isPlantedBug, PLANTED_BUGS, type PlantedBug } from '../sim/planted.js';
 import type { TimetablePlan } from '../timetable/index.js';
 import { railwayInvariants } from './invariants.js';
 import { faultsOf, type Mix } from './mixes.js';
+import { railwayVersion } from './railways.js';
 import { railwaySetup } from './setup.js';
 import { isTimings, TIMINGS, timingsVersion, type Timings } from './timings.js';
 import { railwayWorld, type RailwayWorld } from './world.js';
@@ -29,7 +30,11 @@ export const CLUSTER_NAME = 'signal-box';
 
 export interface RailwayScenarioOptions {
   readonly layout: Layout;
-  /** The timetable, once through, as `loadTimetable` gives it: `network-rush` for the hunt. */
+  /**
+   * The timetable, once through, as `loadTimetable` gives it: `network-rush` for the hunt, or
+   * `little-railway`, whose trains lap. On another layout than the network the version gains
+   * `+railway=<layout>`.
+   */
   readonly timetable: TimetablePlan;
   /**
    * The fault mix each seed draws from, as the hunt runs it. Default none: a run has only the
@@ -95,13 +100,13 @@ const noFaults = (mode: NetworkMode): FaultOptions =>
   mode === 'contract' ? {} : { network: mode, only: [] };
 
 /**
- * The version a scenario gives Troupe: the code's, its timings if they're tight, and the bug it
- * plants.
+ * The version a scenario gives Troupe: the code's, its railway if it isn't the network, its timings
+ * if they're tight, and the bug it plants.
  * @throws RangeError for a planted bug there isn't.
  */
 function versionOf(options: RailwayScenarioOptions, timings: Timings): string | undefined {
   const { planted } = options;
-  const version = timingsVersion(options.version, timings);
+  const version = timingsVersion(railwayVersion(options.version, options.layout.id), timings);
   if (planted === undefined) return version;
   if (!isPlantedBug(planted)) {
     throw new RangeError(

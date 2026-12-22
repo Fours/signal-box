@@ -23,6 +23,8 @@
 //   --mode contract|chaos    the network's mode (default contract)
 //   --mix <mix>              the fault mix: all, nodes, network, railway, heavy or lies (default
 //                            all)
+//   --railway <layout>       the railway: network, on its rush (the default), or little-railway,
+//                            whose trains lap (milestone 6, T8), and every line says so
 //   --timings site|tight     the railway's timings (default the site's): tight ones have a
 //                            shorter authority and a slower field (T8), and every line says so
 //   --ignore a,b             invariants whose violations are counted but don't fail a seed
@@ -65,7 +67,7 @@ import {
   type Run,
   type Scenario,
 } from '@kylewillett/troupe/rehearsal';
-import { loadLayout, loadTimetable } from 'signal-box';
+import { loadLayout, loadTimetable, type TimetablePlan } from 'signal-box';
 import {
   addTallies,
   expectedReasons,
@@ -77,6 +79,7 @@ import {
   plantedOf,
   plantedRow,
   railwayInvariants,
+  railwayNamed,
   railwayScenario,
   RUN_MS,
   timingsOf,
@@ -89,7 +92,9 @@ import {
   failingOf,
   firstOfEach,
   foundOf,
+  HUNT_RAILWAYS,
   HuntUsageError,
+  isHuntRailway,
   knownFrom,
   parseHunt,
   limitReplayed,
@@ -102,6 +107,7 @@ import {
   type Found,
   type HuntMix,
   type HuntMode,
+  type HuntRailway,
   type HuntTimings,
   type HuntSettings,
   type Limit,
@@ -111,8 +117,16 @@ import {
 
 const read = (path: string): unknown =>
   JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8'));
-const layout = loadLayout(read('../layouts/network.json'));
-const rush = loadTimetable(read('../timetables/network-rush.json'), layout);
+/** The timetable each railway is hunted on. */
+const TIMETABLES: Readonly<Record<HuntRailway, string>> = {
+  network: 'network-rush',
+  'little-railway': 'little-railway',
+};
+const timetableOf = (railway: HuntRailway): TimetablePlan =>
+  loadTimetable(
+    read(`../timetables/${TIMETABLES[railway]}.json`),
+    loadLayout(read(`../layouts/${railway}.json`)),
+  );
 
 /** The commit under test, so a line names the code that printed it. */
 function commit(): string | undefined {
@@ -135,14 +149,15 @@ interface ScenarioExtras {
 }
 
 function scenarioOf(
+  timetable: TimetablePlan,
   mode: HuntMode,
   mix: HuntMix | undefined,
   version: string | undefined,
   { planted, samples = false, timings = 'site' }: ScenarioExtras = {},
 ) {
   return railwayScenario({
-    layout,
-    timetable: rush,
+    layout: timetable.layout,
+    timetable,
     mode,
     ...(samples ? { samples } : {}),
     ...(mix === undefined ? {} : { mix }),
@@ -156,7 +171,7 @@ function scenarioOf(
 const EXPECTED_SEEDS = 10;
 
 /** Every invariant's name, and `stall`, for shrinking a planted bug's run for one alone. */
-const INVARIANT_NAMES = [...railwayInvariants(rush).map((i) => i.name), 'stall'];
+const INVARIANT_NAMES = [...railwayInvariants(timetableOf('network')).map((i) => i.name), 'stall'];
 
 /** The bug `--planted` names. @throws HuntUsageError for one there isn't. */
 function plantedBug(name: string | undefined): PlantedBug | undefined {
@@ -384,14 +399,17 @@ async function shrinkSeed(
 async function worker(settings: HuntSettings, version: string | undefined): Promise<void> {
   const bug = plantedBug(settings.planted);
   const { timings } = settings;
-  const s = scenarioOf(settings.mode, settings.mix, version, { planted: bug, timings });
-  const count = lieTally(layout, {
+  const timetable = timetableOf(settings.railway);
+  const s = scenarioOf(timetable, settings.mode, settings.mix, version, { planted: bug, timings });
+  const count = lieTally(timetable.layout, {
     noticeMs: noticeMsOf(timings),
     ...(bug === undefined ? {} : { planted: bug }),
   });
   // The same scenario with no bug planted, whose runs a planted bug's must differ from.
   const baseline =
-    bug === undefined ? undefined : scenarioOf(settings.mode, settings.mix, version, { timings });
+    bug === undefined
+      ? undefined
+      : scenarioOf(timetable, settings.mode, settings.mix, version, { timings });
   const send = (msg: FromWorker): void => {
     process.send?.(msg);
   };
@@ -447,6 +465,8 @@ interface Summary {
   readonly version: string | undefined;
   readonly mode: HuntMode;
   readonly mix: HuntMix;
+  /** The railway, when it isn't the network. */
+  readonly railway?: HuntRailway;
   /** The timings, when they aren't the site's. */
   readonly timings?: HuntTimings;
   /** The seeds run: one range, or several. */
@@ -715,6 +735,7 @@ async function main(settings: HuntSettings, version: string | undefined): Promis
     version,
     mode: settings.mode,
     mix: settings.mix,
+    ...(settings.railway === 'network' ? {} : { railway: settings.railway }),
     ...(settings.timings === 'site' ? {} : { timings: settings.timings }),
     seeds: settings.seeds.length === 1 ? (settings.seeds[0] as SeedRange) : settings.seeds,
     ran,
@@ -794,7 +815,7 @@ function report(
     .map(([name, n]) => `${name} ${String(n)}`)
     .join(', ');
   console.log(
-    `${thousands(summary.ran)} seeds in ${summary.mode} mode on the ${summary.mix} mix${summary.timings === undefined ? '' : `, on ${summary.timings} timings`}: ${thousands(summary.runs)} runs in ${seconds(summary.ms)} on ${String(summary.workers)} workers, Node ${summary.node}${summary.version === undefined ? '' : `, at ${summary.version}`}`,
+    `${thousands(summary.ran)} seeds in ${summary.mode} mode on the ${summary.mix} mix${summary.railway === undefined ? '' : `, on ${summary.railway}`}${summary.timings === undefined ? '' : `, on ${summary.timings} timings`}: ${thousands(summary.runs)} runs in ${seconds(summary.ms)} on ${String(summary.workers)} workers, Node ${summary.node}${summary.version === undefined ? '' : `, at ${summary.version}`}`,
   );
   console.log(
     `  ${thousands(summary.faults)} faults; seeds with violations: ${counts === '' ? 'none' : counts}`,
@@ -895,7 +916,8 @@ async function replayLine(
   recordTo: string | undefined,
 ): Promise<number> {
   const { mode, scenarioVersion, violation } = scenarioOfLine(line);
-  // A line found with a planted bug, or on tight timings, replays with them: its version names them.
+  // A line found with a planted bug, on tight timings or on another railway replays with them: its
+  // version names them.
   let planted: PlantedBug | undefined;
   let timings: HuntTimings;
   try {
@@ -904,6 +926,13 @@ async function replayLine(
   } catch (error) {
     throw new HuntUsageError(error instanceof Error ? error.message : String(error));
   }
+  const railway = railwayNamed(scenarioVersion);
+  if (!isHuntRailway(railway)) {
+    throw new HuntUsageError(
+      `The line was found on ${railway}, and the hunt runs ${HUNT_RAILWAYS.join(' and ')}`,
+    );
+  }
+  if (railway !== 'network') console.log(`on ${railway}, as the line was found`);
   if (planted !== undefined) console.log(`with ${planted} planted, as the line was found`);
   if (timings !== 'site') console.log(`on ${timings} timings, as the line was found`);
   // With every kind of fault the world has, the lies among them, so any line replays: `heavy`
@@ -911,7 +940,11 @@ async function replayLine(
   // nothing else.
   const recording = recordTo !== undefined;
   const result = await replay(
-    scenarioOf(mode, 'heavy', version, { planted, samples: recording, timings }),
+    scenarioOf(timetableOf(railway), mode, 'heavy', version, {
+      planted,
+      samples: recording,
+      timings,
+    }),
     line,
   );
   const plan = result.run?.plan;

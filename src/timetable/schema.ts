@@ -61,6 +61,12 @@ const working = z
     forms: id(
       'the working it forms once it has changed ends at the buffer stop it runs to',
     ).exactOptional(),
+    laps: z
+      .literal(true)
+      .exactOptional()
+      .describe(
+        'It runs its routes round and round, for ever, making its calls on every lap: its last route ends at the signal its first starts at.',
+      ),
   })
   .describe("One train's journey through the layout.");
 

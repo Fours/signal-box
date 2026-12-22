@@ -169,6 +169,8 @@ export const night = {
   timber: mix(scale(trackGrey, 1.1), unknown, 0.1),
   timberLight: mix(muted, unknown, 0.1),
   iron: scale(rule, 0.9),
+  /** A bridge's girders: painted iron, a dull red. */
+  girder: mix(scale(muted, 0.75), danger, 0.22),
   hay: mix(muted, unknown, 0.16),
   /** Animals: light fur and wool, dark fur, warm fur, and eyes. */
   furLight: mix(fg, locked, 0.3),

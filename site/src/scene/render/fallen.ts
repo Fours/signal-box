@@ -90,10 +90,12 @@ export function buildFallen(k: Kit, root: THREE.Group, area: AreaId): Fallen {
           t.cars.some(
             (c) =>
               c.area === area &&
+              // On the same track, not over it or under it on a bridge.
+              Math.abs(c.up - o.up) < ROOF_Y &&
               Math.hypot(c.at[0] - o.at[0], c.at[1] - o.at[1]) < c.length / 2 - CLEAR,
           ),
         );
-        g.position.set(o.at[0], on ? ROOF_Y : RAIL_Y, o.at[1]);
+        g.position.set(o.at[0], o.up + (on ? ROOF_Y : RAIL_Y), o.at[1]);
         g.rotation.y = (-o.heading * Math.PI) / 180 + ASKEW;
       }
     },

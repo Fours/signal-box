@@ -552,20 +552,22 @@ export function buildTrains(
 
   /**
    * A car's frame: its track, tipped `lean` degrees over the rail on the side it leans to, so it
-   * stands on its wheels there and doesn't sink into the ballast.
+   * stands on its wheels there and doesn't sink into the ballast. On a bridge's banks it's pitched
+   * with the track: turned to its heading, then up, then over.
    */
-  const standing = new THREE.Euler();
+  const standing = new THREE.Euler(0, 0, 0, 'YXZ');
   const lifted = (lean: number) => RAIL_Y + (Math.abs(Math.sin(radians(lean))) * GAUGE) / 2;
-  const stood = (heading: number, lean: number) => standing.set(0, yawOf(heading), radians(lean));
+  const stood = ({ heading, pitch }: Spot, lean: number) =>
+    standing.set(-radians(pitch), yawOf(heading), radians(lean));
 
   /** Puts a pair of lamps at a spot on this board, on a car leaning `lean`, or hides them. */
   const place = (g: THREE.Group, spot: Spot | null, lean: number) => {
     g.visible = spot !== null && spot.area === area;
     if (spot === null || !g.visible) return;
-    g.rotation.copy(stood(spot.heading, lean));
+    g.rotation.copy(stood(spot, lean));
     g.position.set(0, LAMP_Y, 0).applyEuler(g.rotation);
     g.position.x += spot.at[0];
-    g.position.y += lifted(lean);
+    g.position.y += lifted(lean) + spot.up;
     g.position.z += spot.at[1];
   };
 
@@ -583,8 +585,8 @@ export function buildTrains(
       if (g === undefined) continue;
       here++;
       g.visible = true;
-      g.position.set(c.at[0], lifted(c.lean), c.at[1]);
-      g.rotation.copy(stood(c.heading, c.lean));
+      g.position.set(c.at[0], lifted(c.lean) + c.up, c.at[1]);
+      g.rotation.copy(stood(c, c.lean));
       const stretch = c.length / L;
       g.scale.set(1, 1, stretch);
       g.updateMatrix();
@@ -658,6 +660,7 @@ export function buildTrains(
             yaw,
           );
           at.x += c.at[0];
+          at.y += c.up + Math.tan(radians(c.pitch)) * along;
           at.z += c.at[1];
           fling
             .set(side * k.rr(0.6, 1.6), k.rr(0.4, 1.3), -k.rr(0.2, 1.2))
@@ -675,7 +678,7 @@ export function buildTrains(
         out.push(
           new THREE.Vector3(
             head.at[0] + Math.sin(r) * 1.2,
-            RAIL_Y + 0.8,
+            RAIL_Y + 0.8 + head.up,
             head.at[1] - Math.cos(r) * 1.2,
           ),
         );

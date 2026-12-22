@@ -11,18 +11,20 @@ import { railwayScenarioOptions } from '../../src/rehearsal/index.js';
 import type { FromWorker, Replayed } from '../../src/worker/index.js';
 import { createReplayRun, PROGRESS_EVERY_MS } from '../../src/worker/replay-run.js';
 import { timetable } from '../dispatcher/helpers.js';
+import { builtIn } from '../plant/helpers.js';
 
 const rush = timetable('network-rush');
+const little = timetable('little-railway', builtIn('little-railway'));
 const RUNS = new URL('../../docs/decisions/data/0021-runs-2026-12-15/', import.meta.url);
 const PLANTED_5 = new URL('../../docs/decisions/data/0022-planted/', import.meta.url);
 const RUNS_5 = new URL('../../docs/decisions/data/0026-runs/', import.meta.url);
 
 /** A line of a short run with a kill and a railway fault, from code at `version`. */
-async function lineOf(version?: string): Promise<string> {
+async function lineOf(version?: string, on = rush): Promise<string> {
   const s = scenario(
     railwayScenarioOptions({
-      layout: rush.layout,
-      timetable: rush,
+      layout: on.layout,
+      timetable: on,
       mix: 'railway',
       ...(version === undefined ? {} : { version }),
     }),
@@ -38,11 +40,11 @@ async function lineOf(version?: string): Promise<string> {
   return run.replay;
 }
 
-function setup(version?: string, folder = RUNS) {
+function setup(version?: string, folder = RUNS, plan = rush) {
   const posted: FromWorker[] = [];
   const fetched: string[] = [];
   const run = createReplayRun({
-    plan: rush,
+    plan,
     post: (m) => posted.push(m),
     fetchJson: (url) => {
       fetched.push(url);
@@ -118,6 +120,46 @@ describe('replaying a line', () => {
     expect(later.posted.filter((m) => m.type === 'replayed')).toEqual([]);
     later.run.receive({ type: 'viewAt', at: 1_000, ask: 1 });
     expect(later.posted.filter((m) => m.type === 'past')).toEqual([]);
+  }, 60_000);
+});
+
+describe('a line from another railway (milestone 6, T8)', () => {
+  const failure = async (s: ReturnType<typeof setup>) => {
+    const failed = await s.until('replayFailed');
+    return failed.type === 'replayFailed' ? failed.message : '';
+  };
+
+  it('plays on its own page', async () => {
+    const line = await lineOf('abc1234', little);
+    const s = setup('abc1234', RUNS, little);
+    s.run.receive({ type: 'replay', line });
+    const replayed = (await s.until('replayed')) as Replayed;
+    expect(replayed).toMatchObject({ line, reproduced: true, otherCode: null });
+    s.run.receive({ type: 'viewAt', at: 40_000, ask: 1 });
+    const past = s.posted.at(-1);
+    expect(past?.type === 'past' && past.view.trains.map((t) => t.headcode).sort()).toEqual([
+      '1A01',
+      '2B01',
+    ]);
+  }, 60_000);
+
+  it('is refused on the other’s, which says where it plays', async () => {
+    const here = setup();
+    here.run.receive({ type: 'replay', line: await lineOf('abc1234', little) });
+    expect(await failure(here)).toBe(
+      "It's from Little Railway, so it plays at /little-railway/, not here.",
+    );
+    expect(here.run.playing()).toBe(false);
+    const there = setup(undefined, RUNS, little);
+    there.run.receive({ type: 'recorded', url: 'no-conflict-check.json' });
+    expect(await failure(there)).toBe("It's from the demo network, so it plays at /, not here.");
+  }, 60_000);
+
+  it('is refused on both if the site has no such railway', async () => {
+    const railway = { ...little, layout: { ...little.layout, id: 'branch-line' } };
+    const s = setup();
+    s.run.receive({ type: 'replay', line: await lineOf('abc1234', railway) });
+    expect(await failure(s)).toBe("It's from branch-line, a railway this site doesn't have.");
   }, 60_000);
 });
 

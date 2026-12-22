@@ -79,6 +79,11 @@ jobs:
       matrix:
         mix: [all, nodes, network, railway, heavy, lies]
         mode: [contract, chaos]
+        railway: [network]
+        # Little Railway, the site's second layout (milestone 6, T8), on the mix of everything.
+        include:
+          - { railway: little-railway, mix: all, mode: contract }
+          - { railway: little-railway, mix: all, mode: chaos }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -88,4 +93,4 @@ jobs:
       - run: npm ci
       - run: >-
           npm run hunt -- --seeds 1..100 --mix ${{ matrix.mix }} --mode ${{ matrix.mode }}
-          --determinism-every 10 --max-shrink-runs 0
+          --railway ${{ matrix.railway }} --determinism-every 10 --max-shrink-runs 0

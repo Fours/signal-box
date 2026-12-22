@@ -62,6 +62,11 @@ export type DispatcherEvent =
   /** The route out of a call was set, so the train has been let go. */
   | { readonly type: 'departed'; readonly working: Headcode; readonly signal: SignalId }
   /**
+   * A route on from a call has been set for a working that laps, so the calls it has left are to be
+   * made again, the next time round.
+   */
+  | { readonly type: 'callsRenewed'; readonly working: Headcode }
+  /**
    * The train's authority runs to the end of the track, where the working leaves the railway. Once
    * no area knows the train after this, it has left. Before it, a train no area knows has had its
    * authority lapse, and stands somewhere on its working still (the spec's "Trains stranded by a

@@ -167,9 +167,13 @@ export type BoardPoint = readonly [x: number, y: number];
 
 /**
  * A corner a section's track turns at, rounded with a tangent arc of `radius`, in the scene's
- * units, as Little Railway's corners are.
+ * units, as Little Railway's corners are. A corner may have a height too, over the board, for a
+ * bridge: the track eases up to it and down again. A corner on a straight turns nothing, so it can
+ * raise the track there.
  */
-export type SceneCorner = readonly [x: number, y: number, radius: number];
+export type SceneCorner =
+  | readonly [x: number, y: number, radius: number]
+  | readonly [x: number, y: number, radius: number, height: number];
 
 /** Where a joint sits on an area's board, and the track's heading through it. */
 export interface SceneJoint {

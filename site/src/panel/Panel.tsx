@@ -30,7 +30,16 @@ import type {
   TrainView,
   ViolationAbout,
 } from 'signal-box';
-import { along, endAt, headAt, pathFrom, signalAt, towards, type Point } from './geometry.ts';
+import {
+  along,
+  authorityPath,
+  headAt,
+  overbridges,
+  pathFrom,
+  signalAt,
+  towards,
+  type Point,
+} from './geometry.ts';
 import {
   ChooseRoute,
   ConfirmCancel,
@@ -121,6 +130,8 @@ const pressed = (act: () => void) => (e: KeyboardEvent) => {
 /** Room above the track for the areas' names, in grid units. */
 const TOP = 3.3;
 const MARGIN = 1.5;
+/** Half the gap in a line where another passes over it on a bridge, in grid units. */
+const GAP = 0.45;
 /** A train's box, in grid units. */
 const BOX = { width: 2.2, height: 0.8 } as const;
 
@@ -162,6 +173,13 @@ export function Panel(props: PanelProps) {
   const said = new Map<string, string>();
   const svg = useRef<SVGSVGElement>(null);
   const box = bounds(layout);
+  const bridges = overbridges(layout);
+  // The line of a section carried over another goes on top, so the gap is in the one below.
+  const over = new Set(bridges.map((b) => b.over));
+  const inOrder = [
+    ...layout.sections.filter((s) => !over.has(s.id)),
+    ...layout.sections.filter((s) => over.has(s.id)),
+  ];
   const sectionArea = new Map(layout.sections.map((s) => [s.id, s.area]));
   const broken = {
     sections: new Set(violation?.sections ?? []),
@@ -259,7 +277,9 @@ export function Panel(props: PanelProps) {
       {picking === undefined ? null : (
         <p className="pick-hint">{routeHint(picking.entrance, true)}</p>
       )}
-      <div className="drawing">
+      {/* As tall as the page leaves room for, at most: the popovers over it are placed by shares of
+          its width and height, so it's the drawing's box that's held, not the picture in it. */}
+      <div className="drawing" style={{ '--aspect': box.width / box.height } as CSSProperties}>
         <svg
           ref={svg}
           viewBox={`${String(box.minX)} ${String(box.minY)} ${String(box.width)} ${String(box.height)}`}
@@ -330,12 +350,12 @@ export function Panel(props: PanelProps) {
             );
           })}
 
-          {layout.sections.map((section) => {
+          {inOrder.map((section) => {
             const s = view.sections[section.id];
             if (s === undefined) return null;
             const light = sectionLight(s);
             const words = sectionWords(layout, view, section.id);
-            return (
+            const line = (
               <polyline
                 key={section.id}
                 data-section={section.id}
@@ -351,6 +371,24 @@ export function Panel(props: PanelProps) {
               >
                 <title>{words}</title>
               </polyline>
+            );
+            const spans = bridges.filter((b) => b.over === section.id);
+            if (spans.length === 0) return line;
+            return (
+              <g key={section.id}>
+                {spans.map(({ under, at, way }) => (
+                  <line
+                    key={under}
+                    className="under-bridge"
+                    data-under-bridge={under}
+                    x1={at[0] - way[0] * GAP}
+                    y1={at[1] - way[1] * GAP}
+                    x2={at[0] + way[0] * GAP}
+                    y2={at[1] + way[1] * GAP}
+                  />
+                ))}
+                {line}
+              </g>
             );
           })}
 
@@ -882,7 +920,16 @@ function Train(props: TrainProps) {
   const { layout, train, head, words, hovering, selected, followed, broken, unseen, onOpen } =
     props;
   if (head === null) return null;
-  const end = train.authority === null ? null : endAt(layout, train.authority.end);
+  const line =
+    train.authority === null
+      ? null
+      : authorityPath(
+          layout,
+          { section: train.sections.at(-1) ?? '', direction: train.direction },
+          train.offset,
+          train.authority.end,
+        );
+  const end = line?.at(-1);
   const [x, y] = head;
   const open =
     onOpen === undefined
@@ -911,9 +958,9 @@ function Train(props: TrainProps) {
       {...open}
     >
       <title>{words}</title>
-      {end === null ? null : (
+      {line === null || end === undefined ? null : (
         <g className="authority" data-authority={train.id}>
-          <line x1={x} y1={y} x2={end[0]} y2={end[1]} />
+          <polyline points={line.map((p) => p.join(',')).join(' ')} />
           <line className="end" x1={end[0]} y1={end[1] - 0.4} x2={end[0]} y2={end[1] + 0.4} />
         </g>
       )}

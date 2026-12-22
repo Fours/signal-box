@@ -70,9 +70,15 @@ export interface ProgressPoint {
   readonly step: Step;
   /** For the end: whether the train runs off the edge of the layout there. */
   readonly leaves: boolean;
+  /** For the last of a train that laps: the first comes after it again, the next time round. */
+  readonly laps?: true;
 }
 
-/** Each train's progress points, in order: its chain's calls, then where its last working ends. */
+/**
+ * Each train's progress points, in order: its chain's calls, then where its last working ends. For
+ * one that laps they're a lap's, over and over: its calls, and the end of the lap unless it calls
+ * there.
+ */
 export function progressPoints(plan: TimetablePlan): Map<TrainId, ProgressPoint[]> {
   const out = new Map<TrainId, ProgressPoint[]>();
   const buffers = new Set(plan.layout.joints.filter((j) => j.buffers === true).map((j) => j.id));
@@ -91,9 +97,19 @@ export function progressPoints(plan: TimetablePlan): Map<TrainId, ProgressPoint[
     }
     const last = workings.at(-1);
     const step = last?.path.at(-1);
-    if (last !== undefined && step !== undefined) {
-      points.push({ headcode: last.headcode, signal: null, step, leaves: !buffers.has(last.end) });
+    const calledAt = points.some(
+      (p) => step !== undefined && reaches(p, step.section, step.direction),
+    );
+    if (last !== undefined && step !== undefined && !(last.laps && calledAt)) {
+      points.push({
+        headcode: last.headcode,
+        signal: null,
+        step,
+        leaves: !last.laps && !buffers.has(last.end),
+      });
     }
+    const end = points.at(-1);
+    if (last?.laps === true && end !== undefined) points.splice(-1, 1, { ...end, laps: true });
     out.set(train, points);
   }
   return out;
@@ -127,8 +143,9 @@ function progressOf(
   const goneAt = new Map<TrainId, number>();
   const at = (train: TrainId, section: SectionId, direction: Direction, time: number): void => {
     const i = next.get(train) ?? 0;
-    if (!reaches(points.get(train)?.[i], section, direction)) return;
-    next.set(train, i + 1);
+    const point = points.get(train)?.[i];
+    if (!reaches(point, section, direction)) return;
+    next.set(train, point?.laps === true ? 0 : i + 1);
     progressed.push({ at: time, train });
   };
   for (const record of records) {
@@ -571,7 +588,9 @@ function doubtsOutlasting({
  * are on it or due: within that time some train reaches its next call, enters the railway, or
  * leaves it, judged on the plant's notes and the timetable. Judged on the railway as a whole, not
  * train by train, since a train may rightly wait as long as a single line is busy: a train that
- * never moves again is found once the trains it might be waiting for have gone. A spell in which a
+ * never moves again is found once the trains it might be waiting for have gone. Trains that lap
+ * never go, and wait for nothing longer than another crossing in front of them, so each of those is
+ * judged on its own too (milestone 6, T8). A spell in which a
  * train stands where no signal's approach reaches, and so can't register again until a signaller
  * moves it (decision 0011), is `expected`, as is one in which an area still suspects a section it
  * suspected before the faults ended (decision 0023), or still holds points out of correspondence
@@ -643,9 +662,55 @@ export function timetableRecovers(
           ),
         );
       }
-      return found;
+      if (found.length > 0) return found;
+      // The railway kept moving: did every train that laps?
+      return lapsMissed(points, progress, remaining, [healed, end], withinMs, (time, from, after) =>
+        standingStill(
+          records,
+          progress.progressed,
+          approaches,
+          sorted(remaining(time)),
+          from,
+          time,
+          after,
+          outlasting(time),
+        ),
+      );
     },
   };
+}
+
+/**
+ * Each train that laps and moved on no way for `withinMs`, while the railway did: reached no call
+ * and came round no lap. `standing` says how the railway stood then, and why that was expected, if
+ * it was.
+ */
+function lapsMissed(
+  points: ReadonlyMap<TrainId, readonly ProgressPoint[]>,
+  progress: Progress,
+  remaining: (at: number) => readonly TrainId[],
+  [healed, end]: readonly [healed: number, end: number],
+  withinMs: number,
+  standing: (time: number, from: number, after: string) => RailwayViolation,
+): RailwayViolation[] {
+  const found: RailwayViolation[] = [];
+  for (const [train, lap] of points) {
+    if (lap.at(-1)?.laps !== true) continue;
+    const own = { ...progress, progressed: progress.progressed.filter((p) => p.train === train) };
+    const its = (at: number) => remaining(at).filter((t) => t === train);
+    for (const { from, to } of stillSpells(own, healed, end, its, [])) {
+      const time = from + withinMs;
+      if (time >= to || its(time).length === 0) continue;
+      const after = `${seconds(withinMs)} after ${from === healed ? 'the faults ended' : 'it last did'}`;
+      const still = standing(time, from, after);
+      found.push({
+        ...still,
+        message: `${train} reached no call and came round no lap from ${seconds(from)} to ${seconds(time)}, ${after}, while the railway moved`,
+        about: { ...still.about, trains: [train] },
+      });
+    }
+  }
+  return found;
 }
 
 /** The workings the dispatcher had started and not ended when the run ended, by its journal. */

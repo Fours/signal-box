@@ -35,6 +35,7 @@ export default defineConfig({
         /scene\.spec/,
         /beside\.spec/,
         /incidents\.spec/,
+        /little-railway\.spec/,
         /scene-shot\.spec/,
         /measure-scene\.spec/,
       ],
@@ -45,7 +46,7 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
       },
-      testMatch: /[\\/](scene|beside|incidents)\.spec\.ts$/,
+      testMatch: /[\\/](scene|beside|incidents|little-railway)\.spec\.ts$/,
       ...(CI ? { workers: 1 } : {}),
     },
     // The frame budget, once every other test has finished, so no second browser shares the

@@ -13,7 +13,7 @@ import {
   type PersistentState,
 } from '@kylewillett/troupe/persistence';
 import type { AreaStatus, InterlockingMsg, RouteReply } from '../interlocking/index.js';
-import type { AreaId, RouteId } from '../layout/index.js';
+import type { AreaId, RouteId, SignalId } from '../layout/index.js';
 import {
   workingAt,
   type Headcode,
@@ -80,6 +80,11 @@ interface Run {
   readonly answers: Map<AreaId, AreaStatus | null>;
   /** Routes asked for and not yet answered. */
   readonly pending: Set<RouteId>;
+  /**
+   * Routes refused for a conflict and still wanted, the longest waiting first, so one that laps
+   * gives way. A restart forgets them, which costs a train its turn at most once.
+   */
+  waiting: readonly RouteId[];
 }
 
 /** The journal stream of a timetable's dispatcher: `dispatcher-<timetable id>`. */
@@ -187,7 +192,11 @@ export function dispatcher(
       ctx.now() - startsAt,
       run.pending,
       internals.planted ?? null,
+      run.waiting,
     );
+    // A route its train no longer asks for has no turn to keep.
+    const wanted = new Set([...run.pending, ...asks.map((a) => a.route)]);
+    run.waiting = run.waiting.filter((r) => wanted.has(r));
     const act = (): void => {
       for (const { working, route, area } of asks) {
         run.pending.add(route);
@@ -225,6 +234,9 @@ export function dispatcher(
     ctx: Ctx,
   ): DispatcherEffect => {
     run.pending.delete(cmd.route);
+    const conflict = cmd.reply !== null && !cmd.reply.ok && cmd.reply.refusal.reason === 'conflict';
+    if (!conflict) run.waiting = run.waiting.filter((r) => r !== cmd.route);
+    else if (!run.waiting.includes(cmd.route)) run.waiting = [...run.waiting, cmd.route];
     if (cmd.reply === null || !cmd.reply.ok) {
       ctx.log.debug(DISPATCHER_LOG.refused, {
         working: cmd.working,
@@ -270,15 +282,38 @@ export function dispatcher(
         return;
       }
       if (signal.type !== 'recoveryCompleted') return;
-      runs.set(ctx.self.path, { polling: null, polls: 0, answers: new Map(), pending: new Set() });
+      runs.set(ctx.self.path, {
+        polling: null,
+        polls: 0,
+        answers: new Map(),
+        pending: new Set(),
+        waiting: [],
+      });
       ctx.timers.startPeriodic('poll', { type: 'poll' }, pollMs);
     },
   });
 }
 
+/** Whether a working that laps has left a call behind: any it has departed from but `signal`'s. */
+function callBehind(
+  state: DispatcherState,
+  working: WorkingPlan | undefined,
+  signal: SignalId | undefined,
+): boolean {
+  if (working?.laps !== true) return false;
+  const calls = Object.entries(state.workings[working.headcode]?.calls ?? {});
+  return calls.some(([s, call]) => call.departed && s !== signal);
+}
+
+/** Whether a route is the last of a working that leaves the railway: one that forms no other and doesn't lap. */
+const leavesBy = (working: WorkingPlan | undefined, route: RouteId): boolean =>
+  working?.forms === null && !working.laps && working.routes.at(-1)?.id === route;
+
 /**
  * What a route set for a working means: a route out of a call the train was seen at is its
- * departure, and the last route of a working that leaves the railway makes it leaving.
+ * departure, and the last route of a working that leaves the railway makes it leaving. For one that
+ * laps, a route from anywhere but the call it last left means that call is behind it, and to be
+ * made again next time round.
  */
 function routeSetEvents(
   state: DispatcherState,
@@ -289,11 +324,12 @@ function routeSetEvents(
   const progress = state.workings[h];
   const signal = working?.routes.find((r) => r.id === route)?.entrance;
   const seen = signal === undefined ? undefined : progress?.calls[signal];
-  const events: DispatcherEvent[] =
-    signal === undefined || seen === undefined || seen.departed
-      ? []
-      : [{ type: 'departed', working: h, signal }];
-  const last = working?.forms === null && working.routes.at(-1)?.id === route;
-  if (last && progress?.phase === 'started') events.push({ type: 'leaving', working: h });
+  const events: DispatcherEvent[] = [];
+  if (callBehind(state, working, signal)) events.push({ type: 'callsRenewed', working: h });
+  if (signal !== undefined && seen !== undefined && !seen.departed) {
+    events.push({ type: 'departed', working: h, signal });
+  }
+  if (leavesBy(working, route) && progress?.phase === 'started')
+    events.push({ type: 'leaving', working: h });
   return events;
 }

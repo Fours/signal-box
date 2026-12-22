@@ -12,11 +12,13 @@ import {
   releasesOf,
   reportEvents,
   resumeOf,
+  settingKey,
   sharedEnds,
   type AreaModel,
   type AreaState,
   type InterlockingEvent,
 } from '../../src/interlocking/index.js';
+import { stepsAhead } from '../../src/interlocking/emergency.js';
 import type { Route } from '../../src/layout/index.js';
 import { builtIn } from '../plant/helpers.js';
 import { twoAreas } from './helpers.js';
@@ -128,6 +130,141 @@ describe('the train fold', () => {
       state,
     );
     expect(other.trains).toBe(state.trains);
+  });
+});
+
+describe('a train that laps (milestone 6, T8)', () => {
+  const loops = areaModel(builtIn('little-railway'), 'loops');
+  const lap = (setting: number): InterlockingEvent[] => [
+    { type: 'routeSet', route: 'S3-S4', setting },
+    { type: 'routeSet', route: 'S4-S3', setting },
+  ];
+  const at = { route: 'S3-S4', setting: 1 } as const;
+  const next = { route: 'S4-S3', setting: 1 } as const;
+  const run = fold(loops, [
+    ...lap(1),
+    { type: 'trainRegistered', train: 'b1', berth: 'S3' },
+    {
+      type: 'authorityGranted',
+      train: 'b1',
+      version: 2,
+      routes: [at, next],
+      end: { signal: 'S3' },
+    },
+    { type: 'sectionReleased', ...at, section: 'BT1' },
+  ]);
+
+  it('holds a route until it is wholly past it, then holds it no more', () => {
+    expect(run.trains.b1?.steps.map((s) => s.section)).toEqual(['BT2', 'BT3', 'BT4', 'BT5', 'BT6']);
+    expect(run.trains.b1?.routes).toEqual([at, next]);
+    // The diamond's track circuit failed, so S3-S4 released no further, but S4-S3 did.
+    const past = fold(loops, [{ type: 'sectionReleased', ...next, section: 'BT5' }], run);
+    expect(past.trains.b1?.steps.map((s) => s.section)).toEqual(['BT6']);
+    expect(past.trains.b1?.routes).toEqual([next]);
+    // Its name is kept, so a report from it is known to be old: b1 is in BT6 now, and the way on is
+    // counted from there, as `behind-its-steps` needs on the network.
+    expect(past.trains.b1?.behind).toEqual(['S3-S4']);
+    const head = { section: 'BT4', offset: 10, direction: 'up' } as const;
+    const b1 = past.trains.b1;
+    if (b1 === undefined) throw new Error('b1 is known');
+    expect(stepsAhead(loops, b1, head)).toEqual([
+      { step: { section: 'BT6', direction: 'up' }, from: 0, own: true },
+    ]);
+    expect(past.routes['S3-S4']?.locked).toEqual(['BT2', 'BT3', 'BT4']);
+    // At the end of its authority it still holds the route it's in.
+    const end = fold(loops, [{ type: 'sectionReleased', ...next, section: 'BT6' }], past);
+    expect(end.trains.b1).toMatchObject({ steps: [], routes: [next] });
+  });
+
+  it('holds no more routes on its tenth lap than on its first', () => {
+    let state = run;
+    for (let setting = 2; setting <= 10; setting += 1) {
+      const was = setting - 1;
+      const released = (route: string, sections: readonly string[]): InterlockingEvent[] =>
+        sections.map((section) => ({ type: 'sectionReleased', route, setting: was, section }));
+      state = fold(
+        loops,
+        [
+          ...released('S3-S4', was === 1 ? ['BT2', 'BT3', 'BT4'] : ['BT1', 'BT2', 'BT3', 'BT4']),
+          ...released('S4-S3', ['BT5']),
+          ...lap(setting),
+          {
+            type: 'authorityGranted',
+            train: 'b1',
+            version: setting + 1,
+            routes: [
+              { route: 'S3-S4', setting },
+              { route: 'S4-S3', setting },
+            ],
+            end: { signal: 'S3' },
+          },
+        ],
+        state,
+      );
+      expect(state.trains.b1?.routes.length).toBeLessThanOrEqual(3);
+      expect(state.trains.b1?.behind?.length ?? 0).toBeLessThanOrEqual(2);
+    }
+    // Cancelled, the route it's held short of is this lap's, not its first.
+    const cut = fold(
+      loops,
+      [{ type: 'authorityShortened', train: 'b1', version: 20, end: { signal: 'S3' } }],
+      state,
+    );
+    expect(cut.trains.b1?.routes).toEqual([{ route: 'S4-S3', setting: 9 }]);
+    expect(cut.trains.b1?.steps.map((s) => s.section)).toEqual(['BT6']);
+    // An authority cut back, and an emergency stop lifted, forget none of what is behind it.
+    expect(cut.trains.b1?.behind).toEqual(['S3-S4', 'S4-S3']);
+    const lifted = fold(
+      loops,
+      [
+        {
+          type: 'emergencyStopped',
+          train: 'b1',
+          version: 21,
+          at: { section: 'BT6', direction: 'up' },
+          cause: { section: 'BT1', why: 'occupied' },
+        },
+        { type: 'emergencyLifted', train: 'b1', version: 22 },
+      ],
+      cut,
+    );
+    expect(lifted.trains.b1?.behind).toEqual(['S3-S4', 'S4-S3']);
+  });
+
+  it('frees a route behind it whose approach locking ran out while it held it', () => {
+    const cancelled: InterlockingEvent = { type: 'routeCancelled', ...at, approachLocked: true };
+    const indicated: InterlockingEvent = {
+      type: 'indicated',
+      values: loops.sections.map((id) => ({ kind: 'section', id, occupied: id === 'BT6' })),
+    };
+    const report = {
+      type: 'report',
+      train: 'b1',
+      seq: 9,
+      sentAt: 0,
+      head: { section: 'BT6', offset: 100, direction: 'up' },
+      speed: 10,
+      length: 120,
+      holds: 2,
+    } as Parameters<typeof reportEvents>[2];
+    const live = new Set(['b1']);
+    const overdue = new Set([settingKey('S3-S4', 1)]);
+    // Still through it, by its authority, it frees nothing.
+    const through = fold(loops, [cancelled], run);
+    expect(
+      reportEvents(loops, through, report, live, overdue).filter((e) => e.type === 'routeReleased'),
+    ).toEqual([]);
+    const past = fold(
+      loops,
+      [indicated, { type: 'sectionReleased', ...next, section: 'BT5' }],
+      through,
+    );
+    expect(reportEvents(loops, past, report, live, overdue)).toContainEqual({
+      type: 'routeReleased',
+      ...at,
+    });
+    // One whose timer hasn't run out waits for it.
+    expect(reportEvents(loops, past, report, live, new Set())).toEqual([]);
   });
 });
 

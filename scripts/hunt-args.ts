@@ -10,6 +10,13 @@ export type HuntMode = 'contract' | 'chaos';
 export const HUNT_TIMINGS = ['site', 'tight'] as const;
 export type HuntTimings = (typeof HUNT_TIMINGS)[number];
 
+/** The railways the hunt runs, by layout: each with the timetable `scripts/hunt.ts` gives it. */
+export const HUNT_RAILWAYS = ['network', 'little-railway'] as const;
+export type HuntRailway = (typeof HUNT_RAILWAYS)[number];
+
+export const isHuntRailway = (name: string): name is HuntRailway =>
+  (HUNT_RAILWAYS as readonly string[]).includes(name);
+
 /** Seeds `from` to `to`, both included. */
 export interface SeedRange {
   readonly from: number;
@@ -44,6 +51,8 @@ export interface HuntSettings {
   readonly mix: HuntMix;
   /** The timings the railway runs on: the site's, or tight ones (T8). */
   readonly timings: HuntTimings;
+  /** The railway it runs (milestone 6, T8). A replay runs on its line's, whatever this says. */
+  readonly railway: HuntRailway;
   readonly ignore: readonly string[];
   readonly determinismEvery: number;
   readonly maxShrinkRuns: number;
@@ -79,6 +88,7 @@ const FLAGS = new Set([
   '--mode',
   '--mix',
   '--timings',
+  '--railway',
   '--ignore',
   '--determinism-every',
   '--max-shrink-runs',
@@ -208,6 +218,10 @@ export function parseHunt(argv: readonly string[], machine: HuntMachine): HuntSe
   if (!(HUNT_TIMINGS as readonly string[]).includes(timings)) {
     fail(`--timings must be ${HUNT_TIMINGS.join(' or ')}, got ${timings}`);
   }
+  const railway = value('--railway') ?? 'network';
+  if (!isHuntRailway(railway)) {
+    return fail(`--railway must be ${HUNT_RAILWAYS.join(' or ')}, got ${railway}`);
+  }
   const ignore = value('--ignore');
   const record = value('--record');
   if (record !== undefined && value('--replay') === undefined) fail('--record needs --replay');
@@ -222,6 +236,7 @@ export function parseHunt(argv: readonly string[], machine: HuntMachine): HuntSe
     mode: mode as HuntMode,
     mix: mix as HuntMix,
     timings: timings as HuntTimings,
+    railway,
     ignore: ignore === undefined ? [] : ignore.split(',').filter((name) => name !== ''),
     determinismEvery: int('--determinism-every', 0, 0),
     maxShrinkRuns: int('--max-shrink-runs', 500, 0),

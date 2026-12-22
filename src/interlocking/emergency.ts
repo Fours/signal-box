@@ -71,7 +71,7 @@ function reachTo(where: Whereabouts, occupiedAt: number | undefined): number {
  * rest from that section's length on, the nearest they can be (T8's hunt: a train accepted over a
  * section gone occupied ran into it, as the area couldn't stop it till its head came in). None if
  * the head is elsewhere off it, as for one that has run on past the boundary its authority ends at.
- * A head behind its steps, in a section of its routes the area has released as the train left it,
+ * A head behind its steps, in a section of a route the area has released as the train left it,
  * is an old report's: the train has moved on into the first step, which is its own, and every
  * step is counted from there (T8's last round: seed 2432 of chaos `heavy`, b2's last report 14 s
  * old under a radio loss, from J_T8, released since, and an obstruction falling on J_T15 ahead).
@@ -105,11 +105,14 @@ export function stepsAhead(model: AreaModel, train: TrainAuthority, head: TrainH
   });
 }
 
-/** Whether a head is off a train's steps, in a section of the routes of its authority. */
+/**
+ * Whether a head is off a train's steps, in a section of the routes of its authority, or of those
+ * it has left behind, which its authority no longer names (milestone 6, T8).
+ */
 function behindItsSteps(model: AreaModel, train: TrainAuthority, head: TrainHead): boolean {
   if (train.steps.some((s) => s.section === head.section)) return false;
-  return train.routes.some((r) =>
-    model.routes.get(r.route)?.steps.some((s) => s.section === head.section),
+  return [...train.routes.map((r) => r.route), ...(train.behind ?? [])].some((r) =>
+    model.routes.get(r)?.steps.some((s) => s.section === head.section),
   );
 }
 

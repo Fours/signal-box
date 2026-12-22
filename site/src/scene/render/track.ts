@@ -18,6 +18,8 @@ import type {
   SignalId,
   SignalTrack,
 } from 'signal-box';
+import { bridgesOf } from '../model/index.ts';
+import { bankWidth, buildBanks, buildBridge } from './bridge.ts';
 import type { Ground } from './ground.ts';
 import { at, box, cyl, dyn, grp, mesh, type Kit } from './kit.ts';
 import { night } from './palette.ts';
@@ -50,9 +52,13 @@ export interface TrackParts {
   readonly sections: ReadonlyMap<SectionId, number>;
 }
 
-/** A section's path as frames: a point, its unit tangent and its normal, to the left of travel. */
+/**
+ * A section's path as frames: a point, its height over the board, its unit tangent and its normal,
+ * to the left of travel.
+ */
 export interface Frame {
   readonly x: number;
+  readonly y: number;
   readonly z: number;
   readonly tx: number;
   readonly tz: number;
@@ -60,7 +66,7 @@ export interface Frame {
   readonly nz: number;
 }
 
-export function framesOf(samples: readonly Point[]): Frame[] {
+export function framesOf(samples: readonly Point[], heights?: readonly number[]): Frame[] {
   return samples.map(([x, z], i) => {
     const a = samples[Math.max(0, i - 1)] ?? [x, z];
     const b = samples[Math.min(samples.length - 1, i + 1)] ?? [x, z];
@@ -68,36 +74,43 @@ export function framesOf(samples: readonly Point[]): Frame[] {
     const tx = (b[0] - a[0]) / len;
     const tz = (b[1] - a[1]) / len;
     // Board y is three's z, south: the left of travel is (tz, −tx).
-    return { x, z, tx, tz, nx: tz, nz: -tx };
+    return { x, y: heights?.[i] ?? 0, z, tx, tz, nx: tz, nz: -tx };
   });
 }
 
-/** Sweeps a cross-section, across and up, along a path's frames, as Little Railway's `sweep`. */
+/**
+ * Sweeps a cross-section, across and up from the track, along a path's frames, as Little Railway's
+ * `sweep`. A profile that changes along it is a function of the frame, with as many points at each.
+ */
 export function sweep(
   frames: readonly Frame[],
-  profile: Profile,
+  profile: Profile | ((f: Frame) => Profile),
   closed = false,
 ): THREE.BufferGeometry {
   const pos: number[] = [];
   const uv: number[] = [];
-  const m = profile.length;
+  const at = typeof profile === 'function' ? profile : () => profile;
   let along = 0;
   for (let i = 0; i < frames.length - 1; i++) {
     const f0 = frames[i];
     const f1 = frames[i + 1];
     if (f0 === undefined || f1 === undefined) continue;
     const step = Math.hypot(f1.x - f0.x, f1.z - f0.z);
+    const [here, there] = [at(f0), at(f1)];
+    const m = here.length;
     let across = 0;
     for (let k = 0; k < (closed ? m : m - 1); k++) {
-      const p = profile[k];
-      const q = profile[(k + 1) % m];
-      if (p === undefined || q === undefined) continue;
+      const p = here[k];
+      const q = here[(k + 1) % m];
+      const p1 = there[k];
+      const q1 = there[(k + 1) % m];
+      if (p === undefined || q === undefined || p1 === undefined || q1 === undefined) continue;
       const v = (f: Frame, [x, y]: readonly [number, number]) =>
-        [f.x + f.nx * x, y, f.z + f.nz * x] as const;
+        [f.x + f.nx * x, f.y + y, f.z + f.nz * x] as const;
       const a = v(f0, p);
       const b = v(f0, q);
-      const c = v(f1, q);
-      const d = v(f1, p);
+      const c = v(f1, q1);
+      const d = v(f1, p1);
       const next = across + Math.hypot(q[0] - p[0], q[1] - p[1]);
       // Wound so a profile from right to left of travel faces up.
       pos.push(...a, ...b, ...d, ...b, ...c, ...d);
@@ -114,7 +127,7 @@ export function sweep(
   return g;
 }
 
-const rect = (x: number, y: number, w: number, h: number): Profile => [
+export const rect = (x: number, y: number, w: number, h: number): Profile => [
   [x + w / 2, y],
   [x + w / 2, y + h],
   [x - w / 2, y + h],
@@ -122,7 +135,17 @@ const rect = (x: number, y: number, w: number, h: number): Profile => [
 ];
 
 /** The yaw that turns an object's +z toward (dx, dz). */
-const yaw = (dx: number, dz: number) => Math.atan2(dx, dz);
+export const yaw = (dx: number, dz: number) => Math.atan2(dx, dz);
+
+/** The stretches of a path's frames that `keep` keeps, by index. */
+function runsOf(frames: readonly Frame[], keep: (i: number) => boolean): Frame[][] {
+  const runs: Frame[][] = [[]];
+  frames.forEach((f, i) => {
+    if (keep(i)) runs.at(-1)?.push(f);
+    else if ((runs.at(-1)?.length ?? 0) > 0) runs.push([]);
+  });
+  return runs.filter((r) => r.length > 1);
+}
 
 /** A bearing's direction on the board: 0 toward −z, 90 toward +x. */
 const toward = (bearing: number): Point => {
@@ -150,10 +173,25 @@ export function buildTrack(
   const red = k.paint(night.buffers);
 
   const frames = new Map<SectionId, Frame[]>();
-  for (const s of track.sections) frames.set(s.id, framesOf(s.samples));
+  for (const s of track.sections) frames.set(s.id, framesOf(s.samples, s.heights));
   const all = track.sections.flatMap((s) => s.samples);
   ground.keepClear(all, CLEAR);
-  for (const s of track.sections) ground.path(s.samples, BALLAST * 2 + 0.5);
+  for (const s of track.sections) {
+    const onBoard = (_: Point, i: number) => (s.heights?.[i] ?? 0) < 0.3;
+    if (s.heights === undefined) ground.path(s.samples, BALLAST * 2 + 0.5);
+    else {
+      // Bare earth shows only where the track is on the board, either side of a bridge's banks.
+      const up = s.samples.findIndex((p, i) => !onBoard(p, i));
+      const down = s.samples.findLastIndex((p, i) => !onBoard(p, i));
+      ground.path(s.samples.slice(0, up), BALLAST * 2 + 0.5);
+      ground.path(s.samples.slice(down + 1), BALLAST * 2 + 0.5);
+      // The banks are wider than the track, so scenery keeps off them too.
+      s.samples.forEach(([x, z], i) => {
+        const h = s.heights?.[i] ?? 0;
+        if (h > 0.3 && i % 3 === 0) ground.block(x, z, bankWidth(h));
+      });
+    }
+  }
 
   // ----- ballast and rails, swept; sleepers, instanced across the whole board -----
   const ballastProfile: Profile = [
@@ -162,10 +200,17 @@ export function buildTrack(
     [-0.95, 0.16],
     [-BALLAST, 0],
   ];
+  const bridges = bridgesOf(track);
+  const onDeck = (s: SectionTrack, i: number) =>
+    bridges.some((b) => b.section === s.id && i > b.from && i < b.to);
   let sleepers = 0;
   for (const s of track.sections) {
     const f = frames.get(s.id) ?? [];
-    root.add(mesh(sweep(f, ballastProfile), ballast));
+    // Ballast everywhere but on a bridge's deck, and a bank of earth under what's raised.
+    for (const run of runsOf(f, (i) => !onDeck(s, i))) {
+      root.add(mesh(sweep(run, ballastProfile), ballast));
+      if (s.heights !== undefined) buildBanks(k, root, run);
+    }
     for (const side of [-1, 1]) {
       root.add(mesh(sweep(f, rect((side * GAUGE) / 2, 0.22, 0.1, RAIL_Y - 0.22), true), rail));
     }
@@ -181,15 +226,24 @@ export function buildTrack(
   for (const s of track.sections) {
     const count = Math.floor(s.length / SLEEPER_PITCH);
     for (let i = 0; i < count; i++) {
-      const [x, z, tx, tz] = along(s, ((i + 0.5) / count) * s.length);
-      dummy.position.set(x, 0.19, z);
-      dummy.rotation.set(0, yaw(tx, tz) + k.rr(-0.05, 0.05), 0);
+      const d = ((i + 0.5) / count) * s.length;
+      const [x, z, tx, tz] = along(s, d);
+      const [y, slope] = heightAlong(s, d);
+      dummy.position.set(
+        x,
+        y + (onDeck(s, (d / s.length) * (s.samples.length - 1)) ? 0.12 : 0.19),
+        z,
+      );
+      dummy.rotation.set(-Math.atan(slope), yaw(tx, tz) + k.rr(-0.05, 0.05), 0, 'YXZ');
       dummy.updateMatrix();
       ties.setMatrixAt(n++, dummy.matrix);
     }
   }
   ties.count = n;
   root.add(ties);
+
+  // ----- the bridges, where one track passes over another with no crossing -----
+  for (const b of bridges) buildBridge(k, root, frames.get(b.section) ?? [], b);
 
   // ----- points: blades at the toe, drawn at normal, and a frog where the inner rails cross -----
   const points = new Map<PointsId, { set(blade: number): void; readonly blade: number }>();
@@ -248,6 +302,16 @@ export function buildTrack(
     const tz = b.z - a.z;
     const len = Math.hypot(tx, tz) || 1;
     return [a.x + tx * t, a.z + tz * t, tx / len, tz / len];
+  }
+
+  /** How high a section's track is `d` along its path, and how steeply it climbs there. */
+  function heightAlong(s: SectionTrack, d: number): [number, number] {
+    const { heights } = s;
+    if (heights === undefined) return [0, 0];
+    const step = s.length / Math.max(1, heights.length - 1);
+    const i = Math.max(0, Math.min(heights.length - 2, Math.floor(d / step)));
+    const [a, b] = [heights[i] ?? 0, heights[i + 1] ?? 0];
+    return [a + (b - a) * (d / step - i), (b - a) / step];
   }
 
   function nearestAlong(s: SectionTrack, [x, z]: Point): number {
@@ -491,9 +555,13 @@ export function buildTrack(
     ground.block(bx, bz, r);
   }
 
-  /** The signal box, beside the line, near the middle of the area's points, where it's free. */
+  /**
+   * The signal box, beside the line, near the middle of the area's points, or of its crossings if
+   * it has none, where it's free.
+   */
   function signalBox(): void {
-    const near = track.points.length > 0 ? track.points.map((p) => p.at) : [[0, 0] as Point];
+    const worked = track.points.length > 0 ? track.points : track.crossings;
+    const near = worked.length > 0 ? worked.map((p) => p.at) : [[0, 0] as Point];
     const cx = near.reduce((a, p) => a + p[0], 0) / near.length;
     const cz = near.reduce((a, p) => a + p[1], 0) / near.length;
     for (let ring = 4; ring < 40; ring += 1.5) {

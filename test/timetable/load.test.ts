@@ -1,6 +1,8 @@
 // Loading a timetable: every check rejects a timetable that breaks it, naming the working or the
 // train it's about, and a good one loads, laid out on its layout.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { loadLayout } from '../../src/layout/index.js';
 import type { TimetableProblem } from '../../src/timetable/index.js';
 import { loadTimetable, TimetableError } from '../../src/timetable/index.js';
 import { timetableJson } from '../dispatcher/helpers.js';
@@ -401,5 +403,85 @@ describe('a repeating timetable', () => {
       w(j, depart).train = 'u1_2';
     });
     expect(problems(json)).toEqual([]);
+  });
+});
+
+describe('a working that laps', () => {
+  const loops = builtIn('little-railway');
+  const lapping = (edit: (json: Json) => void): Json => {
+    const json = structuredClone(timetableJson('little-railway')) as Json;
+    edit(json);
+    return json;
+  };
+
+  it('loads, running once and for ever, and says it laps', () => {
+    const plan = loadTimetable(timetableJson('little-railway'), loops);
+    expect(plan.repeatsMs).toBeNull();
+    expect([...plan.workings.values()].map((x) => [x.headcode, x.laps])).toEqual([
+      ['2B01', true],
+      ['1A01', true],
+    ]);
+    const trip = loadTimetable(timetableJson('one-trip'), network);
+    expect([...trip.workings.values()].every((x) => !x.laps)).toBe(true);
+  });
+
+  it.each<[string, (json: Json) => void, string]>([
+    [
+      'does not come back to where it starts',
+      (j) => {
+        w(j, 0).routes.pop();
+      },
+      'laps, but ends at S1, not at S2, where it starts',
+    ],
+    [
+      'forms another working',
+      (j) => {
+        w(j, 0).forms = '2B01';
+      },
+      'laps, so it never ends, but forms 2B01',
+    ],
+    [
+      'is in a timetable that repeats',
+      (j) => {
+        j.repeatsEvery = 3600;
+      },
+      'laps, so it never leaves the railway, but the timetable repeats',
+    ],
+  ])('is refused when it %s', (_, edit, message) => {
+    expect(problems(lapping(edit), loops)).toContainEqual({ object: 'working 1A01', message });
+  });
+
+  it('is refused over one route, and over a single line', () => {
+    const file = new URL('../../layouts/little-railway.json', import.meta.url);
+    const json = JSON.parse(readFileSync(file, 'utf8')) as {
+      signals: { id: string }[];
+      singleLines?: unknown;
+    };
+    json.singleLines = [{ id: 'SL1', sections: ['BT3'] }];
+    expect(problems(timetableJson('little-railway'), loadLayout(json))).toEqual([
+      {
+        object: 'working 2B01',
+        message: 'laps over single line SL1, which it would never let go',
+      },
+    ]);
+    // With no signal at S4, loop B is one route long.
+    json.signals = json.signals.filter((s) => s.id !== 'S4');
+    delete json.singleLines;
+    const one = lapping((j) => {
+      w(j, 1).routes = ['S3-S3'];
+    });
+    expect(problems(one, loadLayout(json))).toContainEqual({
+      object: 'working 2B01',
+      message: 'laps over one route, but needs two or more',
+    });
+  });
+
+  it('is still refused by a working that ends without lapping', () => {
+    const json = lapping((j) => {
+      delete w(j, 0).laps;
+    });
+    expect(problems(json, loops)).toEqual([
+      { object: 'working 1A01', message: "ends at S2, which isn't the edge of the layout" },
+    ]);
   });
 });

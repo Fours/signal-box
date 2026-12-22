@@ -55,10 +55,11 @@ The network's boards, at 8.5 m a unit:
 | Terminus | 142.6 × 43 | 459 | 3,900 | 0.89 to 1.11 |
 
 The boards came out larger than the spec's 110 × 70, from two to five times Little Railway's table, since the areas' track is long and mostly straight. The single line folds back on itself in a hook: its approach is shorter than its loop, so they can't lie side by side. The terminus folds twice, round a U-turn of 11 units' radius outside one of 6.5, the tightest the inner line's 300 m allows. Its three platforms are 3.2 units apart, too close for a platform between them, so each takes the stretch beyond the next one's buffers, as a real terminus's staggered platforms do. Drawn at full quality on an Apple M5 Pro, in Chromium at 1440 × 900, each board with its track draws 7.5 to 8.5 million triangles a frame over all three passes, by the renderer's own count, under Little Railway's table's 9.3 million. T5 measures the frame rate.
+- Milestone 6's T8: **one section may bridge another.** A `via` corner takes an optional fourth number, its height in units over the board. The track rises from 0 at the section's joints to each corner's height at the middle of its arc, eased so that it's level at both, and is sampled with the rest. The checks refuse a slope over 0.4, two sections closer than a track's width with less than 3 units between them, and any height at a crossing, where both tracks are on the flat (`test/layout/scene.test.ts`). `little-railway.json` lays its loops, its station and its bridge where Little Railway had them, on a 58 × 45 board, with BT3 3.6 units over AT6.
 
 ## Consequences
 
 - A layout's 3D track is part of the layout, checked when it loads, so a layout that loads always draws.
 - Changing a section's length means relaying its board: the length check refuses the old one. `test/layout/routes.test.ts`, which lengthens a section to test derivation, drops the scene block first.
 - The boards' size is set by the track, not the other way round. T5 fits the camera and the shadow camera to them, and keeps the scenery within the triangle budget, which a bigger board shares out more thinly.
-- Little Railway's bridge (T8) needs a height, as a fourth number on a `via` corner, and a check that lets two sections cross without a crossing where one is high enough over the other.
+- Heights are for bridges. Joints stay on the board, so a board can't have hills, and a section that climbs has to come down before it ends.

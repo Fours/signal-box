@@ -366,6 +366,24 @@ const cases: Case[] = [
     "can't be reached from section L1",
   ],
   [
+    'a crossing joins a section to one, but the rest still stands apart',
+    (l) => {
+      l.joints.push({ id: 'J7', at: [5, 0] }, { id: 'J8', at: [6, 0] });
+      l.sections.push({
+        id: 'L6',
+        area: 'a',
+        ends: ['J7', 'J8'],
+        length: 100,
+        path: [
+          [5, 0],
+          [6, 0],
+        ],
+      });
+    },
+    'section L6',
+    "can't be reached from section L1",
+  ],
+  [
     'buffers stand where the track goes on',
     (l) => {
       l.joints[1] = { id: 'J2', at: [1, 0], buffers: true };

@@ -240,6 +240,7 @@ export function areaModel(
           : state;
       case 'sectionReleased':
         return trimPassed(
+          model,
           change(state, event, (lock) => ({
             ...lock,
             locked: lock.locked.filter((s) => s !== event.section),

@@ -524,6 +524,8 @@ function dispatcherLine(event: DispatcherEvent, train: string | undefined): stri
       return `${who(event.working)} calls at ${event.signal}`;
     case 'departed':
       return `${who(event.working)} departs from ${event.signal}`;
+    case 'callsRenewed':
+      return null;
     case 'leaving':
       return `${who(event.working)} has authority off the railway`;
     case 'workingEnded':

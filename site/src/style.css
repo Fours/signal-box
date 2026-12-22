@@ -110,6 +110,10 @@ button[aria-pressed='true'] {
   color: var(--muted);
 }
 
+.controls a {
+  color: var(--authority);
+}
+
 /* The desk: the panel, and the nodes beside it. */
 .desk {
   display: grid;
@@ -202,6 +206,13 @@ button[aria-pressed='true'] {
   stroke: var(--track);
   stroke-width: 0.26;
   stroke-linecap: butt;
+}
+
+/* The desk showing through the line below, where another passes over it on a bridge. */
+.under-bridge {
+  stroke: var(--desk);
+  stroke-width: 0.6;
+  pointer-events: none;
 }
 
 .section.locked {
@@ -368,7 +379,9 @@ button[aria-pressed='true'] {
   pointer-events: none;
 }
 
-.train .authority line {
+.train .authority line,
+.train .authority polyline {
+  fill: none;
   stroke: var(--authority);
   stroke-width: 0.08;
   stroke-dasharray: 0.3 0.15;
@@ -406,8 +419,12 @@ button[aria-pressed='true'] {
 }
 
 /* Working the panel: the entrance picked, the exits it reaches, and the ends of the track. */
+/* No wider than its own shape allows in the height a window has to spare, so a squarer railway's
+   panel, Little Railway's, leaves room for the close-up under it (milestone 6, T8). */
 .panel .drawing {
   position: relative;
+  max-width: calc(max(340px, 46vh) * var(--aspect));
+  margin-inline: auto;
 }
 
 .panel .pick-hint {

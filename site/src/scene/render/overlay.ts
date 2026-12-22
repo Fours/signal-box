@@ -38,7 +38,7 @@ export function buildOverlay(k: Kit, root: THREE.Group, track: BoardTrack): Over
   all.visible = false;
   const strips = new Map<SectionId, { strip: THREE.Mesh; edges: THREE.Group }>();
   for (const s of track.sections) {
-    const frames = framesOf(s.samples);
+    const frames = framesOf(s.samples, s.heights);
     const ribbon = (from: number, to: number, y: number, m: THREE.Material) =>
       new THREE.Mesh(
         sweep(frames, [
