@@ -54,10 +54,18 @@ it('names only scripts that exist in its words, and in DEPLOY.md', () => {
   }
 });
 
-it('runs the site in a browser in CI', () => {
+it('runs the site in a browser in CI, every project of its tests once', () => {
   const ci = read('.github/workflows/ci.yml');
   expect(ci).toContain('- run: npx playwright install --with-deps chromium\n');
-  expect(ci).toContain('- run: npm run test:e2e\n');
+  // CI splits the projects between two jobs by name, so one it doesn't name would never run. The
+  // ones an environment variable adds, which measure or take pictures, are indented further.
+  const projects = [...read('playwright.config.ts').matchAll(/^ {6}name: '([\w-]+)',$/gm)];
+  const commands = [...ci.matchAll(/npm run test:e2e --\s+((?:--project=[\w-]+\s+)+)/g)];
+  const run = commands.flatMap((c) => [...(c[1] ?? '').matchAll(/--project=([\w-]+)/g)]);
+  const names = (found: RegExpExecArray[]) => found.map((m) => m[1]).sort();
+  expect(names(projects)).toContain('scene');
+  expect(names(run)).toEqual(names(projects));
+  expect(ci.match(/npm run test:e2e/g)).toHaveLength(commands.length);
 });
 
 it('links only to files that exist', () => {
