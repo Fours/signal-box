@@ -229,15 +229,23 @@ test('a lie hides a train from the interlocking, not the scene, whose track is t
   page,
 }) => {
   const errors: string[] = [];
-  // Short enough that the scene is out of sight until it's looked at, and draws nothing: at 256×,
-  // a page held up by software WebGL would be minutes past the moment to press anything.
-  await page.setViewportSize({ width: 1280, height: 420 });
-  await openScene(page, errors, '0');
-  await speed(page, '256×');
+  // The scene's chunk is held until the train is hidden: hiding it means pressing things at the
+  // right moment of the railway's, and software WebGL can hold the page up past it.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/assets\/scene-[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await open(page, errors, '64', QUERY);
   const train = await hideOnTheJunction(page);
   await expect(train).toHaveAttribute('data-unseen', '');
   await expect(section(page, 'J_T6')).toHaveAttribute('data-hidden', '');
   await speed(page, '¼×');
+  release();
+  await expect(scene(page)).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   await expect(scene(page)).toHaveAttribute('data-area', 'junction');
 
   // The scene draws 1T01 where it is, whatever is believed.

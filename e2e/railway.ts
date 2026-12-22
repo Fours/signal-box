@@ -64,17 +64,17 @@ export async function lie(page: Page, id: string, along: number) {
 }
 
 /**
- * Hides 1T01 from the junction, on seed 1 at 256×: J_T6 has a track circuit alone, which lies, the
+ * Hides 1T01 from the junction, on seed 1 opened at 64×: J_T6 has a track circuit alone, which lies, the
  * train's radio is cut, and the junction's node is killed, so nothing says it's there. It ends with
  * 1T01 standing on J_T6, at about 07:19, the page at 16×.
  */
 export async function hideOnTheJunction(page: Page): Promise<Locator> {
   // 1T01 runs on the single line towards J9, with authority over the junction. Its cab, hearing
   // nothing once its radio is cut, holds it some 50 s later: cut now, that's on J_T6. It slows
-  // down in steps, each with a second or more of real time in hand, since a busy machine presses
-  // late, and at 256× a third of a second is a minute and a half of the railway's.
+  // down in steps, each with over two seconds of real time in hand, since a busy machine, as CI's
+  // is, presses late, and nothing brings the train back once it has gone by.
   await at(page, 820, '16×');
-  await at(page, 1_065, '4×');
+  await at(page, 1_040, '4×');
   await at(page, 1_082, '¼×');
   const train = trainOf(page, '1T01');
   await expect(train).toHaveAttribute('data-moving', '');

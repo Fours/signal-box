@@ -60,7 +60,7 @@ test('the same lie on the junction, the train unheard and its node killed, is no
   page,
 }) => {
   const errors: string[] = [];
-  await open(page, errors, '256');
+  await open(page, errors, '64');
   // Back on another node, the junction reads J_T6 clear, and 1T01 stands there, hidden.
   const train = await hideOnTheJunction(page);
   await expect(train).toHaveAttribute('data-unseen', '');

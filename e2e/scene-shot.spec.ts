@@ -83,9 +83,8 @@ test('units on the board', async ({ page }) => {
 test('a train the interlocking can’t see', async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
-  await open(page, errors, '0', '&scene-test');
+  await open(page, errors, '64', '&scene-test');
   await expect(page.locator('.scene')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
-  await speed(page, '256×');
   const train = await hideOnTheJunction(page);
   await speed(page, 'Pause');
   await page.getByRole('switch', { name: 'Show what the interlocking believes' }).check();
