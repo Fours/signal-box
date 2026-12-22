@@ -38,6 +38,39 @@ export async function open(page: Page, errors: string[], at: string, query = '')
   await expect(panel(page)).toBeVisible();
 }
 
+/** The scene at its low quality, with its probe on `window`. */
+export const SCENE_QUERY = '&scene-quality=low&scene-test';
+
+/**
+ * Opens the page at `at`×, takes the railway to the moment `reach` leaves it paused at, and only
+ * then lets the scene's code load. Drawing in software can hold the page up for most of a minute,
+ * minutes of the railway's, so nothing here has to be pressed in time once the scene is drawing.
+ */
+export async function openSceneAt<T>(
+  page: Page,
+  errors: string[],
+  at: string,
+  reach: () => Promise<T>,
+): Promise<T> {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/assets\/scene-[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await open(page, errors, at, SCENE_QUERY);
+  const reached = await reach();
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  release();
+  await expect(page.locator('.scene')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
+  return reached;
+}
+
 /**
  * Clicks a section `along` the way, clear of a train standing on it. A straight section's client
  * box has no height, which Playwright takes for hidden, so it's forced, at its stroke's middle.

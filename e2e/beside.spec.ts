@@ -1,7 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { ToWorker, FromWorker, PanelView } from 'signal-box';
-import { at, hideOnTheJunction, open, panel, section, signal, speed, trainOf } from './railway.ts';
+import {
+  SCENE_QUERY,
+  at,
+  hideOnTheJunction,
+  open,
+  openSceneAt,
+  panel,
+  section,
+  signal,
+  speed,
+  trainOf,
+} from './railway.ts';
 
 // The scene beside the panel (milestone 6, T6), in Chromium: the two show one railway. A click on
 // an area's name on the panel brings its board into view; a train held at a red signal is held in
@@ -49,7 +60,6 @@ interface Probe {
 }
 type ProbeWindow = typeof globalThis & { signalBoxScene?: Probe };
 
-const QUERY = '&scene-quality=low&scene-test';
 const scene = (page: Page) => page.locator('.scene');
 
 /** Each signal's section and joint, and each area's joints on its board, from the layout. */
@@ -89,38 +99,8 @@ const trainIn = (d: Drawn, headcode: string) =>
  * the railway mustn't run on meanwhile.
  */
 async function openScene(page: Page, errors: string[]): Promise<void> {
-  await open(page, errors, '0', QUERY);
+  await open(page, errors, '0', SCENE_QUERY);
   await expect(scene(page)).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
-}
-
-/**
- * Opens the page at `at`×, takes the railway to the moment `reach` leaves it paused at, and only
- * then lets the scene's code load. Drawing in software can hold the page up for most of a minute,
- * minutes of the railway's, so nothing here has to be pressed in time once the scene is drawing.
- */
-async function openSceneAt<T>(
-  page: Page,
-  errors: string[],
-  at: string,
-  reach: () => Promise<T>,
-): Promise<T> {
-  let release = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(/\/assets\/scene-[^/]*\.js$/, async (route) => {
-    await held;
-    await route.continue();
-  });
-  await open(page, errors, at, QUERY);
-  const reached = await reach();
-  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  release();
-  await expect(scene(page)).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
-  return reached;
 }
 
 /** Follows a train from its menu on the panel. */
@@ -372,7 +352,7 @@ async function plantRecord(page: Page): Promise<string[]> {
 /** Opens seed 1 paused, and puts the same script in at its start: a failed track circuit, and a lying one. */
 async function script(page: Page, errors: string[]): Promise<void> {
   await tapWorker(page);
-  await open(page, errors, '0', QUERY);
+  await open(page, errors, '0', SCENE_QUERY);
   await page.evaluate(() => {
     const { worker } = (globalThis as WireWindow).wire;
     const commands: Extract<ToWorker, { type: 'command' }>['command'][] = [

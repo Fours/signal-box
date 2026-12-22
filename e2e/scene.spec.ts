@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { at, openSceneAt } from './railway.ts';
 import { UNIT_TRIANGLES, signatureOf, unitOf } from '../site/src/scene/model/unit.ts';
 
 // The 3D close-up under the panel (milestone 6, T2, T3). The page draws the panel first, and only
@@ -275,29 +276,22 @@ test("each area's board draws its whole track", async ({ page }) => {
 });
 
 test('the junction draws the trains, blades and lamps the adapter gives it', async ({ page }) => {
-  await openScene(page, '/?seed=1&speed=16&scene-quality=low&scene-test');
+  // 2W00 crosses the junction from about 07:07:56 to 07:09:08. It's paused there before the scene
+  // loads: at speed, a train can come and go between two frames drawn in software.
+  const errors: string[] = [];
+  await openSceneAt(page, errors, '64', async () => {
+    await at(page, 400, '16×');
+    await at(page, 470, '4×');
+    await at(page, 505, 'Pause');
+  });
   await page.locator('.scene').scrollIntoViewIfNeeded();
-  // Once a train has a car on the junction's board, drawn and read in the same call: in two, at 16×
-  // it can have left between them.
-  const drawing = await page.waitForFunction(
-    () => {
-      const probe = (globalThis as ProbeWindow).signalBoxScene;
-      const onBoard = () =>
-        probe?.values()?.trains.some((t) => t.cars.some((c) => c.area === 'junction')) ?? false;
-      if (probe === undefined || !onBoard()) return null;
-      probe.hold(3);
-      probe.snapshot();
-      if (onBoard()) return { values: probe.values(), board: probe.info().board };
-      // It left between the last frame and this one. Let the scene run on, until the next comes.
-      probe.hold(null);
-      return null;
-    },
-    undefined,
-    { timeout: 60_000, polling: 250 },
-  );
-  const drawn = await drawing.jsonValue();
-  if (drawn === null) throw new Error('No train on the junction');
-  const { values, board } = drawn;
+  const { values, board } = await page.evaluate(() => {
+    const probe = (globalThis as ProbeWindow).signalBoxScene;
+    if (probe === undefined) throw new Error('No probe');
+    probe.hold(3);
+    probe.snapshot();
+    return { values: probe.values(), board: probe.info().board };
+  });
   if (values === null || board === null) throw new Error('Nothing drawn');
   const here = values.trains.filter((t) => t.cars.some((c) => c.area === 'junction'));
   expect(here.length).toBeGreaterThan(0);
@@ -316,6 +310,7 @@ test('the junction draws the trains, blades and lamps the adapter gives it', asy
   expect(Object.keys(board.lamps).sort()).toEqual([...signals].sort());
   for (const id of signals) expect(board.lamps[id]).toBe(values.lamps[id]);
   for (const [id, blade] of Object.entries(board.blades)) expect(blade).toBe(values.blades[id]);
+  expect(errors).toEqual([]);
 });
 
 /** Waits until some train has a car on `area`'s board, as the adapter says. */
