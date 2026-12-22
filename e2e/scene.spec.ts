@@ -277,34 +277,35 @@ test("each area's board draws its whole track", async ({ page }) => {
 test('the junction draws the trains, blades and lamps the adapter gives it', async ({ page }) => {
   await openScene(page, '/?seed=1&speed=16&scene-quality=low&scene-test');
   await page.locator('.scene').scrollIntoViewIfNeeded();
-  // Until a train has a car on the junction's board.
-  await expect
-    .poll(
-      () =>
-        page.evaluate(
-          () =>
-            (globalThis as ProbeWindow).signalBoxScene
-              ?.values()
-              ?.trains.some((t) => t.cars.some((c) => c.area === 'junction')) ?? false,
-        ),
-      { timeout: 60_000 },
-    )
-    .toBe(true);
-  const { values, board } = await page.evaluate(() => {
-    const probe = (globalThis as ProbeWindow).signalBoxScene;
-    if (probe === undefined) throw new Error('No probe');
-    probe.hold(3);
-    probe.snapshot();
-    return { values: probe.values(), board: probe.info().board };
-  });
+  // Once a train has a car on the junction's board, drawn and read in the same call: in two, at 16×
+  // it can have left between them.
+  const drawing = await page.waitForFunction(
+    () => {
+      const probe = (globalThis as ProbeWindow).signalBoxScene;
+      const onBoard = () =>
+        probe?.values()?.trains.some((t) => t.cars.some((c) => c.area === 'junction')) ?? false;
+      if (probe === undefined || !onBoard()) return null;
+      probe.hold(3);
+      probe.snapshot();
+      if (onBoard()) return { values: probe.values(), board: probe.info().board };
+      // It left between the last frame and this one. Let the scene run on, until the next comes.
+      probe.hold(null);
+      return null;
+    },
+    undefined,
+    { timeout: 60_000, polling: 250 },
+  );
+  const drawn = await drawing.jsonValue();
+  if (drawn === null) throw new Error('No train on the junction');
+  const { values, board } = drawn;
   if (values === null || board === null) throw new Error('Nothing drawn');
   const here = values.trains.filter((t) => t.cars.some((c) => c.area === 'junction'));
   expect(here.length).toBeGreaterThan(0);
   for (const t of here) {
-    const drawn = board.trains.find((d) => d.id === t.id);
-    expect(drawn?.cars).toBe(t.cars.filter((c) => c.area === 'junction').length);
-    expect(drawn?.head).toBe(t.head?.area === 'junction');
-    expect(drawn?.tail).toBe(t.tail?.area === 'junction');
+    const unit = board.trains.find((d) => d.id === t.id);
+    expect(unit?.cars).toBe(t.cars.filter((c) => c.area === 'junction').length);
+    expect(unit?.head).toBe(t.head?.area === 'junction');
+    expect(unit?.tail).toBe(t.tail?.area === 'junction');
   }
   // Every train drawn is one the adapter put here.
   for (const d of board.trains.filter((x) => x.cars > 0)) {
