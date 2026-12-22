@@ -162,6 +162,7 @@ Scope:
 - Docker Compose with three nodes and Postgres, and the plant in its own process.
 - Failover measured over repeated kills, as Troupe's README does.
 - Stryker on the interlocking's rules and on the invariants.
+- What the hunt's `network`, `heavy` and `lies` mixes find on Little Railway: 10 failing seeds of 1 to 100, each fixed or named as a limit ([milestone 6](milestone-6.md), open question 11).
 - The design write-up, built from the decision records, published on the demo site.
 
 ## Asks of Troupe

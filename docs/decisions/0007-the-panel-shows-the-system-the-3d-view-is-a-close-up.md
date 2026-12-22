@@ -94,6 +94,7 @@ Milestone 6 proves the close-up. Its T1 first measured how much room Little Rail
 
   So the room is set by triangles, not by trains, lights or the night, and what milestone 6's spec takes from it is in its "Changes from the roadmap".
 - **Milestone 6, T5 (2026-12-21): the close-up within that room.** Each area's board draws 2.0 to 2.3 million triangles at full quality, under the table's 3.1 million, and casts shadows from 1.7 to 2.1 million, under its 2.6 million, and a seven-car unit is about 5,100 triangles, a fiftieth of a steam train. Network-hour never has more than two units on a board at once. The frame budget it gives, beside the panel, is in [0008](0008-the-simulation-runs-in-a-web-worker.md).
+- **Milestone 6, T9 (2026-12-22): the close-up proved, on the deployed site.** On `signalbox.kylewillett.com`, built from 7f02233, `npm run test:e2e:live` passes, 139 tests, with the scene drawn in Chromium's software WebGL. An area picked on the panel comes into view, a train held at a red signal is held in both views, a followed train goes from one board to the next, a train that a lie hides from the interlocking is drawn where it stands, and replays stop in both. The panel still draws the whole network and is where the railway is worked: the scene sends the worker nothing ([0027](0027-the-scenes-code-lives-here.md)). Every board, Little Railway's among them, holds about twice the 50 fps budget on an Apple M5 Pro ([0008](0008-the-simulation-runs-in-a-web-worker.md)).
 
 ## Consequences
 

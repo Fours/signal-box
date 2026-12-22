@@ -1,6 +1,6 @@
 # 0028. The scene is a board per area, laid out as data in the layout, checked against the sections' lengths, with portals at the fringe
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-21
 - **Milestone:** 6
 
@@ -39,7 +39,7 @@ Each area is a board of its own, as a model railway's are. A layout's optional `
 
 ## Evidence
 
-Proposed until T4 to T6 put trains on the boards. T3 proves the format, the checks and the drawing.
+Accepted in milestone 6, T9. T3 proves the format, the checks and the drawing, and T4 to T6 put trains on the boards.
 
 - `test/layout/scene.test.ts`: each check refuses a layout that breaks it, one case per check, with the message naming what broke, and the track's ends, sides and signals are laid where the rules say. A layout with no scene block loads as before, and `sceneTrack` gives null for it.
 - `test/layout/network-scene.test.ts`: every section of the network's three areas has a path within 15% of its metres at 8.5 m a unit, every joint is met at its heading, each fringe joint is a portal on the edge of both its boards, leading to the other, and every signal stands on a board.
@@ -55,6 +55,12 @@ The network's boards, at 8.5 m a unit:
 | Terminus | 142.6 × 43 | 459 | 3,900 | 0.89 to 1.11 |
 
 The boards came out larger than the spec's 110 × 70, from two to five times Little Railway's table, since the areas' track is long and mostly straight. The single line folds back on itself in a hook: its approach is shorter than its loop, so they can't lie side by side. The terminus folds twice, round a U-turn of 11 units' radius outside one of 6.5, the tightest the inner line's 300 m allows. Its three platforms are 3.2 units apart, too close for a platform between them, so each takes the stretch beyond the next one's buffers, as a real terminus's staggered platforms do. Drawn at full quality on an Apple M5 Pro, in Chromium at 1440 × 900, each board with its track draws 7.5 to 8.5 million triangles a frame over all three passes, by the renderer's own count, under Little Railway's table's 9.3 million. T5 measures the frame rate.
+
+With trains on them (T4 to T6):
+
+- `test/scene/adapter.test.ts`, in Node: over 25 minutes of network-hour at five speeds, every car is on a section its train is on, and a head moves on monotonically over a fringe, from one board to the next ([0029](0029-the-scene-draws-the-plant-from-the-views.md)).
+- `e2e/beside.spec.ts`, in Chromium: a followed train leaves one board through its portal, and is picked up on the next.
+- Every board holds the frame budget with its trains on it, about 98 to 114 fps beside the panel at 4× ([0008](0008-the-simulation-runs-in-a-web-worker.md)).
 - Milestone 6's T8: **one section may bridge another.** A `via` corner takes an optional fourth number, its height in units over the board. The track rises from 0 at the section's joints to each corner's height at the middle of its arc, eased so that it's level at both, and is sampled with the rest. The checks refuse a slope over 0.4, two sections closer than a track's width with less than 3 units between them, and any height at a crossing, where both tracks are on the flat (`test/layout/scene.test.ts`). `little-railway.json` lays its loops, its station and its bridge where Little Railway had them, on a 58 × 45 board, with BT3 3.6 units over AT6.
 
 ## Consequences

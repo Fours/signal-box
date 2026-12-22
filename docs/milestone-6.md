@@ -246,7 +246,7 @@ Do these in order. Each one ends with passing tests.
 | T6. The scene beside the panel | Done | 3abcd60 |
 | T7. Replays, the timeline and incidents | Done | 1ca7b07 |
 | T8. Little Railway as a layout | Done | 7132367 |
-| T9. The site | | |
+| T9. The site | Done | |
 
 ### T1. How much room Little Railway's rendering has
 
@@ -378,20 +378,29 @@ The station and the signal box move with the track, in T3, and the water tower s
 
 **Done when:**
 
-- [ ] On `signalbox.kylewillett.com`, the outcome works as written, and `/little-railway/` runs.
-- [ ] `npm run test:e2e:live` passes against the deployed site.
-- [ ] PostHog records `scene_area_viewed`, and still loads after the first render.
-- [ ] The README's commands work as written, `measure:scene` among them.
+- [x] On `signalbox.kylewillett.com`, the outcome works as written, and `/little-railway/` runs.
+- [x] `npm run test:e2e:live` passes against the deployed site.
+- [x] PostHog records `scene_area_viewed`, and still loads after the first render.
+- [x] The README's commands work as written, `measure:scene` among them.
+
+**As built:**
+
+- **The README and the how-it-works page** gain the close-up, with one picture for both, drawn by `npm run shot:scene`: 1T01 standing on track the junction believes clear. It's in `site/src/how-it-works/`, not `site/public/`, so the build hashes its name, since the deploy caches it for a year. `test/site/how-it-works.test.ts` checks the section and `e2e/phone.spec.ts` that the picture fits a phone.
+- **`measure:scene` measures Little Railway too,** since T7 and T8 had changed what draws the track and the trains. Every board holds the budget, Little Railway's at 108 fps (0008).
+- **Deployed and checked live** (2026-12-22), from 7f02233: `npm run test:e2e:live` passed, 139 tests, with the 8 that read the local build's chunks skipped. The README's commands ran as written: the examples, the schema, the replay line, both servers, `measure:scene`, `shot:scene`, 1,000 seeds of `all` and of `lies` on the network and 100 of `all` on Little Railway, none failing a seed.
+- **PostHog,** in a browser not under automation: `scene_area_viewed` was sent for the junction as the page opened and for the terminus as it was picked, by PostHog's own debug log, and each request was answered 200. Its chunk was asked for at 348 ms, after DOMContentLoaded at 136 ms, with the first paint stamped at 356 ms, as milestone 3's T9 found and explains.
+- **Two tests raced the railway,** and the site was right both times. On CI, `e2e/faults.spec.ts` looked for a failed track circuit at the top of the log, after the area had logged that its axle counter disagreed. Against the live site, `e2e/scene.spec.ts` found 1T01 on the junction in one call and read the board in the next, when it had left. Neither depends on the moment now.
+- **What the hunt finds on Little Railway** (open question 11) isn't fixed. The README says so, and it's in milestone 7's scope.
 
 ## Definition of done
 
-- [ ] T1 to T9 are complete.
-- [ ] `npm run lint`, `typecheck`, `test`, `coverage`, `build` and `test:e2e` all pass, locally and in CI, with the short hunt.
-- [ ] Line coverage is at least 90% for `src/`.
-- [ ] `src/` builds with no Node or DOM types, imports no Node built-ins and no Three.js, and reads no time or chance except through what it's handed.
-- [ ] The page imports only types from `signal-box`, and only `site/src/scene/render/` imports `three`.
-- [ ] The scene's frame budget holds on an Apple M5 Pro, with the numbers in 0008.
-- [ ] Records 0027 to 0030 are written and Accepted, and 0007 is updated with the close-up.
+- [x] T1 to T9 are complete.
+- [x] `npm run lint`, `typecheck`, `test`, `coverage`, `build` and `test:e2e` all pass, locally and in CI, with the short hunt.
+- [x] Line coverage is at least 90% for `src/`.
+- [x] `src/` builds with no Node or DOM types, imports no Node built-ins and no Three.js, and reads no time or chance except through what it's handed.
+- [x] The page imports only types from `signal-box`, and only `site/src/scene/render/` imports `three`.
+- [x] The scene's frame budget holds on an Apple M5 Pro, with the numbers in 0008.
+- [x] Records 0027 to 0030 are written and Accepted, and 0007 is updated with the close-up.
 
 ## Decision records
 
@@ -416,7 +425,7 @@ Updates: 0005 (the `scene` block; workings round a loop), 0011 (a route a train 
 8. **A fixed hour, or the railway's clock.** The scene's light is fixed at the blue hour. The railway's clock runs from 07:00 for up to 100 hours, so the light could follow it, from dawn to day to dusk. That would put Little Railway's sunlit look back for most of a long visit, against the panel's palette, and cost a lighting setup per hour of the day. Not planned. Worth a look after the milestone, if dawn breaking over the board would be worth having.
 9. **Steam on Little Railway's layout.** `/little-railway/` runs units too, for one look across the site. Its steam engines could come back for that layout alone, smoke and all, as a nod to where the scene came from, at the cost of keeping the locomotives and the smoke in the code. Not planned.
 10. **A frame of about 95 ms at 256×.** `measure:scene` finds one in 15 s at 256×, at moments of the timetable, about four in 30 s, in the scene's render call, with no shader compiled, no geometry new to the board and nothing new on the GPU by the renderer's counts. T4's scene had one too. At 4× they come 64 times less often and none fell in T5's watches, so the budget holds as written, but a visitor at top speed would feel the odd stutter. T6, which puts the scene under the panel to stay, finds what it is, starting with a GPU trace of the frame. **Answered in T6:** it was a shader after all, compiled again when a train came on to an empty railway, or drawn for the first time long after its board was built. Every shader a board can use is now compiled with it and kept, and three runs at 256× had no frame over 27 ms ([0008](decisions/0008-the-simulation-runs-in-a-web-worker.md)).
-11. **What the other mixes find on Little Railway.** The `all` mix fails none of seeds 1 to 100, in either mode, nor does `nodes` or `railway`, nor `network` in contract mode. `network` in chaos mode, `heavy` and `lies` fail 10 seeds between them, none of them two trains meeting, and none on the network's layout. Their causes, from their histories:
+11. **What the other mixes find on Little Railway.** **Carried to milestone 7** (T9). The `all` mix fails none of seeds 1 to 100, in either mode, nor does `nodes` or `railway`, nor `network` in contract mode. `network` in chaos mode, `heavy` and `lies` fail 10 seeds between them, none of them two trains meeting, and none on the network's layout. Their causes, from their histories:
     - **A train strikes something on the line** (`heavy` 18). A tree lay in BT6, and a lie then read BT6 clear over it. The area suspected BT6 of holding b1, and b1's report, from elsewhere, cleared the suspicion. b1 was let run on, and struck the tree 34 s later. A lie over an obstruction is a stated limit, so `beyond.ts` may only have missed it, with a second fault on the same track circuit; or the report shouldn't have cleared BT6.
     - **A lie isn't noticed under a train the area has forgotten** (`heavy` 32, 34, 57 and 75, and 24 in chaos; `lies` 37 in both). Mostly a train stands where its authority lapsed, its radio cut, and a track circuit then reads clear over it. Whether each is a gap in the area's checks or a stated limit `beyond.ts` doesn't recognise on a loop isn't settled.
     - **The diamond's other half stays suspect** (`network` 35 in chaos, `heavy` 30). An area that lost its indications with b1 on the diamond takes AT2's going clear for a second train vanishing, and suspects all of loop A. A report clears BT2, but nothing clears AT2, and a1, the only train that could sweep the loop, is held by it.
