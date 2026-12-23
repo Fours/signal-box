@@ -394,6 +394,68 @@ describe('unseenUnheard', () => {
     ).toBeUndefined();
   });
 
+  it('marks one struck that the area saw come, and suspected of a train until its report', () => {
+    // Milestone 7's T1, seed 18 of heavy on Little Railway: an obstruction ahead of a train with
+    // authority over it, which the area saw, and stopped the train for. A lie read it clear, and
+    // the area suspected the section of the train, until the train reported from elsewhere.
+    const occupiedAt = (id: string, occupied = true): Indication => ({
+      kind: 'section',
+      id,
+      occupied,
+    });
+    const on = (at: number): PlantRecord[] => [
+      begin(3_000, 1, { kind: 'obstruction', section: 'J_T1', offset: 100 }, { approaching: [] }),
+      begin(20_000, 2, lie),
+      hiding(20_000, 2),
+      placed(500, 'u1', ['J_T2'], 'down'),
+      { at, type: 'trainEntered', train: 'u1', section: 'J_T1', direction: 'down' },
+    ];
+    const struck = (time: number): RailwayViolation => ({
+      invariant: 'noCollision',
+      message: 'The plant recorded train u1 striking the obstruction on J_T1',
+      time,
+      about: { trains: ['u1'], sections: ['J_T1'] },
+    });
+    const seen = [
+      indicated(500, clearAt('J_T1'), occupiedAt('J_T2')),
+      // Registered at J_S1, u1 has authority over its berth, J_T1, so the area doesn't take it for
+      // nothing come in.
+      inJunction(1_000, { type: 'trainRegistered', train: 'u1', berth: 'J_S1' }),
+      indicated(3_000, occupiedAt('J_T1')),
+    ];
+    const suspected = inJunction(
+      20_000,
+      { type: 'indicated', values: [clearAt('J_T1')] },
+      { type: 'sectionSuspect', section: 'J_T1', why: 'vanished', train: 'u1' },
+    );
+    const cleared = (time: number, why: 'report' | 'sequence' = 'report') =>
+      inJunction(time, { type: 'suspicionCleared', section: 'J_T1', why });
+    const unmarked = (appends: Append[], at = 40_000) =>
+      judge(on(at), appends, struck(45_000))?.limit !== 'unseenUnheard';
+    expect(judge(on(40_000), [...seen, suspected, cleared(22_000)], struck(45_000))).toMatchObject({
+      limit: 'unseenUnheard',
+      why: expect.stringContaining("until that train's report put it elsewhere") as unknown,
+    });
+    // Never suspected: the evidence was there, and the area missed it (the planted
+    // no-sequence-check).
+    const missed = inJunction(20_000, { type: 'indicated', values: [clearAt('J_T1')] });
+    expect(unmarked([...seen, missed])).toBe(true);
+    // Believed clear again on anything but a report, as forgotten by a restart, or still suspect.
+    expect(unmarked([...seen, suspected, cleared(22_000, 'sequence')])).toBe(true);
+    expect(unmarked([...seen, suspected])).toBe(true);
+    // Suspect again before the train ran onto it.
+    const again = inJunction(30_000, {
+      type: 'sectionSuspect',
+      section: 'J_T1',
+      why: 'report',
+      train: 'u2',
+    });
+    expect(unmarked([...seen, suspected, cleared(22_000), again])).toBe(true);
+    // Cleared only once the train was on it, or the train on it before the lie.
+    expect(unmarked([...seen, suspected, cleared(41_000)])).toBe(true);
+    expect(unmarked([...seen, suspected, cleared(22_000)], 10_000)).toBe(true);
+  });
+
   it('marks a train that came in under the lie, with the area up, and can not be heard (T8)', () => {
     // The hunt's seed 68 of heavy: u2 ran onto L_T10 under its lie, its computer silent. Here u1
     // is placed onto J_T1 after its track circuit began to lie, its radio cut.

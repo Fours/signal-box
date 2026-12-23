@@ -497,7 +497,8 @@ function liesAbout(
  * section while the lie hid the obstruction, and struck it. The area believed the section clear,
  * and the train's own report puts it only where it is. Not for an obstruction the area believed
  * occupied before the lie began: its going clear with nothing to explain it is the evidence the
- * area suspects it on (T8's hunt: the planted `no-sequence-check`, seed 137 of `lies`).
+ * area suspects it on (T8's hunt: the planted `no-sequence-check`, seed 137 of `lies`). Unless it
+ * did, of the one train that could have been there, and that train's report cleared it.
  */
 function overObstruction(
   facts: Facts,
@@ -512,7 +513,14 @@ function overObstruction(
   );
   if (hidden === undefined) return undefined;
   const nothing = takenForNothing(facts, hidden, lie);
-  if (!nothing && seenBeforeTheLie(facts, hidden, lie)) return undefined;
+  if (!nothing && seenBeforeTheLie(facts, hidden, lie)) {
+    const ran = struckUnderTheLie(facts, v, hidden, stretch);
+    if (ran === undefined || !clearedOfTheTrain(facts, hidden, lie, ran)) return undefined;
+    return {
+      limit: 'unseenUnheard',
+      why: `${hidden.section}'s track circuit read clear over an obstruction the area had seen come, with no train near enough to have come in; it suspected the section of the train with authority there until that train's report put it elsewhere, which left a failed track circuit repaired, and ${ran} ran onto it under the lie`,
+    };
+  }
   const over = nothing
     ? `${hidden.section}'s track circuit read clear over an obstruction the area took for nothing come in, as a failed track circuit, which no train reports and no axle counter counts`
     : `${hidden.section}'s track circuit read clear over an obstruction, which no train reports and no axle counter counts`;
@@ -546,6 +554,38 @@ function seenBeforeTheLie(facts: Facts, o: ObstructionOnRecord, lie: LieOnRecord
     .get(facts.areaOf.get(o.section) ?? '')
     ?.occupied.get(o.section);
   return occupied !== undefined && anyIn(occupied, o.began, lie.began, (b) => b === true);
+}
+
+/**
+ * Whether the area, as a lie began over an obstruction it had seen, suspected the section as it
+ * should, and a train's report then cleared it: no train had been on the section, nor its
+ * crossing's other half, since the obstruction came, so the report was right. It showed the train
+ * the area suspected wasn't there, and what's left is a section that went occupied with nothing
+ * come in, and clear again: a failed track circuit repaired, to the area, as `takenForNothing` has
+ * it where no train holds authority. Holding it suspect of nobody would stand every train at each
+ * one until a signaller looked. The train that ran onto it then did so with no suspicion of it
+ * since (milestone 7, T1: seed 18 of `heavy` on Little Railway, a tree on BT6 ahead of b1, which
+ * was stopped for it, and let go once the tree lay under a lie and b1 reported from BT4).
+ */
+function clearedOfTheTrain(
+  facts: Facts,
+  o: ObstructionOnRecord,
+  lie: LieOnRecord,
+  ran: TrainId,
+): boolean {
+  const area = facts.areas().get(facts.areaOf.get(o.section) ?? '');
+  if (area === undefined) return false;
+  const before = { from: o.began, to: lie.began };
+  if (trainsDuring(facts, lieSections(facts, lie), before).length > 0) return false;
+  const suspect = area.suspect.get(o.section) ?? NEVER;
+  const by = lie.began + facts.options.noticeMs;
+  if (!anyIn(suspect, lie.began, by, (s) => s)) return false;
+  const cleared = (area.clearedByReport.get(o.section) ?? []).find((t) => t >= lie.began);
+  const onto = facts.on.find(
+    (s) => s.train === ran && s.section === o.section && s.from >= lie.began,
+  );
+  if (cleared === undefined || onto === undefined || cleared > onto.from) return false;
+  return !anyIn(suspect, cleared, onto.from, (s) => s);
 }
 
 /**

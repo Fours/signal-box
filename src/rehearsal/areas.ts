@@ -83,6 +83,8 @@ export interface AreaBeliefs {
   readonly readings: ReadonlyMap<SectionId, Timeline<DetectorReadings | undefined>>;
   /** Whether it suspected each of its sections (milestone 5, T4; decision 0023). */
   readonly suspect: ReadonlyMap<SectionId, Timeline<boolean>>;
+  /** When a train's report cleared each section of suspicion, in order (milestone 7, T1). */
+  readonly clearedByReport: ReadonlyMap<SectionId, readonly number[]>;
   /**
    * Whether it would take each of its sections going clear for nothing having come in, as a failed
    * track circuit's clearing is (decision 0023; T8's hunt).
@@ -160,6 +162,7 @@ export function areaBeliefs(
     let state = model.initial;
     const started: number[] = [];
     const lost = new Map<string, number[]>();
+    const clearedByReport = new Map<SectionId, number[]>();
     type Mutable<T> = { initial: T; changes: { time: number; value: T }[] };
     const occupied = new Map<SectionId, Mutable<Occupancy>>();
     const readings = new Map<SectionId, Mutable<DetectorReadings | undefined>>();
@@ -221,6 +224,10 @@ export function areaBeliefs(
       if (event.type === 'indicationsLost') {
         for (const id of event.ids) lost.set(id, [...(lost.get(id) ?? []), time]);
       }
+      if (event.type === 'suspicionCleared' && event.why === 'report') {
+        const { section } = event;
+        clearedByReport.set(section, [...(clearedByReport.get(section) ?? []), time]);
+      }
       state = model.onEvent(state, event);
       record(state, time);
     }
@@ -234,6 +241,7 @@ export function areaBeliefs(
       occupied,
       readings,
       suspect,
+      clearedByReport,
       nothing,
       detected,
       lostPoints,
