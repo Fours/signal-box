@@ -84,13 +84,27 @@ function nextRelease(
 /**
  * A train's lock releases as a route's sections do: its front section, when it goes from occupied
  * to clear while the section ahead is occupied, the next one it locks, or past the berth, the next
- * step of the train's authority, into the route it has been given from the signal.
+ * step of the train's authority, into the route it has been given from the signal. And any section
+ * of it that reads known clear, once the train's authority has been trimmed past it: the train has
+ * passed it, whatever the section ahead read as it went. A lie there keeps the front from
+ * releasing, and nothing would try it again, so the train, come round to it, would be refused its
+ * next route by its own lock (milestone 7, T1: seed 1 of `lies` on Little Railway, a1 on its lock
+ * of AT5 and AT6 as AT6 lay clear under it).
  */
 function nextTrainLockRelease(before: AreaState, state: AreaState): InterlockingEvent | null {
   for (const [train, lock] of Object.entries(state.trainLocks)) {
+    const authority = state.trains[train];
+    const steps = authority?.steps ?? [];
+    if (authority !== undefined) {
+      const ahead = [...steps, ...(authority.replaced?.steps ?? [])];
+      const passed = lock.find(
+        (section) =>
+          occupancy(state, section) === false && !ahead.some((s) => s.section === section),
+      );
+      if (passed !== undefined) return { type: 'trainLockReleased', train, section: passed };
+    }
     const front = lock[0];
     if (front === undefined || !wentClear(before, state, front)) continue;
-    const steps = state.trains[train]?.steps ?? [];
     const ahead =
       lock[1] ?? steps[steps.findIndex((s) => s.section === front) + 1]?.section ?? undefined;
     if (ahead !== undefined && reads(state, ahead) === true) {

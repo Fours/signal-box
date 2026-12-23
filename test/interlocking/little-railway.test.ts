@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Indication } from '../../src/field/index.js';
 import { areaModel, type AreaState, type InterlockingEvent } from '../../src/interlocking/index.js';
+import { releasesOf } from '../../src/interlocking/release.js';
 import {
   clearingEvents,
   reportedEvents,
@@ -220,5 +221,50 @@ describe('the diamond’s two halves', () => {
     for (const section of ['AT2', 'BT2']) {
       expect(cleared).toContainEqual({ type: 'suspicionCleared', section, why: 'report' });
     }
+  });
+});
+
+describe('a train’s lock on its approach', () => {
+  it('lets go of what the train has passed, though a lie hid it moving on', () => {
+    // The hunt's seed 1 of lies: a1 registered on S1's approach, in AT4, and AT6 lay clear under
+    // it as it ran on, so AT5 went clear with nothing ahead. Its lock was never let go, and a1,
+    // round again at S2, was refused S2-S1 by it for good.
+    const registered = fold(run(model.initial, only(), only('AT4')), {
+      type: 'trainRegistered',
+      train: 'a1',
+      berth: 'S1',
+      sections: ['AT4', 'AT5', 'AT6'],
+    });
+    let state = granted(registered, 'a1', 'S1-S2');
+    const step = (...occupied: string[]): InterlockingEvent[] => {
+      const before = state;
+      const { state: after, doubts } = indicate(before, only(...occupied));
+      // Its reports clear what it's suspected of, as they come.
+      const believed = fold(
+        after,
+        ...doubts.map((d): InterlockingEvent => {
+          const section = 'section' in d ? d.section : '';
+          return { type: 'suspicionCleared', section, why: 'report' };
+        }),
+      );
+      const releases = releasesOf(model, before, believed);
+      state = fold(believed, ...releases);
+      return releases;
+    };
+    step('AT4', 'AT5');
+    step('AT5');
+    expect(state.trainLocks).toEqual({ a1: ['AT5', 'AT6'] });
+    // On AT6, lying clear.
+    step();
+    expect(state.trainLocks).toEqual({ a1: ['AT5', 'AT6'] });
+    step('AT1');
+    step('AT1', 'AT2', 'BT2');
+    // Through S1-S2's first section, and so past its lock.
+    expect(step('AT2', 'BT2')).toEqual([
+      { type: 'sectionReleased', route: 'S1-S2', setting: 1, section: 'AT1' },
+      { type: 'trainLockReleased', train: 'a1', section: 'AT5' },
+      { type: 'trainLockReleased', train: 'a1', section: 'AT6' },
+    ]);
+    expect(state.trainLocks).toEqual({});
   });
 });
