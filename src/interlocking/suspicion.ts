@@ -617,6 +617,23 @@ export function clearingEvents(
     apply({ type: 'sectionSuspect', section, why, ...(train === null ? {} : { train }) });
   };
   const clearing = model.sections.filter((s) => wentClear(before, after, s));
+  const vanished = (section: SectionId) => {
+    const other = onOtherHalf(model, before, after, clearing, section);
+    if (other !== undefined) {
+      suspect(section, 'vanished', other);
+      return;
+    }
+    const entry = before.entered[section];
+    // The train it saw come in, or if it saw none it knew, one it has given authority over the
+    // section since, as one registered after the area found it there.
+    const train = entry?.train ?? trainOver(after, section);
+    const known: Entry = { train, from: entry?.from ?? [], nothing: false };
+    suspect(section, 'vanished', train);
+    const own = new Set(model.sections);
+    for (const s of withPartners(model, new Set(reachableFrom(model, after, section, known)))) {
+      if (own.has(s)) suspect(s, 'reachable', train);
+    }
+  };
   const whys = new Map(
     clearing.map((s) => [
       s,
@@ -627,22 +644,13 @@ export function clearingEvents(
   for (const [section, train] of held) suspect(section, 'report', train);
   for (const section of clearing) {
     if (held.has(section)) continue;
-    const entry = before.entered[section];
     const why = explainedWith(model, whys, section);
     if (why === 'nothing') continue;
     if (why !== null) {
       if (now.suspect[section] !== undefined) apply({ type: 'suspicionCleared', section, why });
       continue;
     }
-    // The train it saw come in, or if it saw none it knew, one it has given authority over the
-    // section since, as one registered after the area found it there.
-    const train = entry?.train ?? trainOver(after, section);
-    const known: Entry = { train, from: entry?.from ?? [], nothing: false };
-    suspect(section, 'vanished', train);
-    const own = new Set(model.sections);
-    for (const s of withPartners(model, new Set(reachableFrom(model, after, section, known)))) {
-      if (own.has(s)) suspect(s, 'reachable', train);
-    }
+    vanished(section);
   }
   for (const section of agreedClear(model, before, now)) {
     apply({ type: 'suspicionCleared', section, why: 'detectors' });
@@ -690,6 +698,30 @@ function explainedWith(
   if (own !== null && own !== 'nothing') return own;
   if (other !== null && other !== 'nothing') return other;
   return own === 'nothing' && other === 'nothing' ? 'nothing' : null;
+}
+
+/**
+ * The train that occupied a section going clear from its crossing's other half, going clear with
+ * it, if the area knows a train there and none here, nor anywhere it came from. The two share a
+ * track circuit, so the one train explains both: it vanished from both, and could have run on only
+ * from its own half. Taken for a second train, one the area doesn't know, it would leave a whole
+ * loop suspect of a train that was never there, which no report clears (milestone 7, T1: seeds 35
+ * of chaos `network` and 30 of `heavy` on Little Railway, b1 on the diamond as the area lost its
+ * indications, and so found AT2 occupied with no train it knew).
+ */
+function onOtherHalf(
+  model: AreaModel,
+  before: AreaState,
+  after: AreaState,
+  clearing: readonly SectionId[],
+  section: SectionId,
+): TrainId | undefined {
+  const partner = crossingPartner(model, section);
+  if (partner === undefined || !clearing.includes(partner)) return undefined;
+  const entry = before.entered[section];
+  const known = entry?.train ?? trainOver(after, section);
+  if (known !== null || (entry?.from.length ?? 0) > 0) return undefined;
+  return before.entered[partner]?.train ?? trainOver(after, partner) ?? undefined;
 }
 
 /**

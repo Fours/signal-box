@@ -9,7 +9,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Indication } from '../../src/field/index.js';
 import { areaModel, type AreaState, type InterlockingEvent } from '../../src/interlocking/index.js';
-import { clearingEvents, type HeardReport, type Seen } from '../../src/interlocking/suspicion.js';
+import {
+  clearingEvents,
+  reportedEvents,
+  type HeardReport,
+  type Seen,
+} from '../../src/interlocking/suspicion.js';
 import { loadLayout } from '../../src/layout/index.js';
 
 const layout = loadLayout(
@@ -185,6 +190,35 @@ describe('the diamond’s two halves', () => {
         why: 'reachable',
         train: 'a1',
       });
+    }
+  });
+
+  it('are lost with the one train on them, which its report clears both of', () => {
+    // The hunt's seeds 35 of chaos network and 30 of heavy: the area lost its indications with b1
+    // on the diamond, and found AT2 occupied with no train it knew. The lost train it took AT2's
+    // going clear for left all of loop A suspect, and a1 held by it, for good.
+    const onDiamond = run(
+      b1At(run(model.initial, only(), only('BT6')), 'S3-S4'),
+      only('BT6', 'BT1'),
+      only('BT1'),
+      only('BT1', 'BT2', 'AT2'),
+    );
+    const lost = fold(onDiamond, { type: 'indicationsLost', ids: model.sections });
+    const found = fold(lost, { type: 'indicated', values: only('BT2', 'AT2') });
+    // What came into AT2 as it found it, in those runs.
+    const nobody = { train: null, from: [], nothing: false };
+    const unseen = { ...found, entered: { ...found.entered, AT2: nobody } };
+    const { state, doubts } = indicate(unseen, only());
+    const of = (section: string) =>
+      doubts.filter((d) => d.type === 'sectionSuspect' && d.section === section);
+    expect(of('AT2')).toEqual([
+      { type: 'sectionSuspect', section: 'AT2', why: 'vanished', train: 'b1' },
+    ]);
+    for (const section of ['AT1', 'AT3', 'AT4', 'AT5', 'AT6']) expect(of(section)).toEqual([]);
+    const report = { ...heard('BT3', 200, 15, 100), holds: 2 };
+    const cleared = reportedEvents(model, state, 'b1', report, SLACK_MS);
+    for (const section of ['AT2', 'BT2']) {
+      expect(cleared).toContainEqual({ type: 'suspicionCleared', section, why: 'report' });
     }
   });
 });

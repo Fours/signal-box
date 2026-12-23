@@ -622,7 +622,7 @@ describe('a crossing (T8)', () => {
     }
     expect(doubts).toEqual([
       { type: 'sectionSuspect', section: 'J_T8', why: 'vanished', train: 'b2' },
-      { type: 'sectionSuspect', section: 'J_T9', why: 'vanished' },
+      { type: 'sectionSuspect', section: 'J_T9', why: 'vanished', train: 'b2' },
     ]);
     // Nothing come into either: nothing lost.
     const empty = indicate(clear, all({ J_T8: true, J_T9: true }), new Map(), junction).state;
