@@ -36,6 +36,12 @@
     "message": "Area loops didn't notice, 3.0 s on, that BT1's track circuit read clear over b1"
   },
   {
+    "name": "overran-unseen-again",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area loops didn't notice, 3.0 s on, that AT4's track circuit read clear over a1"
+  },
+  {
     "name": "tree-cleared-by-report",
     "bug": null,
     "invariant": "noCollision",

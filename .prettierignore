@@ -19,3 +19,5 @@ docs/decisions/data/0026-after/*.json
 !docs/decisions/data/0026-after/index.json
 docs/decisions/data/0026-limits/*.json
 !docs/decisions/data/0026-limits/index.json
+docs/decisions/data/0026-little-railway/*.json
+!docs/decisions/data/0026-little-railway/index.json
