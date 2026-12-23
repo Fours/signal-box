@@ -174,6 +174,33 @@ describe('unseenUnheard', () => {
     expect(judgeWith([old])).toMatchObject({ limit: 'unseenUnheard' });
   });
 
+  it('counts no report that reached the area as the time ran out, if the area acted on it', () => {
+    // Milestone 7's T1, seed 582 of lies on Little Railway: b1's report of entering was lost to a
+    // radio fault, and its next came in the millisecond the area's time ran out.
+    const lossy = [
+      ...records('J_T1', true),
+      begin(1_500, 3, { kind: 'radioLoss', train: 0, loss: 0.59 }, { train: 'u1' }),
+    ];
+    const suspects = inJunction(10_007, {
+      type: 'sectionSuspect',
+      section: 'J_T1',
+      why: 'report',
+      train: 'u1',
+    });
+    const judgeWith = (extra: HistoryEntry[], more: Append[]) =>
+      limitsOf(layout, history({ records: lossy, appends: [...appends(), ...more], extra }), {
+        noticeMs,
+      })(collision('J_T1', 10_000));
+    expect(judgeWith([reportIn(10_000, 'u1')], [suspects])).toMatchObject({
+      limit: 'unseenUnheard',
+    });
+    // Not acted on, or acted on too late to be that report's doing: a rule that missed it.
+    expect(judgeWith([reportIn(10_000, 'u1')], [])).toBeUndefined();
+    expect(judgeWith([reportIn(10_000, 'u1')], [{ ...suspects, time: 10_101 }])).toBeUndefined();
+    // One that came sooner, in time to act on.
+    expect(judgeWith([reportIn(9_899, 'u1')], [suspects])).toBeUndefined();
+  });
+
   it('under the cluster losing frames or partitioned, counts the train heard only by a report (T8)', () => {
     // T8's last round: seed 3591 of chaos heavy, frames lost between the nodes as u2's reports
     // went to the terminus. Here a loss runs from 1.5 s for 30 s, u1's radio working.

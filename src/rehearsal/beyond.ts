@@ -903,6 +903,9 @@ function lossyStretches(history: History): { from: number; to: number }[] {
   return stretches;
 }
 
+/** How long an area may take to journal what a report tells it: a tick of the plant. */
+const LAST_MOMENT_MS = 100;
+
 /** A timeline never true. */
 const NEVER: Timeline<boolean> = { initial: false, changes: [] };
 
@@ -929,6 +932,9 @@ function unplacedSinceStart(
  * Whether the area could have heard a train from `from` to the violation: its radio working and its
  * cab not held at some time then; and under a radio fault, only if a report actually reached the
  * area in that time, as one lost, delayed, or not yet sent once the radio came back didn't (T8).
+ * One that reached it as the time ran out, and that it did suspect the section on once its append
+ * was written, reached it too late for it to have noticed sooner (milestone 7, T1: seed 582 of
+ * `lies` on Little Railway, b1's report 3.0 s on, the one before it lost).
  */
 function heardIn(
   facts: Facts,
@@ -939,7 +945,11 @@ function heardIn(
 ): boolean {
   if (!anyIn(facts.unheard(o.train), from, v.time, (u) => !u)) return false;
   if (!facts.radioFaulted(o.train, from, v.time)) return true;
-  return facts.reportSentReached(area.area, o.train, from, v.time);
+  const suspect = area.suspect.get(o.section) ?? NEVER;
+  const acted =
+    !valueAt(suspect, v.time) && anyIn(suspect, v.time, v.time + LAST_MOMENT_MS, (s) => s);
+  const by = acted ? v.time - LAST_MOMENT_MS : v.time;
+  return facts.reportSentReached(area.area, o.train, from, by);
 }
 
 /**
