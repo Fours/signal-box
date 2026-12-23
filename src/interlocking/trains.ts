@@ -265,9 +265,9 @@ function emergency(
 /**
  * A lapsed authority, if it's still the one the train has: the train is let go. Not its stop for a
  * section that went occupied ahead of it: the train may be standing in that section, short of what
- * is in it, and taken up there again it would be sent on into it (milestone 7, T1: seed 756 of
- * `heavy` on Little Railway, b1 stopped 9 m short of an obstruction in BT4, its radio cut until
- * its authority lapsed, then registered at S4 and given S4-S3).
+ * is in it, and taken up there again it would be sent on into it (milestone 7, T1: b1 stopped
+ * short of an obstruction in BT4 on Little Railway, its radio cut until its authority lapsed, then
+ * registered at S4 and given S4-S3).
  */
 function lapsed(state: AreaState, event: Event<'authorityLapsed'>): AreaState {
   const train = state.trains[event.train];

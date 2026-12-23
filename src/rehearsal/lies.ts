@@ -238,10 +238,12 @@ function unnoticed(
   return lie.hid.flatMap((stretch): RailwayViolation[] => {
     const missed = missedIn(area, blind, noticed, stretch, stretch.to ?? end, noticeMs);
     if (missed === undefined) return [];
-    // Only the trains it hid as the clock began: one that came onto the section since has
-    // `noticeMs` of its own (T8's hunt: seed 73 of `heavy` on tight timings, a lie over an
+    // Only the trains it hid as the clock began: one that had left by then, the clock begun again
+    // as the area came back, is no longer under it (milestone 7, T1: seed 143 of `heavy` on Little
+    // Railway, b1 gone 14 s, and an obstruction left there), and one that came onto the section
+    // since has `noticeMs` of its own (T8's hunt: seed 73 of `heavy` on tight timings, a lie over an
     // obstruction unnoticed 9 s on, and u2 on the section only the last 0.7 s of it).
-    const trains = hiddenTrains(spans, hides, stretch.from, missed - noticeMs);
+    const trains = hiddenTrains(spans, hides, missed - noticeMs, missed - noticeMs);
     return [
       {
         invariant: LIES_NOTICED,

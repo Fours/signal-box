@@ -91,6 +91,23 @@ describe('a route a failed track circuit leaves locked behind a train that laps'
   }, 120_000);
 });
 
+describe('a train stopped short of an obstruction in its own section', () => {
+  it('stands under its stop still, once its authority has lapsed and it is registered again', async () => {
+    // Milestone 7's T1: b1 heard its stop and braked into BT4, short of the obstruction. Its radio
+    // was cut until its authority lapsed. Registered again at S4, it was sent on, and struck it.
+    const run = await railwayScenario({ layout, timetable: plan, mix: 'heavy' }).run({
+      seed: 1,
+      plan: [
+        { at: 54_000, world: 'obstruction', ms: 200_000, data: { section: 'BT4', offset: 66 } },
+        { at: 69_000, world: 'radioCut', ms: 75_000, data: { train: 1 } },
+      ],
+      untilMs: 240_000,
+    });
+    expect(run.violations).toEqual([]);
+    expect(run.expected).toEqual([]);
+  }, 120_000);
+});
+
 describe('timetableRecovers on trains that lap', () => {
   const recovers = timetableRecovers(layout, plan);
   const LAP = 120_000;

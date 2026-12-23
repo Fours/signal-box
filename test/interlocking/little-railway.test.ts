@@ -168,9 +168,9 @@ describe('a train past its signal, its tail under a lie that ends', () => {
 });
 
 describe('a stop for a section the train braked into', () => {
-  // The hunt's seed 756 of heavy: an obstruction fell in BT4, ahead of b1, which stopped in it 9 m
-  // short. Its radio was cut until its authority lapsed. Registered again at S4, it was given
-  // S4-S3, and ran into the obstruction.
+  // Found by hand from the hunt's seed 756 of heavy: an obstruction fell in BT4, ahead of b1, which
+  // stopped in it, short. Its radio was cut until its authority lapsed. Registered again at S4, it
+  // was given S4-S3, and ran into the obstruction. test/rehearsal/little-railway.test.ts runs it.
   const inBT3 = run(
     b1At(run(model.initial, only(), only('BT6')), 'S3-S4'),
     only('BT6', 'BT1'),

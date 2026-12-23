@@ -461,7 +461,9 @@ describe('unseenUnheard', () => {
       judge(on(at), appends, struck(45_000))?.limit !== 'unseenUnheard';
     expect(judge(on(40_000), [...seen, suspected, cleared(22_000)], struck(45_000))).toMatchObject({
       limit: 'unseenUnheard',
-      why: expect.stringContaining("until that train's report put it elsewhere") as unknown,
+      why: expect.stringContaining(
+        'the train it suspected there reported itself elsewhere',
+      ) as unknown,
     });
     // Never suspected: the evidence was there, and the area missed it (the planted
     // no-sequence-check).

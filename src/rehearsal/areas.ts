@@ -13,6 +13,7 @@ import {
   takenForNothing,
   type AreaState,
   type DetectorReadings,
+  type Entry,
   type InterlockingEvent,
   type Occupancy,
 } from '../interlocking/index.js';
@@ -83,6 +84,8 @@ export interface AreaBeliefs {
   readonly readings: ReadonlyMap<SectionId, Timeline<DetectorReadings | undefined>>;
   /** Whether it suspected each of its sections (milestone 5, T4; decision 0023). */
   readonly suspect: ReadonlyMap<SectionId, Timeline<boolean>>;
+  /** What it held had come into each of its sections, while it held anything had (decision 0023). */
+  readonly cameIn: ReadonlyMap<SectionId, Timeline<Entry | undefined>>;
   /** When a train's report cleared each section of suspicion, in order (milestone 7, T1). */
   readonly clearedByReport: ReadonlyMap<SectionId, readonly number[]>;
   /**
@@ -168,11 +171,13 @@ export function areaBeliefs(
     const readings = new Map<SectionId, Mutable<DetectorReadings | undefined>>();
     const suspect = new Map<SectionId, Mutable<boolean>>();
     const nothing = new Map<SectionId, Mutable<boolean>>();
+    const cameIn = new Map<SectionId, Mutable<Entry | undefined>>();
     for (const [id, belief] of Object.entries(state.sections)) {
       occupied.set(id, { initial: belief.occupied, changes: [] });
       readings.set(id, { initial: belief.readings, changes: [] });
       if (model.sections.includes(id)) {
         suspect.set(id, { initial: false, changes: [] });
+        cameIn.set(id, { initial: undefined, changes: [] });
         nothing.set(id, { initial: takenForNothing(model, state, id), changes: [] });
       }
     }
@@ -195,6 +200,8 @@ export function areaBeliefs(
         if (r !== undefined) push(r, time, belief.readings, sameReadings);
         const d = suspect.get(id);
         if (d !== undefined) push(d, time, id in state.suspect);
+        const c = cameIn.get(id);
+        if (c !== undefined) push(c, time, state.entered[id]);
         const n = nothing.get(id);
         if (n !== undefined) push(n, time, takenForNothing(model, state, id));
       }
@@ -241,6 +248,7 @@ export function areaBeliefs(
       occupied,
       readings,
       suspect,
+      cameIn,
       clearedByReport,
       nothing,
       detected,
