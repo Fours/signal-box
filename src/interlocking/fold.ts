@@ -193,6 +193,13 @@ export function areaModel(
     entered: {},
   };
   const { links, edges, buffered } = topologyOf(layout);
+  /** The other half of each crossing's half, which shares its track circuit. */
+  const otherHalf = new Map(
+    layout.crossings.flatMap(({ sections: [a, b] }): [SectionId, SectionId][] => [
+      [a, b],
+      [b, a],
+    ]),
+  );
 
   /**
    * Folds one event, then the throws the state after it calls for: the area commands a throw only
@@ -500,7 +507,9 @@ export function areaModel(
           over.length > 0 && over.every((t) => blocked(t) || runsAway(before.trains[t], n, id))
         );
       };
+      const fouling = fouledBy(before, after, id);
       const away = (n: SectionId) =>
+        fouling?.seen === true ||
         (before.entered[n]?.nothing === true && !edges.has(n) && !unwatched(n)) ||
         known(n) ||
         (before.entered[n]?.from.includes(id) === true && !buffered.has(n));
@@ -517,14 +526,53 @@ export function areaModel(
         !unwatched(id) &&
         near.every((n) => occupancy(before, n) === false || reads(after, n) === false || away(n));
       entered = { ...entered, [id]: { train, from, nothing } };
-      for (const n of from) {
-        const left = entered[n];
-        if (left !== undefined && sameTrain(after, left.train, train, n)) {
-          entered = { ...entered, [n]: { ...left, movedOn: true } };
-        }
-      }
+      if (fouling === null) entered = movedOnFrom(after, entered, from, train);
     }
     return entered;
+  }
+
+  /** What came in, with each section a train was seen to move on from marked so. */
+  function movedOnFrom(
+    after: AreaState,
+    entered: AreaState['entered'],
+    from: readonly SectionId[],
+    train: TrainId | null,
+  ): AreaState['entered'] {
+    let marked = entered;
+    for (const n of from) {
+      const left = marked[n];
+      if (left !== undefined && sameTrain(after, left.train, train, n)) {
+        marked = { ...marked, [n]: { ...left, movedOn: true } };
+      }
+    }
+    return marked;
+  }
+
+  /**
+   * Whether a section went occupied because a train the area knows took its crossing's other half,
+   * in this report, and it knows none on this one: the two halves share a track circuit, so that
+   * train explains this half, and a train beside it wasn't seen to move on into it (milestone 7,
+   * T1: seed 34 of `heavy` on Little Railway, shrunk, b1 standing in BT1 with its authority lapsed
+   * as a1 crossed the diamond, and a lie on BT1 taken for b1 having moved on into BT2). `seen` if
+   * the area saw that train in the section it came from, so nothing need have come in here.
+   */
+  function fouledBy(
+    before: AreaState,
+    after: AreaState,
+    id: SectionId,
+  ): { readonly seen: boolean } | null {
+    const other = otherHalf.get(id);
+    if (other === undefined || trainOver(after, id) !== null) return null;
+    if (reads(before, other) === true || reads(after, other) !== true) return null;
+    const train = trainOver(after, other);
+    if (train === null) return null;
+    const seen = (links.get(other) ?? []).some(
+      ({ to }) =>
+        reads(before, to) === true &&
+        reads(after, to) === true &&
+        before.entered[to]?.train === train,
+    );
+    return { seen };
   }
 
   /**

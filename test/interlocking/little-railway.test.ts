@@ -54,6 +54,10 @@ function b1At(state: AreaState, ...routes: ('S3-S4' | 'S4-S3')[]): AreaState {
   return granted(known, 'b1', ...routes);
 }
 
+/** a1 on AT6 at S1, with authority round to S2, over the diamond. */
+const a1At = (state: AreaState): AreaState =>
+  granted(fold(state, { type: 'trainRegistered', train: 'a1', berth: 'S1' }), 'a1', 'S1-S2');
+
 /** A train's authority extended over routes, each set and cleared for the first time. */
 function granted(state: AreaState, train: string, ...routes: string[]): AreaState {
   return fold(
@@ -143,6 +147,50 @@ describe('a train seen to move on into a section it then vanished from', () => {
   });
 });
 
+describe('a train standing beside the diamond as another crosses it', () => {
+  // The hunt's seed 34 of heavy, shrunk: b1 stood in BT1, its authority lapsed, and a1 crossed on
+  // AT2. BT2 shares its track circuit, so it read occupied too, which looked like b1 moving on into
+  // it, and a lie on BT1 was taken for its tail leaving.
+  const standing = fold(
+    run(b1At(run(model.initial, only(), only('BT6')), 'S3-S4'), only('BT6', 'BT1'), only('BT1')),
+    { type: 'authorityLapsed', train: 'b1', version: 2 },
+  );
+  const beside = run(
+    a1At(standing),
+    only('BT1', 'AT6'),
+    only('BT1', 'AT6', 'AT1'),
+    only('BT1', 'AT1'),
+  );
+  const crossed = run(beside, only('BT1', 'AT1', 'AT2', 'BT2'));
+
+  it('hasn’t moved on into the diamond: a lie over it isn’t explained', () => {
+    expect(crossed.entered.BT1).toEqual({ train: 'b1', from: ['BT6'], nothing: false });
+    expect(crossed.entered.BT2).toEqual({ train: null, from: [], nothing: true });
+    expect(crossed.entered.AT1?.movedOn).toBe(true);
+    expect(indicate(crossed, only('AT1', 'AT2', 'BT2')).doubts).toContainEqual({
+      type: 'sectionSuspect',
+      section: 'BT1',
+      why: 'vanished',
+      train: 'b1',
+    });
+    // And a1 leaving it leaves nothing suspect.
+    const left = run(
+      crossed,
+      only('BT1', 'AT1', 'AT2', 'BT2', 'AT3'),
+      only('BT1', 'AT2', 'BT2', 'AT3'),
+    );
+    expect(indicate(left, only('BT1', 'AT3')).doubts).toEqual([]);
+  });
+
+  it('may have, if the other train wasn’t seen next to it: something came into its half', () => {
+    // a1 with authority over AT2, but in AT6, a section away.
+    const away = run(a1At(standing), only('BT1', 'AT6'));
+    const taken = run(away, only('BT1', 'AT6', 'AT2', 'BT2'));
+    expect(taken.entered.BT2).toEqual({ train: null, from: ['BT1'], nothing: false });
+    expect(taken.entered.BT1?.movedOn).toBeUndefined();
+  });
+});
+
 describe('a lie under a train’s tail that ends', () => {
   // The hunt's seed 32 of heavy: BT6 read clear under b1 as it ran on into BT1, so the area never
   // saw BT1 entered from it. BT6 read occupied again, which looked like b1 moving on backwards.
@@ -174,10 +222,6 @@ describe('a lie under a train’s tail that ends', () => {
     expect(on.entered.BT6?.movedOn).toBe(true);
   });
 });
-
-/** a1 on AT6 at S1, with authority round to S2, over the diamond. */
-const a1At = (state: AreaState): AreaState =>
-  granted(fold(state, { type: 'trainRegistered', train: 'a1', berth: 'S1' }), 'a1', 'S1-S2');
 
 describe('the diamond’s two halves', () => {
   it('are both suspect once a train could have run on to one of them', () => {
