@@ -1,5 +1,5 @@
 // Milestone 4, T8, milestone 5, T8, and milestone 7, T1: every bug the hunt found stays fixed. Each was found from
-// random seeds, shrunk, and its run recorded at the commit before its fix, for the site. Its line
+// random seeds, or by hand from one, where its entry says so, shrunk, and its run recorded at the commit before its fix, for the site. Its line
 // replays here on the code as it is now, with every invariant checked, and breaks none. A line printed before a fix
 // names the commit it was printed at, so the recorded run, not the line, is what still shows the bug,
 // and the panel draws it to its violation.
