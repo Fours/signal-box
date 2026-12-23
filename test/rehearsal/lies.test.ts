@@ -17,7 +17,7 @@ import {
 } from '../../src/rehearsal/index.js';
 import { timetable } from '../dispatcher/helpers.js';
 import { setup, train } from '../plant/helpers.js';
-import { history, placed, type Append } from './histories.js';
+import { history, left, placed, type Append } from './histories.js';
 
 describe('liesOf', () => {
   it('lists the lies, and no other fault, in the order they began', () => {
@@ -265,6 +265,11 @@ describe('liesNoticed', () => {
     ]);
     expect(check(obstruction(4_500), [up])[0]?.about.trains).toBeUndefined();
     expect(check(obstruction(2_000), [up])[0]?.about.trains).toEqual(['u1']);
+    // Nor one gone from it before its clock began, the area having started since: milestone 7's T1,
+    // seed 143 of heavy on Little Railway, b1 gone 14 s and an obstruction left there.
+    const gone = [...obstruction(2_000), left(3_000, 'u1', 'J_T2')].sort((a, b) => a.at - b.at);
+    expect(check(gone, [up, startedAt(4_000)])).toMatchObject([{ time: 7_000 }]);
+    expect(check(gone, [up, startedAt(4_000)])[0]?.about.trains).toBeUndefined();
   });
 
   describe('while its area is away (T8)', () => {
