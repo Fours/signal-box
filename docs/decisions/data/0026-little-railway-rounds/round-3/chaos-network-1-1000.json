@@ -1,0 +1,40 @@
+{
+  "version": "4b97a2f",
+  "mode": "chaos",
+  "mix": "network",
+  "railway": "little-railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 119571,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 39402,
+  "violated": {},
+  "failed": 0,
+  "expected": 638,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "noOverrun: lateBraking": 554,
+    "timetableRecovers: overran": 498,
+    "timetableRecovers: stopOutlasting": 17,
+    "timetableRecovers: stranded": 17,
+    "timetableRecovers: suspectOutlasting": 58
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [1, 2, 3, 4, 5, 6, 11, 12, 16, 18],
+    "timetableRecovers: overran": [1, 2, 3, 4, 5, 6, 11, 12, 16, 18],
+    "timetableRecovers: stopOutlasting": [42, 45, 178, 208, 250, 284, 332, 550, 631, 660],
+    "timetableRecovers: stranded": [7, 40, 130, 147, 181, 225, 299, 320, 370, 382],
+    "timetableRecovers: suspectOutlasting": [13, 29, 42, 53, 61, 105, 118, 120, 142, 169]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

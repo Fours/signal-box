@@ -1,0 +1,300 @@
+{
+  "version": "41bd44d",
+  "mode": "contract",
+  "mix": "heavy",
+  "railway": "little-railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 128157,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 80513,
+  "violated": {
+    "liesNoticed": 5,
+    "noCollision": 2
+  },
+  "failed": 7,
+  "expected": 904,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 153,
+    "noCollision: alreadyOccupied": 63,
+    "noCollision: areaAway": 1,
+    "noCollision: insideBraking": 422,
+    "noCollision: lateBraking": 1,
+    "noCollision: stopUnheard": 4,
+    "noCollision: unseenUnheard": 21,
+    "noOverrun: lateBraking": 340,
+    "timetableRecovers: overran": 220,
+    "timetableRecovers: stopOutlasting": 14,
+    "timetableRecovers: stoppedForGood": 477,
+    "timetableRecovers: stranded": 15,
+    "timetableRecovers: suspectOutlasting": 146
+  },
+  "expectedSeeds": {
+    "liesNoticed: unseenUnheard": [8, 13, 17, 20, 33, 36, 39, 41, 42, 60],
+    "noCollision: alreadyOccupied": [4, 71, 80, 97, 124, 131, 135, 136, 139, 145],
+    "noCollision: areaAway": [401],
+    "noCollision: insideBraking": [2, 3, 4, 5, 6, 9, 10, 11, 12, 14],
+    "noCollision: lateBraking": [914],
+    "noCollision: stopUnheard": [248, 348, 497, 675],
+    "noCollision: unseenUnheard": [8, 13, 18, 67, 89, 119, 173, 204, 246, 323],
+    "noOverrun: lateBraking": [3, 4, 7, 11, 16, 17, 21, 23, 24, 26],
+    "timetableRecovers: overran": [7, 16, 17, 21, 23, 33, 34, 36, 42, 45],
+    "timetableRecovers: stopOutlasting": [123, 211, 269, 330, 446, 493, 590, 793, 816, 826],
+    "timetableRecovers: stoppedForGood": [2, 3, 4, 5, 6, 8, 9, 10, 11, 12],
+    "timetableRecovers: stranded": [31, 192, 196, 231, 311, 409, 552, 610, 631, 637],
+    "timetableRecovers: suspectOutlasting": [1, 20, 44, 55, 61, 65, 75, 78, 79, 86]
+  },
+  "lies": {
+    "trackCircuitClear": {
+      "drawn": 3826,
+      "hid": 1684,
+      "noticed": 1503,
+      "beyond": {
+        "unseenUnheard": 176
+      },
+      "unnoticed": 5,
+      "underNodeFault": 1045
+    }
+  },
+  "liesUnderNodeFaults": 659,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 143,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that BT2's track circuit read clear over b1",
+          "time": 74323,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["BT2"],
+            "trains": ["b1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train a1 striking the obstruction on AT3",
+          "time": 8000,
+          "about": {
+            "trains": ["a1"],
+            "sections": ["AT3"]
+          },
+          "why": "the obstruction on AT3 appeared 0 m ahead of a1 at 0.0 m/s, inside the 0 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: a1, b1 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1", "b1"],
+            "sections": ["AT3", "BT6"]
+          },
+          "why": "a1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 257,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that BT5's track circuit read clear over b1",
+          "time": 301400,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["BT5"],
+            "trains": ["b1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train a1 striking the obstruction on AT4",
+          "time": 422500,
+          "about": {
+            "trains": ["a1"],
+            "sections": ["AT4"]
+          },
+          "why": "the obstruction on AT4 appeared ahead of a1 in the section its head was already in, which read occupied by a1 itself",
+          "limit": "alreadyOccupied"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: a1, b1 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1", "b1"],
+            "sections": ["AT4", "BT6"]
+          },
+          "why": "a1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 487,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train a1 striking the obstruction on AT3",
+          "time": 149600,
+          "about": {
+            "trains": ["a1"],
+            "sections": ["AT3"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: a1, b1 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1", "b1"],
+            "sections": ["AT3", "BT6"]
+          },
+          "why": "a1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 655,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that AT3's track circuit read clear over an obstruction",
+          "time": 707300,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["AT3"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 756,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b1 striking the obstruction on BT4",
+          "time": 117200,
+          "about": {
+            "trains": ["b1"],
+            "sections": ["BT4"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train a1 striking the obstruction on AT3",
+          "time": 17800,
+          "about": {
+            "trains": ["a1"],
+            "sections": ["AT3"]
+          },
+          "why": "the obstruction on AT3 appeared 0 m ahead of a1 at 0.0 m/s, inside the 0 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: a1, b1 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1", "b1"],
+            "sections": ["AT3", "BT4"]
+          },
+          "why": "a1, b1 stand where the plant stopped them for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 774,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that BT2's track circuit read clear over b1",
+          "time": 216814,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["BT2"],
+            "trains": ["b1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "a1 reached no call and came round no lap from 720.0 s to 1140.0 s, 420.0 s after the faults ended, while the railway moved",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1"],
+            "sections": ["AT3", "BT6"]
+          },
+          "why": "AT4 (since 455.5 s), AT5 (since 455.5 s), AT6 (since 455.5 s) were still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)"
+        }
+      ]
+    },
+    {
+      "seed": 930,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that AT4's track circuit read clear over a1",
+          "time": 205944,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["AT4"],
+            "trains": ["a1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b1 striking the obstruction on BT5",
+          "time": 572300,
+          "about": {
+            "trains": ["b1"],
+            "sections": ["BT5"]
+          },
+          "why": "the obstruction on BT5 appeared 109 m ahead of b1 at 15.0 m/s, inside the 139 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "noOverrun",
+          "message": "Train a1 passed the end of its authority, signal S2",
+          "time": 164500,
+          "about": {
+            "trains": ["a1"],
+            "signals": ["S2"]
+          },
+          "why": "the train was braking late, needing up to 91 m more to stop, inside the shortest overlap of 101 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: a1, b1 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1", "b1"],
+            "sections": ["AT6", "BT5"]
+          },
+          "why": "b1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "version": "20344b3",
+  "mode": "chaos",
+  "mix": "lies",
+  "railway": "little-railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 114442,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 31757,
+  "violated": {
+    "liesNoticed": 1
+  },
+  "failed": 1,
+  "expected": 838,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 61,
+    "noCollision: alreadyOccupied": 61,
+    "noCollision: areaAway": 2,
+    "noCollision: insideBraking": 383,
+    "noCollision: stopUnheard": 3,
+    "noCollision: unseenUnheard": 7,
+    "noOverrun: lateBraking": 308,
+    "timetableRecovers: overran": 209,
+    "timetableRecovers: stopOutlasting": 12,
+    "timetableRecovers: stoppedForGood": 435,
+    "timetableRecovers: stranded": 11,
+    "timetableRecovers: suspectOutlasting": 149
+  },
+  "expectedSeeds": {
+    "liesNoticed: unseenUnheard": [16, 67, 95, 99, 167, 204, 209, 228, 242, 263],
+    "noCollision: alreadyOccupied": [43, 47, 57, 63, 69, 107, 114, 131, 140, 145],
+    "noCollision: areaAway": [293, 401],
+    "noCollision: insideBraking": [2, 3, 6, 11, 15, 18, 19, 21, 22, 27],
+    "noCollision: stopUnheard": [89, 192, 798],
+    "noCollision: unseenUnheard": [429, 438, 468, 632, 687, 772, 906],
+    "noOverrun: lateBraking": [1, 4, 7, 8, 14, 15, 16, 18, 19, 21],
+    "timetableRecovers: overran": [1, 4, 7, 8, 14, 16, 23, 28, 41, 42],
+    "timetableRecovers: stopOutlasting": [249, 266, 268, 348, 388, 432, 480, 586, 703, 905],
+    "timetableRecovers: stoppedForGood": [2, 3, 6, 11, 15, 18, 19, 21, 22, 27],
+    "timetableRecovers: stranded": [26, 79, 229, 309, 483, 516, 689, 725, 765, 802],
+    "timetableRecovers: suspectOutlasting": [5, 12, 13, 34, 38, 51, 52, 58, 70, 76]
+  },
+  "lies": {
+    "trackCircuitClear": {
+      "drawn": 3248,
+      "hid": 1367,
+      "noticed": 1304,
+      "beyond": {
+        "unseenUnheard": 62
+      },
+      "unnoticed": 1,
+      "underNodeFault": 354
+    }
+  },
+  "liesUnderNodeFaults": 299,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 940,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that BT6's track circuit read clear over b1",
+          "time": 144100,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["BT6"],
+            "trains": ["b1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b1 striking the obstruction on BT1",
+          "time": 30400,
+          "about": {
+            "trains": ["b1"],
+            "sections": ["BT1"]
+          },
+          "why": "the obstruction on BT1 appeared ahead of b1 in the section its head was already in, which read occupied by b1 itself",
+          "limit": "alreadyOccupied"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: a1, b1 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1", "b1"],
+            "sections": ["AT6", "BT1"]
+          },
+          "why": "b1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    }
+  ]
+}

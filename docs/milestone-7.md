@@ -211,7 +211,7 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T1. What the hunt finds on Little Railway | | |
+| T1. What the hunt finds on Little Railway | Done | |
 | T2. One clock, and what a node must be told | | |
 | T3. The railway as processes | | |
 | T4. Docker Compose, and killing a node | | |
@@ -234,10 +234,18 @@ Milestone 6's open question 11 traced ten failing seeds to four causes. Take the
 
 **Done when:**
 
-- [ ] Each of the ten seeds is fixed, with its line in `test/rehearsal/found.ts`, or marked `expected` by a limit in `beyond.ts`, with a test that the limit is no wider than its reason.
-- [ ] The network's seeds 1 to 100 still pass on every mix in both modes, and every planted bug is still found or tolerated as before.
-- [ ] 1,000 seeds of each mix in each mode on Little Railway give no violation that isn't `expected`.
-- [ ] CI's hunt runs every mix on both railways, and passes.
+- [x] Each of the ten seeds is fixed, with its line in `test/rehearsal/found.ts`, or marked `expected` by a limit in `beyond.ts`, with a test that the limit is no wider than its reason.
+- [x] The network's seeds 1 to 100 still pass on every mix in both modes, and every planted bug is still found or tolerated as before.
+- [x] 1,000 seeds of each mix in each mode on Little Railway give no violation that isn't `expected`.
+- [x] CI's hunt runs every mix on both railways, and passes.
+
+**As built:**
+
+- **The ten seeds held seven bugs and one stated limit, not four causes.** Shrinking and the rounds found three bugs more: a train beside the diamond, a train past its signal with a lie ending under its tail, and an emergency stop forgotten with the authority it was under. [0026](decisions/0026-the-hunt-for-wrong-side-failures.md) lists each with its seeds.
+- **`heavy` 18 is a limit, not a wrong-side bug.** b1's report was right to clear BT6: b1 wasn't there, and nothing the area has could say a tree was. It took no second fault on the track circuit, as milestone 6 guessed. `unseenUnheard` missed it because it marked no obstruction the area had seen come.
+- **The rounds widened the limits more than they found bugs.** Each widening is one the journal or the plant's record shows, with its near misses, in [0022](decisions/0022-any-one-lie-and-what-is-beyond.md).
+- **A new journaled event, `trainSeenIn`,** says a train reported from a section the area took for empty, and the area's state gained `lapsedStops`, so its snapshot's version is 9.
+- **The recorded runs aren't on the site yet.** They're in `docs/decisions/data/0026-little-railway/`, for T9 to serve with the write-up. One is of the limit, `tree-cleared-by-report`.
 
 ### T2. One clock, and what a node must be told
 

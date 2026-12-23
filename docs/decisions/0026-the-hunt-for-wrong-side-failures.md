@@ -150,7 +150,7 @@ And seed 2886 of `heavy` in contract mode was Troupe's: u2's computer ran on two
 
 **Costs.** A run of `lies` on one worker took 2.67 s at cd36918 (`data/0026-t8/cost/`), against 2.42 s at T2, before any cross-check, and 2.56 s at baf12b6: the judge's corrections and the eight fixes cost 4%, and everything milestone 5 added since T2 10%. In the pool a run takes 3.76 s of a worker's time, so the last round took 7.8 hours. CI's check job, which replays every found bug with every invariant, went past its 20 minutes with the fixes, and has 30 (44ca008).
 
-**Little Railway** (milestone 7, T1, 2026-12-22). Milestone 6's hunt of the second layout failed ten seeds of 1 to 100, in `network` in chaos mode, `heavy` and `lies`. Loops ask what the network never did: a train comes round to where it was last heard, two trains share the diamond's one track circuit, and one area holds everything. They held more causes than the four milestone 6 traced:
+**Little Railway** (milestone 7, T1, 2026-12-22). Milestone 6's hunt of the second layout failed ten seeds of 1 to 100, in `network` in chaos mode, `heavy` and `lies`. Loops ask what the network never did: a train comes round to where it was last heard, two trains share the diamond's one track circuit, and one area holds everything. They held seven bugs and one limit, where milestone 6 had traced four causes, and the rounds found the last two below:
 
 | Bug | Seeds | What was wrong |
 | --- | --- | --- |
@@ -166,7 +166,12 @@ And seed 2886 of `heavy` in contract mode was Troupe's: u2's computer ran on two
 
 Shrinking 34 found one more, fixed with it: a train standing beside the diamond was seen to move on as another took its other half. `heavy` 18, a train striking a tree on the line, isn't a bug. b1 was suspected of being in BT6, and its report rightly said it wasn't. What was left is what a repaired track circuit leaves, a limit [0022](0022-any-one-lie-and-what-is-beyond.md) now states. The fixes are in [0011](0011-movement-authority-is-a-lease.md), [0023](0023-a-section-is-believed-clear-only-when-its-clearing-is-explained.md) and [0025](0025-the-emergency-stop.md), each run is in `data/0026-little-railway/`, and the site doesn't serve them until T9.
 
-ROUNDS
+**Its rounds** were 1,000 seeds of each mix in each mode, every hundredth run twice (`data/0026-little-railway-rounds/`):
+
+- **Round 1** (41bd44d), stopped once `heavy`, `lies`, `network` and `all` were done, failed 18 seeds: 17 of `heavy`, 1 of `lies`. One was `ran-back-under-its-tail`, and one led to `stop-forgotten`. The rest were limits stated too narrowly, each widened by what the journal or the plant's record shows ([0022](0022-any-one-lie-and-what-is-beyond.md)).
+- **Round 2** (20344b3), stopped after `heavy` and `lies`, failed 9, all from round 1's corrections: 8 by a rule for a standing train's tail that asked less than the area's own does, and 1 by the judge not counting a stop kept through a lapse.
+- **Round 3** (4b97a2f), all twelve, failed none. The widening is small: in `heavy` in contract mode, 180 of the 1,683 lies that hid something were `unseenUnheard`, against 176 in round 1.
+- **The network,** seeds 1 to 100 of each mix in each mode on the same commit, failed none (`network/`).
 
 ## Consequences
 

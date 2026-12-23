@@ -1,0 +1,409 @@
+{
+  "version": "41bd44d",
+  "mode": "chaos",
+  "mix": "heavy",
+  "railway": "little-railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 121933,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 84841,
+  "violated": {
+    "liesNoticed": 9,
+    "noCollision": 1
+  },
+  "failed": 10,
+  "expected": 862,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 157,
+    "noCollision: alreadyOccupied": 60,
+    "noCollision: insideBraking": 381,
+    "noCollision: lateBraking": 1,
+    "noCollision: stopUnheard": 2,
+    "noCollision: unseenUnheard": 18,
+    "noOverrun: lateBraking": 324,
+    "timetableRecovers: overran": 213,
+    "timetableRecovers: stopOutlasting": 10,
+    "timetableRecovers: stoppedForGood": 439,
+    "timetableRecovers: stranded": 25,
+    "timetableRecovers: suspectOutlasting": 136
+  },
+  "expectedSeeds": {
+    "liesNoticed: unseenUnheard": [8, 16, 30, 38, 42, 45, 49, 50, 52, 60],
+    "noCollision: alreadyOccupied": [20, 52, 102, 116, 131, 145, 169, 205, 227, 236],
+    "noCollision: insideBraking": [6, 9, 13, 14, 15, 16, 18, 19, 22, 27],
+    "noCollision: lateBraking": [870],
+    "noCollision: stopUnheard": [326, 559],
+    "noCollision: unseenUnheard": [79, 115, 119, 127, 198, 297, 325, 505, 582, 599],
+    "noOverrun: lateBraking": [2, 3, 5, 8, 11, 24, 25, 28, 31, 36],
+    "timetableRecovers: overran": [2, 3, 5, 8, 11, 25, 28, 31, 36, 37],
+    "timetableRecovers: stopOutlasting": [10, 187, 386, 409, 548, 620, 693, 721, 798, 906],
+    "timetableRecovers: stoppedForGood": [6, 9, 13, 14, 15, 16, 18, 19, 20, 22],
+    "timetableRecovers: stranded": [7, 142, 175, 184, 185, 213, 274, 284, 406, 603],
+    "timetableRecovers: suspectOutlasting": [1, 10, 17, 33, 57, 61, 78, 80, 86, 89]
+  },
+  "lies": {
+    "trackCircuitClear": {
+      "drawn": 3777,
+      "hid": 1654,
+      "noticed": 1476,
+      "beyond": {
+        "unseenUnheard": 169
+      },
+      "unnoticed": 9,
+      "underNodeFault": 1031
+    }
+  },
+  "liesUnderNodeFaults": 654,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 230,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that BT4's track circuit read clear over an obstruction",
+          "time": 273800,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["BT4"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b1 striking the obstruction on BT5",
+          "time": 698500,
+          "about": {
+            "trains": ["b1"],
+            "sections": ["BT5"]
+          },
+          "why": "the obstruction on BT5 appeared 0 m ahead of b1 at 12.4 m/s, inside the 101 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: a1, b1 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1", "b1"],
+            "sections": ["AT6", "BT6"]
+          },
+          "why": "b1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 328,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that BT2's track circuit read clear over a1",
+          "time": 547916,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["BT2"],
+            "trains": ["a1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train b1 passed the end of its authority, signal S3",
+          "time": 522900,
+          "about": {
+            "trains": ["b1"],
+            "signals": ["S3"]
+          },
+          "why": "the train was braking late, needing up to 64 m more to stop, inside the shortest overlap of 101 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: a1, b1 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1", "b1"],
+            "sections": ["AT6", "BT1"]
+          },
+          "why": "b1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 596,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that AT6's track circuit read clear over an obstruction",
+          "time": 637400,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["AT6"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 684,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that BT6's track circuit read clear over an obstruction",
+          "time": 330300,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["BT6"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b1 striking the obstruction on BT1",
+          "time": 269600,
+          "about": {
+            "trains": ["b1"],
+            "sections": ["BT1"]
+          },
+          "why": "the obstruction on BT1 appeared 0 m ahead of b1 at 14.2 m/s, inside the 127 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: a1, b1 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1", "b1"],
+            "sections": ["AT6", "BT2"]
+          },
+          "why": "b1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 709,
+      "violations": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b1 striking the obstruction on BT5",
+          "time": 112100,
+          "about": {
+            "trains": ["b1"],
+            "sections": ["BT5"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that BT5's track circuit read clear over an obstruction",
+          "time": 75900,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["BT5"]
+          },
+          "why": "BT5's track circuit read clear over an obstruction, which no train reports and no axle counter counts",
+          "limit": "unseenUnheard"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: a1, b1 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1", "b1"],
+            "sections": ["AT6", "BT5"]
+          },
+          "why": "b1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 830,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that AT1's track circuit read clear over a1",
+          "time": 142200,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["AT1"],
+            "trains": ["a1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train a1 passed the end of its authority, signal S1",
+          "time": 126900,
+          "about": {
+            "trains": ["a1"],
+            "signals": ["S1"]
+          },
+          "why": "the train was braking late, needing up to 63 m more to stop, inside the shortest overlap of 101 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "noOverrun",
+          "message": "Train a1 passed the end of its authority, signal S2",
+          "time": 366000,
+          "about": {
+            "trains": ["a1"],
+            "signals": ["S2"]
+          },
+          "why": "the train was braking late, needing up to 88 m more to stop, inside the shortest overlap of 101 m: a fault of the train's own",
+          "limit": "lateBraking"
+        }
+      ]
+    },
+    {
+      "seed": 901,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that BT1's track circuit read clear over b1",
+          "time": 688300,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["BT1"],
+            "trains": ["b1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train b1 passed the end of its authority, signal S3",
+          "time": 112100,
+          "about": {
+            "trains": ["b1"],
+            "signals": ["S3"]
+          },
+          "why": "the train was braking late, needing up to 61 m more to stop, inside the shortest overlap of 101 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "b1 reached no call and came round no lap from 720.0 s to 1140.0 s, 420.0 s after the faults ended, while the railway moved",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1"],
+            "sections": ["AT3", "BT1"]
+          },
+          "why": "b1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 911,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that BT6's track circuit read clear over an obstruction",
+          "time": 101600,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["BT6"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 947,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that AT1's track circuit read clear over an obstruction",
+          "time": 469009,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["AT1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train a1 striking the obstruction on AT6",
+          "time": 369800,
+          "about": {
+            "trains": ["a1"],
+            "sections": ["AT6"]
+          },
+          "why": "the obstruction on AT6 appeared 0 m ahead of a1 at 0.7 m/s, inside the 2 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: a1, b1 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1", "b1"],
+            "sections": ["AT6", "BT6"]
+          },
+          "why": "a1 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    },
+    {
+      "seed": 952,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area loops didn't notice, 3.0 s on, that BT5's track circuit read clear over b1",
+          "time": 525918,
+          "about": {
+            "areas": ["loops"],
+            "sections": ["BT5"],
+            "trains": ["b1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train a1 striking the obstruction on AT5",
+          "time": 122200,
+          "about": {
+            "trains": ["a1"],
+            "sections": ["AT5"]
+          },
+          "why": "the obstruction on AT5 appeared 0 m ahead of a1 at 15.0 m/s, inside the 139 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train b1 striking the obstruction on BT6",
+          "time": 158700,
+          "about": {
+            "trains": ["b1"],
+            "sections": ["BT6"]
+          },
+          "why": "the obstruction on BT6 appeared 101 m ahead of b1 at 13.0 m/s, inside the 110 m it needed to stop at its emergency rate once the area could know",
+          "limit": "insideBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: a1, b1 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["a1", "b1"],
+            "sections": ["AT5", "BT6"]
+          },
+          "why": "a1, b1 stand where the plant stopped them for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    }
+  ]
+}

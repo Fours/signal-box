@@ -1,0 +1,39 @@
+{
+  "version": "4b97a2f",
+  "mode": "contract",
+  "mix": "all",
+  "seeds": {
+    "from": 1,
+    "to": 100
+  },
+  "ran": 100,
+  "runs": 102,
+  "ms": 37211,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 4545,
+  "violated": {},
+  "failed": 0,
+  "expected": 24,
+  "checkedTwice": 2,
+  "expectedBy": {
+    "noOverrun: lateBraking": 20,
+    "noRoutesLeftLocked: suspectOutlasting": 2,
+    "timetableRecovers: overran": 20,
+    "timetableRecovers: stopOutlasting": 1,
+    "timetableRecovers: suspectOutlasting": 2
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [6, 12, 15, 16, 21, 37, 38, 43, 45, 48],
+    "noRoutesLeftLocked: suspectOutlasting": [20, 65],
+    "timetableRecovers: overran": [6, 12, 15, 16, 21, 37, 38, 43, 45, 48],
+    "timetableRecovers: stopOutlasting": [80],
+    "timetableRecovers: suspectOutlasting": [19, 80]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

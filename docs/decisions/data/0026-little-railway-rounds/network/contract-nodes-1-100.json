@@ -1,0 +1,35 @@
+{
+  "version": "4b97a2f",
+  "mode": "contract",
+  "mix": "nodes",
+  "seeds": {
+    "from": 1,
+    "to": 100
+  },
+  "ran": 100,
+  "runs": 102,
+  "ms": 37719,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 3822,
+  "violated": {},
+  "failed": 0,
+  "expected": 18,
+  "checkedTwice": 2,
+  "expectedBy": {
+    "noOverrun: lateBraking": 15,
+    "timetableRecovers: overran": 13,
+    "timetableRecovers: suspectOutlasting": 3
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [11, 17, 19, 24, 25, 30, 38, 45, 46, 50],
+    "timetableRecovers: overran": [11, 17, 19, 25, 30, 45, 46, 50, 71, 77],
+    "timetableRecovers: suspectOutlasting": [1, 33, 78]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

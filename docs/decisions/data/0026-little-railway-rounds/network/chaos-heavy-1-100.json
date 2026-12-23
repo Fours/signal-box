@@ -1,0 +1,90 @@
+{
+  "version": "4b97a2f",
+  "mode": "chaos",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 100
+  },
+  "ran": 100,
+  "runs": 102,
+  "ms": 39536,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 6617,
+  "violated": {},
+  "failed": 0,
+  "expected": 54,
+  "checkedTwice": 2,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 2,
+    "noCollision: alreadyOccupied": 2,
+    "noCollision: insideBraking": 6,
+    "noCollision: unseenUnheard": 1,
+    "noOverrun: lateBraking": 6,
+    "noPointsUnderTrain: unseenUnheard": 1,
+    "noRoutesLeftLocked: suspectOutlasting": 1,
+    "timetableRecovers: correspondenceOutlasting": 22,
+    "timetableRecovers: overran": 6,
+    "timetableRecovers: stopOutlasting": 11,
+    "timetableRecovers: stoppedForGood": 6,
+    "timetableRecovers: stranded": 8,
+    "timetableRecovers: suspectOutlasting": 15
+  },
+  "expectedSeeds": {
+    "liesNoticed: unseenUnheard": [73, 87],
+    "noCollision: alreadyOccupied": [75, 82],
+    "noCollision: insideBraking": [7, 18, 42, 43, 60, 67],
+    "noCollision: unseenUnheard": [73],
+    "noOverrun: lateBraking": [8, 10, 62, 68, 86, 89],
+    "noPointsUnderTrain: unseenUnheard": [87],
+    "noRoutesLeftLocked: suspectOutlasting": [84],
+    "timetableRecovers: correspondenceOutlasting": [9, 14, 16, 17, 24, 27, 31, 32, 36, 39],
+    "timetableRecovers: overran": [8, 10, 62, 68, 86, 89],
+    "timetableRecovers: stopOutlasting": [14, 27, 36, 41, 44, 46, 56, 70, 74, 88],
+    "timetableRecovers: stoppedForGood": [7, 18, 60, 67, 73, 75],
+    "timetableRecovers: stranded": [15, 28, 29, 61, 65, 66, 72, 79],
+    "timetableRecovers: suspectOutlasting": [17, 20, 27, 36, 37, 41, 44, 46, 49, 70]
+  },
+  "lies": {
+    "detectionBypassed": {
+      "drawn": 249,
+      "hid": 0,
+      "noticed": 0,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    },
+    "detectionStuck": {
+      "drawn": 235,
+      "hid": 124,
+      "noticed": 124,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 85
+    },
+    "axleCounterClear": {
+      "drawn": 207,
+      "hid": 50,
+      "noticed": 50,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 26
+    },
+    "trackCircuitClear": {
+      "drawn": 240,
+      "hid": 50,
+      "noticed": 48,
+      "beyond": {
+        "unseenUnheard": 2
+      },
+      "unnoticed": 0,
+      "underNodeFault": 25
+    }
+  },
+  "liesUnderNodeFaults": 76,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}
