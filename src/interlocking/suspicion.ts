@@ -916,6 +916,28 @@ export function reportedEvents(
 }
 
 /**
+ * What a report from a train the area knows says of the section its head is in, if the area took
+ * it for one nothing came into: the train did. A train can't be further than its authority lets it
+ * (decision 0011), so the area takes a section past the end of one going occupied for a failure.
+ * But a train braking late runs past the end, and says so. Only by a report sent since the section
+ * went occupied, `sinceMs` ago: one from before says nothing of what's there now (milestone 7, T1:
+ * seeds 34 of `heavy` and 24 of chaos `heavy` on Little Railway, b1 standing 2 m past S3 until its
+ * authority lapsed, and a lie there then taken for a failed track circuit repaired).
+ */
+export function seenIn(
+  state: AreaState,
+  train: TrainId,
+  report: HeardReport,
+  sinceMs: number | undefined,
+): InterlockingEvent[] {
+  const { section } = report.head;
+  if (state.trains[train] === undefined || state.entered[section]?.nothing !== true) return [];
+  if (reads(state, section) !== true || sinceMs === undefined) return [];
+  if (report.ageMs === undefined || report.ageMs >= sinceMs) return [];
+  return [{ type: 'trainSeenIn', train, section }];
+}
+
+/**
  * The sections a report puts its train on at all, its head's and those its tail lies over by any
  * amount, that read occupied as the area hears it. Kept with the report, so the next one can tell
  * whether the train stood on them (`stoodOn`).

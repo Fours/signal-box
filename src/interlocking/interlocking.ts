@@ -71,6 +71,7 @@ import {
   detectorsDisagree,
   occupiedUnder,
   reportedEvents,
+  seenIn,
   resetsAgreed,
   stoodOn,
   type HeardReport,
@@ -606,7 +607,9 @@ export function interlocking(
     const stood = lapsing
       ? []
       : stoodOn(model, reported.reduce(model.onEvent, state), msg.train, heardNow, last);
-    const doubts = [...reported, ...stood];
+    const at = run.occupiedAt.get(msg.head.section);
+    const seen = seenIn(state, msg.train, heardNow, at === undefined ? undefined : now - at);
+    const doubts = [...seen, ...reported, ...stood];
     // A section the report clears of suspicion comes known clear, and may release, as it would
     // have when its track circuit went clear.
     const believed = doubts.reduce(model.onEvent, state);

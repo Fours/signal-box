@@ -13,6 +13,7 @@ import { releasesOf } from '../../src/interlocking/release.js';
 import {
   clearingEvents,
   reportedEvents,
+  seenIn,
   type HeardReport,
   type Seen,
 } from '../../src/interlocking/suspicion.js';
@@ -266,5 +267,43 @@ describe('a train’s lock on its approach', () => {
       { type: 'trainLockReleased', train: 'a1', section: 'AT6' },
     ]);
     expect(state.trainLocks).toEqual({});
+  });
+});
+
+describe('a train that overran its signal', () => {
+  // The hunt's seeds 34 and 24 of heavy: b1 braked late and stood 2 m past S3, in BT1. Its authority
+  // ended at S3, so the area took BT1 going occupied for a failed track circuit, though b1 reported
+  // from there until its authority lapsed. A lie then read BT1 clear over it.
+  const past = run(
+    fold(run(model.initial, only(), only('BT6')), {
+      type: 'trainRegistered',
+      train: 'b1',
+      berth: 'S3',
+    }),
+    only('BT6', 'BT1'),
+  );
+  const lapse: InterlockingEvent = { type: 'authorityLapsed', train: 'b1', version: 1 };
+  const inBT1 = (ageMs: number) => seenIn(past, 'b1', heard('BT1', 2, 0, ageMs), 5_000);
+
+  it('is what came into the section it reports from, though its authority ends short of it', () => {
+    expect(past.entered.BT1).toEqual({ train: null, from: [], nothing: true });
+    expect(inBT1(100)).toEqual([{ type: 'trainSeenIn', train: 'b1', section: 'BT1' }]);
+    const seen = fold(past, ...inBT1(100));
+    expect(seen.entered.BT1).toEqual({ train: 'b1', from: [], nothing: false });
+    expect(seenIn(seen, 'b1', heard('BT1', 2, 0, 100), 5_000)).toEqual([]);
+    expect(indicate(fold(seen, lapse), only('BT6')).doubts).toContainEqual({
+      type: 'sectionSuspect',
+      section: 'BT1',
+      why: 'vanished',
+      train: 'b1',
+    });
+  });
+
+  it('isn’t by a report from before the section went occupied, nor from a train it doesn’t know', () => {
+    expect(inBT1(6_000)).toEqual([]);
+    expect(seenIn(past, 'b1', heard('BT6', 160, 0, 100), 5_000)).toEqual([]);
+    expect(seenIn(fold(past, lapse), 'b1', heard('BT1', 2, 0, 100), 5_000)).toEqual([]);
+    // Nothing seen in BT1: its going clear is a failed track circuit's.
+    expect(indicate(fold(past, lapse), only('BT6')).doubts).toEqual([]);
   });
 });

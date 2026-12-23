@@ -279,7 +279,17 @@ export function areaModel(
   }
 
   /** Folds suspicion, the fringe's events and the trains'. */
-  function onOther(state: AreaState, event: FringeEvent | SuspicionEvent | TrainEvent): AreaState {
+  function onOther(
+    state: AreaState,
+    event: FringeEvent | SuspicionEvent | SeenIn | TrainEvent,
+  ): AreaState {
+    if (event.type === 'trainSeenIn') {
+      const { section, train } = event;
+      const entry = state.entered[section];
+      if (entry?.nothing !== true) return state;
+      const came: Entry = { train, from: entry.from, nothing: false };
+      return { ...state, entered: { ...state.entered, [section]: came } };
+    }
     if (event.type === 'sectionSuspect' || event.type === 'suspicionCleared') {
       return suspicion(state, event);
     }
@@ -730,6 +740,7 @@ function approachesOf(
 }
 
 type SuspicionEvent = Extract<InterlockingEvent, { type: 'sectionSuspect' | 'suspicionCleared' }>;
+type SeenIn = Extract<InterlockingEvent, { type: 'trainSeenIn' }>;
 
 type FringeEvent = Extract<
   InterlockingEvent,

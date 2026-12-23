@@ -208,6 +208,12 @@ export type InterlockingEvent =
     }
   /** What the area doubted is explained: the section is believed on its readings again. */
   | { readonly type: 'suspicionCleared'; readonly section: SectionId; readonly why: ClearedWhy }
+  /**
+   * A train the area knows reported its head in a section the area had taken for one nothing came
+   * into, as past the end of its authority: something did, this train. So the section going clear
+   * no longer explains itself, even once the area has forgotten the train (milestone 7, T1).
+   */
+  | { readonly type: 'trainSeenIn'; readonly train: TrainId; readonly section: SectionId }
   | TrainEvent;
 
 /**
@@ -246,8 +252,8 @@ export interface Entry {
    * Nothing came in: it went occupied from known clear, with no train able to come in from a
    * neighbour and no train holding authority over it, as a failed track circuit or an obstruction
    * does. Going clear again explains itself, if no train the area knows holds authority over it by
-   * then. A train taken up in it since, registered, accepted or resumed there, came in: then it's
-   * false (T8's hunt).
+   * then. A train taken up in it since, registered, accepted or resumed there, came in, and so did
+   * one that reports its head there: then it's false (T8's hunt, and milestone 7's T1).
    */
   readonly nothing: boolean;
   /**
