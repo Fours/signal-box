@@ -1,0 +1,427 @@
+{
+  "version": "4b97a2f",
+  "mode": "contract",
+  "mix": "railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 12,
+  "runs": 105,
+  "ms": 30600,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 273,
+  "violated": {
+    "noConflictingRoutes": 12,
+    "noUnsafeAuthority": 1
+  },
+  "failed": 12,
+  "expected": 3,
+  "checkedTwice": 0,
+  "expectedBy": {
+    "noOverrun: lateBraking": 2,
+    "timetableRecovers: overran": 1,
+    "timetableRecovers: stopOutlasting": 1
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [3, 10],
+    "timetableRecovers: overran": [3],
+    "timetableRecovers: stopOutlasting": [4]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 1,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 21,
+      "shrunkTo": 0,
+      "untilMs": 181007,
+      "runs": 7,
+      "line": "eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTgxMDA3LCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db25mbGljdGluZ1JvdXRlcyIsIm1lc3NhZ2UiOiJBcmVhIHNpbmdsZSBob2xkcyBMX1MxLUxfUzMgYW5kIExfUzgtTF9TMiBhdCBvbmNlLCB3aGljaCBjb25mbGljdCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI0Yjk3YTJmK3BsYW50ZWQ9bm8tY29uZmxpY3QtY2hlY2siLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 2,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 21,
+      "shrunkTo": 0,
+      "untilMs": 180106,
+      "runs": 7,
+      "line": "eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTgwMTA2LCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db25mbGljdGluZ1JvdXRlcyIsIm1lc3NhZ2UiOiJBcmVhIHNpbmdsZSBob2xkcyBMX1MxLUxfUzMgYW5kIExfUzgtTF9TMiBhdCBvbmNlLCB3aGljaCBjb25mbGljdCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI0Yjk3YTJmK3BsYW50ZWQ9bm8tY29uZmxpY3QtY2hlY2siLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 3,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 19,
+      "shrunkTo": 0,
+      "untilMs": 180510,
+      "runs": 7,
+      "line": "eyJzZWVkIjozLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTgwNTEwLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db25mbGljdGluZ1JvdXRlcyIsIm1lc3NhZ2UiOiJBcmVhIHNpbmdsZSBob2xkcyBMX1MxLUxfUzMgYW5kIExfUzgtTF9TMiBhdCBvbmNlLCB3aGljaCBjb25mbGljdCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI0Yjk3YTJmK3BsYW50ZWQ9bm8tY29uZmxpY3QtY2hlY2siLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 4,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 23,
+      "shrunkTo": 0,
+      "untilMs": 178105,
+      "runs": 7,
+      "line": "eyJzZWVkIjo0LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTc4MTA1LCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db25mbGljdGluZ1JvdXRlcyIsIm1lc3NhZ2UiOiJBcmVhIHNpbmdsZSBob2xkcyBMX1MxLUxfUzMgYW5kIExfUzgtTF9TMiBhdCBvbmNlLCB3aGljaCBjb25mbGljdCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI0Yjk3YTJmK3BsYW50ZWQ9bm8tY29uZmxpY3QtY2hlY2siLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 5,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 23,
+      "shrunkTo": 0,
+      "untilMs": 177506,
+      "runs": 7,
+      "line": "eyJzZWVkIjo1LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTc3NTA2LCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db25mbGljdGluZ1JvdXRlcyIsIm1lc3NhZ2UiOiJBcmVhIHNpbmdsZSBob2xkcyBMX1MxLUxfUzMgYW5kIExfUzgtTF9TMiBhdCBvbmNlLCB3aGljaCBjb25mbGljdCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI0Yjk3YTJmK3BsYW50ZWQ9bm8tY29uZmxpY3QtY2hlY2siLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 6,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 23,
+      "shrunkTo": 0,
+      "untilMs": 179405,
+      "runs": 7,
+      "line": "eyJzZWVkIjo2LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTc5NDA1LCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db25mbGljdGluZ1JvdXRlcyIsIm1lc3NhZ2UiOiJBcmVhIHNpbmdsZSBob2xkcyBMX1MxLUxfUzMgYW5kIExfUzgtTF9TMiBhdCBvbmNlLCB3aGljaCBjb25mbGljdCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI0Yjk3YTJmK3BsYW50ZWQ9bm8tY29uZmxpY3QtY2hlY2siLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 7,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 28,
+      "shrunkTo": 0,
+      "untilMs": 181507,
+      "runs": 6,
+      "line": "eyJzZWVkIjo3LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTgxNTA3LCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db25mbGljdGluZ1JvdXRlcyIsIm1lc3NhZ2UiOiJBcmVhIHNpbmdsZSBob2xkcyBMX1MxLUxfUzMgYW5kIExfUzgtTF9TMiBhdCBvbmNlLCB3aGljaCBjb25mbGljdCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI0Yjk3YTJmK3BsYW50ZWQ9bm8tY29uZmxpY3QtY2hlY2siLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 8,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 26,
+      "shrunkTo": 0,
+      "untilMs": 179208,
+      "runs": 6,
+      "line": "eyJzZWVkIjo4LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTc5MjA4LCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db25mbGljdGluZ1JvdXRlcyIsIm1lc3NhZ2UiOiJBcmVhIHNpbmdsZSBob2xkcyBMX1MxLUxfUzMgYW5kIExfUzgtTF9TMiBhdCBvbmNlLCB3aGljaCBjb25mbGljdCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI0Yjk3YTJmK3BsYW50ZWQ9bm8tY29uZmxpY3QtY2hlY2siLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 9,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 19,
+      "shrunkTo": 0,
+      "untilMs": 179905,
+      "runs": 7,
+      "line": "eyJzZWVkIjo5LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTc5OTA1LCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db25mbGljdGluZ1JvdXRlcyIsIm1lc3NhZ2UiOiJBcmVhIHNpbmdsZSBob2xkcyBMX1MxLUxfUzMgYW5kIExfUzgtTF9TMiBhdCBvbmNlLCB3aGljaCBjb25mbGljdCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI0Yjk3YTJmK3BsYW50ZWQ9bm8tY29uZmxpY3QtY2hlY2siLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 10,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 23,
+      "shrunkTo": 0,
+      "untilMs": 178107,
+      "runs": 7,
+      "line": "eyJzZWVkIjoxMCwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W10sInVudGlsTXMiOjE3ODEwNywidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vQ29uZmxpY3RpbmdSb3V0ZXMiLCJtZXNzYWdlIjoiQXJlYSBzaW5nbGUgaG9sZHMgTF9TMS1MX1MzIGFuZCBMX1M4LUxfUzIgYXQgb25jZSwgd2hpY2ggY29uZmxpY3QifSwic2NlbmFyaW9WZXJzaW9uIjoiNGI5N2EyZitwbGFudGVkPW5vLWNvbmZsaWN0LWNoZWNrIiwidmVyc2lvbiI6IjEuOS4wIn0",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 11,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 25,
+      "shrunkTo": 0,
+      "untilMs": 181707,
+      "runs": 7,
+      "line": "eyJzZWVkIjoxMSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W10sInVudGlsTXMiOjE4MTcwNywidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vQ29uZmxpY3RpbmdSb3V0ZXMiLCJtZXNzYWdlIjoiQXJlYSBzaW5nbGUgaG9sZHMgTF9TMS1MX1MzIGFuZCBMX1M4LUxfUzIgYXQgb25jZSwgd2hpY2ggY29uZmxpY3QifSwic2NlbmFyaW9WZXJzaW9uIjoiNGI5N2EyZitwbGFudGVkPW5vLWNvbmZsaWN0LWNoZWNrIiwidmVyc2lvbiI6IjEuOS4wIn0",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 12,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 22,
+      "shrunkTo": 0,
+      "untilMs": 180506,
+      "runs": 6,
+      "line": "eyJzZWVkIjoxMiwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W10sInVudGlsTXMiOjE4MDUwNiwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vQ29uZmxpY3RpbmdSb3V0ZXMiLCJtZXNzYWdlIjoiQXJlYSBzaW5nbGUgaG9sZHMgTF9TMS1MX1MzIGFuZCBMX1M4LUxfUzIgYXQgb25jZSwgd2hpY2ggY29uZmxpY3QifSwic2NlbmFyaW9WZXJzaW9uIjoiNGI5N2EyZitwbGFudGVkPW5vLWNvbmZsaWN0LWNoZWNrIiwidmVyc2lvbiI6IjEuOS4wIn0",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 1,
+      "violations": [
+        {
+          "invariant": "noConflictingRoutes",
+          "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+          "time": 17027,
+          "about": {
+            "areas": ["single"],
+            "signals": ["L_S1", "L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "violations": [
+        {
+          "invariant": "noConflictingRoutes",
+          "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+          "time": 16026,
+          "about": {
+            "areas": ["single"],
+            "signals": ["L_S1", "L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3,
+      "violations": [
+        {
+          "invariant": "noConflictingRoutes",
+          "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+          "time": 57035,
+          "about": {
+            "areas": ["single"],
+            "signals": ["L_S1", "L_S8"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 passed the end of its authority, signal L_S3",
+          "time": 176500,
+          "about": {
+            "trains": ["u1"],
+            "signals": ["L_S3"]
+          },
+          "why": "the train was braking late, needing up to 102 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T6", "T_T13"]
+          },
+          "why": "u1 stands past the end of authority it overran, until a signaller sends it on (decision 0011)"
+        }
+      ]
+    },
+    {
+      "seed": 4,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train b1's cab shows authority to joint J_J15 over J_T9, where train b2 is",
+          "time": 149700,
+          "about": {
+            "trains": ["b1", "b2"],
+            "sections": ["J_T9"],
+            "signals": [],
+            "points": ["J_P1"]
+          }
+        },
+        {
+          "invariant": "noConflictingRoutes",
+          "message": "Area junction holds J_S1-J_S4 and J_S3-J_S6 at once, which conflict",
+          "time": 138025,
+          "about": {
+            "areas": ["junction"],
+            "signals": ["J_S1", "J_S3"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["L_T5", "T_T13"]
+          },
+          "why": "u1 (L_T5, since 138.3 s) stood under an emergency stop from before the faults ended, for the section it stands in, which only a signaller examining the line could lift (decision 0025)"
+        }
+      ]
+    },
+    {
+      "seed": 5,
+      "violations": [
+        {
+          "invariant": "noConflictingRoutes",
+          "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+          "time": 19026,
+          "about": {
+            "areas": ["single"],
+            "signals": ["L_S1", "L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "violations": [
+        {
+          "invariant": "noConflictingRoutes",
+          "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+          "time": 30032,
+          "about": {
+            "areas": ["single"],
+            "signals": ["L_S1", "L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "violations": [
+        {
+          "invariant": "noConflictingRoutes",
+          "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+          "time": 17024,
+          "about": {
+            "areas": ["single"],
+            "signals": ["L_S1", "L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 8,
+      "violations": [
+        {
+          "invariant": "noConflictingRoutes",
+          "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+          "time": 17035,
+          "about": {
+            "areas": ["single"],
+            "signals": ["L_S1", "L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 9,
+      "violations": [
+        {
+          "invariant": "noConflictingRoutes",
+          "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+          "time": 17029,
+          "about": {
+            "areas": ["single"],
+            "signals": ["L_S1", "L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 10,
+      "violations": [
+        {
+          "invariant": "noConflictingRoutes",
+          "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+          "time": 16024,
+          "about": {
+            "areas": ["single"],
+            "signals": ["L_S1", "L_S8"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S6",
+          "time": 336000,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S6"]
+          },
+          "why": "the train was braking late, needing up to 133 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        }
+      ]
+    },
+    {
+      "seed": 11,
+      "violations": [
+        {
+          "invariant": "noConflictingRoutes",
+          "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+          "time": 17029,
+          "about": {
+            "areas": ["single"],
+            "signals": ["L_S1", "L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 12,
+      "violations": [
+        {
+          "invariant": "noConflictingRoutes",
+          "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+          "time": 102045,
+          "about": {
+            "areas": ["single"],
+            "signals": ["L_S1", "L_S8"]
+          }
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "no-conflict-check",
+    "found": {
+      "seed": 1,
+      "invariant": "noConflictingRoutes",
+      "message": "Area single holds L_S1-L_S3 and L_S8-L_S2 at once, which conflict",
+      "faults": 21,
+      "shrunkTo": 0,
+      "untilMs": 181007,
+      "runs": 7,
+      "line": "eyJzZWVkIjoxLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6MTgxMDA3LCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9Db25mbGljdGluZ1JvdXRlcyIsIm1lc3NhZ2UiOiJBcmVhIHNpbmdsZSBob2xkcyBMX1MxLUxfUzMgYW5kIExfUzgtTF9TMiBhdCBvbmNlLCB3aGljaCBjb25mbGljdCJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI0Yjk3YTJmK3BsYW50ZWQ9bm8tY29uZmxpY3QtY2hlY2siLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

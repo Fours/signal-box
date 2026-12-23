@@ -1,0 +1,145 @@
+{
+  "version": "4b97a2f",
+  "mode": "contract",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 104,
+  "runs": 233,
+  "ms": 214469,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 6491,
+  "violated": {
+    "liesNoticed": 1
+  },
+  "failed": 1,
+  "expected": 66,
+  "checkedTwice": 0,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 1,
+    "noCollision: alreadyOccupied": 2,
+    "noCollision: insideBraking": 13,
+    "noOverrun: lateBraking": 15,
+    "noPointsUnderTrain: onMovingPoints": 1,
+    "timetableRecovers: correspondenceOutlasting": 29,
+    "timetableRecovers: overran": 14,
+    "timetableRecovers: stopOutlasting": 13,
+    "timetableRecovers: stoppedForGood": 14,
+    "timetableRecovers: stranded": 1,
+    "timetableRecovers: suspectOutlasting": 9
+  },
+  "expectedSeeds": {
+    "liesNoticed: unseenUnheard": [101],
+    "noCollision: alreadyOccupied": [35, 57],
+    "noCollision: insideBraking": [6, 11, 22, 25, 37, 38, 41, 54, 60, 67],
+    "noOverrun: lateBraking": [7, 45, 48, 53, 55, 61, 62, 64, 65, 81],
+    "noPointsUnderTrain: onMovingPoints": [71],
+    "timetableRecovers: correspondenceOutlasting": [2, 5, 9, 15, 18, 20, 21, 23, 24, 28],
+    "timetableRecovers: overran": [7, 45, 48, 53, 55, 61, 62, 64, 65, 81],
+    "timetableRecovers: stopOutlasting": [5, 13, 17, 28, 34, 46, 52, 59, 63, 74],
+    "timetableRecovers: stoppedForGood": [6, 11, 22, 25, 35, 37, 38, 41, 54, 60],
+    "timetableRecovers: stranded": [84],
+    "timetableRecovers: suspectOutlasting": [13, 17, 23, 28, 36, 49, 59, 63, 89]
+  },
+  "lies": {
+    "trackCircuitClear": {
+      "drawn": 245,
+      "hid": 48,
+      "noticed": 46,
+      "beyond": {
+        "unseenUnheard": 1
+      },
+      "unnoticed": 1,
+      "underNodeFault": 20
+    },
+    "detectionBypassed": {
+      "drawn": 227,
+      "hid": 0,
+      "noticed": 0,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    },
+    "detectionStuck": {
+      "drawn": 238,
+      "hid": 127,
+      "noticed": 127,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 89
+    },
+    "axleCounterClear": {
+      "drawn": 238,
+      "hid": 62,
+      "noticed": 62,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 40
+    }
+  },
+  "liesUnderNodeFaults": 84,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 89,
+      "invariant": "liesNoticed",
+      "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1",
+      "faults": 59,
+      "shrunkTo": 7,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjo4OSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjM5MDQ0LCJwYXVzZSI6Im5vZGUtMSIsIm1zIjo0NDI0fSx7ImF0IjoxNTE3MTQsIndvcmxkIjoiZGV0ZWN0aW9uU3R1Y2siLCJtcyI6NDE0MDIsImRhdGEiOnsicG9pbnRzIjoiSl9QMyIsInBvc2l0aW9uIjoicmV2ZXJzZSJ9fSx7ImF0Ijo0MjAzNDksImxlYXZlIjoibm9kZS0zIiwicmVqb2luQWZ0ZXJNcyI6NzU4OH0seyJhdCI6NDg3NTI5LCJraWxsIjoibm9kZS0xIiwicmVzdGFydEFmdGVyTXMiOjM4ODZ9LHsiYXQiOjU2ODQ3OSwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjo2NzQwMiwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMSJ9fSx7ImF0Ijo2MDA1NzgsImRpc2siOiJoYW5nIiwibXMiOjcxNDJ9LHsiYXQiOjYyMDU5NiwiY3V0Ijoibm9kZS0xIiwibXMiOjcxNjR9XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEganVuY3Rpb24gZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgSl9UMSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIxIn0sInNjZW5hcmlvVmVyc2lvbiI6IjRiOTdhMmYrcGxhbnRlZD1mb3JnZXRzLXN1c3BpY2lvbiIsInZlcnNpb24iOiIxLjkuMCJ9",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 89,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1",
+          "time": 631835,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T1"],
+            "trains": ["b1"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T11", "L_T5", "T_T13"]
+          },
+          "why": "J_T1 (since 632.9 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023), and points J_P3 (since 151.8 s), L_P2 (since 310.0 s) were still out of correspondence from before the faults ended, which only a signaller swinging them could prove (decision 0010)"
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "forgets-suspicion",
+    "found": {
+      "seed": 89,
+      "invariant": "liesNoticed",
+      "message": "Area junction didn't notice, 3.0 s on, that J_T1's track circuit read clear over b1",
+      "faults": 59,
+      "shrunkTo": 7,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjo4OSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjM5MDQ0LCJwYXVzZSI6Im5vZGUtMSIsIm1zIjo0NDI0fSx7ImF0IjoxNTE3MTQsIndvcmxkIjoiZGV0ZWN0aW9uU3R1Y2siLCJtcyI6NDE0MDIsImRhdGEiOnsicG9pbnRzIjoiSl9QMyIsInBvc2l0aW9uIjoicmV2ZXJzZSJ9fSx7ImF0Ijo0MjAzNDksImxlYXZlIjoibm9kZS0zIiwicmVqb2luQWZ0ZXJNcyI6NzU4OH0seyJhdCI6NDg3NTI5LCJraWxsIjoibm9kZS0xIiwicmVzdGFydEFmdGVyTXMiOjM4ODZ9LHsiYXQiOjU2ODQ3OSwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjo2NzQwMiwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMSJ9fSx7ImF0Ijo2MDA1NzgsImRpc2siOiJoYW5nIiwibXMiOjcxNDJ9LHsiYXQiOjYyMDU5NiwiY3V0Ijoibm9kZS0xIiwibXMiOjcxNjR9XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEganVuY3Rpb24gZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgSl9UMSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIxIn0sInNjZW5hcmlvVmVyc2lvbiI6IjRiOTdhMmYrcGxhbnRlZD1mb3JnZXRzLXN1c3BpY2lvbiIsInZlcnNpb24iOiIxLjkuMCJ9",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

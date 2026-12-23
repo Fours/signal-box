@@ -172,6 +172,7 @@ Shrinking 34 found one more, fixed with it: a train standing beside the diamond 
 - **Round 2** (20344b3), stopped after `heavy` and `lies`, failed 9, all from round 1's corrections: 8 by a rule for a standing train's tail that asked less than the area's own does, and 1 by the judge not counting a stop kept through a lapse.
 - **Round 3** (4b97a2f), all twelve, failed none. The widening is small: in `heavy` in contract mode, 180 of the 1,683 lies that hid something were `unseenUnheard`, against 176 in round 1.
 - **The network,** seeds 1 to 100 of each mix in each mode on the same commit, failed none (`network/`).
+- **The planted bugs,** all sixteen hunted again on the network on the same commit (`planted/`): eleven found and five tolerated, the same ones as before, and no limit T1 widened excuses anything. `no-single-line-claim`, found at seed 2, still has one `timetableRecovers` mark the check flags, at seed 7, for a train that overran its authority in the jam the bug makes. It had the same mark before T1, at 0b566f0.
 
 ## Consequences
 
