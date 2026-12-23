@@ -713,6 +713,7 @@ export function interlocking(
     const occupiedFor = new Map(
       [...run.occupiedAt].filter(([s]) => !run.foundOccupied.has(s)).map(([s, t]) => [s, now - t]),
     );
+    const occupiedSince = new Map([...run.occupiedAt].map(([s, t]) => [s, now - t]));
     for (const value of report.values) {
       if (value.kind !== 'section') continue;
       if (!value.occupied) {
@@ -750,6 +751,7 @@ export function interlocking(
     const after = model.onEvent(state, indicated);
     const cleared = clearingEvents(model, state, after, reports, staleAfterMs, {
       occupiedMs: occupiedFor,
+      sinceMs: occupiedSince,
       lengths: run.lengths,
     });
     const doubts = [...cleared, ...heardEarly(cleared.reduce(model.onEvent, after), early, now)];

@@ -127,6 +127,8 @@ export function ranOffTheEdge(
  */
 export interface Seen {
   readonly occupiedMs: ReadonlyMap<SectionId, number>;
+  /** The same, with a section the area found occupied for as long as since it found it. */
+  readonly sinceMs?: ReadonlyMap<SectionId, number>;
   readonly lengths: ReadonlyMap<TrainId, number>;
 }
 const NOTHING_SEEN: Seen = { occupiedMs: new Map(), lengths: new Map() };
@@ -465,7 +467,10 @@ function headAt(
 
 /**
  * Report: a train the area knows, the one it saw enter the section or any whose authority covers
- * it if it saw none, last reported itself clear of the section behind it.
+ * it if it saw none, last reported itself clear of the section behind it. Only by a report sent
+ * since the area has seen the section occupied: a train that laps was past every section of its
+ * loop before it came to it again (milestone 7, T1: seed 57 of `heavy` on Little Railway, b1 last
+ * heard in BT3, on its way round to BT6, and a lie there taken for b1 having gone on to BT3).
  */
 export function reportedPast(
   model: AreaModel,
@@ -474,11 +479,14 @@ export function reportedPast(
   entry: Entry | undefined,
   reports: ReadonlyMap<TrainId, HeardReport>,
   slackMs: number,
+  seen: Seen = NOTHING_SEEN,
 ): boolean {
   const entered = entry?.train ?? null;
+  const since = seen.sinceMs?.get(section) ?? Infinity;
   return [...reports].some(
     ([train, report]) =>
       (entered === null || entered === train) &&
+      (report.ageMs ?? 0) < since &&
       leftBehind(model, state, train, report, slackMs).has(section),
   );
 }
@@ -507,7 +515,7 @@ export function explanation(
   ) {
     return 'sequence';
   }
-  if (reportedPast(model, state, section, entry, reports, slackMs)) return 'report';
+  if (reportedPast(model, state, section, entry, reports, slackMs, seen)) return 'report';
   return entry?.nothing === true && trainOver(state, section) === null ? 'nothing' : null;
 }
 

@@ -1,0 +1,101 @@
+// The rules the hunt found wanting on Little Railway (milestone 7, T1; decisions 0023 and 0026), on
+// its own layout: two loops, whose trains come round again, crossing at a diamond, whose two halves
+// share a track circuit. Pure, as in suspicion.test.ts: each report from the field folded in, then
+// what the area decides from it.
+//
+// Loop B runs BT6, S3▸, BT1, BT2 (the diamond), BT3, BT4, S4▸, BT5 and round to BT6. Loop A runs
+// AT3, S2▸, AT4, AT5, AT6, S1▸, AT1, AT2 (the diamond) and round to AT3.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { Indication } from '../../src/field/index.js';
+import { areaModel, type AreaState, type InterlockingEvent } from '../../src/interlocking/index.js';
+import { clearingEvents, type HeardReport, type Seen } from '../../src/interlocking/suspicion.js';
+import { loadLayout } from '../../src/layout/index.js';
+
+const layout = loadLayout(
+  JSON.parse(readFileSync(new URL('../../layouts/little-railway.json', import.meta.url), 'utf8')),
+);
+const model = areaModel(layout, 'loops');
+const SLACK_MS = 2_000;
+
+/** What the field says of the sections: these occupied, every other clear. */
+const only = (...occupied: string[]): Indication[] =>
+  model.sections.map((id) => ({ kind: 'section', id, occupied: occupied.includes(id) }));
+
+const fold = (state: AreaState, ...events: InterlockingEvent[]): AreaState =>
+  events.reduce(model.onEvent, state);
+
+/** One report from the field: the state after it, and the suspicion it brings about. */
+function indicate(
+  state: AreaState,
+  values: readonly Indication[],
+  reports: ReadonlyMap<string, HeardReport> = new Map(),
+  seen?: Seen,
+): { state: AreaState; doubts: InterlockingEvent[] } {
+  const after = fold(state, { type: 'indicated', values });
+  const doubts = clearingEvents(model, state, after, reports, SLACK_MS, seen);
+  return { state: fold(after, ...doubts), doubts };
+}
+
+/** Each report from the field in turn. */
+const run = (state: AreaState, ...reports: (readonly Indication[])[]): AreaState =>
+  reports.reduce((s, values) => indicate(s, values).state, state);
+
+/** b1 on BT6 at S3, with authority on to the end of each of these routes, granted at once. */
+function b1At(state: AreaState, ...routes: ('S3-S4' | 'S4-S3')[]): AreaState {
+  const known = fold(state, { type: 'trainRegistered', train: 'b1', berth: 'S3' });
+  return granted(known, 'b1', ...routes);
+}
+
+/** A train's authority extended over routes, each set and cleared for the first time. */
+function granted(state: AreaState, train: string, ...routes: string[]): AreaState {
+  return fold(
+    state,
+    ...routes.flatMap((route): InterlockingEvent[] => [
+      { type: 'routeSet', route, setting: 1 },
+      { type: 'signalCleared', route, setting: 1 },
+    ]),
+    {
+      type: 'authorityGranted',
+      train,
+      version: state.authorityVersion + 1,
+      routes: routes.map((route) => ({ route, setting: 1 })),
+      end: { signal: routes.at(-1)?.split('-')[1] ?? '' },
+    },
+  );
+}
+
+/** A report from a train running up its loop, `ageMs` old. */
+const heard = (section: string, offset: number, speed: number, ageMs: number): HeardReport => ({
+  head: { section, offset, direction: 'up' },
+  speed,
+  length: 120,
+  ageMs,
+  reach: Infinity,
+});
+
+describe('a train that laps', () => {
+  // The hunt's seed 57 of heavy: b1 was last heard in BT3 at 53 s, came round to BT6 under a radio
+  // cut, and was granted S3-S4 again, over BT3. A lie then read BT6 clear over it.
+  const onBT6 = b1At(run(model.initial, only('BT5'), only('BT5', 'BT6'), only('BT6')), 'S3-S4');
+  const seen = (sinceMs: number): Seen => ({
+    occupiedMs: new Map(),
+    lengths: new Map(),
+    sinceMs: new Map([['BT6', sinceMs]]),
+  });
+
+  it('isn’t past a section by a report from before it came round to it', () => {
+    const before = new Map([['b1', heard('BT3', 253, 15, 36_000)]]);
+    expect(indicate(onBT6, only(), before, seen(13_000)).doubts).toContainEqual({
+      type: 'sectionSuspect',
+      section: 'BT6',
+      why: 'vanished',
+      train: 'b1',
+    });
+  });
+
+  it('is by one sent since', () => {
+    const since = new Map([['b1', heard('BT3', 253, 15, 1_000)]]);
+    expect(indicate(onBT6, only(), since, seen(60_000)).doubts).toEqual([]);
+  });
+});
