@@ -1,8 +1,9 @@
-// The bugs `npm run hunt` found (milestone 4, T8, and milestone 5, T8), which found.test.ts replays
+// The bugs `npm run hunt` found (milestone 4, T8, milestone 5, T8, and milestone 7, T1), which found.test.ts replays
 // on the fixed code. Each was found from random seeds and shrunk, and its run recorded for the site
 // at the commit before its fix, from its line, as `npm run hunt -- --replay '<line>' --record <file>`
 // writes it. Recorded from the hunt, never edited by hand. Decision record 0021 tells milestone 4's,
-// in data/0021-runs-2026-12-15/, and 0026 milestone 5's, in data/0026-runs/.
+// in data/0021-runs-2026-12-15/, and 0026 milestone 5's, in data/0026-runs/, and milestone 7's, on
+// Little Railway, in data/0026-little-railway/.
 
 /** A bug the hunt found, shrunk, recorded and fixed. */
 export interface FoundBug {
@@ -1303,5 +1304,111 @@ export const FOUND: readonly FoundBug[] = [
       "it, is an old report's: the train has moved on into its first step, which counts as its own, " +
       'and every step is counted from there.',
     test: 'test/interlocking/emergency.test.ts',
+  },
+  // Milestone 7, T1: Little Railway.
+  {
+    name: 'one-train-twice',
+    mix: 'network',
+    mode: 'chaos',
+    seed: 35,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 776.1 s to 1196.1 s, 420.0 s after a train last moved the timetable on: a1, b1 on it reached no call and didn't leave",
+    faults: 42,
+    shrunkTo: 2,
+    runs: 126,
+    line: 'eyJzZWVkIjozNSwibW9kZSI6ImNoYW9zIiwicGxhbiI6W3siYXQiOjYzMTE5Miwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo1ODkwOCwiZGF0YSI6eyJ0cmFpbiI6Mn19LHsiYXQiOjcxNjcwMCwicGFydGl0aW9uIjpbWyJub2RlLTEiXSxbIm5vZGUtMiIsIm5vZGUtMyIsInBsYW50Il1dLCJtcyI6MTc4MH1dLCJ1bnRpbE1zIjoxMTk2MTAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA3NzYuMSBzIHRvIDExOTYuMSBzLCA0MjAuMCBzIGFmdGVyIGEgdHJhaW4gbGFzdCBtb3ZlZCB0aGUgdGltZXRhYmxlIG9uOiBhMSwgYjEgb24gaXQgcmVhY2hlZCBubyBjYWxsIGFuZCBkaWRuJ3QgbGVhdmUifSwic2NlbmFyaW9WZXJzaW9uIjoiMGI1NjZmMCtyYWlsd2F5PWxpdHRsZS1yYWlsd2F5IiwidmVyc2lvbiI6IjEuOS4wIn0',
+    code: '0b566f0',
+    wrong:
+      "The area lost its indications with b1 on the diamond, and found AT2 occupied with no train it knew. As b1 left, AT2 and BT2, on one track circuit, went clear together, and it took AT2's for a second train vanishing. It suspected all of loop A of a train nobody knew, which no report clears, and held a1, the only train that could have swept the loop, for good.",
+    fix: 'Where the area knows the train on one half of a crossing and none on the other, and both go clear together, both are suspect of that one train, and its report clears both.',
+    test: 'test/interlocking/little-railway.test.ts',
+  },
+  {
+    name: 'one-train-twice-again',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 30,
+    invariant: 'timetableRecovers',
+    message:
+      'a1 reached no call and came round no lap from 720.0 s to 1140.0 s, 420.0 s after the faults ended, while the railway moved',
+    faults: 88,
+    shrunkTo: 22,
+    runs: 501,
+    line: 'eyJzZWVkIjozMCwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjQ4NzE0LCJ3b3JsZCI6InRyYWNrQ2lyY3VpdEZhaWxlZCIsIm1zIjo2MDk4NiwiZGF0YSI6eyJzZWN0aW9uIjoiQVQzIn19LHsiYXQiOjE4MTcxNSwiZHJpZnQiOiJub2RlLTMiLCJwcG0iOjEyMTcwLCJtcyI6NzI4Nn0seyJhdCI6MTkyOTg1LCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjc4OTkwLCJkYXRhIjp7InNlY3Rpb24iOiJBVDYiLCJvZmZzZXQiOjYyfX0seyJhdCI6MTk2MzMxLCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6MzYzMTcsImRhdGEiOnsidHJhaW4iOjUsIm1heE1zIjozNTAzfX0seyJhdCI6MjQ3ODY4LCJjdXQiOiJub2RlLTIiLCJtcyI6MzcyMH0seyJhdCI6MjgwOTc5LCJraWxsIjoibm9kZS0zIiwicmVzdGFydEFmdGVyTXMiOjE3OTJ9LHsiYXQiOjMwMDk4Mywid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo0NDEwMCwiZGF0YSI6eyJ0cmFpbiI6Nn19LHsiYXQiOjMwNTA4NywicGFydGl0aW9uIjpbWyJub2RlLTMiXSxbIm5vZGUtMSIsIm5vZGUtMiIsInBsYW50Il1dLCJtcyI6MzUyNH0seyJhdCI6MzE5ODEwLCJjdXQiOiJub2RlLTIiLCJtcyI6NzIyMX0seyJhdCI6MzI4ODAxLCJsZWF2ZSI6Im5vZGUtMyIsInJlam9pbkFmdGVyTXMiOjU1MjV9LHsiYXQiOjMzNDk2OSwiY3V0Ijoibm9kZS0yIiwibXMiOjI0NDh9LHsiYXQiOjMzOTc2NCwid29ybGQiOiJ0cmFja0NpcmN1aXRGYWlsZWQiLCJtcyI6MTA5NDk0LCJkYXRhIjp7InNlY3Rpb24iOiJBVDQifX0seyJhdCI6MzQ1OTIyLCJkaXNrIjoic2xvdyIsImxhdGVuY3lNcyI6WzEyNywyMDI1XSwibXMiOjUxNTh9LHsiYXQiOjM0NzIyMCwiZGVsYXkiOiJub2RlLTMiLCJsYXRlbmN5TXMiOlsxNiwxODNdLCJtcyI6NDg2N30seyJhdCI6NDI4NDQ0LCJ3b3JsZCI6InRyYWNrQ2lyY3VpdEZhaWxlZCIsIm1zIjoxMDYxMzksImRhdGEiOnsic2VjdGlvbiI6IkFUMSJ9fSx7ImF0Ijo0MzQ3OTksInBhdXNlIjoibm9kZS0xIiwibXMiOjI3MDJ9LHsiYXQiOjQ1MDM2OCwicGF1c2UiOiJub2RlLTEiLCJtcyI6MTgwMH0seyJhdCI6NDU3NTMwLCJwYXVzZSI6Im5vZGUtMyIsIm1zIjo2OTE1fSx7ImF0Ijo0OTI2NDgsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6MTE0NDk3LCJkYXRhIjp7InNlY3Rpb24iOiJCVDEifX0seyJhdCI6NTQ4ODc1LCJ3b3JsZCI6ImxhdGVCcmFraW5nIiwibXMiOjU0NDM3LCJkYXRhIjp7InRyYWluIjozLCJleHRyYU0iOjc0fX0seyJhdCI6NTg5ODE2LCJraWxsIjoibm9kZS0yIiwicmVzdGFydEFmdGVyTXMiOjM3Njl9LHsiYXQiOjYxMTM3Niwid29ybGQiOiJvYnN0cnVjdGlvbiIsIm1zIjoxMDg2MjQsImRhdGEiOnsic2VjdGlvbiI6IkJUMyIsIm9mZnNldCI6MzE1fX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiYTEgcmVhY2hlZCBubyBjYWxsIGFuZCBjYW1lIHJvdW5kIG5vIGxhcCBmcm9tIDcyMC4wIHMgdG8gMTE0MC4wIHMsIDQyMC4wIHMgYWZ0ZXIgdGhlIGZhdWx0cyBlbmRlZCwgd2hpbGUgdGhlIHJhaWx3YXkgbW92ZWQifSwic2NlbmFyaW9WZXJzaW9uIjoiMGI1NjZmMCtyYWlsd2F5PWxpdHRsZS1yYWlsd2F5IiwidmVyc2lvbiI6IjEuOS4wIn0',
+    code: '0b566f0',
+    wrong:
+      'The same as one-train-twice, by another way in: the area found AT2 occupied with b1 on BT2, and took the one train on the diamond for two. Loop A stayed suspect after the faults ended, and a1 stood while b1 lapped.',
+    fix: 'The same: one train on a crossing explains both halves.',
+    test: 'test/interlocking/little-railway.test.ts',
+  },
+  {
+    name: 'moved-on-backwards',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 32,
+    invariant: 'liesNoticed',
+    message: "Area loops didn't notice, 3.0 s on, that BT1's track circuit read clear over b1",
+    faults: 72,
+    shrunkTo: 9,
+    runs: 501,
+    line: 'eyJzZWVkIjozMiwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjEzODAwLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjEyMjg5LCJkYXRhIjp7InNlY3Rpb24iOiJCVDYifX0seyJhdCI6MjYwMDAsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjEwODY1MCwiZGF0YSI6eyJzZWN0aW9uIjoiQlQ0In19LHsiYXQiOjEzNjIwMCwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo3ODEzNywiZGF0YSI6eyJ0cmFpbiI6NX19LHsiYXQiOjE2NjI2OSwicGFydGl0aW9uIjpbWyJub2RlLTIiLCJwbGFudCJdLFsibm9kZS0xIiwibm9kZS0zIl1dLCJtcyI6NTg5MX0seyJhdCI6MTcyMTYwLCJkaXNrIjoibG9zdFJlcGxpZXMiLCJyYXRlIjowLjQ5LCJtcyI6NjUxN30seyJhdCI6MTg0OTQ4LCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjk0MzgsImRhdGEiOnsic2VjdGlvbiI6IkJUMSJ9fSx7ImF0Ijo3MTk5NjMsIndvcmxkIjoicmFkaW9EZWxheSIsIm1zIjoxLCJkYXRhIjp7InRyYWluIjo1LCJtYXhNcyI6ODI0MX19LHsiYXQiOjcxOTk5OCwiZGlzayI6ImVycm9yIiwibm9kZSI6InBsYW50IiwicmF0ZSI6MC45MSwibXMiOjF9LHsiYXQiOjcxOTk5OCwid29ybGQiOiJ0cmFja0NpcmN1aXRGYWlsZWQiLCJtcyI6MSwiZGF0YSI6eyJzZWN0aW9uIjoiQVQ0In19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6ImxpZXNOb3RpY2VkIiwibWVzc2FnZSI6IkFyZWEgbG9vcHMgZGlkbid0IG5vdGljZSwgMy4wIHMgb24sIHRoYXQgQlQxJ3MgdHJhY2sgY2lyY3VpdCByZWFkIGNsZWFyIG92ZXIgYjEifSwic2NlbmFyaW9WZXJzaW9uIjoiMGI1NjZmMCtyYWlsd2F5PWxpdHRsZS1yYWlsd2F5IiwidmVyc2lvbiI6IjEuOS4wIn0',
+    code: '0b566f0',
+    wrong:
+      "A lie read BT6 clear under b1's tail as it ran on into BT1. The lie ended, and BT6 going occupied looked entered from BT1, as if b1 had moved on backwards, so BT1 was marked as left. Once b1's authority lapsed there, a lie reading BT1 clear over it was taken for its tail leaving.",
+    fix: "A section going occupied isn't entered from a neighbour whose train's every authority leaves it by its other end.",
+    test: 'test/interlocking/little-railway.test.ts',
+  },
+  {
+    name: 'overran-unseen',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 34,
+    invariant: 'liesNoticed',
+    message: "Area loops didn't notice, 3.0 s on, that BT1's track circuit read clear over b1",
+    faults: 87,
+    shrunkTo: 5,
+    runs: 470,
+    line: 'eyJzZWVkIjozNCwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjc5NjAwLCJwYXJ0aXRpb24iOltbInBsYW50Il0sWyJub2RlLTEiLCJub2RlLTIiLCJub2RlLTMiXV0sIm1zIjo3MDI4fSx7ImF0Ijo4NzAzMiwia2lsbCI6Im5vZGUtMSIsInJlc3RhcnRBZnRlck1zIjoxfSx7ImF0Ijo1MzI2MDAsIndvcmxkIjoibGF0ZUJyYWtpbmciLCJtcyI6NDMyMzAsImRhdGEiOnsidHJhaW4iOjEsImV4dHJhTSI6ODR9fSx7ImF0Ijo2MDUwMDAsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6ODg0ODcsImRhdGEiOnsidHJhaW4iOjF9fSx7ImF0Ijo2OTIwMDAsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6NDIyNiwiZGF0YSI6eyJzZWN0aW9uIjoiQlQxIn19XSwidW50aWxNcyI6Njk1MDAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSBsb29wcyBkaWRuJ3Qgbm90aWNlLCAzLjAgcyBvbiwgdGhhdCBCVDEncyB0cmFjayBjaXJjdWl0IHJlYWQgY2xlYXIgb3ZlciBiMSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIwYjU2NmYwK3JhaWx3YXk9bGl0dGxlLXJhaWx3YXkiLCJ2ZXJzaW9uIjoiMS45LjAifQ',
+    code: '0b566f0',
+    wrong:
+      'b1 braked late and stood past S3, in BT1. Its authority ended at S3, so the area took BT1 going occupied for a failed track circuit, though b1 reported from there. Its authority lapsed under a radio cut, and a lie reading BT1 clear over it was taken for the failure repaired. Shrunk, it showed a second bug: a1 crossed the diamond beside b1, BT2 read occupied with AT2, and that was taken for b1 moving on out of BT1.',
+    fix: "A train the area knows that reports its head in a section it had taken for one nothing came into is what came in, journaled as trainSeenIn. And a train beside a crossing isn't seen to move on into it as another train takes its other half.",
+    test: 'test/interlocking/little-railway.test.ts',
+  },
+  {
+    name: 'heard-a-lap-ago',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 57,
+    invariant: 'liesNoticed',
+    message:
+      "Area loops didn't notice, 3.0 s on, that BT6's track circuit read clear over an obstruction",
+    faults: 85,
+    shrunkTo: 7,
+    runs: 501,
+    line: 'eyJzZWVkIjo1NywibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjQyNzE0Niwia2lsbCI6Im5vZGUtMyIsInJlc3RhcnRBZnRlck1zIjo0OTM4fSx7ImF0Ijo0Mjc3MDAsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6MjgzNDMsImRhdGEiOnsidHJhaW4iOjN9fSx7ImF0Ijo0ODc3MDAsIndvcmxkIjoib2JzdHJ1Y3Rpb24iLCJtcyI6MTE2Mjc0LCJkYXRhIjp7InNlY3Rpb24iOiJCVDYiLCJvZmZzZXQiOjEyMH19LHsiYXQiOjU0Njk5OCwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjo0NjMxMSwiZGF0YSI6eyJzZWN0aW9uIjoiQlQ2In19LHsiYXQiOjcxOTk5OCwicGF1c2UiOiJub2RlLTMiLCJtcyI6MX0seyJhdCI6NzE5OTk4LCJjdXQiOiJub2RlLTEiLCJtcyI6MX0seyJhdCI6NzE5OTk4LCJwYXJ0aXRpb24iOltbIm5vZGUtMSJdLFsibm9kZS0yIiwibm9kZS0zIiwicGxhbnQiXV0sIm1zIjoxfV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJsaWVzTm90aWNlZCIsIm1lc3NhZ2UiOiJBcmVhIGxvb3BzIGRpZG4ndCBub3RpY2UsIDMuMCBzIG9uLCB0aGF0IEJUNidzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGFuIG9ic3RydWN0aW9uIn0sInNjZW5hcmlvVmVyc2lvbiI6IjBiNTY2ZjArcmFpbHdheT1saXR0bGUtcmFpbHdheSIsInZlcnNpb24iOiIxLjkuMCJ9',
+    code: '0b566f0',
+    wrong:
+      'b1 was last heard in BT3, and came round its loop to BT6 under a radio cut. BT3 is ahead of BT6 in the authority for its next lap, so its report from before put it past BT6, and a lie reading BT6 clear was taken for b1 having gone. Shrunk, what lay under the lie was an obstruction, and the same old report explained it.',
+    fix: 'A report explains a section going clear only if it was sent since the area saw the section go occupied.',
+    test: 'test/interlocking/little-railway.test.ts',
+  },
+  {
+    name: 'half-a-crossing',
+    mix: 'heavy',
+    mode: 'contract',
+    seed: 75,
+    invariant: 'liesNoticed',
+    message: "Area loops didn't notice, 3.0 s on, that BT2's track circuit read clear over a1",
+    faults: 77,
+    shrunkTo: 14,
+    runs: 501,
+    line: 'eyJzZWVkIjo3NSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjkyMjk5LCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjU1MDMsImRhdGEiOnsidHJhaW4iOjR9fSx7ImF0IjoxMjE5MDAsIndvcmxkIjoicmFkaW9EZWxheSIsIm1zIjoxMDIwMCwiZGF0YSI6eyJ0cmFpbiI6MiwibWF4TXMiOjc2NDJ9fSx7ImF0IjoxNjUwNjUsIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjExMDAzNSwiZGF0YSI6eyJ0cmFpbiI6MCwibG9zcyI6MC41OH19LHsiYXQiOjMwMDIyNiwid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6MTAwMTk4LCJkYXRhIjp7InRyYWluIjo4LCJsb3NzIjowLjgzfX0seyJhdCI6MzM1MTAwLCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6Nzc0MTMsImRhdGEiOnsidHJhaW4iOjcsIm1heE1zIjo5MTg3fX0seyJhdCI6MzczMDAwLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdEZhaWxlZCIsIm1zIjoyMzU5MywiZGF0YSI6eyJzZWN0aW9uIjoiQlQxIn19LHsiYXQiOjM5MDIzNywid29ybGQiOiJyYWRpb0RlbGF5IiwibXMiOjk3MjM4LCJkYXRhIjp7InRyYWluIjo4LCJtYXhNcyI6OTkyMn19LHsiYXQiOjQxMjIwMiwiZGlzayI6ImhhbmciLCJtcyI6NTYzMn0seyJhdCI6NDE3NTMxLCJ3b3JsZCI6InJhZGlvQ3V0IiwibXMiOjQxOTk4LCJkYXRhIjp7InRyYWluIjo4fX0seyJhdCI6NDQxNzU0LCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjEwMTU5MywiZGF0YSI6eyJzZWN0aW9uIjoiQlQyIn19LHsiYXQiOjQ2ODY3Mywid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6OTA4NzYsImRhdGEiOnsidHJhaW4iOjAsImxvc3MiOjAuNzR9fSx7ImF0Ijo0ODc0NzUsIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6MjUwODIsImRhdGEiOnsic2VjdGlvbiI6IkFUNSJ9fSx7ImF0Ijo3MTk5OTgsInBhcnRpdGlvbiI6W1sibm9kZS0zIl0sWyJub2RlLTEiLCJub2RlLTIiLCJwbGFudCJdXSwibXMiOjF9LHsiYXQiOjcxOTk5OCwiZGlzayI6ImhhbmciLCJtcyI6MX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSBsb29wcyBkaWRuJ3Qgbm90aWNlLCAzLjAgcyBvbiwgdGhhdCBCVDIncyB0cmFjayBjaXJjdWl0IHJlYWQgY2xlYXIgb3ZlciBhMSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiIwYjU2NmYwK3JhaWx3YXk9bGl0dGxlLXJhaWx3YXkiLCJ2ZXJzaW9uIjoiMS45LjAifQ',
+    code: '0b566f0',
+    wrong:
+      "a1 vanished under a lie, and every section it could have run on to was suspect, AT2 among them, but not BT2, the diamond's other half, on the same track circuit. a1 ran on to the diamond under a second lie, and the area believed BT2 clear with a1 across it.",
+    fix: 'A train that could have run on to one half of a crossing makes both suspect, as a report from it does.',
+    test: 'test/interlocking/little-railway.test.ts',
   },
 ];

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "half-a-crossing",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area loops didn't notice, 3.0 s on, that BT2's track circuit read clear over a1"
+  },
+  {
+    "name": "heard-a-lap-ago",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area loops didn't notice, 3.0 s on, that BT6's track circuit read clear over an obstruction"
+  },
+  {
+    "name": "moved-on-backwards",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area loops didn't notice, 3.0 s on, that BT1's track circuit read clear over b1"
+  },
+  {
+    "name": "one-train-twice",
+    "bug": null,
+    "invariant": "timetableRecovers",
+    "message": "The railway stood still from 776.1 s to 1196.1 s, 420.0 s after a train last moved the timetable on: a1, b1 on it reached no call and didn't leave"
+  },
+  {
+    "name": "one-train-twice-again",
+    "bug": null,
+    "invariant": "timetableRecovers",
+    "message": "a1 reached no call and came round no lap from 720.0 s to 1140.0 s, 420.0 s after the faults ended, while the railway moved"
+  },
+  {
+    "name": "overran-unseen",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area loops didn't notice, 3.0 s on, that BT1's track circuit read clear over b1"
+  },
+  {
+    "name": "tree-cleared-by-report",
+    "bug": null,
+    "invariant": "noCollision",
+    "message": "The plant recorded train b1 striking the obstruction on BT6"
+  }
+]
