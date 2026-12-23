@@ -652,15 +652,20 @@ describe('unseenUnheard', () => {
     expect(judged([reportIn(4_500, 'u1'), spawnedAt(5_500)], clears(6_000))).toBe('unseenUnheard');
     expect(judged([spawnedAt(4_000), reportIn(4_500, 'u1')], clears(6_000))).toBeUndefined();
     expect(judged([reportIn(4_500, 'u1'), spawnedAt(5_500)])).toBeUndefined();
-    // Standing with 9 m of its tail on J_T1, inside the 10 m margin, and heard once. Not with 11 m
-    // of it there, nor heard twice from the same place before the lie.
+    // Standing with 9 m of its tail on J_T1, inside the 10 m margin, and heard once, or only
+    // before the lie. Not with 11 m of it there, nor heard from the same place on both sides of the
+    // lie, unless it moved between them, or the area started between them.
     const tail = (metres: number) => ({
       head: { section: 'J_T2', offset: 100 - metres, direction: 'up' },
       length: 100,
     });
     expect(judged([saying(5_500, tail(9))])).toBe('unseenUnheard');
     expect(judged([saying(5_500, tail(11))])).toBeUndefined();
-    expect(judged([saying(3_000, tail(9)), saying(4_000, tail(9))])).toBeUndefined();
+    const before = saying(4_000, tail(9));
+    expect(judged([saying(3_000, tail(9)), before])).toBe('unseenUnheard');
+    expect(judged([before, saying(5_500, tail(9))])).toBeUndefined();
+    expect(judged([before, saying(5_500, tail(8))])).toBe('unseenUnheard');
+    expect(judged([before, spawnedAt(5_200), saying(5_500, tail(9))])).toBe('unseenUnheard');
     // Suspect before the lie, and believed as it began: no evidence. Suspect under it: evidence.
     const suspect = (from: number, to: number): Append[] => [
       indicated(1_100, { kind: 'section', id: 'J_T1', occupied: true }),

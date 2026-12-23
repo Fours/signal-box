@@ -150,6 +150,24 @@ And seed 2886 of `heavy` in contract mode was Troupe's: u2's computer ran on two
 
 **Costs.** A run of `lies` on one worker took 2.67 s at cd36918 (`data/0026-t8/cost/`), against 2.42 s at T2, before any cross-check, and 2.56 s at baf12b6: the judge's corrections and the eight fixes cost 4%, and everything milestone 5 added since T2 10%. In the pool a run takes 3.76 s of a worker's time, so the last round took 7.8 hours. CI's check job, which replays every found bug with every invariant, went past its 20 minutes with the fixes, and has 30 (44ca008).
 
+**Little Railway** (milestone 7, T1, 2026-12-22). Milestone 6's hunt of the second layout failed ten seeds of 1 to 100, in `network` in chaos mode, `heavy` and `lies`. Loops ask what the network never did: a train comes round to where it was last heard, two trains share the diamond's one track circuit, and one area holds everything. They held more causes than the four milestone 6 traced:
+
+| Bug | Seeds | What was wrong |
+| --- | --- | --- |
+| `heard-a-lap-ago` | `heavy` 57 | A report from the lap before put a train past a section it had come round to |
+| `moved-on-to-nothing` | `lies` 37 | A train that vanished from the section ahead was still held to have left the one behind |
+| `moved-on-backwards` | `heavy` 32 | A lie ending under a train's tail looked like it moving on backwards |
+| `half-a-crossing` | `heavy` 75 | A train that could be on one half of the diamond didn't make the other suspect |
+| `one-train-twice`, `one-train-twice-again` | `network` 35 in chaos, `heavy` 30 | One train on the diamond was taken for two, and a loop stayed suspect |
+| `refused-by-its-own-lock` | `lies` 1 | A train's lock held a section it had passed, and refused it a lap later |
+| `overran-unseen`, `overran-unseen-again` | `heavy` 34, and 24 in chaos | A train past its signal reported from a section the area went on taking for empty |
+| `ran-back-under-its-tail` | `heavy` 901 in chaos | `moved-on-backwards` again, with no authority where the train's head is |
+| `stop-forgotten` | by hand, from `heavy` 756 | An emergency stop lapsed with its authority, and the train was sent on into the obstruction |
+
+Shrinking 34 found one more, fixed with it: a train standing beside the diamond was seen to move on as another took its other half. `heavy` 18, a train striking a tree on the line, isn't a bug. b1 was suspected of being in BT6, and its report rightly said it wasn't. What was left is what a repaired track circuit leaves, a limit [0022](0022-any-one-lie-and-what-is-beyond.md) now states. The fixes are in [0011](0011-movement-authority-is-a-lease.md), [0023](0023-a-section-is-believed-clear-only-when-its-clearing-is-explained.md) and [0025](0025-the-emergency-stop.md), each run is in `data/0026-little-railway/`, and the site doesn't serve them until T9.
+
+ROUNDS
+
 ## Consequences
 
 - Every bug the hunt found is kept in `found.test.ts`: its line and its recorded run, from the commit that had it, break the invariant there, and the line runs clean on the fixed code. A find on tight timings is judged on them.

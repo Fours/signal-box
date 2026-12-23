@@ -142,17 +142,22 @@ export function plantedAreaModel(
 }
 
 /**
- * Each area's beliefs over the run, folded from its journal in the history with its own rules,
- * the bug a run planted in them included.
+ * The section a train's emergency stop is for, if it's held under one for a section gone occupied:
+ * its own, or, its authority lapsed, the one kept for when it's taken up again (milestone 7, T1:
+ * seed 791 of `heavy` on Little Railway, b1's lapsed 3 s before the faults ended and taken up 3 s
+ * after, under it throughout).
  */
-/** The section a train's emergency stop is for, if it's held under one for a section gone occupied. */
 function stoppedFor(state: AreaState, train: TrainId): SectionId | null {
-  const cause = state.trains[train]?.emergency?.cause;
+  const cause = (state.trains[train]?.emergency ?? state.lapsedStops[train])?.cause;
   return cause !== undefined && 'section' in cause && cause.why === 'occupied'
     ? cause.section
     : null;
 }
 
+/**
+ * Each area's beliefs over the run, folded from its journal in the history with its own rules,
+ * the bug a run planted in them included.
+ */
 export function areaBeliefs(
   layout: Layout,
   history: History,
@@ -219,7 +224,7 @@ export function areaBeliefs(
         if (!known.has(train)) known.set(train, { initial: false, changes: [] });
       }
       for (const [train, timeline] of known) push(timeline, time, now.has(train));
-      for (const train of Object.keys(state.trains)) {
+      for (const train of [...now, ...Object.keys(state.lapsedStops)]) {
         if (stoppedFor(state, train) !== null && !stops.has(train)) {
           stops.set(train, { initial: null, changes: [] });
         }

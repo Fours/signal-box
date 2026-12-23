@@ -1128,8 +1128,8 @@ function movedOnFrom(facts: Facts, o: OnSection, stretch: Stretch): boolean {
  * Nor can one the area heard before it started again and first had the lie's reading, since what
  * it has heard goes with it (seed 328 of chaos `heavy`, the area started 3 s into the lie). A tail
  * that never left the section, its train standing, is over it by what the report itself says, and
- * inside its margin shows only by two reports from the same place, which the area takes for a train
- * standing between them (seed 952 of chaos `heavy`, b1 stood with 9 m of its tail on BT5, heard
+ * inside its margin shows only by a report from either side of the reading, from the same place,
+ * which the area takes for a train standing between them (seed 952 of chaos `heavy`, b1 stood with 9 m of its tail on BT5, heard
  * once since the area started).
  */
 function tailHeard(
@@ -1145,7 +1145,9 @@ function tailHeard(
   const heard = facts
     .reportsTo(area.area, o.train)
     .filter((r) => r.time >= since && r.time <= v.time);
-  if (o.to === null && stoodThrough(heard, o.from, read ?? stretch.from)) return true;
+  if (o.to === null && read !== undefined && stoodThrough(facts, area.area, heard, o.from, read)) {
+    return true;
+  }
   return heard.some((r) => {
     if (r.sentAt + DEFAULT_STALE_AFTER_MS <= Math.max(r.time, stretch.from)) return false;
     const margin = 10 + (r.speed * DEFAULT_STALE_AFTER_MS) / 1_000;
@@ -1155,10 +1157,32 @@ function tailHeard(
   });
 }
 
-/** Whether two reports by `until`, from a train on a section since `from`, put it standing. */
-function stoodThrough(heard: readonly HeardReport[], from: number, until: number): boolean {
-  const standing = heard.filter((r) => r.sentAt >= from && r.time <= until && r.speed === 0);
-  return standing.length > 1;
+/**
+ * Whether the last report heard before a section read clear at `read`, sent since its train came
+ * onto it at `from`, and one heard since, in the same run of the area, both put the train
+ * standing: it's still where it was as the section read occupied, as the area takes it (`stoodOn`,
+ * seed 759 of T8's `heavy`). Reports from before alone don't show it still there: a train may set
+ * off after any of them.
+ */
+function stoodThrough(
+  facts: Facts,
+  area: string,
+  heard: readonly HeardReport[],
+  from: number,
+  read: number,
+): boolean {
+  const before = heard.findLast((r) => r.time <= read);
+  const after = heard.find((r) => r.time > read);
+  return (
+    before !== undefined &&
+    after !== undefined &&
+    before.sentAt >= from &&
+    before.speed === 0 &&
+    after.speed === 0 &&
+    before.head?.section === after.head?.section &&
+    before.head?.offset === after.head?.offset &&
+    facts.spawnedBy(area, after.time) === facts.spawnedBy(area, read)
+  );
 }
 
 /**

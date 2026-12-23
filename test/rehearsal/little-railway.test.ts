@@ -4,6 +4,7 @@
 import type { Run } from '@kylewillett/troupe/rehearsal';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  areaBeliefs,
   codeOf,
   LONGEST_STILL_MS,
   longestStill,
@@ -105,6 +106,9 @@ describe('a train stopped short of an obstruction in its own section', () => {
     });
     expect(run.violations).toEqual([]);
     expect(run.expected).toEqual([]);
+    // The judge counts it under its stop from then on, through the lapse (seed 791 of heavy).
+    const stops = areaBeliefs(layout, run.history).get('loops')?.stops.get('b1');
+    expect(stops?.changes.map((c) => c.value)).toEqual(['BT4']);
   }, 120_000);
 });
 
