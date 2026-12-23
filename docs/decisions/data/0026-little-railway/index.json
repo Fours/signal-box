@@ -18,6 +18,12 @@
     "message": "Area loops didn't notice, 3.0 s on, that BT1's track circuit read clear over b1"
   },
   {
+    "name": "moved-on-to-nothing",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area loops didn't notice, 3.0 s on, that AT2's track circuit read clear over b1"
+  },
+  {
     "name": "one-train-twice",
     "bug": null,
     "invariant": "timetableRecovers",
@@ -40,6 +46,12 @@
     "bug": null,
     "invariant": "liesNoticed",
     "message": "Area loops didn't notice, 3.0 s on, that AT4's track circuit read clear over a1"
+  },
+  {
+    "name": "refused-by-its-own-lock",
+    "bug": null,
+    "invariant": "timetableRecovers",
+    "message": "a1 reached no call and came round no lap from 720.0 s to 1140.0 s, 420.0 s after the faults ended, while the railway moved"
   },
   {
     "name": "tree-cleared-by-report",
