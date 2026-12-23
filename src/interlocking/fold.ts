@@ -37,6 +37,7 @@ import type {
   RouteLock,
   SectionBelief,
   TrainEvent,
+  TrainAuthority,
 } from './protocol.js';
 
 /** One area's part of a layout, its state before any event, and its fold. */
@@ -464,6 +465,9 @@ export function areaModel(
       // buffers.
       // Nor a neighbour whose trains the area knows, none with authority here: a train can't be
       // further than its authority lets it (0011).
+      // Nor one whose authority runs the other way through the neighbour, away from here: a lie
+      // under its tail ending looks like it moving on backwards (milestone 7, T1: seed 32 of
+      // `heavy` on Little Railway, b1's tail on BT6 and its head in BT1).
       // A train may come in from track the area doesn't watch, the neighbour's. One may come in
       // off the edge of the layout too, but registers at a berth before it may move, so going
       // occupied there with no train known is still nothing come in. Coming in off the edge or
@@ -482,7 +486,9 @@ export function areaModel(
       };
       const known = (n: SectionId) => {
         const over = trainsOver(before, n);
-        return over.length > 0 && over.every(blocked);
+        return (
+          over.length > 0 && over.every((t) => blocked(t) || runsAway(before.trains[t], n, id))
+        );
       };
       const away = (n: SectionId) =>
         (before.entered[n]?.nothing === true && !edges.has(n) && !unwatched(n)) ||
@@ -509,6 +515,23 @@ export function areaModel(
       }
     }
     return entered;
+  }
+
+  /**
+   * Whether every authority a train holds over section `n`, current or replaced, leaves it by its
+   * other end than the one it shares with `id`. Not at buffers, where a train turns round.
+   */
+  function runsAway(train: TrainAuthority | undefined, n: SectionId, id: SectionId): boolean {
+    if (train === undefined || buffered.has(n)) return false;
+    const ends = layout.sections.find((s) => s.id === n)?.ends ?? [];
+    const shared = new Set((links.get(n) ?? []).filter((l) => l.to === id).map((l) => l.joint));
+    const steps = [train, ...(train.replaced === null ? [] : [train.replaced])]
+      .flatMap((a) => a.steps)
+      .filter((s) => s.section === n);
+    return steps.every((s) => {
+      const by = s.direction === 'up' ? ends[1] : ends[0];
+      return by !== undefined && !shared.has(by);
+    });
   }
 
   /** What the area believes once these objects are unknown. */

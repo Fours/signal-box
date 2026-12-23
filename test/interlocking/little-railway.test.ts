@@ -135,3 +135,35 @@ describe('a train seen to move on into a section it then vanished from', () => {
     expect(indicate(onDiamond, only('BT3')).doubts).toEqual([]);
   });
 });
+
+describe('a lie under a train’s tail that ends', () => {
+  // The hunt's seed 32 of heavy: BT6 read clear under b1 as it ran on into BT1, so the area never
+  // saw BT1 entered from it. BT6 read occupied again, which looked like b1 moving on backwards.
+  const onBT1 = run(b1At(run(model.initial, only(), only('BT6')), 'S3-S4'), only(), only('BT1'));
+
+  it('isn’t the train moving on backwards, out of the section its head is in', () => {
+    const back = indicate(onBT1, only('BT6', 'BT1')).state;
+    expect(back.entered.BT6).toEqual({ train: 'b1', from: [], nothing: false });
+    expect(back.entered.BT1?.movedOn).toBeUndefined();
+    // Its reports have since put it on BT6 and BT1, and cleared the rest it could have run on to.
+    const believed = fold(
+      back,
+      ...Object.keys(back.suspect).map((section): InterlockingEvent => {
+        return { type: 'suspicionCleared', section, why: 'report' };
+      }),
+    );
+    const lapsed = fold(believed, { type: 'authorityLapsed', train: 'b1', version: 2 });
+    expect(indicate(lapsed, only('BT6')).doubts).toContainEqual({
+      type: 'sectionSuspect',
+      section: 'BT1',
+      why: 'vanished',
+      train: 'b1',
+    });
+  });
+
+  it('is the train coming on, when the section ahead of it is the one that lay clear', () => {
+    const on = run(b1At(run(model.initial, only(), only('BT6')), 'S3-S4'), only('BT6', 'BT1'));
+    expect(on.entered.BT1).toMatchObject({ train: 'b1', from: ['BT6'] });
+    expect(on.entered.BT6?.movedOn).toBe(true);
+  });
+});
