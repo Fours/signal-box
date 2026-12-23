@@ -333,7 +333,40 @@ export function areaModel(
     }
     const why =
       event.train === undefined ? { why: event.why } : { why: event.why, train: event.train };
-    return releaseCleared({ ...state, suspect: { ...state.suspect, [event.section]: why } });
+    const suspect = { ...state.suspect, [event.section]: why };
+    const entered =
+      event.why === 'vanished' ? notMovedOn(state, event.section, event.train) : state.entered;
+    return releaseCleared({ ...state, suspect, entered });
+  }
+
+  /**
+   * What came into each section, once a train vanished from `section`. The section behind it, still
+   * occupied, was seen to have its train move on as `section` went occupied. But nothing went on
+   * from there, so it may never have moved at all: a track circuit that fails ahead of a train
+   * standing still, and is repaired, looks just the same (milestone 7, T1: seed 37 of `lies` on
+   * Little Railway, b1 standing on the diamond as BT3 failed and was repaired, and a lie on the
+   * diamond 42 s later taken for b1's tail leaving it). Unless it was seen to move on another way.
+   */
+  function notMovedOn(
+    state: AreaState,
+    section: SectionId,
+    train: TrainId | undefined,
+  ): AreaState['entered'] {
+    let entered = state.entered;
+    for (const { to } of links.get(section) ?? []) {
+      const entry = entered[to];
+      if (entry?.movedOn !== true || entry.from.includes(section)) continue;
+      if (train !== undefined && entry.train !== null && entry.train !== train) continue;
+      const another = (links.get(to) ?? []).some(
+        (l) => reads(state, l.to) === true && entered[l.to]?.from.includes(to) === true,
+      );
+      if (another) continue;
+      entered = {
+        ...entered,
+        [to]: { train: entry.train, from: entry.from, nothing: entry.nothing },
+      };
+    }
+    return entered;
   }
 
   /** Folds one of the fringe's events (decision 0013). */

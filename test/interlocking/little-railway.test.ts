@@ -99,3 +99,39 @@ describe('a train that laps', () => {
     expect(indicate(onBT6, only(), since, seen(60_000)).doubts).toEqual([]);
   });
 });
+
+describe('a train seen to move on into a section it then vanished from', () => {
+  // The hunt's seed 37 of lies: b1 stood on the diamond as BT3's track circuit failed ahead of it,
+  // which looked like b1 moving on into BT3, and was repaired. b1's authority lapsed, and a lie on
+  // the diamond was taken for its tail leaving.
+  const onDiamond = run(
+    b1At(run(model.initial, only(), only('BT6')), 'S3-S4'),
+    only('BT6', 'BT1'),
+    only('BT1'),
+    only('BT1', 'BT2', 'AT2'),
+    only('BT1', 'BT2', 'AT2', 'BT3'),
+  );
+
+  it('may never have moved: the section behind it going clear isn’t explained', () => {
+    expect(onDiamond.entered.BT2).toMatchObject({ train: 'b1', movedOn: true });
+    const repaired = indicate(onDiamond, only('BT1', 'BT2', 'AT2'));
+    expect(repaired.doubts).toContainEqual({
+      type: 'sectionSuspect',
+      section: 'BT3',
+      why: 'vanished',
+      train: 'b1',
+    });
+    expect(repaired.state.entered.BT2).toEqual({ train: 'b1', from: ['BT1'], nothing: false });
+    const lapsed = fold(repaired.state, { type: 'authorityLapsed', train: 'b1', version: 2 });
+    expect(indicate(lapsed, only('BT1')).doubts).toContainEqual({
+      type: 'sectionSuspect',
+      section: 'BT2',
+      why: 'vanished',
+      train: 'b1',
+    });
+  });
+
+  it('did, if the section behind it goes clear while the one ahead is occupied', () => {
+    expect(indicate(onDiamond, only('BT3')).doubts).toEqual([]);
+  });
+});
