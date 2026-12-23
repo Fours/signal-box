@@ -78,6 +78,14 @@ export async function judge(
   persistences: readonly Persistence[],
 ): Promise<RailwayViolation[]> {
   if (plant.record.some((r) => r.type === 'incident')) return [];
+  return judgeAll(plant, persistences);
+}
+
+/** The same, on a record with incidents too, for a test about whether anything goes wrong. */
+export async function judgeAll(
+  plant: Plant,
+  persistences: readonly Persistence[],
+): Promise<RailwayViolation[]> {
   const invariants = safetyInvariants(plant.layout);
   const journals = await Promise.all(persistences.map((p) => areaEvents(plant, p)));
   const histories = [historyOf(plant, []), ...journals.map((j) => historyOf(plant, j))];

@@ -8,6 +8,8 @@ export {
   type TrainPartsOptions,
   type TrainSimOptions,
 } from './options.js';
+export { incarnationView, type IncarnationView } from './incarnation.js';
+export { offsetScheduler } from './offset-scheduler.js';
 export { scaledScheduler, type ScaledScheduler } from './scaled-scheduler.js';
 export { createSim, type Sim, type SimOptions, type StartTrainOptions } from './sim.js';
 export {

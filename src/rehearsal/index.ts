@@ -84,7 +84,7 @@ export {
   type RailwayViolation,
   type ViolationObjects,
 } from './violations.js';
-export { incarnationView, railwaySetup, type IncarnationView } from './setup.js';
+export { railwaySetup } from './setup.js';
 export {
   PLANT_NOTE,
   railwayWorld,

@@ -96,7 +96,7 @@ A train driven from its cab doesn't read the signals. Its on-board computer runs
 - The computer keeps to a braking curve that stops the train at its end of authority, or by its deadline, whichever comes first. If renewal stops, because the radio is cut or the area or the computer has died, the train brakes to a stand within the authority it already holds. If the computer itself dies, the cab brakes on its own after 2 s.
 - At a boundary, the next area accepts the train before its authority reaches the boundary signal, so the train runs from one area into the next without stopping.
 
-**Why a lease:** it's the same idea that keeps one live instance of each Troupe entity. The area may only count an authority over once its lease has run out on its own clock, and the train stops by the lease's end on its clock, with a margin for the clocks drifting apart. So a train never holds authority the area has given to someone else, whatever dies, and no clocks are ever compared. The computer keeps nothing of its own ([0012](docs/decisions/0012-a-trains-computer-keeps-nothing.md)): it starts again on any node and learns what it may do from the area, and where it is from the cab.
+**Why a lease:** it's the same idea that keeps one live instance of each Troupe entity. The area may only count an authority over once its lease has run out on its own clock, and the train stops by the lease's end on its clock, with a margin for the clocks drifting apart. So a train never holds authority the area has given to someone else, whatever dies, and the two clocks are never compared. The computer keeps nothing of its own ([0012](docs/decisions/0012-a-trains-computer-keeps-nothing.md)): it starts again on any node and learns what it may do from the area, and where it is from the cab.
 
 ## Rehearsal
 
@@ -156,6 +156,7 @@ npm run build       # tsc → dist/
 npm run schema      # build, then write layouts/layout.schema.json from the Zod schema
 npm run site        # the demo site, served by Vite from site/
 npm run site:build  # the demo site, built to site/dist/
+npm run measure:clocks  # build, then find how far apart the cluster's clocks may be before a train strikes something
 npm run measure:scene  # build the site, then time the close-up's frames on this machine's GPU
 npm run shot:scene  # build the site, then draw the close-up's pictures on this machine's GPU
 npm run test:e2e    # build the site, then drive it in Chromium with Playwright, on a desktop and a phone

@@ -1,0 +1,118 @@
+{
+  "command": "npm run measure:clocks -- rush",
+  "node": "v26.12.1",
+  "rows": [
+    {
+      "member": "node-1",
+      "aheadMs": 10000,
+      "killed": "node-2",
+      "finishedByMs": 1140000,
+      "violations": []
+    },
+    {
+      "member": "node-1",
+      "aheadMs": -10000,
+      "killed": "node-2",
+      "finishedByMs": 1140000,
+      "violations": []
+    },
+    {
+      "member": "node-2",
+      "aheadMs": 10000,
+      "killed": "node-3",
+      "finishedByMs": 1140000,
+      "violations": []
+    },
+    {
+      "member": "node-2",
+      "aheadMs": -10000,
+      "killed": "node-3",
+      "finishedByMs": 1070000,
+      "violations": []
+    },
+    {
+      "member": "node-3",
+      "aheadMs": 10000,
+      "killed": "node-1",
+      "finishedByMs": 1140000,
+      "violations": []
+    },
+    {
+      "member": "node-3",
+      "aheadMs": -10000,
+      "killed": "node-1",
+      "finishedByMs": 1140000,
+      "violations": []
+    },
+    {
+      "member": "plant",
+      "aheadMs": 10000,
+      "killed": "node-1",
+      "finishedByMs": 1060000,
+      "violations": []
+    },
+    {
+      "member": "plant",
+      "aheadMs": -10000,
+      "killed": "node-1",
+      "finishedByMs": 1140000,
+      "violations": []
+    },
+    {
+      "member": "node-1",
+      "aheadMs": 3600000,
+      "killed": "node-2",
+      "finishedByMs": 1140000,
+      "violations": []
+    },
+    {
+      "member": "node-1",
+      "aheadMs": -3600000,
+      "killed": "node-2",
+      "finishedByMs": 1140000,
+      "violations": []
+    },
+    {
+      "member": "node-2",
+      "aheadMs": 3600000,
+      "killed": "node-3",
+      "finishedByMs": 1140000,
+      "violations": []
+    },
+    {
+      "member": "node-2",
+      "aheadMs": -3600000,
+      "killed": "node-3",
+      "finishedByMs": null,
+      "violations": []
+    },
+    {
+      "member": "node-3",
+      "aheadMs": 3600000,
+      "killed": "node-1",
+      "finishedByMs": 1140000,
+      "violations": []
+    },
+    {
+      "member": "node-3",
+      "aheadMs": -3600000,
+      "killed": "node-1",
+      "finishedByMs": 1140000,
+      "violations": []
+    },
+    {
+      "member": "plant",
+      "aheadMs": 3600000,
+      "killed": "node-1",
+      "finishedByMs": null,
+      "violations": []
+    },
+    {
+      "member": "plant",
+      "aheadMs": -3600000,
+      "killed": "node-1",
+      "finishedByMs": 1140000,
+      "violations": []
+    }
+  ]
+}

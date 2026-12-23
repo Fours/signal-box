@@ -63,6 +63,14 @@ export interface NetworkOptions {
   /** The one scheduler every system and the plant run on. In tests, a `ManualScheduler`. */
   readonly scheduler: Scheduler;
   /**
+   * The clock each member reads, by its name and which start of it this is, from 1: a view of
+   * `scheduler` that may read ahead of it or behind, as `offsetScheduler` gives, since a process
+   * reads a clock of its own. The plant steps on its member's. The network between members, the
+   * shard store and so its leases stay on `scheduler`, as Postgres keeps leases by its own clock.
+   * Default `scheduler` for every member.
+   */
+  readonly clockOf?: (member: string, start: number) => Scheduler;
+  /**
    * A random stream for each name: `railway` for the plant, `plant` for its member's system, a
    * node's name for its first start, and `<name>.<n>` for its nth start after that. In tests, a
    * `seededRandom` per name, so the run repeats (decision 0003).
@@ -132,7 +140,7 @@ export interface Network {
   /** The dispatcher, entity `main`, reached through the plant's member. Null without a timetable. */
   readonly dispatcher: ActorRef<DispatcherMsg> | null;
   /**
-   * When the timetable's time 0 is on the scheduler's clock, in ms: the moment the cluster came up.
+   * When the timetable's time 0 is on the plant's clock, in ms: the moment the cluster came up.
    * Null until then, or without a timetable.
    */
   timetableStartsAt(): number | null;
@@ -273,9 +281,11 @@ function checkNetwork(options: NetworkOptions, plant: Plant): Checked {
  */
 export function createNetwork(options: NetworkOptions): Network {
   const { layout, scheduler, random, persistence } = options;
+  const clockOf = options.clockOf ?? (() => scheduler);
+  const plantClock = clockOf(PLANT_MEMBER, 1);
   const world = createWorld({
     layout,
-    scheduler,
+    scheduler: plantClock,
     random: random('railway'),
     ...(options.plant === undefined ? {} : { plant: options.plant }),
     ...(options.timetable === undefined ? {} : { timetable: options.timetable }),
@@ -294,16 +304,16 @@ export function createNetwork(options: NetworkOptions): Network {
       seeds,
       shards,
     });
-  const systemFor = (name: string, stream: string): ActorSystem =>
+  const systemFor = (name: string, stream: string, clock: Scheduler): ActorSystem =>
     createActorSystem({
       name,
-      scheduler,
+      scheduler: clock,
       random: random(stream),
       ...(options.logger === undefined ? {} : { logger: options.logger }),
     });
 
   // The plant's member, the first seed, never killed here.
-  const plantSystem = systemFor(PLANT_MEMBER, PLANT_MEMBER);
+  const plantSystem = systemFor(PLANT_MEMBER, PLANT_MEMBER, plantClock);
   const plantMember = join(plantSystem, PLANT_MEMBER, store);
   const member = plantMemberSetup({ cluster: plantMember, world, config });
 
@@ -311,7 +321,8 @@ export function createNetwork(options: NetworkOptions): Network {
   const start = (name: string, starts: number): NodeState => {
     const state = { alive: true, starts } as NodeState;
     const dead = (): boolean => !state.alive;
-    state.system = systemFor(name, starts === 1 ? name : `${name}.${String(starts)}`);
+    const stream = starts === 1 ? name : `${name}.${String(starts)}`;
+    state.system = systemFor(name, stream, clockOf(name, starts));
     state.cluster = join(state.system, name, gated(store, dead, `${name}'s shard store`));
     const gatedPersistence: Persistence = {
       journal: gated(persistence.journal, dead, `${name}'s journal`),
@@ -346,7 +357,7 @@ export function createNetwork(options: NetworkOptions): Network {
   // The timetable's time 0 is the moment every member is in.
   quietly(
     whenUp.then(() => {
-      world.startTimetable(Math.ceil(scheduler.now()));
+      world.startTimetable(Math.ceil(plantClock.now()));
     }),
   );
 

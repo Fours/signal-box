@@ -99,7 +99,7 @@ Two things in the control system hold only because every member has shared one p
 
 Rehearsal wouldn't find this. Its clocks drift and jump, but they all start together.
 
-So every process runs on a scheduler whose `now()` is `performance.timeOrigin + performance.now()`, in whole ms: the wall clock as the process started, and monotonic after that, as Troupe needs. It's handed to `createActorSystem`, the plant and the journal's `clock`, so an event's timestamp, the plant's record and every actor's `ctx.now()` can be compared ([0003](decisions/0003-every-source-of-time-and-chance-is-injected.md)). Nothing in `src/` changes. And since the rule is now something a deployment can break, each process checks it: it compares its clock with Postgres's as it starts and every minute after, and exits, saying why, if they're more than 1 s apart, half what the area allows between two of them.
+So every process runs on a scheduler whose `now()` is `performance.timeOrigin + performance.now()`, in whole ms: the wall clock as the process started, and monotonic after that, as Troupe needs. It's handed to `createActorSystem`, the plant and the journal's `clock`, so an event's timestamp, the plant's record and every actor's `ctx.now()` can be compared ([0003](decisions/0003-every-source-of-time-and-chance-is-injected.md)). Nothing in `src/` changes. And since the rule is now something a deployment can break, each process checks it: it compares its clock with Postgres's as it starts and every minute after, and exits, saying why, if they're more than 250 ms apart. That keeps any two processes within 500 ms, which is where T2 found it starts to go wrong, not the 2 s 0025 had said.
 
 **When the timetable started.** The dispatcher needs the timetable's time 0, and `nodeSetup` takes it as `startsAt`, a function that reads the world. A node in its own process has no world to read. So the plant's process writes the run's facts, once, to a `run` row in the database beside the journal: an id, the seed, the commit, the timetable, and time 0 once every node is up. A node reads the row before it hosts anything, and `startsAt` answers from it. The plant wakes the dispatcher every 5 s, so a node that hasn't yet seen time 0 does nothing and is woken again. A node that comes back after a kill finds the row already there, which it must, since a remembered dispatcher starts without being woken.
 
@@ -211,8 +211,8 @@ Do these in order. Each one ends with passing tests.
 
 | Task | Status | Commit |
 | --- | --- | --- |
-| T1. What the hunt finds on Little Railway | Done | |
-| T2. One clock, and what a node must be told | | |
+| T1. What the hunt finds on Little Railway | Done | 5488dfb |
+| T2. One clock, and what a node must be told | Done | |
 | T3. The railway as processes | | |
 | T4. Docker Compose, and killing a node | | |
 | T5. The panel on the real cluster | | |
@@ -260,11 +260,18 @@ Before any process is built, on the in-process network, where it's quick to try:
 
 **Done when** tests cover:
 
-- [ ] With a node's clock on its own zero, the area misjudges its trains' reports, both ways: one test has a train run on toward an obstruction it should be stopped for, and one has an old report trusted as new.
-- [ ] Two processes started 5 s apart read clocks within 50 ms of each other.
-- [ ] With clocks up to 2 s apart, no safety invariant fails and the timetable finishes. How far past that it takes for one to fail is recorded in 0025.
-- [ ] A process whose clock is more than 1 s from Postgres's exits, and says why.
-- [ ] Every replay line in `test/rehearsal/found.ts` still gives the verdict it did.
+- [x] With a node's clock on its own zero, the area misjudges its trains' reports, both ways: one test has a train run on toward an obstruction it should be stopped for, and one has an old report trusted as new.
+- [x] Two processes started 5 s apart read clocks within 50 ms of each other.
+- [x] With clocks up to 2 s apart, no safety invariant fails over the rush and the timetable finishes. With something falling on the line, one fails from between 500 and 750 ms apart, as 0025 records, and a train is still stopped at 500 ms.
+- [x] A process whose clock is more than 250 ms from the database's exits, and says why. The database's clock is a stand-in here, and T3 repeats it on Postgres.
+- [x] Every replay line in `test/rehearsal/found.ts` still gives the verdict it did.
+
+**As built:**
+
+- **2 s was wrong.** 0025 said the clocks may be `staleAfterMs` apart. That covers a train's clock ahead of its area's, and not the area's ahead of the train's, which is the wrong side: at 1 s apart a train struck something it's stopped for on one clock. The spec's own runs, the rush with a node killed, would have passed all the same, since nothing falls on the line in them. So the check is 250 ms, not 1 s (open question 2).
+- **The plant's clock counts too, not only the nodes'.** A report is as old as the cab's reading in it, which is the plant's. So an area is out if its own node is, whichever node the train's computer is on.
+- **`createNetwork` takes `clockOf`,** the clock each member's start reads, and `offsetScheduler` in `src/sim/` makes one. Nothing gives it but the tests and `npm run measure:clocks`.
+- **Nothing in what a run executes has changed** but where `incarnationView` lives.
 
 ### T3. The railway as processes
 
@@ -283,6 +290,7 @@ Before any process is built, on the in-process network, where it's quick to try:
 - [ ] A node stopped with SIGTERM hands over what it holds, and no signal its areas held at proceed is at danger for more than 5 s.
 - [ ] With all three nodes killed, every train comes to a stand inside its authority. Started again, they carry on with the same railway, and every train moves.
 - [ ] The plant refuses to start on a database that has a run in it, and says what to do.
+- [ ] A process whose clock is more than 250 ms from Postgres's exits, and says why (T2 tested it on a stand-in).
 - [ ] `judge.ts` passes each of these runs, and fails one whose record has been edited to put two trains in one section.
 
 ### T4. Docker Compose, and killing a node
@@ -397,9 +405,10 @@ Updates: 0001 (the plant in a process of its own), 0003 (every reading that cros
 ## Open questions
 
 1. **Real time is slow to watch.** At 1× a train takes minutes to cross an area, where the site runs at 4×. The first trains of `network-hour` start at once, so there's something moving within seconds, but a reader who kills a node may wait a while to see its area set a route. If T4 finds the demo dull, start it on `network-rush`, which has five trains on the railway within the first minute. Faster time isn't the answer, since the leases run on Postgres's clock.
-2. **Clocks on more than one machine.** On one Docker host every process reads the same clock. Across machines kept by NTP they'd differ by milliseconds, against the 2 s the area allows. Past that it fails to the wrong side, so a process that finds itself 1 s out exits. If T2 finds it takes less than 2 s to go wrong, or that check looks too weak a thing to rest on, the area should judge a report by something other than the sender's clock, such as a round trip it timed itself. That's a change to the radio's protocol, and would mean another full hunt.
+2. **Clocks on more than one machine.** On one Docker host every process reads the same clock. Across machines kept by NTP they'd differ by milliseconds. T2 found it takes between 500 and 750 ms to go wrong, not the 2 s 0025 allowed, and that it fails to the wrong side. The other way to judge a report is by a round trip the area timed itself, which is a change to the radio's protocol, and would mean another full hunt. **Decided (2026-12-23):** the protocol stays, and a process that finds itself 250 ms out exits, which keeps any two within 500 ms (0025).
 3. **A signaller's workload.** Milestone 5's last round left a suspicion only a signaller could clear in about one in five seeds of `heavy` and `lies`, a train standing for good in some of them, and points out of correspondence for good in a quarter. Each is safe, and marked `expected`. A signaller in the hunt would clear them, and rehearse the panel's commands beside the dispatcher's. It needs moves on sight, which nothing in Signal Box has (milestone 3's open question 4), and liveness judged with a person who can hold trains on purpose (milestone 4's open question 3). That's a milestone, not a task. **Decided (2026-12-22):** left out, and the write-up's "What it isn't" says so.
 4. **Whether the real cluster finds a bug the hunt couldn't.** The clocks are one, which 0025 foresaw. If T2 to T6 find others, each is worth more to the write-up than the failover table, and worth asking whether Rehearsal could have drawn it: clocks that start apart would be a fair ask of Troupe.
 5. **The interlocking's actor, unmutated.** `interlocking.ts`, 1,180 lines, decides when the rules run: on a report, a restart, a timer. It's left out because its mutants need the slower tests and many would only change timing. If the `railway` target runs faster than expected, a sample of it is the first thing to add.
 6. **How long `invariants` takes to work through.** `beyond.ts` alone is 1,548 lines of narrow rules, and each condition is a mutant that may survive. If the first run leaves more than about 300 wrong-side survivors, take `safety.ts`, `journal.ts` and `areas.ts` first, since the claim that no two trains meet rests on those, and set the floor for the rest where they stand.
 7. **Postgres and a long run.** The journals only grow, as on the site (milestone 3's open question 5), and here there's no fresh run after 100 hours. At about 1,640 events an hour that's nothing to Postgres, and `cluster:down` clears it. Not planned.
+8. **A laptop that sleeps.** A process's clock doesn't follow the wall clock once it has started, and may not count time asleep. Postgres's does follow it. So waking a laptop with the cluster running may put every process seconds or hours from Postgres, and each would exit at its next check: the nodes come back on fresh clocks, but the plant's exit ends the run. That's safe, but it would surprise a reader. Not tested. T3 checks what a sleep does, on macOS and in Docker, and if it does this, the plant says plainly why the run ended.

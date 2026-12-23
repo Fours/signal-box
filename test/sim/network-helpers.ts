@@ -1,7 +1,7 @@
 // The railway as a cluster in one process, for the network's tests: createNetwork on a
 // ManualScheduler, driven by the loop, with membership and leases a tenth of Troupe's defaults,
 // as Troupe's and Steadfast's own tests use.
-import { silentLogger, type ActorRef, type SystemEvent } from '@kylewillett/troupe';
+import { silentLogger, type ActorRef, type Scheduler, type SystemEvent } from '@kylewillett/troupe';
 import { inMemoryPersistence } from '@kylewillett/troupe/persistence';
 import { ManualScheduler, seededRandom } from '@kylewillett/troupe/testkit';
 import type { Aspect } from '../../src/field/index.js';
@@ -41,15 +41,20 @@ export function streamSeed(stream: string): number {
 }
 
 export type NetworkSetupOptions = Partial<
-  Omit<NetworkOptions, 'layout' | 'scheduler' | 'persistence'>
->;
+  Omit<NetworkOptions, 'layout' | 'scheduler' | 'persistence' | 'clockOf'>
+> & {
+  /** What the one scheduler reads as the network starts, in ms. Default 0. */
+  readonly startTime?: number;
+  /** The clock each member's start reads, made from the one scheduler. Default that scheduler. */
+  readonly clockOf?: (scheduler: Scheduler, member: string, start: number) => Scheduler;
+};
 
 /** A network on the double junction, or `layout`, once every member is up. */
 export async function networkSetup(
   layout: Layout = builtIn('double-junction'),
-  options: NetworkSetupOptions = {},
+  { startTime = 0, clockOf, ...options }: NetworkSetupOptions = {},
 ) {
-  const scheduler = new ManualScheduler();
+  const scheduler = new ManualScheduler({ startTime });
   const loop = manualLoop(scheduler, {
     turn: () => new Promise((resolve) => setImmediate(resolve)),
   });
@@ -61,6 +66,9 @@ export async function networkSetup(
     persistence,
     logger: silentLogger,
     cluster: FAST,
+    ...(clockOf === undefined
+      ? {}
+      : { clockOf: (member, start) => clockOf(scheduler, member, start) }),
     ...options,
   });
   await loop.until(net.whenUp, { maxMs: 30_000 });

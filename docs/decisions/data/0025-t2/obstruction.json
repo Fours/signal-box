@@ -1,0 +1,93 @@
+{
+  "command": "npm run measure:clocks -- obstruction",
+  "node": "v26.12.1",
+  "aheadM": 235,
+  "stepM": 5,
+  "furthestM": 300,
+  "rows": [
+    {
+      "apartMs": 0,
+      "what": "the area's node ahead",
+      "member": "node-2",
+      "blindM": 50,
+      "violation": false
+    },
+    {
+      "apartMs": 250,
+      "what": "the area's node ahead",
+      "member": "node-2",
+      "blindM": 55,
+      "violation": false
+    },
+    {
+      "apartMs": 500,
+      "what": "the area's node ahead",
+      "member": "node-2",
+      "blindM": 60,
+      "violation": false
+    },
+    {
+      "apartMs": 750,
+      "what": "the area's node ahead",
+      "member": "node-2",
+      "blindM": 65,
+      "violation": true
+    },
+    {
+      "apartMs": 1000,
+      "what": "the area's node ahead",
+      "member": "node-2",
+      "blindM": 70,
+      "violation": true
+    },
+    {
+      "apartMs": 2000,
+      "what": "the area's node ahead",
+      "member": "node-2",
+      "blindM": 90,
+      "violation": true
+    },
+    {
+      "apartMs": 3000,
+      "what": "the area's node ahead",
+      "member": "node-2",
+      "blindM": 110,
+      "violation": true
+    },
+    {
+      "apartMs": 5000,
+      "what": "the area's node ahead",
+      "member": "node-2",
+      "blindM": 150,
+      "violation": true
+    },
+    {
+      "apartMs": 10000,
+      "what": "the area's node ahead",
+      "member": "node-2",
+      "blindM": 250,
+      "violation": true
+    },
+    {
+      "apartMs": 1000,
+      "what": "the train's node behind",
+      "member": "node-3",
+      "blindM": 70,
+      "violation": true
+    },
+    {
+      "apartMs": 1000,
+      "what": "the plant behind",
+      "member": "plant",
+      "blindM": 70,
+      "violation": true
+    },
+    {
+      "apartMs": 10000,
+      "what": "the area's node behind",
+      "member": "node-2",
+      "blindM": 30,
+      "violation": false
+    }
+  ]
+}

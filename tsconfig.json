@@ -32,5 +32,15 @@
     // Node runs examples/ and scripts/ as TypeScript, and needs their own imports to name `.ts`.
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["src", "test", "scripts", "examples", "eslint", "e2e", "*.config.ts", "*.config.js"]
+  "include": [
+    "src",
+    "test",
+    "scripts",
+    "examples",
+    "cluster",
+    "eslint",
+    "e2e",
+    "*.config.ts",
+    "*.config.js"
+  ]
 }
