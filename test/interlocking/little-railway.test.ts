@@ -167,3 +167,24 @@ describe('a lie under a train’s tail that ends', () => {
     expect(on.entered.BT6?.movedOn).toBe(true);
   });
 });
+
+/** a1 on AT6 at S1, with authority round to S2, over the diamond. */
+const a1At = (state: AreaState): AreaState =>
+  granted(fold(state, { type: 'trainRegistered', train: 'a1', berth: 'S1' }), 'a1', 'S1-S2');
+
+describe('the diamond’s two halves', () => {
+  it('are both suspect once a train could have run on to one of them', () => {
+    // The hunt's seed 75 of heavy: a1 vanished from AT5, and could have reached AT2. It ran on to
+    // it under a lie there, and the area believed BT2, on the same track circuit, clear.
+    const at = a1At(run(model.initial, only(), only('AT6')));
+    const { doubts } = indicate(at, only());
+    for (const section of ['AT2', 'BT2']) {
+      expect(doubts).toContainEqual({
+        type: 'sectionSuspect',
+        section,
+        why: 'reachable',
+        train: 'a1',
+      });
+    }
+  });
+});

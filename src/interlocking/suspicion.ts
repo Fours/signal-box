@@ -592,8 +592,10 @@ function toNextSignal(
  * The suspicion a change of indications brings about, to persist after it: each of the area's
  * sections that went clear, from occupied or from unknown with a train last seen in it, is
  * believed if something explains it, and clears any suspicion it had. If nothing does, it's
- * suspect, `vanished`, and so is every section the train could have run on to, `reachable`. A
- * section whose two detectors have come to read clear together is believed again. `before` is the
+ * suspect, `vanished`, and so is every section the train could have run on to, `reachable`, with
+ * each crossing's other half, which a train on one fouls (milestone 7, T1: seed 75 of `heavy` on
+ * Little Railway, a1 run on to one half of the diamond under a lie, the other half believed clear).
+ * A section whose two detectors have come to read clear together is believed again. `before` is the
  * state before the indications, `after` with them folded in.
  */
 export function clearingEvents(
@@ -637,7 +639,10 @@ export function clearingEvents(
     const train = entry?.train ?? trainOver(after, section);
     const known: Entry = { train, from: entry?.from ?? [], nothing: false };
     suspect(section, 'vanished', train);
-    for (const s of reachableFrom(model, after, section, known)) suspect(s, 'reachable', train);
+    const own = new Set(model.sections);
+    for (const s of withPartners(model, new Set(reachableFrom(model, after, section, known)))) {
+      if (own.has(s)) suspect(s, 'reachable', train);
+    }
   }
   for (const section of agreedClear(model, before, now)) {
     apply({ type: 'suspicionCleared', section, why: 'detectors' });
