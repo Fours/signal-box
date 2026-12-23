@@ -67,7 +67,8 @@ jobs:
       - run: npm run test:e2e -- --project=scene
 
   # Milestone 4's short hunt (T5), with milestone 5's lies mix: seeds 1 to 100 of every fault mix
-  # in both network modes, each tenth seed run twice to check its history repeats. Since
+  # in both network modes, each tenth seed run twice to check its history repeats, on both of the
+  # site's railways since milestone 7's T1. Since
   # milestone 4's last round passed, it knows no failures: any seed that fails fails the build
   # (decisions 0021 and 0026). heavy and lies ran with --known from milestone 5's T5 until T8's
   # fixes passed them.
@@ -79,11 +80,7 @@ jobs:
       matrix:
         mix: [all, nodes, network, railway, heavy, lies]
         mode: [contract, chaos]
-        railway: [network]
-        # Little Railway, the site's second layout (milestone 6, T8), on the mix of everything.
-        include:
-          - { railway: little-railway, mix: all, mode: contract }
-          - { railway: little-railway, mix: all, mode: chaos }
+        railway: [network, little-railway]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
