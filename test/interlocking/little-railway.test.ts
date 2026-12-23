@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Indication } from '../../src/field/index.js';
 import { areaModel, type AreaState, type InterlockingEvent } from '../../src/interlocking/index.js';
+import { liftEvents } from '../../src/interlocking/emergency.js';
 import { releasesOf } from '../../src/interlocking/release.js';
 import {
   clearingEvents,
@@ -144,6 +145,89 @@ describe('a train seen to move on into a section it then vanished from', () => {
 
   it('did, if the section behind it goes clear while the one ahead is occupied', () => {
     expect(indicate(onDiamond, only('BT3')).doubts).toEqual([]);
+  });
+});
+
+describe('a train past its signal, its tail under a lie that ends', () => {
+  it('isn’t moving on backwards, though it has no authority where its head is', () => {
+    // The hunt's seed 901 of chaos heavy: b1 overran S3 by 2 m, with authority to S3 alone, and a
+    // lie on BT6 under its tail ended. BT1 looked left, and a lie over b1 there was believed.
+    const past = run(
+      fold(run(model.initial, only(), only('BT6')), {
+        type: 'trainRegistered',
+        train: 'b1',
+        berth: 'S3',
+      }),
+      only('BT6', 'BT1'),
+    );
+    const seen = fold(past, { type: 'trainSeenIn', train: 'b1', section: 'BT1' });
+    const back = run(seen, only('BT1'), only('BT6', 'BT1'));
+    expect(back.entered.BT6).toEqual({ train: 'b1', from: [], nothing: false });
+    expect(back.entered.BT1).toEqual({ train: 'b1', from: [], nothing: false });
+  });
+});
+
+describe('a stop for a section the train braked into', () => {
+  // The hunt's seed 756 of heavy: an obstruction fell in BT4, ahead of b1, which stopped in it 9 m
+  // short. Its radio was cut until its authority lapsed. Registered again at S4, it was given
+  // S4-S3, and ran into the obstruction.
+  const inBT3 = run(
+    b1At(run(model.initial, only(), only('BT6')), 'S3-S4'),
+    only('BT6', 'BT1'),
+    only('BT1'),
+    only('BT1', 'BT2', 'AT2'),
+    only('BT2', 'AT2', 'BT3'),
+    only('BT3'),
+  );
+  const stop = {
+    at: { section: 'BT3', direction: 'up' },
+    cause: { section: 'BT4', why: 'occupied' },
+  } as const;
+  const lapsed = fold(
+    run(inBT3, only('BT3', 'BT4')),
+    { type: 'emergencyStopped', train: 'b1', version: 3, ...stop },
+    { type: 'indicated', values: only('BT4') },
+    { type: 'authorityLapsed', train: 'b1', version: 3 },
+  );
+  const again: InterlockingEvent = { type: 'trainRegistered', train: 'b1', berth: 'S4' };
+
+  it('is still on it when its authority has lapsed and it’s registered again', () => {
+    expect(lapsed.trains.b1).toBeUndefined();
+    expect(lapsed.lapsedStops).toEqual({ b1: stop });
+    const restarted = fold(lapsed, { type: 'started' }, { type: 'indicated', values: only('BT4') });
+    const registered = fold(restarted, again);
+    expect(registered.trains.b1).toMatchObject({ steps: [{ section: 'BT4' }], emergency: stop });
+    expect(registered.lapsedStops).toEqual({});
+    // And isn't lifted there, as it wasn't before.
+    const report = {
+      train: 'b1',
+      speed: 0,
+      holds: registered.trains.b1?.version ?? 0,
+      head: { section: 'BT4', offset: 57, direction: 'up' },
+    } as const;
+    expect(liftEvents(model, registered, report)).toEqual([]);
+  });
+
+  it('goes once the section reads clear, and is on no other train', () => {
+    expect(fold(lapsed, { type: 'indicated', values: only() }).lapsedStops).toEqual({});
+    const other = fold(lapsed, { type: 'trainRegistered', train: 'a1', berth: 'S1' });
+    expect(other.trains.a1?.emergency).toBeUndefined();
+    expect(other.lapsedStops).toEqual({ b1: stop });
+  });
+
+  it('isn’t kept for points, which the area judges afresh', () => {
+    const points = fold(
+      inBT3,
+      {
+        type: 'emergencyStopped',
+        train: 'b1',
+        version: 3,
+        at: stop.at,
+        cause: { points: 'P', why: 'undetected' },
+      },
+      { type: 'authorityLapsed', train: 'b1', version: 3 },
+    );
+    expect(points.lapsedStops).toEqual({});
   });
 });
 

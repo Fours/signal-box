@@ -143,7 +143,7 @@ export const DEFAULT_SLOWEST_BRAKING = 0.5;
 export const DEFAULT_FASTEST_ACCELERATION = 1;
 
 /** The version of `AreaState`'s shape in snapshots. Bump it whenever that shape changes. */
-export const AREA_SNAPSHOT_VERSION = 8;
+export const AREA_SNAPSHOT_VERSION = 9;
 
 const STARTED: InterlockingEvent = { type: 'started', correspondence: true };
 

@@ -530,6 +530,12 @@ export interface AreaState {
    * berth. Released from the front, as a route's are, and dropped when the area forgets the train.
    */
   readonly trainLocks: Readonly<Record<TrainId, readonly SectionId[]>>;
+  /**
+   * The emergency stop each train was under for a section that went occupied, when its authority
+   * lapsed, until that section reads clear (decision 0025; milestone 7, T1). The train, taken up
+   * again, is under it still.
+   */
+  readonly lapsedStops: Readonly<Record<TrainId, EmergencyStop>>;
   /** The area's own sections it doesn't believe on their readings, each with why (decision 0023). */
   readonly suspect: Readonly<Record<SectionId, Suspicion>>;
   /**

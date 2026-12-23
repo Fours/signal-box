@@ -189,6 +189,7 @@ export function areaModel(
     trains: {},
     authorityVersion: 0,
     trainLocks: {},
+    lapsedStops: {},
     suspect: {},
     entered: {},
   };
@@ -221,7 +222,7 @@ export function areaModel(
           pointsChecked: planted !== 'no-correspondence' && event.correspondence === true,
         });
       case 'indicated':
-        return releaseCleared(indicate(state, event.values));
+        return releaseCleared(stopsWithCause(indicate(state, event.values)));
       case 'indicationsLost':
         return releaseCleared(forget(state, event.ids));
       case 'routeSet': {
@@ -512,6 +513,7 @@ export function areaModel(
         fouling?.seen === true ||
         (before.entered[n]?.nothing === true && !edges.has(n) && !unwatched(n)) ||
         known(n) ||
+        runsTo(before.trains[before.entered[n]?.train ?? ''], id, n) ||
         (before.entered[n]?.from.includes(id) === true && !buffered.has(n));
       const near = (links.get(id) ?? [])
         .filter((l) => passable(after, l) && l.to in after.sections)
@@ -573,6 +575,33 @@ export function areaModel(
         before.entered[to]?.train === train,
     );
     return { seen };
+  }
+
+  /**
+   * Whether every step a train's authority has over a section leaves it for `n`, so the train
+   * isn't on its way from there. Only for the train that came into `n`: one that overran its signal
+   * has authority up to it, and none over the section past it (milestone 7, T1: seed 901 of chaos
+   * `heavy` on Little Railway, b1 past S3, its tail in BT6, where a lie ended).
+   */
+  function runsTo(train: TrainAuthority | undefined, id: SectionId, n: SectionId): boolean {
+    const steps = train?.steps.filter((s) => s.section === id) ?? [];
+    if (steps.length === 0 || buffered.has(n)) return false;
+    const ends = layout.sections.find((s) => s.id === id)?.ends ?? [];
+    const shared = new Set((links.get(id) ?? []).filter((l) => l.to === n).map((l) => l.joint));
+    return steps.every((s) => {
+      const by = s.direction === 'up' ? ends[1] : ends[0];
+      return by !== undefined && shared.has(by);
+    });
+  }
+
+  /** The lapsed stops whose section doesn't read clear yet: its clearing is their cause gone. */
+  function stopsWithCause(state: AreaState): AreaState {
+    const gone = Object.entries(state.lapsedStops).filter(
+      ([, { cause }]) => 'section' in cause && reads(state, cause.section) === false,
+    );
+    return gone.length === 0
+      ? state
+      : { ...state, lapsedStops: gone.reduce((s, [t]) => without(s, t), state.lapsedStops) };
   }
 
   /**

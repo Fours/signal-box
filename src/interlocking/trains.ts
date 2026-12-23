@@ -80,7 +80,7 @@ function registered(
   const berth = model.berths.get(signal);
   if (berth === undefined) return state;
   const version = state.authorityVersion + 1;
-  return withTrain({ ...state, authorityVersion: version }, train, {
+  return takenUp({ ...state, authorityVersion: version }, train, {
     version,
     routes: [],
     steps: [berth],
@@ -105,7 +105,7 @@ function onApproach(
   );
   if (steps.length === 0) return state;
   const version = state.authorityVersion + 1;
-  const registeredHere = withTrain({ ...state, authorityVersion: version }, train, {
+  const registeredHere = takenUp({ ...state, authorityVersion: version }, train, {
     version,
     routes: [],
     steps,
@@ -139,7 +139,7 @@ function resumed(model: TrainFoldModel, state: AreaState, event: Event<'trainRes
     lock?.setting === event.setting && lock.phase === 'approachLocked'
       ? { ...state.routes, [event.route]: { ...lock, phase: 'releasing' as const } }
       : state.routes;
-  return withTrain({ ...state, routes, authorityVersion: version }, event.train, {
+  return takenUp({ ...state, routes, authorityVersion: version }, event.train, {
     version,
     routes: [{ route: event.route, setting: event.setting }],
     steps: steps.slice(at),
@@ -262,11 +262,31 @@ function emergency(
     : emergencyLifted(state, event);
 }
 
-/** A lapsed authority, if it's still the one the train has: the train is let go. */
+/**
+ * A lapsed authority, if it's still the one the train has: the train is let go. Not its stop for a
+ * section that went occupied ahead of it: the train may be standing in that section, short of what
+ * is in it, and taken up there again it would be sent on into it (milestone 7, T1: seed 756 of
+ * `heavy` on Little Railway, b1 stopped 9 m short of an obstruction in BT4, its radio cut until
+ * its authority lapsed, then registered at S4 and given S4-S3).
+ */
 function lapsed(state: AreaState, event: Event<'authorityLapsed'>): AreaState {
-  return state.trains[event.train]?.version === event.version
-    ? withoutTrain(state, event.train)
-    : state;
+  const train = state.trains[event.train];
+  if (train?.version !== event.version) return state;
+  const left = withoutTrain(state, event.train);
+  const stop = train.emergency;
+  return stop !== undefined && 'section' in stop.cause && stop.cause.why === 'occupied'
+    ? { ...left, lapsedStops: { ...left.lapsedStops, [event.train]: stop } }
+    : left;
+}
+
+/** A train taken up, with its new authority: under the stop its last one lapsed under, if any. */
+function takenUp(state: AreaState, id: TrainId, train: TrainAuthority): AreaState {
+  const emergency = state.lapsedStops[id];
+  if (emergency === undefined) return withTrain(state, id, train);
+  const lapsedStops = Object.fromEntries(
+    Object.entries(state.lapsedStops).filter(([t]) => t !== id),
+  );
+  return withTrain({ ...state, lapsedStops }, id, { ...train, emergency });
 }
 
 /** The train holds its shortened authority, so what it replaced is let go. */
