@@ -272,6 +272,8 @@ function areaLine(event: InterlockingEvent, before: AreaState, starts: number): 
       return `suspects ${event.section} (${event.why}${event.train === undefined ? '' : `, ${event.train}`}): it counts as occupied`;
     case 'suspicionCleared':
       return `believes ${event.section} again (${event.why})`;
+    case 'trainSeenIn':
+      return `hears ${event.train} in ${event.section}, which it had taken for one nothing came into`;
     case 'fringeLocked':
       return `locks ${event.by}'s overlap for route ${event.route}`;
     case 'fringeReleased':
