@@ -13,6 +13,8 @@ export default tseslint.config(
       'site/cluster/dist/',
       'test-results/',
       'playwright-report/',
+      'mutation/',
+      '.stryker-tmp/',
     ],
   },
   js.configs.recommended,

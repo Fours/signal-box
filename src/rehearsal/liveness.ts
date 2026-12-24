@@ -36,6 +36,7 @@ import {
   type AreaBeliefs,
   type Timeline,
 } from './areas.js';
+import { causesOf, type Causes } from './causes.js';
 import { streamEvents } from './journal.js';
 import { plantRecords, railwayOf } from './notes.js';
 import { sorted, type RailwayInvariant, type RailwayViolation } from './violations.js';
@@ -352,55 +353,64 @@ const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 /**
  * The sections an area suspected from before `healed`, when the faults ended, until `time`
  * without a break, each as `section (since s)`: a suspicion that outlasted the faults, which only a
- * signaller examining the line could clear (milestone 5's open question 3, decision 0023).
+ * signaller examining the line could clear (milestone 5's open question 3, decision 0023). Only
+ * one a fault could have begun: an area that suspects a section for nothing has a bug (0034).
  */
 export function suspicionOutlasting(
   beliefs: ReadonlyMap<string, AreaBeliefs>,
   healed: number,
   time: number,
+  causes: Causes,
 ): string[] {
-  return outlastingIn(
-    [...beliefs.values()].map((b) => [b.suspect, heardBy(b, healed)] as const),
-    time,
-  );
+  return [...beliefs.values()]
+    .flatMap((b) =>
+      outlastingIn(b.suspect, heardBy(b, healed), time, (s, at) => causes.suspicion(b, s, at)),
+    )
+    .sort();
 }
 
 /**
  * The points an area held out of correspondence from before `healed` until `time` without a break,
  * each as `points (since s)`: points no route has thrown the other way since, which only a
- * signaller swinging them could prove (milestone 5, T5, and decision 0010).
+ * signaller swinging them could prove (milestone 5, T5, and decision 0010). Only points a fault
+ * was on as they were lost (0034).
  */
 export function correspondenceOutlasting(
   beliefs: ReadonlyMap<string, AreaBeliefs>,
   healed: number,
   time: number,
+  causes: Causes,
 ): string[] {
-  return outlastingIn(
-    [...beliefs.values()].map((b) => [b.lostPoints, heardBy(b, healed)] as const),
-    time,
-  );
+  return [...beliefs.values()]
+    .flatMap((b) =>
+      outlastingIn(b.lostPoints, heardBy(b, healed), time, (p, at) => causes.points(b, p, at)),
+    )
+    .sort();
 }
 
 /**
  * The trains an area held under an emergency stop for a section from before `healed` until
  * `time` without a break, each with the section: a stop whose cause the train may stand in, which
- * only a signaller examining the line could lift (milestone 5, T6, and decision 0025).
+ * only a signaller examining the line could lift (milestone 5, T6, and decision 0025). Only a stop
+ * for a section that something but the train itself could have made read occupied (0034).
  */
 export function stopsOutlasting(
   beliefs: ReadonlyMap<string, AreaBeliefs>,
   healed: number,
   time: number,
+  causes: Causes,
 ): Map<TrainId, { readonly section: SectionId; readonly since: number }> {
   const found = new Map<TrainId, { section: SectionId; since: number }>();
-  for (const { stops } of beliefs.values()) {
-    for (const [train, timeline] of stops) {
+  for (const area of beliefs.values()) {
+    for (const [train, timeline] of area.stops) {
       const section = valueAt(timeline, healed);
       if (section === null || valueAt(timeline, time) !== section) continue;
       if (timeline.changes.some((c) => c.time > healed && c.time <= time && c.value !== section)) {
         continue;
       }
-      const since = timeline.changes.findLast((c) => c.time <= healed && c.value === section);
-      found.set(train, { section, since: since?.time ?? 0 });
+      const began = timeline.changes.findLast((c) => c.time <= healed && c.value === section);
+      const since = began?.time ?? 0;
+      if (causes.occupied(area, section, train, since)) found.set(train, { section, since });
     }
   }
   return found;
@@ -421,22 +431,22 @@ function heardBy(beliefs: AreaBeliefs, healed: number): number {
 }
 
 /**
- * The ids true in a timeline from before an area could hear the faults end, as `heardBy` says,
- * until `time` without a break.
+ * The ids true in an area's timelines from `by`, when it could first hear the faults end, as
+ * `heardBy` says, until `time` without a break, and that something could have caused as they began.
  */
 function outlastingIn(
-  timelines: readonly (readonly [ReadonlyMap<string, Timeline<boolean>>, number])[],
+  timelines: ReadonlyMap<string, Timeline<boolean>>,
+  by: number,
   time: number,
+  caused: (id: string, at: number) => boolean,
 ): string[] {
   const found: string[] = [];
-  for (const [map, by] of timelines) {
-    const heard = Math.min(by, time);
-    for (const [section, timeline] of map) {
-      if (!valueAt(timeline, heard) || !valueAt(timeline, time)) continue;
-      if (timeline.changes.some((c) => c.time > heard && c.time <= time && !c.value)) continue;
-      const since = timeline.changes.findLast((c) => c.time <= heard && c.value)?.time ?? 0;
-      found.push(`${section} (since ${seconds(since)})`);
-    }
+  const heard = Math.min(by, time);
+  for (const [id, timeline] of timelines) {
+    if (!valueAt(timeline, heard) || !valueAt(timeline, time)) continue;
+    if (timeline.changes.some((c) => c.time > heard && c.time <= time && !c.value)) continue;
+    const since = timeline.changes.findLast((c) => c.time <= heard && c.value)?.time ?? 0;
+    if (caused(id, since)) found.push(`${id} (since ${seconds(since)})`);
   }
   return found.sort();
 }
@@ -473,9 +483,9 @@ function standingStill(
     about: { trains: [...trains], ...(sections.length > 0 ? { sections } : {}) },
   };
   const standing = on.filter((t) => !(heads.get(t) as { moved: boolean }).moved);
-  const stands = whyStanding(records, standing, heads, approaches, time);
-  if (stands !== undefined) return { ...violation, expected: stands };
   const doubted = outlasting();
+  const stands = whyStanding(records, standing, heads, approaches, doubted.causes, time);
+  if (stands !== undefined) return { ...violation, expected: stands };
   // A train standing under a stop for the section its head is in, by the plant's record.
   const under = standing
     .map((t) => {
@@ -498,13 +508,15 @@ const pronouns = (trains: readonly TrainId[]) =>
 
 /**
  * Why trains standing still are expected to: the plant stopped one for good, one overran its
- * authority, or one stands where no signal's approach reaches. Undefined if none does.
+ * authority, or one stands where no signal's approach reaches, left there by a stop or a lapse that
+ * something could have caused (0034). Undefined if none does.
  */
 function whyStanding(
   records: readonly PlantRecord[],
   standing: readonly TrainId[],
   heads: ReturnType<typeof headsAt>,
   approaches: ReadonlySet<string>,
+  causes: Causes,
   time: number,
 ): string | undefined {
   const wrecked = standing.filter((t) => stoppedForGood(records, t, time));
@@ -515,7 +527,8 @@ function whyStanding(
   const overran = standing.filter((t) => heads.get(t)?.overran === true);
   const stranded = standing.filter((t) => {
     const h = heads.get(t) as { head: Step; overran: boolean };
-    return !h.overran && !approaches.has(`${h.head.section}|${h.head.direction}`);
+    if (h.overran || approaches.has(`${h.head.section}|${h.head.direction}`)) return false;
+    return causes.stranded(t, time);
   });
   const o = pronouns(overran);
   const n = pronouns(stranded);
@@ -548,11 +561,23 @@ function stoppedForGood(records: readonly PlantRecord[], train: TrainId, time: n
   );
 }
 
+/** What the areas believed in a run, and what could have caused it. */
+interface Known {
+  readonly beliefs: ReadonlyMap<string, AreaBeliefs>;
+  readonly causes: Causes;
+}
+
+function knownOf(layout: Layout, history: History, planted: PlantedBug | undefined): Known {
+  const beliefs = areaBeliefs(layout, history, planted);
+  return { beliefs, causes: causesOf(layout, history, beliefs) };
+}
+
 /** What an area still doubted from before the faults ended, for `doubtsOutlasting`. */
 interface Outlasting {
   readonly suspect: readonly string[];
   readonly lost: readonly string[];
   readonly stops: ReadonlyMap<TrainId, { readonly section: SectionId; readonly since: number }>;
+  readonly causes: Causes;
 }
 
 /**
@@ -594,7 +619,8 @@ function doubtsOutlasting({
  * train stands where no signal's approach reaches, and so can't register again until a signaller
  * moves it (decision 0011), is `expected`, as is one in which an area still suspects a section it
  * suspected before the faults ended (decision 0023), or still holds points out of correspondence
- * that it held so before they ended (decision 0010). A run cut short before a spell's time is up has
+ * that it held so before they ended (decision 0010). Each only if a fault on the record could have
+ * begun it, so an area that doubts for nothing is still found (decision 0034). A run cut short before a spell's time is up has
  * nothing to judge for it.
  * @throws RangeError for a `withinMs` that isn't a positive whole number.
  */
@@ -632,13 +658,15 @@ export function timetableRecovers(
       }
       const remaining = remainingAt(plan, progress, startsAt);
       const found: RailwayViolation[] = [];
-      let beliefs: ReadonlyMap<string, AreaBeliefs> | undefined;
+      let known: Known | undefined;
       const outlasting = (time: number) => () => {
-        beliefs ??= areaBeliefs(layout, history, options.planted);
+        known ??= knownOf(layout, history, options.planted);
+        const { beliefs, causes } = known;
         return {
-          suspect: suspicionOutlasting(beliefs, healed, time),
-          lost: correspondenceOutlasting(beliefs, healed, time),
-          stops: stopsOutlasting(beliefs, healed, time),
+          suspect: suspicionOutlasting(beliefs, healed, time, causes),
+          lost: correspondenceOutlasting(beliefs, healed, time, causes),
+          stops: stopsOutlasting(beliefs, healed, time, causes),
+          causes,
         };
       };
       const dues = [...duesOf(plan, startsAt).values()];
@@ -809,13 +837,16 @@ function suspectHolding(
   end: number,
 ): (area: string, locked: readonly SectionId[]) => string | undefined {
   const healed = healedAt(history);
-  let beliefs: ReadonlyMap<string, AreaBeliefs> | undefined;
+  let known: Known | undefined;
   return (area, locked) => {
-    beliefs ??= areaBeliefs(layout, history, planted);
+    known ??= knownOf(layout, history, planted);
+    const { beliefs, causes } = known;
     const b = beliefs.get(area);
     if (b === undefined) return undefined;
-    const suspect = [...b.suspect].filter(([s]) => locked.includes(s));
-    const outlasting = outlastingIn([[new Map(suspect), heardBy(b, healed)]], end);
+    const suspect = new Map([...b.suspect].filter(([s]) => locked.includes(s)));
+    const outlasting = outlastingIn(suspect, heardBy(b, healed), end, (s, at) =>
+      causes.suspicion(b, s, at),
+    );
     if (outlasting.length === 0) return undefined;
     const one = outlasting.length === 1;
     return `${outlasting.join(', ')} ${one ? 'was' : 'were'} still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)`;
@@ -829,8 +860,9 @@ function suspectHolding(
  * area's and the dispatcher's events are folded with their own `onEvent`. A route held under a
  * train that overran, standing in it until a signaller sends it on, is `expected`, as its
  * standstill is (T8's hunt), and so is one over a section its area still suspects from before the
- * faults ended, which only a signaller examining the line could clear (decision 0023). An overlap
- * held for a neighbour's route is `expected` as the neighbour's holding that route is.
+ * faults ended, which only a signaller examining the line could clear (decision 0023), if a fault
+ * on the record could have begun the suspicion (decision 0034). An overlap held for a neighbour's
+ * route is `expected` as the neighbour's holding that route is.
  */
 export function noRoutesLeftLocked(
   layout: Layout,

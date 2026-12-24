@@ -105,8 +105,6 @@ export interface AreaBeliefs {
    * section that went occupied, and null otherwise (milestone 5, T6; decision 0025).
    */
   readonly stops: ReadonlyMap<TrainId, Timeline<SectionId | null>>;
-  /** Whether it knew each train: held authority for it, by its journal. */
-  knew(train: TrainId): Timeline<boolean>;
 }
 
 /** Records `value` at `time` if it differs from the timeline's last. */
@@ -195,7 +193,6 @@ export function areaBeliefs(
         { initial: outOfCorrespondence(state, id), changes: [] },
       ]),
     );
-    const known = new Map<TrainId, Mutable<boolean>>();
     const stops = new Map<TrainId, Mutable<SectionId | null>>();
     const recordSections = (state: AreaState, time: number): void => {
       for (const [id, belief] of Object.entries(state.sections)) {
@@ -219,12 +216,7 @@ export function areaBeliefs(
         const l = lostPoints.get(id);
         if (l !== undefined) push(l, time, outOfCorrespondence(state, id));
       }
-      const now = new Set(Object.keys(state.trains));
-      for (const train of now) {
-        if (!known.has(train)) known.set(train, { initial: false, changes: [] });
-      }
-      for (const [train, timeline] of known) push(timeline, time, now.has(train));
-      for (const train of [...now, ...Object.keys(state.lapsedStops)]) {
+      for (const train of [...Object.keys(state.trains), ...Object.keys(state.lapsedStops)]) {
         if (stoppedFor(state, train) !== null && !stops.has(train)) {
           stops.set(train, { initial: null, changes: [] });
         }
@@ -243,7 +235,6 @@ export function areaBeliefs(
       state = model.onEvent(state, event);
       record(state, time);
     }
-    const never: Timeline<boolean> = { initial: false, changes: [] };
     beliefs.set(area, {
       area,
       ran: events.length > 0,
@@ -259,7 +250,6 @@ export function areaBeliefs(
       detected,
       lostPoints,
       stops,
-      knew: (train) => known.get(train) ?? never,
     });
   }
   return beliefs;

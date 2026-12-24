@@ -1,0 +1,35 @@
+name: Mutation
+
+# Mutation testing on the interlocking's rules and on the invariants (milestone 7, T7; decision
+# 0034), on demand only: it takes longer than the rest of CI together. Start it from the Actions tab,
+# or with `gh workflow run mutate.yml`. It fails when a target scores below its floor in
+# scripts/mutate.ts, and keeps Stryker's HTML and JSON reports as the run's artifact. The third
+# question, whether the hunt would have noticed, is npm run mutate:railway, run by hand.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [rules, invariants]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run mutate -- --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-${{ matrix.target }}
+          path: mutation/
+          if-no-files-found: ignore

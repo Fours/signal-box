@@ -1,7 +1,7 @@
 // Milestone 5, T2: the lies on the plant's record, each with the stretches it hid something, read
 // back from the plant's `fault` and `hiding` entries. T3: `liesNoticed`, which judges each stretch
 // against what the lie's area believed. T4: what it suspected, too. T8: not while its area was away.
-import type { History, HistoryEntry } from '@kylewillett/troupe/rehearsal';
+import type { HistoryEntry } from '@kylewillett/troupe/rehearsal';
 import { describe, expect, it } from 'vitest';
 import type { Indication } from '../../src/field/index.js';
 import { areaStreamId } from '../../src/interlocking/index.js';
@@ -11,13 +11,14 @@ import {
   isLie,
   LIE_FAULT_KINDS,
   LIE_KINDS,
+  liesJudged,
   liesNoticed,
   liesOf,
   noticeMsOf,
 } from '../../src/rehearsal/index.js';
 import { timetable } from '../dispatcher/helpers.js';
 import { setup, train } from '../plant/helpers.js';
-import { history, left, placed, type Append } from './histories.js';
+import { history, left, placed, withEntries, type Append } from './histories.js';
 
 describe('liesOf', () => {
   it('lists the lies, and no other fault, in the order they began', () => {
@@ -197,6 +198,51 @@ describe('liesNoticed', () => {
     expect(check(lie(), [before, up]).map((v) => v.time)).toEqual([5_000]);
   });
 
+  it('judges a lie on its own time, whatever the area did before it or after', () => {
+    // Away or reading its section occupied, but only after its time was up, and a start before.
+    const cut = (time: number, ms: number): HistoryEntry => ({
+      kind: 'fault',
+      time,
+      index: 0,
+      phase: 'begin',
+      fault: { at: time, pause: 'node-1', ms },
+    });
+    const times = (to: number, appends: Append[], entries: HistoryEntry[] = []) =>
+      invariant
+        .check(withEntries(history({ records: lie(to), appends }), entries))
+        .map((v) => v.time);
+    expect(times(20_000, [startedAt(500)], [cut(8_000, 1_000)])).toEqual([5_000]);
+    expect(times(20_000, [startedAt(500), startedAt(1_000)])).toEqual([5_000]);
+    // Back from a cut at 4 s and started again at 5 s, it has until 8 s.
+    expect(times(20_000, [startedAt(500), startedAt(5_000)], [cut(3_000, 1_000)])).toEqual([8_000]);
+    // Its time is up the moment the lie stops hiding, or it starts again: the first still counts.
+    expect(times(5_000, [startedAt(500)])).toEqual([5_000]);
+    expect(times(20_000, [startedAt(500), startedAt(5_000)])).toEqual([8_000]);
+    // Hearing its field for the first time at 4 s, the section was unknown to it until then.
+    expect(times(20_000, [{ ...up, time: 4_000 }])).toEqual([7_000]);
+    // The section reading occupied for a while on the detector that lies is no time away.
+    const reads = (time: number, occupied: boolean) =>
+      indicated(time, { kind: 'section', id: 'J_T2', occupied });
+    expect(times(20_000, [startedAt(500), reads(3_000, true), reads(3_500, false)])).toEqual([
+      5_000,
+    ]);
+  });
+
+  it('puts what noticed a lie in time order, by the suspicion and the other detector alike', () => {
+    const suspect: Append = {
+      time: 6_000,
+      stream: junction,
+      events: [{ type: 'sectionSuspect', section: 'J_T2', why: 'report', train: 'u1' }],
+    };
+    expect(check(lie(), [up, counter(1_500, true), suspect])).toEqual([]);
+  });
+
+  it('counts a lie in an area that never ran as not judged', () => {
+    const judged = liesJudged(layout, { noticeMs: noticeMsOf('site') });
+    expect(judged(history({ records: lie() })).map((j) => j.judged)).toEqual([false]);
+    expect(judged(history({ records: lie(), appends: [up] })).map((j) => j.judged)).toEqual([true]);
+  });
+
   it('judges points detected where they do not lie, noticed once they read undetected', () => {
     const stuck: PlantRecord[] = [
       begin(1_000, 1, { kind: 'detectionStuck', points: 'J_P1', position: 'normal' }),
@@ -265,6 +311,11 @@ describe('liesNoticed', () => {
     ]);
     expect(check(obstruction(4_500), [up])[0]?.about.trains).toBeUndefined();
     expect(check(obstruction(2_000), [up])[0]?.about.trains).toEqual(['u1']);
+    // One there as the clock began is named though it has left since, even at that moment.
+    for (const off of [2_000, 4_000]) {
+      const passing = [...obstruction(2_000), left(off, 'u1', 'J_T2')].sort((a, b) => a.at - b.at);
+      expect(check(passing, [up])[0]?.about.trains).toEqual(['u1']);
+    }
     // Nor one gone from it before its clock began, the area having started since: milestone 7's T1,
     // seed 143 of heavy on Little Railway, b1 gone 14 s and an obstruction left there.
     const gone = [...obstruction(2_000), left(3_000, 'u1', 'J_T2')].sort((a, b) => a.at - b.at);
@@ -274,15 +325,10 @@ describe('liesNoticed', () => {
 
   describe('while its area is away (T8)', () => {
     // The junction journals on node-1, so that's the node it runs on. Its lie runs from 2 s.
+    // Started before the lie: begun before an area's first `started`, a lie is judged from that
+    // start, whatever took the area away until then.
+    const running = startedAt(500);
     const restarted = startedAt;
-    /** A history with entries put in at their times, as Rehearsal writes them, before its journal. */
-    const withEntries = (h: History, entries: readonly HistoryEntry[]): History => {
-      const [run, ...rest] = h;
-      const journal = rest.filter((e) => e.kind === 'journal');
-      const timed = [...rest.filter((e) => e.kind !== 'journal'), ...entries];
-      timed.sort((a, b) => a.time - b.time);
-      return [run as HistoryEntry, ...timed, ...journal];
-    };
     const judge = (records: PlantRecord[], appends: Append[], entries: HistoryEntry[]) =>
       invariant.check(withEntries(history({ records, appends }), entries)).map((v) => v.time);
     const fault = (time: number, f: Record<string, unknown>): HistoryEntry =>
@@ -320,16 +366,16 @@ describe('liesNoticed', () => {
         why: 'killed',
       };
       // Back at 8 s: noticed by 11 s, or not.
-      expect(judge(lie(10_500), [up, restarted(8_000)], [stop])).toEqual([]);
-      expect(judge(lie(11_500), [up, restarted(8_000)], [stop])).toEqual([11_000]);
+      expect(judge(lie(10_500), [running, restarted(8_000)], [stop])).toEqual([]);
+      expect(judge(lie(11_500), [running, restarted(8_000)], [stop])).toEqual([11_000]);
       // Another node's stop is nothing to the junction.
-      expect(judge(lie(), [up], [{ ...stop, node: 'node-2' }])).toEqual([5_000]);
+      expect(judge(lie(), [running], [{ ...stop, node: 'node-2' }])).toEqual([5_000]);
     });
 
     it('and from its actor failing, stopping, or waiting on an append whose reply was lost', () => {
       for (const gone of [event(2_500, 'failed'), event(2_500, 'stopped'), lost]) {
-        expect(judge(lie(10_500), [up, restarted(8_000)], [gone])).toEqual([]);
-        expect(judge(lie(11_500), [up, restarted(8_000)], [gone])).toEqual([11_000]);
+        expect(judge(lie(10_500), [running, restarted(8_000)], [gone])).toEqual([]);
+        expect(judge(lie(11_500), [running, restarted(8_000)], [gone])).toEqual([11_000]);
       }
       // Another area's actor, or an append to another stream, is nothing to it.
       const single = { ...event(2_500, 'failed') } as HistoryEntry & { event: object };
@@ -337,8 +383,10 @@ describe('liesNoticed', () => {
         ...single,
         event: { ...single.event, path: '/system/sharding/area/9/single' },
       };
-      expect(judge(lie(), [up], [other as HistoryEntry])).toEqual([5_000]);
-      expect(judge(lie(), [up], [{ ...lost, target: 'area-network-single@1+1' }])).toEqual([5_000]);
+      expect(judge(lie(), [running], [other as HistoryEntry])).toEqual([5_000]);
+      expect(judge(lie(), [running], [{ ...lost, target: 'area-network-single@1+1' }])).toEqual([
+        5_000,
+      ]);
     });
 
     it('and as a fault that cut it off ends: its node or the plant’s paused, cut or its disk hung or slow', () => {
@@ -361,8 +409,8 @@ describe('liesNoticed', () => {
       for (const cut of cuts) {
         // Cut off from 1.5 s for 4 s: the clock starts at 5.5 s.
         const from = [fault(1_500, { ...cut, ms: 4_000 })];
-        expect(judge(lie(8_000), [up], from)).toEqual([]);
-        expect(judge(lie(9_000), [up], from)).toEqual([8_500]);
+        expect(judge(lie(8_000), [running], from)).toEqual([]);
+        expect(judge(lie(9_000), [running], from)).toEqual([8_500]);
       }
       // A one-way partition from the area to the plant leaves it hearing the field; another node's
       // faults are nothing to it.
@@ -372,15 +420,15 @@ describe('liesNoticed', () => {
         { disk: 'hang', node: 'node-2' },
         { partition: [['node-2'], ['node-1', 'plant']] },
       ]) {
-        expect(judge(lie(), [up], [fault(1_500, { ...cut, ms: 4_000 })])).toEqual([5_000]);
+        expect(judge(lie(), [running], [fault(1_500, { ...cut, ms: 4_000 })])).toEqual([5_000]);
       }
       // Under way as the area started on its node, it cuts it off as surely (T8's last round:
       // seed 4881 of lies, the junction started on node-1 inside a partition from the plant).
       const before = [fault(200, { partition: [['plant'], ['node-1', 'node-2']], ms: 5_300 })];
-      expect(judge(lie(8_000), [up], before)).toEqual([]);
-      expect(judge(lie(9_000), [up], before)).toEqual([8_500]);
+      expect(judge(lie(8_000), [running], before)).toEqual([]);
+      expect(judge(lie(9_000), [running], before)).toEqual([8_500]);
       // Over by then, it's nothing to it.
-      expect(judge(lie(), [up], [fault(100, { pause: 'node-1', ms: 300 })])).toEqual([5_000]);
+      expect(judge(lie(), [running], [fault(100, { pause: 'node-1', ms: 300 })])).toEqual([5_000]);
     });
 
     it('and as a one-way cut from it to the plant ends, if it follows straight on from one away', () => {
@@ -388,20 +436,34 @@ describe('liesNoticed', () => {
       // cut that followed kept its new one from reaching the plant (T8).
       const both = fault(1_000, { partition: [['plant'], ['node-1']], ms: 2_000 });
       const oneWay = fault(3_000, { partition: [['node-1'], ['plant']], oneWay: true, ms: 3_000 });
-      expect(judge(lie(8_500), [up], [both, oneWay])).toEqual([]);
-      expect(judge(lie(9_500), [up], [both, oneWay])).toEqual([9_000]);
+      expect(judge(lie(8_500), [running], [both, oneWay])).toEqual([]);
+      expect(judge(lie(9_500), [running], [both, oneWay])).toEqual([9_000]);
       // On its own, or after a break, it leaves the area hearing the field.
       const later = {
         ...oneWay,
         time: 3_500,
         fault: { ...(oneWay as { fault: object }).fault, at: 3_500 },
       };
-      expect(judge(lie(), [up], [oneWay])).toEqual([5_000]);
-      expect(judge(lie(9_500), [up], [both, later as HistoryEntry])).toEqual([6_000]);
+      expect(judge(lie(), [running], [oneWay])).toEqual([5_000]);
+      expect(judge(lie(9_500), [running], [both, later as HistoryEntry])).toEqual([6_000]);
+    });
+
+    it('and from the last of its times away and blind, whichever kind that was', () => {
+      // It loses the section from 2.5 to 2.9 s, then its node is paused from 4 to 5 s: judged from
+      // 5 s, though the record of its being away comes before that of what it couldn't see.
+      const loses: Append = {
+        time: 2_500,
+        stream: junction,
+        events: [{ type: 'indicationsLost', ids: ['J_T2'] }],
+      };
+      const appends = [running, loses, { ...up, time: 2_900 }];
+      const paused = [fault(4_000, { pause: 'node-1', ms: 1_000 })];
+      expect(judge(lie(), appends, paused)).toEqual([8_000]);
+      expect(judge(lie(7_500), appends, paused)).toEqual([]);
     });
 
     it('lists the stretches in its beliefs', () => {
-      const h = withEntries(history({ records: lie(), appends: [up, restarted(8_000)] }), [
+      const h = withEntries(history({ records: lie(), appends: [running, restarted(8_000)] }), [
         fault(1_000, { pause: 'node-1', ms: 500 }),
         { kind: 'stop', time: 2_500, node: 'node-1', inc: 0, why: 'exited' },
       ]);
@@ -410,7 +472,7 @@ describe('liesNoticed', () => {
         { from: 2_500, to: 8_000 },
       ]);
       // Gone for good, with no start after.
-      const never = withEntries(history({ records: lie(), appends: [up] }), [
+      const never = withEntries(history({ records: lie(), appends: [running] }), [
         event(2_500, 'failed'),
       ]);
       expect(areaBeliefs(layout, never).get('junction')?.away).toEqual([{ from: 2_500, to: null }]);

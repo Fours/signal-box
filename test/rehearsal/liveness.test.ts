@@ -28,6 +28,8 @@ import {
   incident,
   occupancy,
   placed,
+  railwayFault,
+  vanishes,
   UNUSED,
   type Append,
 } from './histories.js';
@@ -123,14 +125,15 @@ describe('timetableRecovers', () => {
     const suspect: Append = {
       time: 300_000,
       stream: single,
-      events: [{ type: 'sectionSuspect', section: 'L_T4', why: 'vanished' }],
+      events: vanishes('L_T4'),
     };
     const cleared = (time: number): Append => ({
       time,
       stream: single,
       events: [{ type: 'suspicionCleared', section: 'L_T4', why: 'sequence' }],
     });
-    const records = [...trip1.slice(0, 2), until(1_200_000)];
+    const lie = railwayFault(290_000, 'begin', 1, { kind: 'trackCircuitClear', section: 'L_T4' });
+    const records = [...trip1.slice(0, 2), lie, until(1_200_000)];
     const judged = (appends: Append[]) =>
       recovers.check(history({ records, appends, extra: [healed(400_000)] }));
     const found = judged([suspect]);
@@ -156,7 +159,7 @@ describe('timetableRecovers', () => {
     const suspect = (time: number): Append => ({
       time,
       stream: single,
-      events: [{ type: 'sectionSuspect', section: 'L_T4', why: 'vanished' }],
+      events: vanishes('L_T4'),
     });
     const killed: HistoryEntry = {
       kind: 'stop',
@@ -165,7 +168,14 @@ describe('timetableRecovers', () => {
       inc: 0,
       why: 'killed',
     };
-    const records = [...trip1.slice(0, 2), until(1_200_000)];
+    const failed = (at: number, phase: 'begin' | 'end') =>
+      railwayFault(at, phase, 1, { kind: 'trackCircuitFailed', section: 'L_T4' });
+    const records = [
+      ...trip1.slice(0, 2),
+      failed(300_000, 'begin'),
+      failed(399_000, 'end'),
+      until(1_200_000),
+    ];
     // With the kill in time order among the area's appends, as Rehearsal writes it.
     const inOrder = (h: History): History => {
       const [run, ...rest] = h;
@@ -202,7 +212,12 @@ describe('timetableRecovers', () => {
       stream: single,
       events: [{ type: 'started', correspondence: true }],
     };
-    const records = [...trip1.slice(0, 2), until(1_200_000)];
+    const stuck = railwayFault(290_000, 'begin', 1, {
+      kind: 'detectionStuck',
+      points: 'L_P3',
+      position: 'reverse',
+    });
+    const records = [...trip1.slice(0, 2), stuck, until(1_200_000)];
     const judged = (appends: Append[]) =>
       recovers.check(history({ records, appends, extra: [healed(400_000)] }));
     const found = judged([started, at(100_000, 'normal'), at(300_000, 'reverse')]);
@@ -243,7 +258,12 @@ describe('timetableRecovers', () => {
       stream: single,
       events: [{ type: 'emergencyLifted', train: 'u1', version: 3 }],
     };
-    const records = [...trip1.slice(0, 2), until(1_200_000)];
+    const fell = railwayFault(290_000, 'begin', 1, {
+      kind: 'obstruction',
+      section: 'L_T5',
+      offset: 100,
+    });
+    const records = [...trip1.slice(0, 2), fell, until(1_200_000)];
     const judged = (appends: Append[]) =>
       recovers.check(history({ records, appends, extra: [healed(400_000)] }));
     const found = judged([stop(300_000, 'L_T5')]);
@@ -288,8 +308,17 @@ describe('timetableRecovers', () => {
     const stranded = path.find((s) => !approaches.has(`${s.section}|${s.direction}`));
     expect(stranded).toBeDefined();
     const at = stranded ?? { section: '', direction: 'up' as const };
-    const records = [trip1[0] as PlantRecord, entered(50_000, 'u1', at.section, at.direction)];
-    const found = recovers.check(history({ records: [...records, until(1_200_000)] }));
+    // Its radio was cut on the way, so its authority lapsed there.
+    const cut = railwayFault(40_000, 'begin', 1, { kind: 'radioCut', train: 0 }, 'u1');
+    const records = [trip1[0] as PlantRecord, cut, entered(50_000, 'u1', at.section, at.direction)];
+    const lapsed: Append = {
+      time: 100_000,
+      stream: areaStreamId(layout, 'junction'),
+      events: [{ type: 'authorityLapsed', train: 'u1', version: 1 }],
+    };
+    const found = recovers.check(
+      history({ records: [...records, until(1_200_000)], appends: [lapsed] }),
+    );
     expect(found).toHaveLength(1);
     expect(found[0]?.expected).toBe(
       "u1 stands where no signal's approach reaches, so it can't register again until a signaller moves it (decision 0011)",
@@ -494,7 +523,7 @@ describe('noRoutesLeftLocked', () => {
     // as its area restarted, with its radio cut, so the section stayed suspect and its route held.
     const ended = dispatched(4_000, { type: 'workingEnded', working: '1T01' });
     const suspect = (time: number) =>
-      inArea(time, { type: 'sectionSuspect', section: 'J_T3', why: 'vanished', train: 'u1' });
+      inArea(time, { type: 'sectionSuspect', section: 'J_T3', why: 'detectors' });
     const healed = (time: number): HistoryEntry => ({
       kind: 'fault',
       time,
@@ -502,8 +531,17 @@ describe('noRoutesLeftLocked', () => {
       phase: 'end',
       fault: { at: 0, pause: 'node-1', ms: time },
     });
+    const lies = ['J_T3', 'J_T12'].map((section, i) =>
+      railwayFault(1_900, 'begin', i, { kind: 'trackCircuitClear', section }),
+    );
     const judge = (appends: Append[], at: number) =>
-      invariant.check(history({ appends: [started, set, ...appends, ended], extra: [healed(at)] }));
+      invariant.check(
+        history({
+          records: lies,
+          appends: [started, set, ...appends, ended],
+          extra: [healed(at)],
+        }),
+      );
     expect(judge([suspect(2_500)], 3_000)[0]?.expected).toBe(
       'J_T3 (since 2.5 s) was still suspect from before the faults ended, which only a signaller examining the line could clear (decision 0023)',
     );
@@ -511,7 +549,7 @@ describe('noRoutesLeftLocked', () => {
     expect(judge([suspect(2_400)], 2_000)[0]?.expected).toContain('J_T3 (since 2.4 s)');
     // Suspected only after the faults ended, cleared since, or another section: a bug.
     const cleared = inArea(3_500, { type: 'suspicionCleared', section: 'J_T3', why: 'report' });
-    const elsewhere = inArea(2_500, { type: 'sectionSuspect', section: 'J_T12', why: 'vanished' });
+    const elsewhere = inArea(2_500, ...vanishes('J_T12'));
     for (const [appends, at] of [
       [[suspect(2_500)], 1_000],
       [[suspect(2_500), cleared], 3_000],
@@ -562,12 +600,13 @@ describe('noRoutesLeftLocked', () => {
       inSingle(1_000, { type: 'routeSet', route: 'L_S8-L_S2', setting: 1 }),
       inArea(1_000, { type: 'fringeLocked', route: 'L_S8-L_S2', setting: 1, by: 'single' }),
       ...(suspected
-        ? [inSingle(2_000, { type: 'sectionSuspect', section: 'L_T9', why: 'vanished' })]
+        ? [inSingle(2_000, { type: 'sectionSuspect', section: 'L_T9', why: 'detectors' })]
         : []),
     ];
+    const lie = railwayFault(1_900, 'begin', 1, { kind: 'trackCircuitClear', section: 'L_T9' });
     const judged = (appends: Append[]) =>
       invariant
-        .check(history({ appends, extra: [healed] }))
+        .check(history({ records: [lie], appends, extra: [healed] }))
         .map((v) => [v.entity, v.expected !== undefined]);
     expect(judged(held(true))).toEqual([
       [`area/${junction}`, true],

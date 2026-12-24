@@ -1718,14 +1718,16 @@ function onMovingPoints(facts: Facts, v: RailwayViolation): Beyond | undefined {
  * overlap is there for it.
  */
 function lateBraking(facts: Facts, v: RailwayViolation): Beyond | undefined {
-  const [train] = v.about.trains ?? [];
-  if (train === undefined) return undefined;
-  if (v.invariant === 'noOverrun') return brakingLate(facts, train, v.time, '');
-  if (v.invariant !== 'noCollision') return undefined;
+  if (v.invariant === 'noOverrun') {
+    const [train] = v.about.trains ?? [];
+    return train === undefined ? undefined : brakingLate(facts, train, v.time, '');
+  }
   // An obstruction already lying in the section the train overran into, struck there (T8's hunt):
   // the train ran into it on its own fault, and was in it, reading it occupied itself, from then on.
-  const [section] = v.about.sections ?? [];
-  if (section === undefined) return undefined;
+  // Never two trains meeting there, whatever else lay there (milestone 7, T7; decision 0034).
+  const hit = struck(v);
+  if (hit === undefined) return undefined;
+  const { train, section } = hit;
   const o = facts.on.find(
     (s) =>
       s.train === train &&

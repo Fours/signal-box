@@ -5,7 +5,7 @@ import type { CabAuthority } from '../../src/field/index.js';
 import type { DispatcherEvent } from '../../src/dispatcher/index.js';
 import type { InterlockingEvent } from '../../src/interlocking/index.js';
 import type { Direction, PointsPosition, SectionId } from '../../src/layout/index.js';
-import type { Incident, PlantRecord } from '../../src/plant/index.js';
+import type { Incident, PlantRecord, RailwayFault } from '../../src/plant/index.js';
 import { PLANT_NOTE } from '../../src/rehearsal/index.js';
 
 /** The run entry every history starts with: no faults. */
@@ -79,6 +79,15 @@ export function history(parts: HistoryParts): History {
     ...timedEntries,
     ...(journal ? [{ kind: 'journal' as const, time: end, events }] : []),
   ];
+}
+
+/** A history with entries put in at their times, as Rehearsal writes them, before its journal. */
+export function withEntries(h: History, entries: readonly HistoryEntry[]): History {
+  const [run, ...rest] = h;
+  const journal = rest.filter((e) => e.kind === 'journal');
+  const timed = [...rest.filter((e) => e.kind !== 'journal'), ...entries];
+  timed.sort((a, b) => a.time - b.time);
+  return [run as HistoryEntry, ...timed, ...journal];
 }
 
 // The plant's record, entry by entry.
@@ -175,6 +184,22 @@ export const lateBraking = (
   rate,
 });
 
+/** Any other fault of the railway's own beginning or ending, on the train it landed on, if any. */
+export const railwayFault = (
+  at: number,
+  phase: 'begin' | 'end',
+  id: number,
+  fault: RailwayFault,
+  train?: string,
+): PlantRecord => ({
+  at,
+  type: 'fault',
+  id,
+  phase,
+  fault,
+  ...(train === undefined ? {} : { train }),
+});
+
 type IncidentBody = Incident extends infer I
   ? I extends Incident
     ? Omit<I, 'type'>
@@ -222,4 +247,13 @@ export const UNUSED: readonly HistoryEntry[] = [
   },
   { kind: 'invoke', time: 7, op: 0, client: 'c', name: 'x', entity: { type: 'area', id: 'dj' } },
   { kind: 'future', time: 8 } as unknown as HistoryEntry,
+];
+
+/**
+ * A section with no axle counter going clear with nothing to explain it, so its area takes a train
+ * to have vanished.
+ */
+export const vanishes = (section: string): InterlockingEvent[] => [
+  { type: 'indicated', values: [{ kind: 'section', id: section, occupied: false }] },
+  { type: 'sectionSuspect', section, why: 'vanished' },
 ];

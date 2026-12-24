@@ -85,10 +85,11 @@ site/
   cluster/    the page for the real cluster, built for the plant's server and never deployed
   design/     the write-up
 scripts/
-  cluster.ts, cluster-smoke.ts, smoke-checks.ts, cluster-numbers.ts, failover-cost.ts, mutate.ts
+  cluster.ts, cluster-smoke.ts, smoke-checks.ts, cluster-numbers.ts, failover-cost.ts
+  mutate.ts                     do the unit tests notice a broken rule: Stryker, on two targets
+  mutate-railway.ts, railway-sample.ts   would the hunt have: a sample of them, rehearsed
 test/
   multiprocess/  real processes on Postgres: npm run test:cluster
-  mutation/      the rehearsed runs a broken rule is judged on
 ```
 
 - **`cluster/` reaches `src/` only as `signal-box`** and `signal-box/rehearsal`, as `scripts/` and `examples/` do. The fences gain it, with a planted import in `test/lint-fences.test.ts`.
@@ -180,7 +181,7 @@ Stryker, set up as Troupe's 0047 has it: `npm run mutate` through `scripts/mutat
 | Target | What it mutates | Its tests |
 | --- | --- | --- |
 | `rules` | `src/interlocking/`'s pure rules: `authority`, `correspondence`, `emergency`, `fold`, `fringe`, `release`, `suspicion` and `trains`, about 4,300 lines | `test/interlocking/`: 260 tests, 5 s |
-| `invariants` | What a run is judged by, in `src/rehearsal/`: `safety`, `lies`, `journal`, `liveness`, `beyond`, and `areas` and `notes`, which they read through, about 3,900 lines | The rehearsal tests that work on histories built by hand, about 3 s for the six main files |
+| `invariants` | What a run is judged by, in `src/rehearsal/`: `safety`, `lies`, `journal`, `liveness`, `beyond`, and `areas`, `notes` and `causes` (added by T7), which they read through, about 4,500 lines | The rehearsal tests that work on histories built by hand, about 3 s for the six main files |
 
 That's nearly three times the code Troupe mutated, which made 2,321 mutants. So it expects some 6,000, and Troupe's rule, that every survivor is killed or listed with why, may not fit. Survivors are taken in this order:
 
@@ -190,10 +191,10 @@ That's nearly three times the code Troupe mutated, which made 2,321 mutants. So 
 **2. Would the hunt have noticed?** The unit tests know the rules. The invariants know only what must never happen on the railway. So a third target, `railway`, breaks a rule, runs rehearsed runs of the whole cluster, and asks only the invariants. The planted bugs did this by hand, for the rules their author thought of ([milestone 5](milestone-5.md), T7). This does it for a sample nobody chose:
 
 - 300 mutants of `rules`, drawn from a seed, spread over its files by their size, from those that compile and that question 1's tests kill. A mutant no unit test notices is question 1's business.
-- Each runs up to 20 seeds, 10 of `all` and 10 of `lies`, which the sound code passes, and stops at its first violation.
-- Each ends as **caught**, with the invariant that caught it, or **missed**. Every missed one is read, and put down as safe (the railway is only slower or more careful), unreached (the rule matters, but 20 seeds never brought it into play), or a gap in the invariants, which is a finding, and gets fixed.
+- Each runs up to 20 seeds, 10 of `all` and 10 of `lies`, half of each in each mode, which the sound code passes, and stops at its first violation.
+- Each ends as **caught**, with the invariant that caught it; **stopped**, when the run threw, hung or stalled, which anyone hunting would see but no invariant said; or **missed**. Every missed one is read, and put down as safe (the railway is only slower or more careful), unreached (the rule matters, but 20 seeds never brought it into play), or a gap in the invariants, which is a finding, and gets fixed.
 
-The number that comes out isn't a score to push to 100. It says how far to trust a million passing seeds, and the write-up quotes it whichever way it falls.
+The number that comes out isn't a score to push to 100. It says how far to trust 100,000 passing runs, and the write-up quotes it whichever way it falls.
 
 A rehearsed run takes about 2.5 s and peaks at about 330 MB, so `railway` runs with few enough runners to fit the hunt's memory budget ([milestone 4](milestone-4.md), "A memory budget"), and T7 measures it on 20 mutants before drawing 300.
 
@@ -226,8 +227,8 @@ Do these in order. Each one ends with passing tests.
 | T3. The railway as processes | Done | 0eab38b |
 | T4. Docker Compose, and killing a node | Done | 33a3eae |
 | T5. The panel on the real cluster | Done | 390543c |
-| T6. What a failover costs | Done | |
-| T7. Mutation testing | | |
+| T6. What a failover costs | Done | e1992fa |
+| T7. Mutation testing | Done | |
 | T8. The hunt's last round | | |
 | T9. The write-up and the site | | |
 
@@ -387,16 +388,24 @@ Before any process is built, on the in-process network, where it's quick to try:
 
 - `scripts/mutate.ts`, `vitest.mutate.config.ts`, `npm run mutate`, and a workflow run on demand
 - `rules` and `invariants`: a first run recorded before any test is added, then the survivors worked through, wrong-side first
-- `test/mutation/`, and the `railway` target on its sample
+- `scripts/mutate-railway.ts`, `npm run mutate:railway`, and the `railway` target on its sample. The plan had it as a third Stryker target, with its runs in `test/mutation/`. But Stryker can't be told to try exactly the mutants a seed drew, and it says only that one was killed, not which invariant did it
 - Decision record 0034
 
 **Done when:**
 
-- [ ] Both targets' first and last scores are in 0034 by file, with a floor for each that `npm run mutate` fails below.
-- [ ] No survivor that could be wrong-side is left that isn't shown to be equivalent. The rest are counted by class.
-- [ ] The 300 sampled mutants are each down as caught, safe, unreached or a gap, with the count for each invariant that caught one. Every gap is closed, with a test.
-- [ ] Every bug mutation testing found in the rules or the invariants is fixed, and 0034 says what each was.
-- [ ] AGENTS.md says when to run it.
+- [x] Both targets' first and last scores are in 0034 by file, with a floor for each that `npm run mutate` fails below.
+- [x] No survivor that could be wrong-side is left that isn't shown to be equivalent. The rest are counted by class.
+- [x] The 300 sampled mutants are each down as caught, safe, unreached or a gap, with the count for each invariant that caught one. Every gap is closed, with a test.
+- [x] Every bug mutation testing found in the rules or the invariants is fixed, and 0034 says what each was.
+- [x] AGENTS.md says when to run it.
+
+**As built:**
+
+- **The tests notice more than they did:** `rules` went from 79.28 to 95.15 and `invariants` from 70.45 to 88.33, with floors of 95 and 88. 485 mutants are left, read and counted by class in 0034, and none is known to be wrong-side.
+- **The invariants alone caught 89 of 300 broken rules,** or 40 in 100 of those that changed anything in 20 runs. 8 more stopped the run, 41 are safe, and 162 weren't brought to do harm. 84 of the 89 were caught because the railway stopped, not because trains met.
+- **No bug in the interlocking's rules, and three in the judge,** all in what it marks `expected`. A doubt excused a railway standing still whatever began it, or if any fault was near. And two trains meeting could be excused as one train braking late. A doubt must now have a cause on the record, by the new `src/rehearsal/causes.ts`.
+- **Every missed mutant's verdict is in a data file,** beside the outcomes, so anyone can disagree with one.
+- **`railway` doesn't run on GitHub.** It takes 35 minutes on 12 workers here, and it's for when a judge changes. The Mutation workflow runs the other two.
 
 ### T8. The hunt's last round
 
@@ -448,7 +457,7 @@ If a seed fails, it's fixed and the round starts again. The network's 60,000 run
 | 0033. What a failover costs the railway, measured on real processes | T6 |
 | 0034. Mutation testing asks whether the tests notice a broken rule, and whether the invariants would have without them | T7 |
 
-Updates: 0001 (the plant in a process of its own), 0003 (every reading that crosses members, and the shared epoch), 0015 (the plant's member as a process, and joining again on the same railway), 0017 (views from a real cluster), 0021 and 0026 (Little Railway, and the last round), 0025 (how far apart the clocks may be).
+Updates: 0001 (the plant in a process of its own), 0003 (every reading that crosses members, and the shared epoch), 0015 (the plant's member as a process, and joining again on the same railway), 0017 (views from a real cluster), 0019 (what a standstill's excuse must have begun with), 0021 and 0026 (Little Railway, and the last round), 0025 (how far apart the clocks may be).
 
 ## Open questions
 

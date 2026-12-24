@@ -1,0 +1,1217 @@
+{
+  "target": "rules",
+  "score": 95.15,
+  "seconds": 688,
+  "files": [
+    {
+      "file": "src/interlocking/authority.ts",
+      "killed": 633,
+      "timeout": 3,
+      "survived": 7,
+      "noCoverage": 1,
+      "compileError": 314,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 98.75
+    },
+    {
+      "file": "src/interlocking/correspondence.ts",
+      "killed": 50,
+      "timeout": 0,
+      "survived": 4,
+      "noCoverage": 0,
+      "compileError": 61,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 92.59
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "killed": 220,
+      "timeout": 0,
+      "survived": 10,
+      "noCoverage": 2,
+      "compileError": 173,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 94.82
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "killed": 705,
+      "timeout": 7,
+      "survived": 26,
+      "noCoverage": 11,
+      "compileError": 632,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 95.06
+    },
+    {
+      "file": "src/interlocking/fringe.ts",
+      "killed": 100,
+      "timeout": 0,
+      "survived": 3,
+      "noCoverage": 1,
+      "compileError": 47,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 96.15
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "killed": 265,
+      "timeout": 4,
+      "survived": 23,
+      "noCoverage": 3,
+      "compileError": 178,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 91.18
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "killed": 600,
+      "timeout": 4,
+      "survived": 32,
+      "noCoverage": 5,
+      "compileError": 410,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 94.22
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "killed": 150,
+      "timeout": 6,
+      "survived": 10,
+      "noCoverage": 2,
+      "compileError": 196,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 92.85
+    }
+  ],
+  "survivors": [
+    {
+      "file": "src/interlocking/authority.ts",
+      "line": 108,
+      "column": 7,
+      "mutator": "CallExpression",
+      "original": "granted.add(settingKey(route.id, lock.setting));",
+      "replacement": ";"
+    },
+    {
+      "file": "src/interlocking/authority.ts",
+      "line": 136,
+      "column": 52,
+      "mutator": "EqualityOperator",
+      "original": "a < b",
+      "replacement": "a <= b"
+    },
+    {
+      "file": "src/interlocking/authority.ts",
+      "line": 224,
+      "column": 56,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/interlocking/authority.ts",
+      "line": 265,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "at === -1",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/authority.ts",
+      "line": 301,
+      "column": 5,
+      "mutator": "MethodExpression",
+      "original": "model.layout.routeTable .find((r) => r.id === id) ?.overlap?.steps.some((s) => s.section === section)",
+      "replacement": "model.layout.routeTable.find(r => r.id === id)?.overlap?.steps.every(s => s.section === section)"
+    },
+    {
+      "file": "src/interlocking/authority.ts",
+      "line": 446,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "berth === null",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/authority.ts",
+      "line": 795,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "overdue.size === 0",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/authority.ts",
+      "line": 874,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "signal === undefined",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/correspondence.ts",
+      "line": 32,
+      "column": 59,
+      "mutator": "ConditionalExpression",
+      "original": "p.detected === 'none'",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/correspondence.ts",
+      "line": 46,
+      "column": 48,
+      "mutator": "ConditionalExpression",
+      "original": "p.detected === p.thrown",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/correspondence.ts",
+      "line": 129,
+      "column": 28,
+      "mutator": "ConditionalExpression",
+      "original": "p.thrown === to",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/correspondence.ts",
+      "line": 132,
+      "column": 10,
+      "mutator": "ConditionalExpression",
+      "original": "points === state.points",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "line": 87,
+      "column": 18,
+      "mutator": "ConditionalExpression",
+      "original": "first !== undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "line": 114,
+      "column": 68,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "line": 125,
+      "column": 77,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "line": 170,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "!route.steps.some((s) => s.section === ahead.step.section)",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "line": 170,
+      "column": 34,
+      "mutator": "ConditionalExpression",
+      "original": "s.section === ahead.step.section",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "line": 170,
+      "column": 34,
+      "mutator": "EqualityOperator",
+      "original": "s.section === ahead.step.section",
+      "replacement": "s.section !== ahead.step.section"
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "line": 217,
+      "column": 32,
+      "mutator": "ConditionalExpression",
+      "original": "r !== undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "line": 257,
+      "column": 32,
+      "mutator": "ConditionalExpression",
+      "original": "r !== undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "line": 331,
+      "column": 78,
+      "mutator": "BooleanLiteral",
+      "original": "false",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "line": 337,
+      "column": 18,
+      "mutator": "MethodExpression",
+      "original": "train.routes .filter((r) => over(r, all) && isLocked(r))",
+      "replacement": "train.routes"
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "line": 338,
+      "column": 20,
+      "mutator": "ConditionalExpression",
+      "original": "over(r, all) && isLocked(r)",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/emergency.ts",
+      "line": 338,
+      "column": 20,
+      "mutator": "LogicalOperator",
+      "original": "over(r, all) && isLocked(r)",
+      "replacement": "over(r, all) || isLocked(r)"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 134,
+      "column": 26,
+      "mutator": "StringLiteral",
+      "original": "`Layout ${layout.id} has no area ${area}`",
+      "replacement": "``"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 141,
+      "column": 26,
+      "mutator": "MethodExpression",
+      "original": "layout.points.filter((p) => inArea(p.section))",
+      "replacement": "layout.points"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 157,
+      "column": 42,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 165,
+      "column": 22,
+      "mutator": "ConditionalExpression",
+      "original": "a !== undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 166,
+      "column": 14,
+      "mutator": "ConditionalExpression",
+      "original": "own === undefined",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 172,
+      "column": 95,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 212,
+      "column": 12,
+      "mutator": "ConditionalExpression",
+      "original": "after === state",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 469,
+      "column": 53,
+      "mutator": "ConditionalExpression",
+      "original": "v.kind === 'points'",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 469,
+      "column": 75,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 472,
+      "column": 27,
+      "mutator": "ConditionalExpression",
+      "original": "entered[id] !== undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 473,
+      "column": 43,
+      "mutator": "ConditionalExpression",
+      "original": "was === 'unknown'",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 516,
+      "column": 58,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 529,
+      "column": 61,
+      "mutator": "ConditionalExpression",
+      "original": "reads(after, n) === false",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 589,
+      "column": 68,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 602,
+      "column": 12,
+      "mutator": "ConditionalExpression",
+      "original": "gone.length === 0",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 612,
+      "column": 56,
+      "mutator": "BooleanLiteral",
+      "original": "false",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 613,
+      "column": 67,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 669,
+      "column": 12,
+      "mutator": "ConditionalExpression",
+      "original": "routesNow === state.routes",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 750,
+      "column": 45,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 759,
+      "column": 40,
+      "mutator": "ConditionalExpression",
+      "original": "id === p.reverse",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 793,
+      "column": 57,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 793,
+      "column": 90,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 795,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "from === p.reverse",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 806,
+      "column": 13,
+      "mutator": "ConditionalExpression",
+      "original": "back === undefined",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 809,
+      "column": 13,
+      "mutator": "ConditionalExpression",
+      "original": "steps.some((s) => s.section === next)",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 809,
+      "column": 13,
+      "mutator": "MethodExpression",
+      "original": "steps.some((s) => s.section === next)",
+      "replacement": "steps.every(s => s.section === next)"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 809,
+      "column": 24,
+      "mutator": "ArrowFunction",
+      "original": "(s) => s.section === next",
+      "replacement": "() => undefined"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 809,
+      "column": 31,
+      "mutator": "ConditionalExpression",
+      "original": "s.section === next",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 900,
+      "column": 41,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 921,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "pointsNeeded(other)[points.id] !== position",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 1049,
+      "column": 56,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 1082,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "case 'resetAxleCounter': return true;",
+      "replacement": "case 'resetAxleCounter':"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 1083,
+      "column": 16,
+      "mutator": "BooleanLiteral",
+      "original": "true",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 1127,
+      "column": 41,
+      "mutator": "BooleanLiteral",
+      "original": "false",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 1142,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "case 'signal': return false;",
+      "replacement": "case 'signal':"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 1173,
+      "column": 11,
+      "mutator": "MethodExpression",
+      "original": "set .filter(([route]) => lockedBy.includes(route.id))",
+      "replacement": "set"
+    },
+    {
+      "file": "src/interlocking/fold.ts",
+      "line": 1187,
+      "column": 57,
+      "mutator": "ArrayDeclaration",
+      "original": "[id, { occupied: occupancy(state, id) }]",
+      "replacement": "[]"
+    },
+    {
+      "file": "src/interlocking/fringe.ts",
+      "line": 70,
+      "column": 29,
+      "mutator": "ConditionalExpression",
+      "original": "r.route === route",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/fringe.ts",
+      "line": 77,
+      "column": 59,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/fringe.ts",
+      "line": 86,
+      "column": 22,
+      "mutator": "EqualityOperator",
+      "original": "a.route < b.route",
+      "replacement": "a.route <= b.route"
+    },
+    {
+      "file": "src/interlocking/fringe.ts",
+      "line": 119,
+      "column": 34,
+      "mutator": "ConditionalExpression",
+      "original": "now.routes[r.route] !== undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 15,
+      "column": 65,
+      "mutator": "ConditionalExpression",
+      "original": "lock.phase !== 'cleared'",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 109,
+      "column": 47,
+      "mutator": "ConditionalExpression",
+      "original": "s.section === front",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 134,
+      "column": 18,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 168,
+      "column": 11,
+      "mutator": "ConditionalExpression",
+      "original": "!a.routes.some((r) => r.route === route.id && r.setting === setting)",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 168,
+      "column": 33,
+      "mutator": "ConditionalExpression",
+      "original": "r.route === route.id && r.setting === setting",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 168,
+      "column": 33,
+      "mutator": "ConditionalExpression",
+      "original": "r.route === route.id",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 168,
+      "column": 33,
+      "mutator": "LogicalOperator",
+      "original": "r.route === route.id && r.setting === setting",
+      "replacement": "r.route === route.id || r.setting === setting"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 168,
+      "column": 57,
+      "mutator": "ConditionalExpression",
+      "original": "r.setting === setting",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 194,
+      "column": 11,
+      "mutator": "StringLiteral",
+      "original": "'boundary'",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 195,
+      "column": 30,
+      "mutator": "ConditionalExpression",
+      "original": "r.route === route.id && r.setting === setting",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 195,
+      "column": 30,
+      "mutator": "LogicalOperator",
+      "original": "r.route === route.id && r.setting === setting",
+      "replacement": "r.route === route.id || r.setting === setting"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 195,
+      "column": 30,
+      "mutator": "ConditionalExpression",
+      "original": "r.route === route.id",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 195,
+      "column": 54,
+      "mutator": "ConditionalExpression",
+      "original": "r.setting === setting",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 196,
+      "column": 10,
+      "mutator": "MethodExpression",
+      "original": "a.steps.some((s) => s.section === head.section)",
+      "replacement": "a.steps.every(s => s.section === head.section)"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 196,
+      "column": 23,
+      "mutator": "ArrowFunction",
+      "original": "(s) => s.section === head.section",
+      "replacement": "() => undefined"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 196,
+      "column": 30,
+      "mutator": "ConditionalExpression",
+      "original": "s.section === head.section",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 249,
+      "column": 18,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 251,
+      "column": 19,
+      "mutator": "ConditionalExpression",
+      "original": "lock.locked.length < route.steps.length",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 252,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "entered && occupancy(before, front) === 'unknown' && occupancy(after, front) === false",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 252,
+      "column": 95,
+      "mutator": "BlockStatement",
+      "original": "{ return true; }",
+      "replacement": "{}"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 253,
+      "column": 12,
+      "mutator": "BooleanLiteral",
+      "original": "true",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 266,
+      "column": 3,
+      "mutator": "ConditionalExpression",
+      "original": "ahead !== undefined && occupancy(after, section) === true && occupancy(before, ahead) === false && occupancy(after, ahead) === true",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 267,
+      "column": 3,
+      "mutator": "ConditionalExpression",
+      "original": "occupancy(after, section) === true",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 268,
+      "column": 3,
+      "mutator": "ConditionalExpression",
+      "original": "occupancy(before, ahead) === false",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 269,
+      "column": 3,
+      "mutator": "ConditionalExpression",
+      "original": "occupancy(after, ahead) === true",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/release.ts",
+      "line": 277,
+      "column": 46,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 85,
+      "column": 46,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 85,
+      "column": 67,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 118,
+      "column": 49,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 119,
+      "column": 38,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 166,
+      "column": 5,
+      "mutator": "ConditionalExpression",
+      "original": "into.length > 0",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 166,
+      "column": 5,
+      "mutator": "EqualityOperator",
+      "original": "into.length > 0",
+      "replacement": "into.length >= 0"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 167,
+      "column": 5,
+      "mutator": "MethodExpression",
+      "original": "into.every((n) => { const ms = seen.occupiedMs.get(n); return ms !== undefined && ms + slackMs < need; })",
+      "replacement": "into.some(n => { const ms = seen.occupiedMs.get(n); return ms !== undefined && ms + slackMs < need; })"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 195,
+      "column": 49,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 228,
+      "column": 16,
+      "mutator": "ConditionalExpression",
+      "original": "head.section === section",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 277,
+      "column": 40,
+      "mutator": "MethodExpression",
+      "original": "links.some((l) => l.joint === j)",
+      "replacement": "links.every(l => l.joint === j)"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 278,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "edge === undefined",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 297,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "at === -1",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 297,
+      "column": 16,
+      "mutator": "UnaryOperator",
+      "original": "-1",
+      "replacement": "+1"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 316,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "known === undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 318,
+      "column": 5,
+      "mutator": "CallExpression",
+      "original": "tracks.set(model, known);",
+      "replacement": ";"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 349,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "joint === undefined",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 434,
+      "column": 27,
+      "mutator": "ConditionalExpression",
+      "original": "rear !== undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 439,
+      "column": 13,
+      "mutator": "ConditionalExpression",
+      "original": "back.length === 1",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 439,
+      "column": 63,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 554,
+      "column": 61,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 585,
+      "column": 11,
+      "mutator": "ConditionalExpression",
+      "original": "l.joint !== link.joint",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 616,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "now.suspect[section] !== undefined",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 630,
+      "column": 56,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 630,
+      "column": 69,
+      "mutator": "BooleanLiteral",
+      "original": "false",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 634,
+      "column": 11,
+      "mutator": "ConditionalExpression",
+      "original": "own.has(s)",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 676,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "!held.has(s)",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 699,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "other !== null",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 745,
+      "column": 28,
+      "mutator": "UnaryOperator",
+      "original": "-1",
+      "replacement": "+1"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 749,
+      "column": 20,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 796,
+      "column": 20,
+      "mutator": "MethodExpression",
+      "original": "[...reports] .filter(([train, r]) => standingUnderStop(state, { train, speed: r.speed, holds: r.holds ?? -1 }), ) .sort(([a], [b]) => a.localeCompare(b))",
+      "replacement": "[...reports].filter(([train, r]) => standingUnderStop(state, { train, speed: r.speed, holds: r.holds ?? -1 }))"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 798,
+      "column": 75,
+      "mutator": "UnaryOperator",
+      "original": "-1",
+      "replacement": "+1"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 847,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "partners === undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 853,
+      "column": 5,
+      "mutator": "CallExpression",
+      "original": "crossings.set(model, partners);",
+      "replacement": ";"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 908,
+      "column": 9,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 951,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "trackOf(model, report.head.section) !== undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 952,
+      "column": 10,
+      "mutator": "MethodExpression",
+      "original": "[...withPartners(model, on)].filter((s) => reads(state, s) === true).sort()",
+      "replacement": "[...withPartners(model, on)].filter(s => reads(state, s) === true)"
+    },
+    {
+      "file": "src/interlocking/suspicion.ts",
+      "line": 971,
+      "column": 31,
+      "mutator": "ConditionalExpression",
+      "original": "model.planted === 'ignores-reports'",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "line": 139,
+      "column": 40,
+      "mutator": "ConditionalExpression",
+      "original": "lock.phase === 'approachLocked'",
+      "replacement": "true"
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "line": 167,
+      "column": 12,
+      "mutator": "ConditionalExpression",
+      "original": "at === -1",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "line": 167,
+      "column": 19,
+      "mutator": "UnaryOperator",
+      "original": "-1",
+      "replacement": "+1"
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "line": 203,
+      "column": 97,
+      "mutator": "UnaryOperator",
+      "original": "-1",
+      "replacement": "+1"
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "line": 205,
+      "column": 62,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "line": 323,
+      "column": 35,
+      "mutator": "EqualityOperator",
+      "original": "i > 0",
+      "replacement": "i >= 0"
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "line": 324,
+      "column": 53,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "line": 350,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "at === -1",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "line": 358,
+      "column": 30,
+      "mutator": "ConditionalExpression",
+      "original": "replaced !== train.replaced",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "line": 363,
+      "column": 43,
+      "mutator": "ConditionalExpression",
+      "original": "behind.size === 0",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "line": 367,
+      "column": 10,
+      "mutator": "ConditionalExpression",
+      "original": "trains === state.trains",
+      "replacement": "false"
+    },
+    {
+      "file": "src/interlocking/trains.ts",
+      "line": 376,
+      "column": 3,
+      "mutator": "EqualityOperator",
+      "original": "version > state.authorityVersion",
+      "replacement": "version >= state.authorityVersion"
+    }
+  ]
+}

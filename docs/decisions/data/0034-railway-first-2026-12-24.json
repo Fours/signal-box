@@ -1,0 +1,6972 @@
+{
+  "seed": 1,
+  "pool": 2289,
+  "runs": [
+    "all contract 1",
+    "all chaos 1",
+    "lies contract 1",
+    "lies chaos 1",
+    "all contract 2",
+    "all chaos 2",
+    "lies contract 2",
+    "lies chaos 2",
+    "all contract 3",
+    "all chaos 3",
+    "lies contract 3",
+    "lies chaos 3",
+    "all contract 4",
+    "all chaos 4",
+    "lies contract 4",
+    "lies chaos 4",
+    "all contract 5",
+    "all chaos 5",
+    "lies contract 5",
+    "lies chaos 5"
+  ],
+  "seconds": 1971,
+  "mutants": [
+    {
+      "n": 1,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 39,
+        "line": 37
+      },
+      "end": {
+        "column": 62,
+        "line": 37
+      },
+      "original": "[train, train.replaced]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 2,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 9,
+        "line": 101
+      },
+      "end": {
+        "column": 38,
+        "line": 101
+      },
+      "original": "train.emergency !== undefined",
+      "replacement": "train.emergency === undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 3,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 9,
+        "line": 112
+      },
+      "end": {
+        "column": 28,
+        "line": 112
+      },
+      "original": "routes.length === 0",
+      "replacement": "routes.length !== 0",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 4,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 149
+      },
+      "end": {
+        "column": 45,
+        "line": 151
+      },
+      "original": "route.entrance === end.signal &&\n        !granted.has(settingKey(route.id, lock.setting)) &&\n        grantable(model, state, route, lock)",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "Its process ended with SIGABRT",
+        "runs": 1
+      }
+    },
+    {
+      "n": 5,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 184
+      },
+      "end": {
+        "column": 12,
+        "line": 184
+      },
+      "original": "taken",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 6,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 43,
+        "line": 186
+      },
+      "end": {
+        "column": 77,
+        "line": 186
+      },
+      "original": "berth.direction === head.direction",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 7,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 63,
+        "line": 216
+      },
+      "end": {
+        "column": 4,
+        "line": 234
+      },
+      "original": "{\n    const at = steps.findIndex((s) => s.section === head.section && s.direction === head.direction);\n    if (at === -1 || at === steps.length - 1) continue;\n    const sections = steps.slice(at).map((s) => s.section);\n    const ahead = sections.slice(1);\n    if (!ahead.every((s) => occupancy(state, s) === false)) continue;\n    const misplaced = Object.entries(points).some(\n      ([id, position]) =>\n        sections.includes(model.points.get(id)?.toe ?? '') && detection(state, id) !== position,\n    );\n    if (misplaced) continue;\n    const taken = Object.entries(state.trains).some(\n      ([id, t]) =>\n        id !== report.train &&\n        held(t).some((a) => a.steps.some((s) => sections.includes(s.section))),\n    );\n    if (taken || sections.some((s) => lockedAgainst(model, state, s, head))) continue;\n    return { berth: signal, sections };\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 8,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 32,
+        "line": 217
+      },
+      "end": {
+        "column": 99,
+        "line": 217
+      },
+      "original": "(s) => s.section === head.section && s.direction === head.direction",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 9,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 39,
+        "line": 217
+      },
+      "end": {
+        "column": 99,
+        "line": 217
+      },
+      "original": "s.section === head.section && s.direction === head.direction",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 10,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 221
+      },
+      "end": {
+        "column": 59,
+        "line": 221
+      },
+      "original": "!ahead.every((s) => occupancy(state, s) === false)",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 11,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 10,
+        "line": 221
+      },
+      "end": {
+        "column": 59,
+        "line": 221
+      },
+      "original": "ahead.every((s) => occupancy(state, s) === false)",
+      "replacement": "ahead.some(s => occupancy(state, s) === false)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 12,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 23,
+        "line": 222
+      },
+      "end": {
+        "column": 6,
+        "line": 225
+      },
+      "original": "Object.entries(points).some(\n      ([id, position]) =>\n        sections.includes(model.points.get(id)?.toe ?? '') && detection(state, id) !== position,\n    )",
+      "replacement": "Object.entries(points).every(([id, position]) => sections.includes(model.points.get(id)?.toe ?? '') && detection(state, id) !== position)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 13,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 258
+      },
+      "end": {
+        "column": 68,
+        "line": 258
+      },
+      "original": "report.speed !== 0 || occupancy(state, head.section) !== true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 14,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 7,
+        "line": 258
+      },
+      "end": {
+        "column": 68,
+        "line": 258
+      },
+      "original": "report.speed !== 0 || occupancy(state, head.section) !== true",
+      "replacement": "report.speed !== 0 && occupancy(state, head.section) !== true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 15,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 29,
+        "line": 258
+      },
+      "end": {
+        "column": 68,
+        "line": 258
+      },
+      "original": "occupancy(state, head.section) !== true",
+      "replacement": "occupancy(state, head.section) === true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 3,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 16,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 21,
+        "line": 260
+      },
+      "end": {
+        "column": 47,
+        "line": 260
+      },
+      "original": "lock.phase === 'releasing'",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 3,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 17,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 14,
+        "line": 263
+      },
+      "end": {
+        "column": 40,
+        "line": 263
+      },
+      "original": "s.section === head.section",
+      "replacement": "s.section !== head.section",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 3,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 18,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 44,
+        "line": 263
+      },
+      "end": {
+        "column": 74,
+        "line": 263
+      },
+      "original": "s.direction === head.direction",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 19,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "UnaryOperator",
+      "start": {
+        "column": 16,
+        "line": 265
+      },
+      "end": {
+        "column": 18,
+        "line": 265
+      },
+      "original": "-1",
+      "replacement": "+1",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 20,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 268
+      },
+      "end": {
+        "column": 48,
+        "line": 268
+      },
+      "original": "ahead.length === 0 && !('joint' in end)",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 21,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 269
+      },
+      "end": {
+        "column": 86,
+        "line": 269
+      },
+      "original": "!ahead.every((s) => lock.locked.includes(s) && occupancy(state, s) === false)",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 3,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 22,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 80,
+        "line": 269
+      },
+      "end": {
+        "column": 85,
+        "line": 269
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 2,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 23,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 25,
+        "line": 324
+      },
+      "end": {
+        "column": 48,
+        "line": 324
+      },
+      "original": "[...live, report.train]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 24,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "CallExpression",
+      "start": {
+        "column": 7,
+        "line": 329
+      },
+      "end": {
+        "column": 26,
+        "line": 329
+      },
+      "original": "events.push(event);",
+      "replacement": ";",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 25,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 12,
+        "line": 335
+      },
+      "end": {
+        "column": 56,
+        "line": 335
+      },
+      "original": "[{ type: 'trainLeft', train: report.train }]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 26,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 11,
+        "line": 343
+      },
+      "end": {
+        "column": 68,
+        "line": 343
+      },
+      "original": "[taken, ...grantEvents(model, model.onEvent(now, taken))]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 27,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 41,
+        "line": 350
+      },
+      "end": {
+        "column": 71,
+        "line": 350
+      },
+      "original": "report.holds === train.version",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 28,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 14,
+        "line": 353
+      },
+      "end": {
+        "column": 37,
+        "line": 353
+      },
+      "original": "train.replaced !== null",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 29,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 7,
+        "line": 358
+      },
+      "end": {
+        "column": 25,
+        "line": 358
+      },
+      "original": "report.speed === 0",
+      "replacement": "report.speed !== 0",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 19,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 30,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 35,
+        "line": 398
+      },
+      "end": {
+        "column": 61,
+        "line": 398
+      },
+      "original": "(a) => a.routes.length > 0",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 19,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 1,
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 31,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 28,
+        "line": 407
+      },
+      "end": {
+        "column": 44,
+        "line": 407
+      },
+      "original": "berth === signal",
+      "replacement": "berth !== signal",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "Its process ended with SIGABRT",
+        "runs": 3
+      }
+    },
+    {
+      "n": 32,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 5,
+        "line": 421
+      },
+      "end": {
+        "column": 7,
+        "line": 429
+      },
+      "original": "own.has(section) &&\n    held(train).every((a) => {\n      const first = a.steps[0];\n      return (\n        first !== undefined &&\n        !own.has(first.section) &&\n        !a.steps.some((s) => s.section === section)\n      );\n    })",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 33,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 12,
+        "line": 491
+      },
+      "end": {
+        "column": 59,
+        "line": 491
+      },
+      "original": "covered.has(s) || occupancy(state, s) === false",
+      "replacement": "covered.has(s) && occupancy(state, s) === false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 5,
+        "plantsDiffer": 5,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 34,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 7,
+        "line": 504
+      },
+      "end": {
+        "column": 16,
+        "line": 504
+      },
+      "original": "at === -1",
+      "replacement": "at !== -1",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 5,
+        "plantsDiffer": 4,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 35,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 7,
+        "line": 543
+      },
+      "end": {
+        "column": 84,
+        "line": 544
+      },
+      "original": "route.exit === null ||\n      (train === undefined ? model.boundary.has(route.id) : atExitOf(train, route))",
+      "replacement": "route.exit === null && (train === undefined ? model.boundary.has(route.id) : atExitOf(train, route))",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 2,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 36,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 550
+      },
+      "end": {
+        "column": 31,
+        "line": 550
+      },
+      "original": "standing === 'overlap'",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 9,
+        "plantsDiffer": 5,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 37,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 559
+      },
+      "end": {
+        "column": 55,
+        "line": 562
+      },
+      "original": "train !== undefined &&\n      lock.phase === 'approachLocked' &&\n      !still.has(key) &&\n      onlyThisTrain(model, state, route, lock, report)",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 5,
+        "plantsDiffer": 5,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 38,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 9,
+        "line": 563
+      },
+      "end": {
+        "column": 38,
+        "line": 563
+      },
+      "original": "standing === 'route' || alone",
+      "replacement": "standing === 'route' && alone",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 39,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 40,
+        "line": 563
+      },
+      "end": {
+        "column": 6,
+        "line": 568
+      },
+      "original": "{\n      return [\n        { type: 'trainStopped', ...at },\n        { type: 'routeReleased', route: route.id, setting: lock.setting },\n      ];\n    }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 40,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 7,
+        "line": 606
+      },
+      "end": {
+        "column": 14,
+        "line": 606
+      },
+      "original": "!inLast",
+      "replacement": "inLast",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 2
+      }
+    },
+    {
+      "n": 41,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 48,
+        "line": 608
+      },
+      "end": {
+        "column": 99,
+        "line": 608
+      },
+      "original": "s === head.section || occupancy(state, s) === false",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 42,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 10,
+        "line": 611
+      },
+      "end": {
+        "column": 92,
+        "line": 611
+      },
+      "original": "lock.phase === 'releasing' && done && stopsAt(model, route) && !lock.overlapLocked",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 43,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 10,
+        "line": 611
+      },
+      "end": {
+        "column": 92,
+        "line": 611
+      },
+      "original": "lock.phase === 'releasing' && done && stopsAt(model, route) && !lock.overlapLocked",
+      "replacement": "lock.phase === 'releasing' && done && stopsAt(model, route) || !lock.overlapLocked",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 7,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 44,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 73,
+        "line": 611
+      },
+      "end": {
+        "column": 92,
+        "line": 611
+      },
+      "original": "!lock.overlapLocked",
+      "replacement": "lock.overlapLocked",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 45,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 7,
+        "line": 625
+      },
+      "end": {
+        "column": 25,
+        "line": 625
+      },
+      "original": "t !== report.train",
+      "replacement": "t === report.train",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 46,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 3,
+        "line": 635
+      },
+      "end": {
+        "column": 99,
+        "line": 635
+      },
+      "original": "route.exit !== null || model.layout.joints.some((j) => j.id === route.end && j.buffers === true)",
+      "replacement": "route.exit !== null && model.layout.joints.some(j => j.id === route.end && j.buffers === true)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 47,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 26,
+        "line": 635
+      },
+      "end": {
+        "column": 99,
+        "line": 635
+      },
+      "original": "model.layout.joints.some((j) => j.id === route.end && j.buffers === true)",
+      "replacement": "model.layout.joints.every(j => j.id === route.end && j.buffers === true)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 48,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 58,
+        "line": 635
+      },
+      "end": {
+        "column": 98,
+        "line": 635
+      },
+      "original": "j.id === route.end && j.buffers === true",
+      "replacement": "j.id === route.end || j.buffers === true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 5,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 49,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 39,
+        "line": 646
+      },
+      "end": {
+        "column": 4,
+        "line": 649
+      },
+      "original": "{\n    const lock = state.routes[r.route];\n    return lock?.setting !== r.setting || lock.locked.length === 0;\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 16,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 50,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 653
+      },
+      "end": {
+        "column": 10,
+        "line": 658
+      },
+      "original": "train.routes.length > 0 &&\n        !suspectedOf(state, id) &&\n        held(train).every(\n          (a) =>\n            a.routes.every(passed) && a.steps.every((s) => occupancy(state, s.section) === false),\n        )",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 16,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 51,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 27,
+        "line": 709
+      },
+      "end": {
+        "column": 76,
+        "line": 709
+      },
+      "original": "[{ train, at: a.end.boundary, next: a.end.next }]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 3
+        }
+      }
+    },
+    {
+      "n": 52,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 9,
+        "line": 761
+      },
+      "end": {
+        "column": 84,
+        "line": 761
+      },
+      "original": "!authority.routes.some((r) => r.route === id && r.setting === lock.setting)",
+      "replacement": "authority.routes.some(r => r.route === id && r.setting === lock.setting)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 4,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 53,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 14,
+        "line": 800
+      },
+      "end": {
+        "column": 84,
+        "line": 800
+      },
+      "original": "lock.phase === 'approachLocked' && overdue.has(key) && !still.has(key)",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 54,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 12,
+        "line": 858
+      },
+      "end": {
+        "column": 21,
+        "line": 858
+      },
+      "original": "at === -1",
+      "replacement": "at !== -1",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 14,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 55,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 861
+      },
+      "end": {
+        "column": 44,
+        "line": 861
+      },
+      "original": "accepted && 'boundary' in train.end",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 56,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ObjectLiteral",
+      "start": {
+        "column": 45,
+        "line": 862
+      },
+      "end": {
+        "column": 71,
+        "line": 862
+      },
+      "original": "{ overlap: true as const }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 57,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 10,
+        "line": 875
+      },
+      "end": {
+        "column": 5,
+        "line": 883
+      },
+      "original": "train.routes.some((r) => {\n    const lock = state.routes[r.route];\n    return (\n      lock?.setting === r.setting &&\n      lock.overlapLocked &&\n      overlapHeld(model, state, r.route, r.setting) &&\n      model.routes.get(r.route)?.exit === signal\n    );\n  })",
+      "replacement": "train.routes.every(r => {\n  const lock = state.routes[r.route];\n  return lock?.setting === r.setting && lock.overlapLocked && overlapHeld(model, state, r.route, r.setting) && model.routes.get(r.route)?.exit === signal;\n})",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRunThrough",
+        "why": "Train u1 ran through trailing points T_P2",
+        "runs": 1
+      }
+    },
+    {
+      "n": 58,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 35,
+        "line": 875
+      },
+      "end": {
+        "column": 4,
+        "line": 883
+      },
+      "original": "{\n    const lock = state.routes[r.route];\n    return (\n      lock?.setting === r.setting &&\n      lock.overlapLocked &&\n      overlapHeld(model, state, r.route, r.setting) &&\n      model.routes.get(r.route)?.exit === signal\n    );\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 59,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 7,
+        "line": 32
+      },
+      "end": {
+        "column": 55,
+        "line": 32
+      },
+      "original": "!state.pointsChecked || p.detected === 'unknown'",
+      "replacement": "!state.pointsChecked && p.detected === 'unknown'",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 2,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 60,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 59,
+        "line": 32
+      },
+      "end": {
+        "column": 80,
+        "line": 32
+      },
+      "original": "p.detected === 'none'",
+      "replacement": "p.detected !== 'none'",
+      "outcome": {
+        "outcome": "caught",
+        "by": "liesNoticed",
+        "why": "Area terminus didn't notice, 3.0 s on, that points T_P2 read detected normal where they didn't lie",
+        "runs": 11
+      }
+    },
+    {
+      "n": 61,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 10,
+        "line": 46
+      },
+      "end": {
+        "column": 71,
+        "line": 46
+      },
+      "original": "p.correspondence === 'corresponds' && p.detected === p.thrown",
+      "replacement": "p.correspondence === 'corresponds' || p.detected === p.thrown",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 2,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 62,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 96
+      },
+      "end": {
+        "column": 22,
+        "line": 96
+      },
+      "original": "p.thrown === to",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": ["timetableRecovers"],
+        "excused": {
+          "timetableRecovers: its own": 14,
+          "noCollision: insideBraking": 2
+        }
+      }
+    },
+    {
+      "n": 63,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 11,
+        "line": 102
+      },
+      "end": {
+        "column": 28,
+        "line": 102
+      },
+      "original": "p.detected === to",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": ["timetableRecovers"],
+        "excused": {
+          "timetableRecovers: its own": 14,
+          "noCollision: insideBraking": 2
+        }
+      }
+    },
+    {
+      "n": 64,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 21,
+        "line": 117
+      },
+      "end": {
+        "column": 50,
+        "line": 117
+      },
+      "original": "p.correspondence === 'thrown'",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 65,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 21,
+        "line": 117
+      },
+      "end": {
+        "column": 50,
+        "line": 117
+      },
+      "original": "p.correspondence === 'thrown'",
+      "replacement": "p.correspondence !== 'thrown'",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 66,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 50,
+        "line": 127
+      },
+      "end": {
+        "column": 4,
+        "line": 131
+      },
+      "original": "{\n    const p = points[id];\n    if (p === undefined || p.thrown === to) continue;\n    points = { ...points, [id]: thrownTo(p, to) };\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": ["timetableRecovers"],
+        "excused": {
+          "timetableRecovers: its own": 14,
+          "noCollision: insideBraking": 2
+        }
+      }
+    },
+    {
+      "n": 67,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 28,
+        "line": 129
+      },
+      "end": {
+        "column": 43,
+        "line": 129
+      },
+      "original": "p.thrown === to",
+      "replacement": "p.thrown !== to",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": ["timetableRecovers"],
+        "excused": {
+          "timetableRecovers: its own": 14,
+          "noCollision: insideBraking": 2
+        }
+      }
+    },
+    {
+      "n": 68,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 40,
+        "line": 58
+      },
+      "end": {
+        "column": 96,
+        "line": 58
+      },
+      "original": "state.sections[section]?.readings?.axleCounter === false",
+      "replacement": "state.sections[section]?.readings?.axleCounter !== false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 14
+        }
+      }
+    },
+    {
+      "n": 69,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 5,
+        "line": 85
+      },
+      "end": {
+        "column": 35,
+        "line": 85
+      },
+      "original": "head.section !== first.section",
+      "replacement": "head.section === first.section",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 14,
+          "noCollision: insideBraking": 2
+        }
+      }
+    },
+    {
+      "n": 70,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 87
+      },
+      "end": {
+        "column": 76,
+        "line": 87
+      },
+      "original": "coming || (first !== undefined && behindItsSteps(model, train, head))",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 9,
+        "plantsDiffer": 9,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 71,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 18,
+        "line": 87
+      },
+      "end": {
+        "column": 75,
+        "line": 87
+      },
+      "original": "first !== undefined && behindItsSteps(model, train, head)",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 72,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 40,
+        "line": 90
+      },
+      "end": {
+        "column": 47,
+        "line": 90
+      },
+      "original": "i === 0",
+      "replacement": "i !== 0",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 9,
+        "plantsDiffer": 6,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 73,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 40,
+        "line": 90
+      },
+      "end": {
+        "column": 47,
+        "line": 90
+      },
+      "original": "i === 0",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 9,
+        "plantsDiffer": 6,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 74,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "AssignmentOperator",
+      "start": {
+        "column": 7,
+        "line": 91
+      },
+      "end": {
+        "column": 35,
+        "line": 91
+      },
+      "original": "from += length(step.section)",
+      "replacement": "from -= length(step.section)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 7,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 75,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "AssignmentOperator",
+      "start": {
+        "column": 5,
+        "line": 103
+      },
+      "end": {
+        "column": 33,
+        "line": 103
+      },
+      "original": "from += length(step.section)",
+      "replacement": "from -= length(step.section)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 5,
+        "plantsDiffer": 5,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 76,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 24,
+        "line": 113
+      },
+      "end": {
+        "column": 57,
+        "line": 113
+      },
+      "original": "(s) => s.section === head.section",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 14,
+          "noCollision: insideBraking": 2
+        }
+      }
+    },
+    {
+      "n": 77,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 31,
+        "line": 113
+      },
+      "end": {
+        "column": 57,
+        "line": 113
+      },
+      "original": "s.section === head.section",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 78,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 78,
+        "line": 114
+      },
+      "end": {
+        "column": 71,
+        "line": 115
+      },
+      "original": "(r) =>\n    model.routes.get(r)?.steps.some((s) => s.section === head.section)",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 79,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 13,
+        "line": 128
+      },
+      "end": {
+        "column": 78,
+        "line": 128
+      },
+      "original": "(p) => p.section === section && (!ahead.own || p.joint === front)",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 11,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 80,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 20,
+        "line": 128
+      },
+      "end": {
+        "column": 78,
+        "line": 128
+      },
+      "original": "p.section === section && (!ahead.own || p.joint === front)",
+      "replacement": "p.section === section || !ahead.own || p.joint === front",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 12,
+        "plantsDiffer": 9,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 1,
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 81,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 170
+      },
+      "end": {
+        "column": 67,
+        "line": 170
+      },
+      "original": "!route.steps.some((s) => s.section === ahead.step.section)",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 11,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 82,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 10,
+        "line": 170
+      },
+      "end": {
+        "column": 67,
+        "line": 170
+      },
+      "original": "route.steps.some((s) => s.section === ahead.step.section)",
+      "replacement": "route.steps.every(s => s.section === ahead.step.section)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 11,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 83,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 11,
+        "line": 172
+      },
+      "end": {
+        "column": 27,
+        "line": 172
+      },
+      "original": "!ids.has(points)",
+      "replacement": "ids.has(points)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 775.5 s to 1195.5 s, 420.0 s after a train last moved the timetable on: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 13
+      }
+    },
+    {
+      "n": 84,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "AssignmentOperator",
+      "start": {
+        "column": 5,
+        "line": 290
+      },
+      "end": {
+        "column": 17,
+        "line": 290
+      },
+      "original": "version += 1",
+      "replacement": "version -= 1",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 18,
+        "plantsDiffer": 17,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 5
+        }
+      }
+    },
+    {
+      "n": 85,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 10,
+        "line": 306
+      },
+      "end": {
+        "column": 96,
+        "line": 306
+      },
+      "original": "train?.emergency !== undefined && report.speed === 0 && report.holds === train.version",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 2
+      }
+    },
+    {
+      "n": 86,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 44,
+        "line": 306
+      },
+      "end": {
+        "column": 62,
+        "line": 306
+      },
+      "original": "report.speed === 0",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 10,
+        "plantsDiffer": 10,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 87,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 26,
+        "line": 329
+      },
+      "end": {
+        "column": 53,
+        "line": 329
+      },
+      "original": "ahead.filter((a) => !a.own)",
+      "replacement": "ahead",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 88,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 8,
+        "line": 343
+      },
+      "end": {
+        "column": 49,
+        "line": 344
+      },
+      "original": "a.own ||\n        !model.sections.includes(a.step.section)",
+      "replacement": "a.own && !model.sections.includes(a.step.section)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 2
+      }
+    },
+    {
+      "n": 89,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 36,
+        "line": 352
+      },
+      "end": {
+        "column": 41,
+        "line": 352
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 90,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 44,
+        "line": 353
+      },
+      "end": {
+        "column": 65,
+        "line": 353
+      },
+      "original": "s.id === head.section",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 91,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 5,
+        "line": 369
+      },
+      "end": {
+        "column": 59,
+        "line": 370
+      },
+      "original": "reads(state, cause.section) === 'unknown' ||\n    (suspicion !== undefined && suspicion.train !== train)",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 92,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 41,
+        "line": 389
+      },
+      "end": {
+        "column": 74,
+        "line": 389
+      },
+      "original": "!standingUnderStop(state, report)",
+      "replacement": "standingUnderStop(state, report)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 15
+      }
+    },
+    {
+      "n": 93,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 7,
+        "line": 393
+      },
+      "end": {
+        "column": 52,
+        "line": 393
+      },
+      "original": "!clearAhead(model, state, train, report.head)",
+      "replacement": "clearAhead(model, state, train, report.head)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 2
+      }
+    },
+    {
+      "n": 94,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 133
+      },
+      "end": {
+        "column": 47,
+        "line": 133
+      },
+      "original": "!layout.areas.some((a) => a.id === area)",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "Layout network has no area junction",
+        "runs": 1
+      }
+    },
+    {
+      "n": 95,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 49,
+        "line": 133
+      },
+      "end": {
+        "column": 4,
+        "line": 135
+      },
+      "original": "{\n    throw new RangeError(`Layout ${layout.id} has no area ${area}`);\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 96,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 50,
+        "line": 140
+      },
+      "end": {
+        "column": 65,
+        "line": 140
+      },
+      "original": "s.area === area",
+      "replacement": "s.area !== area",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 97,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 50,
+        "line": 140
+      },
+      "end": {
+        "column": 65,
+        "line": 140
+      },
+      "original": "s.area === area",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 98,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 41,
+        "line": 142
+      },
+      "end": {
+        "column": 58,
+        "line": 142
+      },
+      "original": "(s) => ours(s.id)",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 1,
+          "timetableRecovers: its own": 3
+        }
+      }
+    },
+    {
+      "n": 99,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 14,
+        "line": 164
+      },
+      "end": {
+        "column": 47,
+        "line": 164
+      },
+      "original": "(s) => sectionArea.get(s.section)",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noOverrun",
+        "why": "Train u1 passed the end of its authority, signal L_S7",
+        "runs": 1
+      }
+    },
+    {
+      "n": 100,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 52,
+        "line": 169
+      },
+      "end": {
+        "column": 76,
+        "line": 169
+      },
+      "original": "([id]) => routes.has(id)",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noOverrun",
+        "why": "Train u1 passed the end of its authority, signal L_S7",
+        "runs": 1
+      }
+    },
+    {
+      "n": 101,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 14,
+        "line": 173
+      },
+      "end": {
+        "column": 27,
+        "line": 173
+      },
+      "original": "into === area",
+      "replacement": "into !== area",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 102,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 32,
+        "line": 183
+      },
+      "end": {
+        "column": 50,
+        "line": 183
+      },
+      "original": "[...points.keys()]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 103,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 20,
+        "line": 184
+      },
+      "end": {
+        "column": 25,
+        "line": 184
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 104,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 26,
+        "line": 235
+      },
+      "end": {
+        "column": 48,
+        "line": 235
+      },
+      "original": "route.overlap !== null",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 18,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 105,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 26,
+        "line": 235
+      },
+      "end": {
+        "column": 48,
+        "line": 235
+      },
+      "original": "route.overlap !== null",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 106,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ObjectLiteral",
+      "start": {
+        "column": 20,
+        "line": 283
+      },
+      "end": {
+        "column": 95,
+        "line": 283
+      },
+      "original": "{ sections: initial.sections, points: forgetPoints(state), fringeHeld: {} }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 18,
+        "plantsDiffer": 17,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 107,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 63,
+        "line": 298
+      },
+      "end": {
+        "column": 68,
+        "line": 298
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 2,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 108,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 58,
+        "line": 319
+      },
+      "end": {
+        "column": 6,
+        "line": 323
+      },
+      "original": "{\n      const entry = entered[step.section];\n      if (reads(state, step.section) !== true || entry?.movedOn !== true) continue;\n      entered = { ...entered, [step.section]: { train, from: [], nothing: false } };\n    }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 109,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 42,
+        "line": 321
+      },
+      "end": {
+        "column": 46,
+        "line": 321
+      },
+      "original": "true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 110,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 59,
+        "line": 338
+      },
+      "end": {
+        "column": 8,
+        "line": 340
+      },
+      "original": "{\n        entered = { ...entered, [id]: { ...entry, nothing: false } };\n      }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 17,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 111,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 16,
+        "line": 380
+      },
+      "end": {
+        "column": 88,
+        "line": 380
+      },
+      "original": "reads(state, l.to) === true && entered[l.to]?.from.includes(to) === true",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 112,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 84,
+        "line": 380
+      },
+      "end": {
+        "column": 88,
+        "line": 380
+      },
+      "original": "true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 113,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 394
+      },
+      "end": {
+        "column": 11,
+        "line": 401
+      },
+      "original": "case 'fringeLocked':\n        return {\n          ...state,\n          fringeLocks: {\n            ...state.fringeLocks,\n            [event.route]: { setting: event.setting, by: event.by },\n          },\n        };",
+      "replacement": "case 'fringeLocked':",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 114,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 26,
+        "line": 412
+      },
+      "end": {
+        "column": 60,
+        "line": 412
+      },
+      "original": "boundary.get(r.route) === event.by",
+      "replacement": "boundary.get(r.route) !== event.by",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 115,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 53,
+        "line": 469
+      },
+      "end": {
+        "column": 72,
+        "line": 469
+      },
+      "original": "v.kind === 'points'",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 9,
+          "noRoutesLeftLocked: its own": 18,
+          "noOverrun: lateBraking": 1
+        }
+      }
+    },
+    {
+      "n": 116,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 11,
+        "line": 472
+      },
+      "end": {
+        "column": 52,
+        "line": 472
+      },
+      "original": "is === false && entered[id] !== undefined",
+      "replacement": "is === false || entered[id] !== undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 9,
+        "plantsDiffer": 5,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 117,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 11,
+        "line": 472
+      },
+      "end": {
+        "column": 52,
+        "line": 472
+      },
+      "original": "is === false && entered[id] !== undefined",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 9,
+        "plantsDiffer": 5,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 118,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 27,
+        "line": 472
+      },
+      "end": {
+        "column": 52,
+        "line": 472
+      },
+      "original": "entered[id] !== undefined",
+      "replacement": "entered[id] === undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 8,
+        "plantsDiffer": 4,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 119,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 11,
+        "line": 473
+      },
+      "end": {
+        "column": 22,
+        "line": 473
+      },
+      "original": "is !== true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 18,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 14,
+          "noOverrun: lateBraking": 1
+        }
+      }
+    },
+    {
+      "n": 120,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 43,
+        "line": 473
+      },
+      "end": {
+        "column": 89,
+        "line": 473
+      },
+      "original": "was === 'unknown' && entered[id] !== undefined",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 9,
+        "plantsDiffer": 5,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 121,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 11,
+        "line": 508
+      },
+      "end": {
+        "column": 26,
+        "line": 508
+      },
+      "original": "over.length > 0",
+      "replacement": "over.length <= 0",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 16,
+        "plantsDiffer": 7,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 122,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 11,
+        "line": 508
+      },
+      "end": {
+        "column": 96,
+        "line": 508
+      },
+      "original": "over.length > 0 && over.every((t) => blocked(t) || runsAway(before.trains[t], n, id))",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 3,
+          "noRoutesLeftLocked: its own": 4
+        }
+      }
+    },
+    {
+      "n": 123,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 513
+      },
+      "end": {
+        "column": 80,
+        "line": 514
+      },
+      "original": "fouling?.seen === true ||\n        (before.entered[n]?.nothing === true && !edges.has(n) && !unwatched(n))",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 124,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 9,
+        "line": 513
+      },
+      "end": {
+        "column": 69,
+        "line": 516
+      },
+      "original": "fouling?.seen === true ||\n        (before.entered[n]?.nothing === true && !edges.has(n) && !unwatched(n)) ||\n        known(n) ||\n        runsTo(before.trains[before.entered[n]?.train ?? ''], id, n)",
+      "replacement": "(fouling?.seen === true || before.entered[n]?.nothing === true && !edges.has(n) && !unwatched(n) || known(n)) && runsTo(before.trains[before.entered[n]?.train ?? ''], id, n)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 2,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 125,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 513
+      },
+      "end": {
+        "column": 69,
+        "line": 516
+      },
+      "original": "fouling?.seen === true ||\n        (before.entered[n]?.nothing === true && !edges.has(n) && !unwatched(n)) ||\n        known(n) ||\n        runsTo(before.trains[before.entered[n]?.train ?? ''], id, n)",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 4,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 126,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 9,
+        "line": 513
+      },
+      "end": {
+        "column": 76,
+        "line": 517
+      },
+      "original": "fouling?.seen === true ||\n        (before.entered[n]?.nothing === true && !edges.has(n) && !unwatched(n)) ||\n        known(n) ||\n        runsTo(before.trains[before.entered[n]?.train ?? ''], id, n) ||\n        (before.entered[n]?.from.includes(id) === true && !buffered.has(n))",
+      "replacement": "(fouling?.seen === true || before.entered[n]?.nothing === true && !edges.has(n) && !unwatched(n) || known(n) || runsTo(before.trains[before.entered[n]?.train ?? ''], id, n)) && before.entered[n]?.from.includes(id) === true && !buffered.has(n)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 4,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 127,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 10,
+        "line": 514
+      },
+      "end": {
+        "column": 79,
+        "line": 514
+      },
+      "original": "before.entered[n]?.nothing === true && !edges.has(n) && !unwatched(n)",
+      "replacement": "before.entered[n]?.nothing === true && !edges.has(n) || !unwatched(n)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 3,
+          "noRoutesLeftLocked: its own": 4
+        }
+      }
+    },
+    {
+      "n": 128,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 10,
+        "line": 517
+      },
+      "end": {
+        "column": 55,
+        "line": 517
+      },
+      "original": "before.entered[n]?.from.includes(id) === true",
+      "replacement": "before.entered[n]?.from.includes(id) !== true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 4,
+          "noRoutesLeftLocked: its own": 4,
+          "noOverrun: lateBraking": 1
+        }
+      }
+    },
+    {
+      "n": 129,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 10,
+        "line": 517
+      },
+      "end": {
+        "column": 55,
+        "line": 517
+      },
+      "original": "before.entered[n]?.from.includes(id) === true",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 4,
+          "noRoutesLeftLocked: its own": 4,
+          "noOverrun: lateBraking": 1
+        }
+      }
+    },
+    {
+      "n": 130,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 9,
+        "line": 522
+      },
+      "end": {
+        "column": 81,
+        "line": 522
+      },
+      "original": "(n) => reads(before, n) === true && reads(after, n) === true && !away(n)",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 4,
+          "noRoutesLeftLocked: its own": 4,
+          "noOverrun: lateBraking": 1
+        }
+      }
+    },
+    {
+      "n": 131,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 37,
+        "line": 522
+      },
+      "end": {
+        "column": 41,
+        "line": 522
+      },
+      "original": "true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 4,
+          "noRoutesLeftLocked: its own": 4,
+          "noOverrun: lateBraking": 1
+        }
+      }
+    },
+    {
+      "n": 132,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 65,
+        "line": 522
+      },
+      "end": {
+        "column": 69,
+        "line": 522
+      },
+      "original": "true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 4,
+          "noRoutesLeftLocked: its own": 4,
+          "noOverrun: lateBraking": 1
+        }
+      }
+    },
+    {
+      "n": 133,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 9,
+        "line": 527
+      },
+      "end": {
+        "column": 23,
+        "line": 527
+      },
+      "original": "train === null",
+      "replacement": "train !== null",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 12,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 6
+        }
+      }
+    },
+    {
+      "n": 134,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 27,
+        "line": 529
+      },
+      "end": {
+        "column": 57,
+        "line": 529
+      },
+      "original": "occupancy(before, n) === false",
+      "replacement": "occupancy(before, n) !== false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 15,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 135,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ObjectLiteral",
+      "start": {
+        "column": 17,
+        "line": 530
+      },
+      "end": {
+        "column": 63,
+        "line": 530
+      },
+      "original": "{ ...entered, [id]: { train, from, nothing } }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 9,
+          "noRoutesLeftLocked: its own": 18,
+          "noOverrun: lateBraking": 1
+        }
+      }
+    },
+    {
+      "n": 136,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 573
+      },
+      "end": {
+        "column": 44,
+        "line": 575
+      },
+      "original": "reads(before, to) === true &&\n        reads(after, to) === true &&\n        before.entered[to]?.train === train",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 137,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 31,
+        "line": 573
+      },
+      "end": {
+        "column": 35,
+        "line": 573
+      },
+      "original": "true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 138,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 22,
+        "line": 617
+      },
+      "end": {
+        "column": 37,
+        "line": 617
+      },
+      "original": "s.section === n",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 4,
+          "noRoutesLeftLocked: its own": 4,
+          "noOverrun: lateBraking": 1
+        }
+      }
+    },
+    {
+      "n": 139,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 11,
+        "line": 654
+      },
+      "end": {
+        "column": 29,
+        "line": 654
+      },
+      "original": "id !== event.route",
+      "replacement": "id === event.route",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "Its process ended with SIGABRT",
+        "runs": 1
+      }
+    },
+    {
+      "n": 140,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 11,
+        "line": 665
+      },
+      "end": {
+        "column": 35,
+        "line": 665
+      },
+      "original": "lock.phase === 'cleared'",
+      "replacement": "lock.phase !== 'cleared'",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 141,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ObjectLiteral",
+      "start": {
+        "column": 21,
+        "line": 666
+      },
+      "end": {
+        "column": 76,
+        "line": 666
+      },
+      "original": "{ ...routesNow, [id]: { ...lock, phase: 'releasing' } }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 2
+      }
+    },
+    {
+      "n": 142,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 12,
+        "line": 669
+      },
+      "end": {
+        "column": 38,
+        "line": 669
+      },
+      "original": "routesNow === state.routes",
+      "replacement": "routesNow !== state.routes",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 143,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 10,
+        "line": 699
+      },
+      "end": {
+        "column": 96,
+        "line": 699
+      },
+      "original": "link.points === undefined || detection(state, link.points.id) === link.points.position",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 3,
+          "noRoutesLeftLocked: its own": 4
+        }
+      }
+    },
+    {
+      "n": 144,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "CallExpression",
+      "start": {
+        "column": 5,
+        "line": 764
+      },
+      "end": {
+        "column": 28,
+        "line": 764
+      },
+      "original": "links.set(s.id, found);",
+      "replacement": ";",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "noRoutesLeftLocked: its own": 8,
+          "timetableRecovers: its own": 2
+        }
+      }
+    },
+    {
+      "n": 145,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 9,
+        "line": 795
+      },
+      "end": {
+        "column": 27,
+        "line": 795
+      },
+      "original": "from === p.reverse",
+      "replacement": "from !== p.reverse",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 146,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ObjectLiteral",
+      "start": {
+        "column": 44,
+        "line": 795
+      },
+      "end": {
+        "column": 65,
+        "line": 795
+      },
+      "original": "{ [p.id]: 'reverse' }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 147,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 13,
+        "line": 808
+      },
+      "end": {
+        "column": 59,
+        "line": 808
+      },
+      "original": "!open(next) || signalAt.has(`${next}@${back}`)",
+      "replacement": "!open(next) && signalAt.has(`${next}@${back}`)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 148,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 13,
+        "line": 808
+      },
+      "end": {
+        "column": 59,
+        "line": 808
+      },
+      "original": "!open(next) || signalAt.has(`${next}@${back}`)",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 149,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 13,
+        "line": 809
+      },
+      "end": {
+        "column": 50,
+        "line": 809
+      },
+      "original": "steps.some((s) => s.section === next)",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 150,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "StringLiteral",
+      "start": {
+        "column": 3,
+        "line": 828
+      },
+      "end": {
+        "column": 17,
+        "line": 828
+      },
+      "original": "'fringeLocked'",
+      "replacement": "\"\"",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 151,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 68,
+        "line": 840
+      },
+      "end": {
+        "column": 77,
+        "line": 840
+      },
+      "original": "k !== key",
+      "replacement": "k === key",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area single held the overlap of J_S2-L_S7 locked, for no working still running",
+        "runs": 1
+      }
+    },
+    {
+      "n": 152,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 10,
+        "line": 849
+      },
+      "end": {
+        "column": 69,
+        "line": 849
+      },
+      "original": "!model.boundary.has(id) || state.fringeHeld[id] === setting",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 153,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 45,
+        "line": 901
+      },
+      "end": {
+        "column": 79,
+        "line": 901
+      },
+      "original": "state.fringeLocks[r] !== undefined",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 154,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 959
+      },
+      "end": {
+        "column": 22,
+        "line": 959
+      },
+      "original": "locked !== null",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 4,
+        "plantsDiffer": 4,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 155,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 7,
+        "line": 971
+      },
+      "end": {
+        "column": 37,
+        "line": 971
+      },
+      "original": "state.routes[id] === undefined",
+      "replacement": "state.routes[id] !== undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+        "runs": 14
+      }
+    },
+    {
+      "n": 156,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 25,
+        "line": 987
+      },
+      "end": {
+        "column": 58,
+        "line": 987
+      },
+      "original": "detection(state, id) === position",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 157,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 32,
+        "line": 990
+      },
+      "end": {
+        "column": 68,
+        "line": 990
+      },
+      "original": "(s) => occupancy(state, s) === false",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 158,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 39,
+        "line": 990
+      },
+      "end": {
+        "column": 68,
+        "line": 990
+      },
+      "original": "occupancy(state, s) === false",
+      "replacement": "occupancy(state, s) !== false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 159,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 39,
+        "line": 990
+      },
+      "end": {
+        "column": 68,
+        "line": 990
+      },
+      "original": "occupancy(state, s) === false",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 160,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 9,
+        "line": 1005
+      },
+      "end": {
+        "column": 50,
+        "line": 1006
+      },
+      "original": "lock.phase === 'set' &&\n        routeIsClear(state, route, model.planted)",
+      "replacement": "lock.phase === 'set' || routeIsClear(state, route, model.planted)",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "A run hadn't ended after 90 s",
+        "runs": 1
+      }
+    },
+    {
+      "n": 161,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 11,
+        "line": 1052
+      },
+      "end": {
+        "column": 54,
+        "line": 1052
+      },
+      "original": "lies || occupancy(state, section) === false",
+      "replacement": "lies && occupancy(state, section) === false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 162,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 49,
+        "line": 1052
+      },
+      "end": {
+        "column": 54,
+        "line": 1052
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 163,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 42,
+        "line": 1076
+      },
+      "end": {
+        "column": 4,
+        "line": 1085
+      },
+      "original": "{\n    switch (c.type) {\n      case 'aspect':\n        return before.aspects[c.signal] !== c.aspect;\n      case 'throw':\n        return before.points[c.points] !== c.to;\n      case 'resetAxleCounter':\n        return true;\n    }\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 164,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 16,
+        "line": 1079
+      },
+      "end": {
+        "column": 53,
+        "line": 1079
+      },
+      "original": "before.aspects[c.signal] !== c.aspect",
+      "replacement": "before.aspects[c.signal] === c.aspect",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 1,
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 165,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 14,
+        "line": 1092
+      },
+      "end": {
+        "column": 19,
+        "line": 1092
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 166,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 48,
+        "line": 1106
+      },
+      "end": {
+        "column": 70,
+        "line": 1106
+      },
+      "original": "trackCircuit === false",
+      "replacement": "trackCircuit !== false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 167,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 74,
+        "line": 1106
+      },
+      "end": {
+        "column": 95,
+        "line": 1106
+      },
+      "original": "axleCounter === false",
+      "replacement": "axleCounter !== false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 168,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 46,
+        "line": 1110
+      },
+      "end": {
+        "column": 50,
+        "line": 1110
+      },
+      "original": "true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 169,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 16,
+        "line": 1129
+      },
+      "end": {
+        "column": 40,
+        "line": 1129
+      },
+      "original": "reads !== value.occupied",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 19,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 1,
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 170,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 16,
+        "line": 1143
+      },
+      "end": {
+        "column": 21,
+        "line": 1143
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 171,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 18,
+        "line": 1175
+      },
+      "end": {
+        "column": 56,
+        "line": 1175
+      },
+      "original": "([route]) => pointsNeeded(route)[p.id]",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 172,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 10,
+        "line": 1208
+      },
+      "end": {
+        "column": 4,
+        "line": 1215
+      },
+      "original": "[\n    ...[...model.sections, ...model.fringe].filter(\n      (id) => state.sections[id]?.occupied !== 'unknown' && stale(id),\n    ),\n    ...[...model.points.keys()].filter(\n      (id) => state.points[id]?.detected !== 'unknown' && stale(id),\n    ),\n  ]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 15,
+        "plantsDiffer": 15,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 173,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 15,
+        "line": 1210
+      },
+      "end": {
+        "column": 70,
+        "line": 1210
+      },
+      "original": "state.sections[id]?.occupied !== 'unknown' && stale(id)",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 15,
+        "plantsDiffer": 12,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 174,
+      "file": "src/interlocking/fringe.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 40,
+        "line": 59
+      },
+      "end": {
+        "column": 76,
+        "line": 59
+      },
+      "original": "model.incoming.get(r.route) !== from",
+      "replacement": "model.incoming.get(r.route) === from",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 175,
+      "file": "src/interlocking/fringe.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 39,
+        "line": 60
+      },
+      "end": {
+        "column": 75,
+        "line": 60
+      },
+      "original": "model.incoming.get(r.route) === from",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 176,
+      "file": "src/interlocking/fringe.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 47,
+        "line": 63
+      },
+      "end": {
+        "column": 4,
+        "line": 66
+      },
+      "original": "{\n    events.push(event);\n    now = model.onEvent(now, event);\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 177,
+      "file": "src/interlocking/fringe.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 14,
+        "line": 78
+      },
+      "end": {
+        "column": 77,
+        "line": 78
+      },
+      "original": "now.routes[r] !== undefined || now.fringeLocks[r] !== undefined",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 178,
+      "file": "src/interlocking/fringe.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 13,
+        "line": 84
+      },
+      "end": {
+        "column": 43,
+        "line": 84
+      },
+      "original": "([, lock]) => lock.by === from",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 179,
+      "file": "src/interlocking/fringe.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 5,
+        "line": 105
+      },
+      "end": {
+        "column": 89,
+        "line": 105
+      },
+      "original": "model.boundary.get(r.route) === from && state.routes[r.route]?.setting === r.setting",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 180,
+      "file": "src/interlocking/fringe.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 116
+      },
+      "end": {
+        "column": 43,
+        "line": 116
+      },
+      "original": "now.routes[route]?.phase === 'set'",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 181,
+      "file": "src/interlocking/fringe.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 13,
+        "line": 122
+      },
+      "end": {
+        "column": 60,
+        "line": 122
+      },
+      "original": "([route]) => model.boundary.get(route) === from",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 182,
+      "file": "src/interlocking/release.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 65,
+        "line": 15
+      },
+      "end": {
+        "column": 89,
+        "line": 15
+      },
+      "original": "lock.phase !== 'cleared'",
+      "replacement": "lock.phase === 'cleared'",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S10-J_S8 approachLocked, for no working still running",
+        "runs": 1
+      }
+    },
+    {
+      "n": 183,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 68
+      },
+      "end": {
+        "column": 33,
+        "line": 68
+      },
+      "original": "lock.locked.length === 0",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noUnsafeAuthority",
+        "why": "Train u1's cab shows authority to joint T_J6 across points T_P1, which are moving",
+        "runs": 1
+      }
+    },
+    {
+      "n": 184,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 77
+      },
+      "end": {
+        "column": 68,
+        "line": 77
+      },
+      "original": "lock.overlapLocked && nextRouteEntered(model, state, route)",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 18,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 185,
+      "file": "src/interlocking/release.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 65,
+        "line": 95
+      },
+      "end": {
+        "column": 4,
+        "line": 113
+      },
+      "original": "{\n    const authority = state.trains[train];\n    const steps = authority?.steps ?? [];\n    if (authority !== undefined) {\n      const ahead = [...steps, ...(authority.replaced?.steps ?? [])];\n      const passed = lock.find(\n        (section) =>\n          occupancy(state, section) === false && !ahead.some((s) => s.section === section),\n      );\n      if (passed !== undefined) return { type: 'trainLockReleased', train, section: passed };\n    }\n    const front = lock[0];\n    if (front === undefined || !wentClear(before, state, front)) continue;\n    const ahead =\n      lock[1] ?? steps[steps.findIndex((s) => s.section === front) + 1]?.section ?? undefined;\n    if (ahead !== undefined && reads(state, ahead) === true) {\n      return { type: 'trainLockReleased', train, section: front };\n    }\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 186,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 11,
+        "line": 102
+      },
+      "end": {
+        "column": 91,
+        "line": 102
+      },
+      "original": "occupancy(state, section) === false && !ahead.some((s) => s.section === section)",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+        "runs": 14
+      }
+    },
+    {
+      "n": 187,
+      "file": "src/interlocking/release.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 51,
+        "line": 102
+      },
+      "end": {
+        "column": 91,
+        "line": 102
+      },
+      "original": "ahead.some((s) => s.section === section)",
+      "replacement": "ahead.every(s => s.section === section)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 188,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 32,
+        "line": 110
+      },
+      "end": {
+        "column": 60,
+        "line": 110
+      },
+      "original": "reads(state, ahead) === true",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 189,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 33,
+        "line": 141
+      },
+      "end": {
+        "column": 61,
+        "line": 141
+      },
+      "original": "reads(state, ahead) === true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 19,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 1,
+          "timetableRecovers: its own": 3
+        }
+      }
+    },
+    {
+      "n": 190,
+      "file": "src/interlocking/release.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 57,
+        "line": 141
+      },
+      "end": {
+        "column": 61,
+        "line": 141
+      },
+      "original": "true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 19,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 1,
+          "timetableRecovers: its own": 3
+        }
+      }
+    },
+    {
+      "n": 191,
+      "file": "src/interlocking/release.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 56,
+        "line": 151
+      },
+      "end": {
+        "column": 61,
+        "line": 151
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 14,
+          "noCollision: insideBraking": 2
+        }
+      }
+    },
+    {
+      "n": 192,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 26,
+        "line": 168
+      },
+      "end": {
+        "column": 78,
+        "line": 168
+      },
+      "original": "(r) => r.route === route.id && r.setting === setting",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 6,
+        "plantsDiffer": 6,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 193,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 33,
+        "line": 168
+      },
+      "end": {
+        "column": 78,
+        "line": 168
+      },
+      "original": "r.route === route.id && r.setting === setting",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 6,
+        "plantsDiffer": 6,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 194,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 43,
+        "line": 169
+      },
+      "end": {
+        "column": 64,
+        "line": 169
+      },
+      "original": "s.section === section",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 6,
+        "plantsDiffer": 6,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 195,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 12,
+        "line": 218
+      },
+      "end": {
+        "column": 38,
+        "line": 218
+      },
+      "original": "s.section === head.section",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 7,
+        "plantsDiffer": 7,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 196,
+      "file": "src/interlocking/release.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 12,
+        "line": 218
+      },
+      "end": {
+        "column": 72,
+        "line": 218
+      },
+      "original": "s.section === head.section && s.direction === head.direction",
+      "replacement": "s.section === head.section || s.direction === head.direction",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 7,
+        "plantsDiffer": 7,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 197,
+      "file": "src/interlocking/release.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 26,
+        "line": 220
+      },
+      "end": {
+        "column": 67,
+        "line": 220
+      },
+      "original": "authority.steps.slice(0, Math.max(at, 0))",
+      "replacement": "authority.steps",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noUnsafeAuthority",
+        "why": "Train u1's cab shows authority to joint T_J6 across points T_P1, which are moving",
+        "runs": 5
+      }
+    },
+    {
+      "n": 198,
+      "file": "src/interlocking/release.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 19,
+        "line": 251
+      },
+      "end": {
+        "column": 58,
+        "line": 251
+      },
+      "original": "lock.locked.length < route.steps.length",
+      "replacement": "lock.locked.length >= route.steps.length",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 6,
+        "plantsDiffer": 4,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 199,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 60,
+        "line": 252
+      },
+      "end": {
+        "column": 93,
+        "line": 252
+      },
+      "original": "occupancy(after, front) === false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 8,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 200,
+      "file": "src/interlocking/release.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 32,
+        "line": 268
+      },
+      "end": {
+        "column": 37,
+        "line": 268
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 201,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 275
+      },
+      "end": {
+        "column": 35,
+        "line": 275
+      },
+      "original": "next.entrance === route.exit",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 202,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 275
+      },
+      "end": {
+        "column": 58,
+        "line": 277
+      },
+      "original": "next.entrance === route.exit &&\n      mayBeInUse(lock) &&\n      reads(state, next.steps[0]?.section ?? '') === true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 18,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 203,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 6,
+        "line": 306
+      },
+      "end": {
+        "column": 30,
+        "line": 306
+      },
+      "original": "lock.phase === 'cleared'",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 204,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 331
+      },
+      "end": {
+        "column": 46,
+        "line": 331
+      },
+      "original": "reached.has(settingKey(route, setting))",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 205,
+      "file": "src/interlocking/release.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 14,
+        "line": 360
+      },
+      "end": {
+        "column": 41,
+        "line": 360
+      },
+      "original": "!lock.locked.includes(last)",
+      "replacement": "lock.locked.includes(last)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S2-L_S7 releasing, for no working still running",
+        "runs": 2
+      }
+    },
+    {
+      "n": 206,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 27,
+        "line": 372
+      },
+      "end": {
+        "column": 58,
+        "line": 372
+      },
+      "original": "lock.phase === 'approachLocked'",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 3,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 207,
+      "file": "src/interlocking/release.ts",
+      "mutator": "StringLiteral",
+      "start": {
+        "column": 60,
+        "line": 387
+      },
+      "end": {
+        "column": 95,
+        "line": 387
+      },
+      "original": "`${t.key}#${String(t.msg.setting)}`",
+      "replacement": "``",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 17,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 208,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 84
+      },
+      "end": {
+        "column": 30,
+        "line": 84
+      },
+      "original": "entry?.movedOn === true",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 15,
+        "plantsDiffer": 9,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 2,
+          "timetableRecovers: its own": 2
+        }
+      }
+    },
+    {
+      "n": 209,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 76,
+        "line": 92
+      },
+      "end": {
+        "column": 80,
+        "line": 92
+      },
+      "original": "true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 7,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 210,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 112
+      },
+      "end": {
+        "column": 32,
+        "line": 112
+      },
+      "original": "!model.edges.has(section)",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 7,
+        "plantsDiffer": 5,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 211,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 41,
+        "line": 112
+      },
+      "end": {
+        "column": 46,
+        "line": 112
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 16,
+        "plantsDiffer": 10,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 2,
+          "timetableRecovers: its own": 2
+        }
+      }
+    },
+    {
+      "n": 212,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 7,
+        "line": 113
+      },
+      "end": {
+        "column": 28,
+        "line": 113
+      },
+      "original": "[...reports.values()]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 213,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 34,
+        "line": 113
+      },
+      "end": {
+        "column": 92,
+        "line": 113
+      },
+      "original": "(r) => stillOnAtTheEdge(model, state, section, r, slackMs)",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 214,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 95,
+        "line": 113
+      },
+      "end": {
+        "column": 4,
+        "line": 115
+      },
+      "original": "{\n    return false;\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 215,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 7,
+        "line": 117
+      },
+      "end": {
+        "column": 36,
+        "line": 117
+      },
+      "original": "(entry?.from.length ?? 0) > 0",
+      "replacement": "(entry?.from.length ?? 0) >= 0",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 216,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 16,
+        "line": 156
+      },
+      "end": {
+        "column": 6,
+        "line": 163
+      },
+      "original": "(model.links.get(section) ?? [])\n    .map((l) => l.to)\n    .filter(\n      (n) =>\n        reads(state, n) === true &&\n        state.entered[n]?.from.includes(section) === true &&\n        sameTrain(state, train, state.entered[n].train, section),\n    )",
+      "replacement": "(model.links.get(section) ?? []).map(l => l.to)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 217,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 160
+      },
+      "end": {
+        "column": 65,
+        "line": 162
+      },
+      "original": "reads(state, n) === true &&\n        state.entered[n]?.from.includes(section) === true &&\n        sameTrain(state, train, state.entered[n].train, section)",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 218,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 5,
+        "line": 166
+      },
+      "end": {
+        "column": 20,
+        "line": 166
+      },
+      "original": "into.length > 0",
+      "replacement": "into.length <= 0",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 219,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 34,
+        "line": 169
+      },
+      "end": {
+        "column": 53,
+        "line": 169
+      },
+      "original": "ms + slackMs < need",
+      "replacement": "ms + slackMs <= need",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 220,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 64,
+        "line": 194
+      },
+      "end": {
+        "column": 69,
+        "line": 194
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 5,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 221,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 5,
+        "line": 204
+      },
+      "end": {
+        "column": 7,
+        "line": 208
+      },
+      "original": "trains.length > 0 &&\n    trains.every((t) => {\n      const own = seen.lengths.get(t);\n      return own !== undefined && ran < length + own;\n    })",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 18,
+        "blinded": [],
+        "excused": {
+          "noRoutesLeftLocked: its own": 16
+        }
+      }
+    },
+    {
+      "n": 222,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ArithmeticOperator",
+      "start": {
+        "column": 29,
+        "line": 229
+      },
+      "end": {
+        "column": 62,
+        "line": 229
+      },
+      "original": "past + (report.reach ?? Infinity)",
+      "replacement": "past - (report.reach ?? Infinity)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 18,
+        "plantsDiffer": 16,
+        "blinded": [],
+        "excused": {
+          "noRoutesLeftLocked: its own": 16
+        }
+      }
+    },
+    {
+      "n": 223,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 29,
+        "line": 229
+      },
+      "end": {
+        "column": 78,
+        "line": 229
+      },
+      "original": "past + (report.reach ?? Infinity) < report.length",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 18,
+        "plantsDiffer": 16,
+        "blinded": [],
+        "excused": {
+          "noRoutesLeftLocked: its own": 16
+        }
+      }
+    },
+    {
+      "n": 224,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 37,
+        "line": 230
+      },
+      "end": {
+        "column": 59,
+        "line": 230
+      },
+      "original": "report.ageMs > slackMs",
+      "replacement": "report.ageMs <= slackMs",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 16,
+        "plantsDiffer": 16,
+        "blinded": [],
+        "excused": {
+          "noRoutesLeftLocked: its own": 10
+        }
+      }
+    },
+    {
+      "n": 225,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 249
+      },
+      "end": {
+        "column": 40,
+        "line": 249
+      },
+      "original": "report.head.section === section",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 12,
+        "plantsDiffer": 12,
+        "blinded": [],
+        "excused": {
+          "noRoutesLeftLocked: its own": 4
+        }
+      }
+    },
+    {
+      "n": 226,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 32,
+        "line": 263
+      },
+      "end": {
+        "column": 81,
+        "line": 263
+      },
+      "original": "past + marginOf(report, slackMs) >= report.length",
+      "replacement": "past + marginOf(report, slackMs) < report.length",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 9,
+        "plantsDiffer": 6,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 227,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 7,
+        "line": 272
+      },
+      "end": {
+        "column": 37,
+        "line": 272
+      },
+      "original": "!model.edges.has(head.section)",
+      "replacement": "model.edges.has(head.section)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 12,
+        "plantsDiffer": 12,
+        "blinded": [],
+        "excused": {
+          "noRoutesLeftLocked: its own": 4
+        }
+      }
+    },
+    {
+      "n": 228,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ArithmeticOperator",
+      "start": {
+        "column": 10,
+        "line": 279
+      },
+      "end": {
+        "column": 36,
+        "line": 279
+      },
+      "original": "head.offset - track.length",
+      "replacement": "head.offset + track.length",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 9,
+        "plantsDiffer": 5,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 229,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 9,
+        "line": 349
+      },
+      "end": {
+        "column": 28,
+        "line": 349
+      },
+      "original": "joint === undefined",
+      "replacement": "joint !== undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 11,
+        "plantsDiffer": 6,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 230,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 47,
+        "line": 434
+      },
+      "end": {
+        "column": 4,
+        "line": 445
+      },
+      "original": "{\n    const joint = rear;\n    const back = (model.links.get(section) ?? []).filter(\n      (l) => l.joint === joint && passable(state, l),\n    );\n    track = back.length === 1 ? trackOf(model, back[0]?.to ?? '') : undefined;\n    if (track === undefined) break;\n    section = back[0]?.to ?? section;\n    on.add(section);\n    rear = otherEnd(track.ends, joint);\n    tail -= track.length;\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "A run hadn't ended after 90 s",
+        "runs": 1
+      }
+    },
+    {
+      "n": 231,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 67,
+        "line": 461
+      },
+      "end": {
+        "column": 97,
+        "line": 461
+      },
+      "original": "s.direction === head.direction",
+      "replacement": "s.direction !== head.direction",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 7,
+        "plantsDiffer": 7,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 232,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 462
+      },
+      "end": {
+        "column": 16,
+        "line": 462
+      },
+      "original": "at !== -1",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 7,
+        "plantsDiffer": 7,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 233,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 8,
+        "line": 488
+      },
+      "end": {
+        "column": 24,
+        "line": 488
+      },
+      "original": "entered === null",
+      "replacement": "entered !== null",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 234,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 28,
+        "line": 488
+      },
+      "end": {
+        "column": 45,
+        "line": 488
+      },
+      "original": "entered === train",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 235,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 7,
+        "line": 513
+      },
+      "end": {
+        "column": 68,
+        "line": 513
+      },
+      "original": "!tooSoonToMoveOn(model, state, section, entry, slackMs, seen)",
+      "replacement": "tooSoonToMoveOn(model, state, section, entry, slackMs, seen)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 4,
+          "noRoutesLeftLocked: its own": 4,
+          "noOverrun: lateBraking": 1
+        }
+      }
+    },
+    {
+      "n": 236,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 36,
+        "line": 538
+      },
+      "end": {
+        "column": 78,
+        "line": 538
+      },
+      "original": "a.steps.some((s) => s.section === section)",
+      "replacement": "a.steps.every(s => s.section === section)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 9,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 237,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ArithmeticOperator",
+      "start": {
+        "column": 40,
+        "line": 543
+      },
+      "end": {
+        "column": 46,
+        "line": 543
+      },
+      "original": "at + 1",
+      "replacement": "at - 1",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 11,
+        "plantsDiffer": 3,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 238,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 7,
+        "line": 551
+      },
+      "end": {
+        "column": 23,
+        "line": 551
+      },
+      "original": "along.length > 0",
+      "replacement": "along.length <= 0",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 3,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 239,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 20,
+        "line": 574
+      },
+      "end": {
+        "column": 82,
+        "line": 574
+      },
+      "original": "passable(state, l) && !from.includes(l.to) && !out(section, l)",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 2,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 240,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 42,
+        "line": 574
+      },
+      "end": {
+        "column": 62,
+        "line": 574
+      },
+      "original": "!from.includes(l.to)",
+      "replacement": "from.includes(l.to)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 2,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 241,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 579
+      },
+      "end": {
+        "column": 53,
+        "line": 579
+      },
+      "original": "found.has(at) || at === section || !open(at)",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 242,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 22,
+        "line": 582
+      },
+      "end": {
+        "column": 61,
+        "line": 582
+      },
+      "original": "leaving(model, at, link.joint) === 'up'",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 243,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "CallExpression",
+      "start": {
+        "column": 5,
+        "line": 612
+      },
+      "end": {
+        "column": 24,
+        "line": 612
+      },
+      "original": "events.push(event);",
+      "replacement": ";",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 18,
+        "plantsDiffer": 14,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 2,
+          "timetableRecovers: its own": 5
+        }
+      }
+    },
+    {
+      "n": 244,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 20,
+        "line": 619
+      },
+      "end": {
+        "column": 77,
+        "line": 619
+      },
+      "original": "model.sections.filter((s) => wentClear(before, after, s))",
+      "replacement": "model.sections",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 14,
+          "noCollision: insideBraking": 2
+        }
+      }
+    },
+    {
+      "n": 245,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 42,
+        "line": 619
+      },
+      "end": {
+        "column": 76,
+        "line": 619
+      },
+      "original": "(s) => wentClear(before, after, s)",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 16,
+        "plantsDiffer": 10,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 2,
+          "timetableRecovers: its own": 2
+        }
+      }
+    },
+    {
+      "n": 246,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 11,
+        "line": 650
+      },
+      "end": {
+        "column": 45,
+        "line": 650
+      },
+      "original": "now.suspect[section] !== undefined",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 247,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 9,
+        "line": 676
+      },
+      "end": {
+        "column": 21,
+        "line": 676
+      },
+      "original": "!held.has(s)",
+      "replacement": "held.has(s)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 248,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 32,
+        "line": 696
+      },
+      "end": {
+        "column": 50,
+        "line": 696
+      },
+      "original": "!whys.has(partner)",
+      "replacement": "whys.has(partner)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 6,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 249,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 698
+      },
+      "end": {
+        "column": 40,
+        "line": 698
+      },
+      "original": "own !== null && own !== 'nothing'",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 2
+        }
+      }
+    },
+    {
+      "n": 250,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 699
+      },
+      "end": {
+        "column": 44,
+        "line": 699
+      },
+      "original": "other !== null && other !== 'nothing'",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 251,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 10,
+        "line": 700
+      },
+      "end": {
+        "column": 27,
+        "line": 700
+      },
+      "original": "own === 'nothing'",
+      "replacement": "own !== 'nothing'",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 4,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 252,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 10,
+        "line": 700
+      },
+      "end": {
+        "column": 50,
+        "line": 700
+      },
+      "original": "own === 'nothing' && other === 'nothing'",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 4,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 253,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 32,
+        "line": 720
+      },
+      "end": {
+        "column": 59,
+        "line": 720
+      },
+      "original": "!clearing.includes(partner)",
+      "replacement": "clearing.includes(partner)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 254,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "CallExpression",
+      "start": {
+        "column": 62,
+        "line": 775
+      },
+      "end": {
+        "column": 78,
+        "line": 775
+      },
+      "original": "held.set(s, by);",
+      "replacement": ";",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 255,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 13,
+        "line": 797
+      },
+      "end": {
+        "column": 80,
+        "line": 798
+      },
+      "original": "([train, r]) =>\n      standingUnderStop(state, { train, speed: r.speed, holds: r.holds ?? -1 })",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 256,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 49,
+        "line": 805
+      },
+      "end": {
+        "column": 58,
+        "line": 805
+      },
+      "original": "[section]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 257,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 35,
+        "line": 825
+      },
+      "end": {
+        "column": 4,
+        "line": 830
+      },
+      "original": "{\n    if (whys.get(section) !== 'sequence') continue;\n    const still = stillOnBy(model, state, section, reports, slackMs);\n    if (still === undefined) continue;\n    for (const s of withPartners(model, new Set([section]))) under.set(s, still);\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 258,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 56,
+        "line": 849
+      },
+      "end": {
+        "column": 6,
+        "line": 852
+      },
+      "original": "{\n      const [a, b] = sections;\n      partners.set(a, b).set(b, a);\n    }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 6,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 259,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 872
+      },
+      "end": {
+        "column": 35,
+        "line": 872
+      },
+      "original": "now.suspect[s] !== undefined",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 260,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 7,
+        "line": 895
+      },
+      "end": {
+        "column": 13,
+        "line": 895
+      },
+      "original": "!known",
+      "replacement": "known",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 11,
+        "plantsDiffer": 10,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 261,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 9,
+        "line": 900
+      },
+      "end": {
+        "column": 34,
+        "line": 900
+      },
+      "original": "suspicion.train === train",
+      "replacement": "suspicion.train !== train",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 16,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 2,
+          "timetableRecovers: its own": 2
+        }
+      }
+    },
+    {
+      "n": 262,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 5,
+        "line": 907
+      },
+      "end": {
+        "column": 47,
+        "line": 907
+      },
+      "original": "model.planted === 'ignores-reports' || off",
+      "replacement": "model.planted === 'ignores-reports' && off",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 263,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 9,
+        "line": 911
+      },
+      "end": {
+        "column": 60,
+        "line": 911
+      },
+      "original": "own.has(section) && reads(state, section) === false",
+      "replacement": "own.has(section) || reads(state, section) === false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 1,
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 264,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 64,
+        "line": 911
+      },
+      "end": {
+        "column": 91,
+        "line": 911
+      },
+      "original": "!(section in state.suspect)",
+      "replacement": "section in state.suspect",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 10,
+        "plantsDiffer": 9,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 265,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 936
+      },
+      "end": {
+        "column": 60,
+        "line": 936
+      },
+      "original": "report.ageMs === undefined || report.ageMs >= sinceMs",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 2,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 266,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 10,
+        "line": 952
+      },
+      "end": {
+        "column": 38,
+        "line": 952
+      },
+      "original": "[...withPartners(model, on)]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 267,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 53,
+        "line": 952
+      },
+      "end": {
+        "column": 77,
+        "line": 952
+      },
+      "original": "reads(state, s) === true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 268,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 5,
+        "line": 974
+      },
+      "end": {
+        "column": 41,
+        "line": 974
+      },
+      "original": "before.head.section === head.section",
+      "replacement": "before.head.section !== head.section",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 269,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 50,
+        "line": 983
+      },
+      "end": {
+        "column": 75,
+        "line": 983
+      },
+      "original": "reads(state, s) === false",
+      "replacement": "reads(state, s) !== false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 1,
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 270,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 79,
+        "line": 983
+      },
+      "end": {
+        "column": 100,
+        "line": 983
+      },
+      "original": "!(s in state.suspect)",
+      "replacement": "s in state.suspect",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 271,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 8,
+        "line": 999
+      },
+      "end": {
+        "column": 31,
+        "line": 999
+      },
+      "original": "r.trackCircuit === true",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 14,
+          "noCollision: insideBraking": 2
+        }
+      }
+    },
+    {
+      "n": 272,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 27,
+        "line": 1000
+      },
+      "end": {
+        "column": 32,
+        "line": 1000
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 19,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 5,
+          "noOverrun: lateBraking": 1
+        }
+      }
+    },
+    {
+      "n": 273,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 36,
+        "line": 1000
+      },
+      "end": {
+        "column": 58,
+        "line": 1000
+      },
+      "original": "r.axleCounter === true",
+      "replacement": "r.axleCounter !== true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 14,
+          "noCollision: insideBraking": 2
+        }
+      }
+    },
+    {
+      "n": 274,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 39,
+        "line": 1011
+      },
+      "end": {
+        "column": 4,
+        "line": 1016
+      },
+      "original": "{\n    const r = state.sections[s]?.readings;\n    // Planted: resets-without-agreement resets a disturbed counter whatever else the area knows.\n    if (model.planted === 'resets-without-agreement') return r?.disturbed === true;\n    return r?.disturbed === true && r.trackCircuit === false && state.suspect[s] === undefined;\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 7
+      }
+    },
+    {
+      "n": 275,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 5,
+        "line": 34
+      },
+      "end": {
+        "column": 43,
+        "line": 35
+      },
+      "original": "case 'trainResumed':\n      return resumed(model, state, event);",
+      "replacement": "case 'trainResumed':",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+        "runs": 14
+      }
+    },
+    {
+      "n": 276,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 5,
+        "line": 49
+      },
+      "end": {
+        "column": 38,
+        "line": 50
+      },
+      "original": "case 'emergencyLifted':\n      return emergency(state, event);",
+      "replacement": "case 'emergencyLifted':",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 18,
+        "plantsDiffer": 18,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 277,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ArithmeticOperator",
+      "start": {
+        "column": 19,
+        "line": 82
+      },
+      "end": {
+        "column": 45,
+        "line": 82
+      },
+      "original": "state.authorityVersion + 1",
+      "replacement": "state.authorityVersion - 1",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 12,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 278,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 64,
+        "line": 134
+      },
+      "end": {
+        "column": 91,
+        "line": 134
+      },
+      "original": "(a?.routes.length ?? 0) > 0",
+      "replacement": "(a?.routes.length ?? 0) <= 0",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 279,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 64,
+        "line": 134
+      },
+      "end": {
+        "column": 91,
+        "line": 134
+      },
+      "original": "(a?.routes.length ?? 0) > 0",
+      "replacement": "(a?.routes.length ?? 0) >= 0",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 1,
+        "plantsDiffer": 1,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 280,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 135
+      },
+      "end": {
+        "column": 25,
+        "line": 135
+      },
+      "original": "at === -1 || holds",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 281,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 35,
+        "line": 158
+      },
+      "end": {
+        "column": 48,
+        "line": 158
+      },
+      "original": "s !== section",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "Its process ended with SIGABRT",
+        "runs": 14
+      }
+    },
+    {
+      "n": 282,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 34,
+        "line": 166
+      },
+      "end": {
+        "column": 62,
+        "line": 166
+      },
+      "original": "(s) => s.section === section",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 283,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 43,
+        "line": 167
+      },
+      "end": {
+        "column": 64,
+        "line": 167
+      },
+      "original": "a.steps.slice(at + 1)",
+      "replacement": "a.steps",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 284,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 12,
+        "line": 186
+      },
+      "end": {
+        "column": 38,
+        "line": 186
+      },
+      "original": "[...train.steps, ...steps]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "Its process ended with SIGABRT",
+        "runs": 1
+      }
+    },
+    {
+      "n": 285,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 43,
+        "line": 206
+      },
+      "end": {
+        "column": 62,
+        "line": 206
+      },
+      "original": "s.section === first",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 286,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "UnaryOperator",
+      "start": {
+        "column": 19,
+        "line": 210
+      },
+      "end": {
+        "column": 21,
+        "line": 210
+      },
+      "original": "-1",
+      "replacement": "+1",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 287,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 5,
+        "line": 287
+      },
+      "end": {
+        "column": 64,
+        "line": 287
+      },
+      "original": "Object.entries(state.lapsedStops).filter(([t]) => t !== id)",
+      "replacement": "Object.entries(state.lapsedStops)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 288,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 55,
+        "line": 287
+      },
+      "end": {
+        "column": 63,
+        "line": 287
+      },
+      "original": "t !== id",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 289,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ArithmeticOperator",
+      "start": {
+        "column": 19,
+        "line": 303
+      },
+      "end": {
+        "column": 45,
+        "line": 303
+      },
+      "original": "state.authorityVersion + 1",
+      "replacement": "state.authorityVersion - 1",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 290,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 50,
+        "line": 323
+      },
+      "end": {
+        "column": 4,
+        "line": 326
+      },
+      "original": "{\n    covered += model.routes.get(routes[i]?.route ?? '')?.steps.length ?? 0;\n    if (covered >= steps.length) return routes.slice(i);\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 291,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 325
+      },
+      "end": {
+        "column": 32,
+        "line": 325
+      },
+      "original": "covered >= steps.length",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 292,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 325
+      },
+      "end": {
+        "column": 32,
+        "line": 325
+      },
+      "original": "covered >= steps.length",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 1,
+          "timetableRecovers: its own": 1
+        }
+      }
+    },
+    {
+      "n": 293,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 5,
+        "line": 346
+      },
+      "end": {
+        "column": 69,
+        "line": 346
+      },
+      "original": "a.routes.some((r) => r.route === route && r.setting === setting)",
+      "replacement": "a.routes.every(r => r.route === route && r.setting === setting)",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 1,
+          "timetableRecovers: its own": 4
+        }
+      }
+    },
+    {
+      "n": 294,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "UnaryOperator",
+      "start": {
+        "column": 16,
+        "line": 350
+      },
+      "end": {
+        "column": 18,
+        "line": 350
+      },
+      "original": "-1",
+      "replacement": "+1",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 2,
+        "plantsDiffer": 2,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 295,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 19,
+        "line": 351
+      },
+      "end": {
+        "column": 40,
+        "line": 351
+      },
+      "original": "a.steps.slice(at + 1)",
+      "replacement": "a.steps",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "timetableRecovers: its own": 8,
+          "noOverrun: lateBraking": 1
+        }
+      }
+    },
+    {
+      "n": 296,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ArithmeticOperator",
+      "start": {
+        "column": 45,
+        "line": 359
+      },
+      "end": {
+        "column": 88,
+        "line": 359
+      },
+      "original": "train.routes.length - trimmed.routes.length",
+      "replacement": "train.routes.length + trimmed.routes.length",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 297,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 30,
+        "line": 360
+      },
+      "end": {
+        "column": 87,
+        "line": 360
+      },
+      "original": "[...(train.behind ?? []), ...dropped.map((r) => r.route)]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 0,
+        "plantsDiffer": 0,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 298,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ObjectLiteral",
+      "start": {
+        "column": 11,
+        "line": 380
+      },
+      "end": {
+        "column": 43,
+        "line": 380
+      },
+      "original": "{ ...state.trains, [id]: train }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 299,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 75,
+        "line": 386
+      },
+      "end": {
+        "column": 83,
+        "line": 386
+      },
+      "original": "t !== id",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {}
+      }
+    },
+    {
+      "n": 300,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 75,
+        "line": 386
+      },
+      "end": {
+        "column": 83,
+        "line": 386
+      },
+      "original": "t !== id",
+      "replacement": "t === id",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S3-J_S6 releasing, for no working still running",
+        "runs": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,1223 @@
+{
+  "of": "0034-railway-last-2026-12-24.json",
+  "verdicts": [
+    {
+      "n": 1,
+      "at": "src/interlocking/authority.ts:37",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 7,
+      "at": "src/interlocking/authority.ts:216",
+      "verdict": "safe",
+      "why": "No train registers on an approach, so it waits for its berth"
+    },
+    {
+      "n": 8,
+      "at": "src/interlocking/authority.ts:217",
+      "verdict": "safe",
+      "why": "No train registers on an approach, so it waits for its berth"
+    },
+    {
+      "n": 9,
+      "at": "src/interlocking/authority.ts:217",
+      "verdict": "safe",
+      "why": "No train registers on an approach, so it waits for its berth"
+    },
+    {
+      "n": 10,
+      "at": "src/interlocking/authority.ts:221",
+      "verdict": "safe",
+      "why": "No train registers on an approach, so it waits for its berth"
+    },
+    {
+      "n": 11,
+      "at": "src/interlocking/authority.ts:221",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 12,
+      "at": "src/interlocking/authority.ts:222",
+      "verdict": "unreached",
+      "why": "A train could register over points one of which lies wrong"
+    },
+    {
+      "n": 13,
+      "at": "src/interlocking/authority.ts:258",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 14,
+      "at": "src/interlocking/authority.ts:258",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 15,
+      "at": "src/interlocking/authority.ts:258",
+      "verdict": "unreached",
+      "why": "A train could be taken up in a section that reads clear"
+    },
+    {
+      "n": 16,
+      "at": "src/interlocking/authority.ts:260",
+      "verdict": "safe",
+      "why": "Fewer trains are taken up again inside a route: they wait for a signaller"
+    },
+    {
+      "n": 17,
+      "at": "src/interlocking/authority.ts:263",
+      "verdict": "unreached",
+      "why": "A train could be taken up from the wrong place in a route"
+    },
+    {
+      "n": 18,
+      "at": "src/interlocking/authority.ts:263",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 19,
+      "at": "src/interlocking/authority.ts:265",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 20,
+      "at": "src/interlocking/authority.ts:268",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 21,
+      "at": "src/interlocking/authority.ts:269",
+      "verdict": "safe",
+      "why": "No train is taken up again inside a route: it waits for a signaller"
+    },
+    {
+      "n": 22,
+      "at": "src/interlocking/authority.ts:269",
+      "verdict": "unreached",
+      "why": "A train could be taken up with the line ahead occupied"
+    },
+    {
+      "n": 23,
+      "at": "src/interlocking/authority.ts:324",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 25,
+      "at": "src/interlocking/authority.ts:335",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 27,
+      "at": "src/interlocking/authority.ts:350",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 28,
+      "at": "src/interlocking/authority.ts:353",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 29,
+      "at": "src/interlocking/authority.ts:358",
+      "verdict": "unreached",
+      "why": "A moving train lets go of what a standing one may"
+    },
+    {
+      "n": 30,
+      "at": "src/interlocking/authority.ts:398",
+      "verdict": "unreached",
+      "why": "A train holding routes could be taken up again elsewhere"
+    },
+    {
+      "n": 32,
+      "at": "src/interlocking/authority.ts:421",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 33,
+      "at": "src/interlocking/authority.ts:491",
+      "verdict": "safe",
+      "why": "A stopped train lets an approach-locked route go less often: its timer does"
+    },
+    {
+      "n": 34,
+      "at": "src/interlocking/authority.ts:504",
+      "verdict": "unreached",
+      "why": "A train out of the approach could let an approach-locked route go"
+    },
+    {
+      "n": 35,
+      "at": "src/interlocking/authority.ts:543",
+      "verdict": "safe",
+      "why": "A stopped train lets fewer routes go at once"
+    },
+    {
+      "n": 36,
+      "at": "src/interlocking/authority.ts:550",
+      "verdict": "safe",
+      "why": "A stopped train lets no overlap go: its timer does"
+    },
+    {
+      "n": 37,
+      "at": "src/interlocking/authority.ts:559",
+      "verdict": "safe",
+      "why": "A stopped train lets no approach-locked route go: its timer does"
+    },
+    {
+      "n": 43,
+      "at": "src/interlocking/authority.ts:611",
+      "verdict": "unreached",
+      "why": "A route could be let go with the train still behind"
+    },
+    {
+      "n": 48,
+      "at": "src/interlocking/authority.ts:635",
+      "verdict": "unreached",
+      "why": "A route off the edge could be let go under a train"
+    },
+    {
+      "n": 49,
+      "at": "src/interlocking/authority.ts:646",
+      "verdict": "safe",
+      "why": "No train is ever taken to have left, so its authority lapses instead"
+    },
+    {
+      "n": 50,
+      "at": "src/interlocking/authority.ts:653",
+      "verdict": "safe",
+      "why": "No train is ever taken to have left, so its authority lapses instead"
+    },
+    {
+      "n": 51,
+      "at": "src/interlocking/authority.ts:709",
+      "verdict": "safe",
+      "why": "No train is handed on, so it stops at the boundary"
+    },
+    {
+      "n": 52,
+      "at": "src/interlocking/authority.ts:761",
+      "verdict": "unreached",
+      "why": "A cancelled route's own train keeps its authority"
+    },
+    {
+      "n": 53,
+      "at": "src/interlocking/authority.ts:800",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 54,
+      "at": "src/interlocking/authority.ts:858",
+      "verdict": "unreached",
+      "why": "A train is told the wrong steps, though the same end"
+    },
+    {
+      "n": 55,
+      "at": "src/interlocking/authority.ts:861",
+      "verdict": "unreached",
+      "why": "A train is told the next area took it, when it hasn't"
+    },
+    {
+      "n": 56,
+      "at": "src/interlocking/authority.ts:862",
+      "verdict": "safe",
+      "why": "The cab is never told of an overlap, so it brakes sooner"
+    },
+    {
+      "n": 58,
+      "at": "src/interlocking/authority.ts:875",
+      "verdict": "safe",
+      "why": "The cab is never told of an overlap, so it brakes sooner"
+    },
+    {
+      "n": 59,
+      "at": "src/interlocking/correspondence.ts:32",
+      "verdict": "safe",
+      "why": "Points unknown count as undetected, and are thrown again"
+    },
+    {
+      "n": 61,
+      "at": "src/interlocking/correspondence.ts:46",
+      "verdict": "unreached",
+      "why": "Points that never moved after a throw count as thrown"
+    },
+    {
+      "n": 64,
+      "at": "src/interlocking/correspondence.ts:117",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 65,
+      "at": "src/interlocking/correspondence.ts:117",
+      "verdict": "unreached",
+      "why": "A restart forgets that points were in doubt"
+    },
+    {
+      "n": 71,
+      "at": "src/interlocking/emergency.ts:87",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 72,
+      "at": "src/interlocking/emergency.ts:90",
+      "verdict": "unreached",
+      "why": "A cause close ahead is taken for the train itself"
+    },
+    {
+      "n": 73,
+      "at": "src/interlocking/emergency.ts:90",
+      "verdict": "unreached",
+      "why": "A cause close ahead is taken for the train itself"
+    },
+    {
+      "n": 74,
+      "at": "src/interlocking/emergency.ts:91",
+      "verdict": "unreached",
+      "why": "A cause ahead is counted nearer than it is, so taken for the train itself"
+    },
+    {
+      "n": 75,
+      "at": "src/interlocking/emergency.ts:103",
+      "verdict": "unreached",
+      "why": "A cause ahead is counted nearer than it is, so taken for the train itself"
+    },
+    {
+      "n": 77,
+      "at": "src/interlocking/emergency.ts:113",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 78,
+      "at": "src/interlocking/emergency.ts:114",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 79,
+      "at": "src/interlocking/emergency.ts:128",
+      "verdict": "unreached",
+      "why": "Points gone wrong ahead stop no train"
+    },
+    {
+      "n": 80,
+      "at": "src/interlocking/emergency.ts:128",
+      "verdict": "safe",
+      "why": "Points not ahead of a train stop it as well"
+    },
+    {
+      "n": 81,
+      "at": "src/interlocking/emergency.ts:170",
+      "verdict": "unreached",
+      "why": "Points gone wrong ahead stop no train"
+    },
+    {
+      "n": 82,
+      "at": "src/interlocking/emergency.ts:170",
+      "verdict": "unreached",
+      "why": "Points gone wrong ahead stop fewer trains"
+    },
+    {
+      "n": 84,
+      "at": "src/interlocking/emergency.ts:290",
+      "verdict": "unreached",
+      "why": "A train ignores a stop older than its authority"
+    },
+    {
+      "n": 86,
+      "at": "src/interlocking/emergency.ts:306",
+      "verdict": "unreached",
+      "why": "A train still moving is taken to stand under its stop"
+    },
+    {
+      "n": 87,
+      "at": "src/interlocking/emergency.ts:329",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 89,
+      "at": "src/interlocking/emergency.ts:352",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 90,
+      "at": "src/interlocking/emergency.ts:353",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 91,
+      "at": "src/interlocking/emergency.ts:369",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 95,
+      "at": "src/interlocking/fold.ts:133",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 98,
+      "at": "src/interlocking/fold.ts:142",
+      "verdict": "safe",
+      "why": "Every lineside signal stays at danger"
+    },
+    {
+      "n": 103,
+      "at": "src/interlocking/fold.ts:184",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 104,
+      "at": "src/interlocking/fold.ts:235",
+      "verdict": "safe",
+      "why": "A route with no overlap waits for one to be released"
+    },
+    {
+      "n": 106,
+      "at": "src/interlocking/fold.ts:283",
+      "verdict": "unreached",
+      "why": "A restart trusts what it knew before"
+    },
+    {
+      "n": 107,
+      "at": "src/interlocking/fold.ts:298",
+      "verdict": "unreached",
+      "why": "A train's own word of where it is is not kept"
+    },
+    {
+      "n": 108,
+      "at": "src/interlocking/fold.ts:319",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 109,
+      "at": "src/interlocking/fold.ts:321",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 110,
+      "at": "src/interlocking/fold.ts:338",
+      "verdict": "unreached",
+      "why": "A train registered in a section doesn't count as having come in"
+    },
+    {
+      "n": 111,
+      "at": "src/interlocking/fold.ts:380",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 112,
+      "at": "src/interlocking/fold.ts:380",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 116,
+      "at": "src/interlocking/fold.ts:472",
+      "verdict": "unreached",
+      "why": "What came into a section is forgotten while it's there"
+    },
+    {
+      "n": 117,
+      "at": "src/interlocking/fold.ts:472",
+      "verdict": "unreached",
+      "why": "What came into a section is forgotten while it's there"
+    },
+    {
+      "n": 118,
+      "at": "src/interlocking/fold.ts:472",
+      "verdict": "unreached",
+      "why": "What came into a section is kept once it has gone, and forgotten while it's there"
+    },
+    {
+      "n": 120,
+      "at": "src/interlocking/fold.ts:473",
+      "verdict": "unreached",
+      "why": "What came in is judged afresh after a restart"
+    },
+    {
+      "n": 121,
+      "at": "src/interlocking/fold.ts:508",
+      "verdict": "unreached",
+      "why": "A train beside a section is taken for none"
+    },
+    {
+      "n": 123,
+      "at": "src/interlocking/fold.ts:513",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 124,
+      "at": "src/interlocking/fold.ts:513",
+      "verdict": "unreached",
+      "why": "A failure beside a section is judged wrongly"
+    },
+    {
+      "n": 125,
+      "at": "src/interlocking/fold.ts:513",
+      "verdict": "unreached",
+      "why": "A failure beside a section counts as a train come from there"
+    },
+    {
+      "n": 126,
+      "at": "src/interlocking/fold.ts:513",
+      "verdict": "unreached",
+      "why": "A failure beside a section is judged wrongly"
+    },
+    {
+      "n": 133,
+      "at": "src/interlocking/fold.ts:527",
+      "verdict": "unreached",
+      "why": "A section a known train came into counts as a failure"
+    },
+    {
+      "n": 134,
+      "at": "src/interlocking/fold.ts:529",
+      "verdict": "unreached",
+      "why": "A failure is told from a train by the wrong sections"
+    },
+    {
+      "n": 136,
+      "at": "src/interlocking/fold.ts:573",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 137,
+      "at": "src/interlocking/fold.ts:573",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 145,
+      "at": "src/interlocking/fold.ts:795",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 146,
+      "at": "src/interlocking/fold.ts:795",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 147,
+      "at": "src/interlocking/fold.ts:808",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 148,
+      "at": "src/interlocking/fold.ts:808",
+      "verdict": "safe",
+      "why": "Approaches are shorter, so a train registers later"
+    },
+    {
+      "n": 149,
+      "at": "src/interlocking/fold.ts:809",
+      "verdict": "safe",
+      "why": "Approaches are shorter, so a train registers later"
+    },
+    {
+      "n": 153,
+      "at": "src/interlocking/fold.ts:901",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 154,
+      "at": "src/interlocking/fold.ts:959",
+      "verdict": "unreached",
+      "why": "A route could be set over points locked the other way"
+    },
+    {
+      "n": 163,
+      "at": "src/interlocking/fold.ts:1076",
+      "verdict": "unreached",
+      "why": "A changed command waits for the next refresh, danger included"
+    },
+    {
+      "n": 164,
+      "at": "src/interlocking/fold.ts:1079",
+      "verdict": "unreached",
+      "why": "A changed command waits for the next refresh, danger included"
+    },
+    {
+      "n": 165,
+      "at": "src/interlocking/fold.ts:1092",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 166,
+      "at": "src/interlocking/fold.ts:1106",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 167,
+      "at": "src/interlocking/fold.ts:1106",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 169,
+      "at": "src/interlocking/fold.ts:1129",
+      "verdict": "safe",
+      "why": "An indication that changes nothing is journaled"
+    },
+    {
+      "n": 170,
+      "at": "src/interlocking/fold.ts:1143",
+      "verdict": "safe",
+      "why": "A lamp's indication is journaled"
+    },
+    {
+      "n": 171,
+      "at": "src/interlocking/fold.ts:1175",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 172,
+      "at": "src/interlocking/fold.ts:1208",
+      "verdict": "unreached",
+      "why": "Nothing goes unknown when the field falls silent"
+    },
+    {
+      "n": 173,
+      "at": "src/interlocking/fold.ts:1210",
+      "verdict": "unreached",
+      "why": "No section goes unknown when the field falls silent"
+    },
+    {
+      "n": 174,
+      "at": "src/interlocking/fringe.ts:59",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 179,
+      "at": "src/interlocking/fringe.ts:105",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 180,
+      "at": "src/interlocking/fringe.ts:116",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 181,
+      "at": "src/interlocking/fringe.ts:122",
+      "verdict": "safe",
+      "why": "What the neighbour holds is journaled again at each answer"
+    },
+    {
+      "n": 184,
+      "at": "src/interlocking/release.ts:77",
+      "verdict": "safe",
+      "why": "An overlap waits for its timer, not the next route"
+    },
+    {
+      "n": 185,
+      "at": "src/interlocking/release.ts:95",
+      "verdict": "safe",
+      "why": "A train's own lock is let go later"
+    },
+    {
+      "n": 187,
+      "at": "src/interlocking/release.ts:102",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 188,
+      "at": "src/interlocking/release.ts:110",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 189,
+      "at": "src/interlocking/release.ts:141",
+      "verdict": "safe",
+      "why": "No front section releases as the train leaves it, only later"
+    },
+    {
+      "n": 190,
+      "at": "src/interlocking/release.ts:141",
+      "verdict": "safe",
+      "why": "No front section releases as the train leaves it, only later"
+    },
+    {
+      "n": 192,
+      "at": "src/interlocking/release.ts:168",
+      "verdict": "unreached",
+      "why": "A route's front releases with its train still to come"
+    },
+    {
+      "n": 193,
+      "at": "src/interlocking/release.ts:168",
+      "verdict": "unreached",
+      "why": "A route's front releases with its train still to come"
+    },
+    {
+      "n": 194,
+      "at": "src/interlocking/release.ts:169",
+      "verdict": "unreached",
+      "why": "A route's front releases with its train still to come"
+    },
+    {
+      "n": 195,
+      "at": "src/interlocking/release.ts:218",
+      "verdict": "unreached",
+      "why": "A train is placed wrongly as routes release behind it"
+    },
+    {
+      "n": 196,
+      "at": "src/interlocking/release.ts:218",
+      "verdict": "unreached",
+      "why": "A train is placed wrongly as routes release behind it"
+    },
+    {
+      "n": 198,
+      "at": "src/interlocking/release.ts:251",
+      "verdict": "unreached",
+      "why": "Clear from unknown releases a route no train has been in"
+    },
+    {
+      "n": 199,
+      "at": "src/interlocking/release.ts:252",
+      "verdict": "unreached",
+      "why": "A route's front could release while it's still occupied"
+    },
+    {
+      "n": 200,
+      "at": "src/interlocking/release.ts:268",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 201,
+      "at": "src/interlocking/release.ts:275",
+      "verdict": "unreached",
+      "why": "An overlap goes when any route is entered"
+    },
+    {
+      "n": 202,
+      "at": "src/interlocking/release.ts:275",
+      "verdict": "safe",
+      "why": "An overlap waits for its timer, not the next route"
+    },
+    {
+      "n": 203,
+      "at": "src/interlocking/release.ts:306",
+      "verdict": "unreached",
+      "why": "A route a train is in could be let go at once"
+    },
+    {
+      "n": 204,
+      "at": "src/interlocking/release.ts:331",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 206,
+      "at": "src/interlocking/release.ts:372",
+      "verdict": "unreached",
+      "why": "An approach-locked route's timer may have started before its lock"
+    },
+    {
+      "n": 207,
+      "at": "src/interlocking/release.ts:387",
+      "verdict": "safe",
+      "why": "A release timer starts again, so it runs out later"
+    },
+    {
+      "n": 208,
+      "at": "src/interlocking/suspicion.ts:84",
+      "verdict": "unreached",
+      "why": "Any section going clear is explained by a train moved on"
+    },
+    {
+      "n": 209,
+      "at": "src/interlocking/suspicion.ts:92",
+      "verdict": "unreached",
+      "why": "A neighbour not occupied explains a section going clear"
+    },
+    {
+      "n": 210,
+      "at": "src/interlocking/suspicion.ts:112",
+      "verdict": "unreached",
+      "why": "A train could run off the edge anywhere"
+    },
+    {
+      "n": 211,
+      "at": "src/interlocking/suspicion.ts:112",
+      "verdict": "unreached",
+      "why": "A train could run off the edge only where there's none"
+    },
+    {
+      "n": 212,
+      "at": "src/interlocking/suspicion.ts:113",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 213,
+      "at": "src/interlocking/suspicion.ts:113",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 214,
+      "at": "src/interlocking/suspicion.ts:113",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 215,
+      "at": "src/interlocking/suspicion.ts:117",
+      "verdict": "unreached",
+      "why": "A section at the edge going clear is always a train run off"
+    },
+    {
+      "n": 216,
+      "at": "src/interlocking/suspicion.ts:156",
+      "verdict": "unreached",
+      "why": "A lie under a train just moving on is missed"
+    },
+    {
+      "n": 217,
+      "at": "src/interlocking/suspicion.ts:160",
+      "verdict": "unreached",
+      "why": "A lie under a train just moving on is missed"
+    },
+    {
+      "n": 218,
+      "at": "src/interlocking/suspicion.ts:166",
+      "verdict": "unreached",
+      "why": "A lie under a train just moving on is missed"
+    },
+    {
+      "n": 219,
+      "at": "src/interlocking/suspicion.ts:169",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 220,
+      "at": "src/interlocking/suspicion.ts:194",
+      "verdict": "safe",
+      "why": "With no time known, a train is taken to be on the edge still"
+    },
+    {
+      "n": 225,
+      "at": "src/interlocking/suspicion.ts:249",
+      "verdict": "unreached",
+      "why": "An old report no longer holds a train on an edge section"
+    },
+    {
+      "n": 226,
+      "at": "src/interlocking/suspicion.ts:263",
+      "verdict": "unreached",
+      "why": "A train is taken to have run off while still on"
+    },
+    {
+      "n": 227,
+      "at": "src/interlocking/suspicion.ts:272",
+      "verdict": "unreached",
+      "why": "A train is placed wrongly at the edge"
+    },
+    {
+      "n": 228,
+      "at": "src/interlocking/suspicion.ts:279",
+      "verdict": "unreached",
+      "why": "A train is placed wrongly at the edge"
+    },
+    {
+      "n": 229,
+      "at": "src/interlocking/suspicion.ts:349",
+      "verdict": "unreached",
+      "why": "A suspicion goes though the train may still be there"
+    },
+    {
+      "n": 231,
+      "at": "src/interlocking/suspicion.ts:461",
+      "verdict": "unreached",
+      "why": "A train is placed wrongly on its authority"
+    },
+    {
+      "n": 232,
+      "at": "src/interlocking/suspicion.ts:462",
+      "verdict": "unreached",
+      "why": "A train past the boundary is placed wrongly on its authority"
+    },
+    {
+      "n": 233,
+      "at": "src/interlocking/suspicion.ts:488",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 234,
+      "at": "src/interlocking/suspicion.ts:488",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 236,
+      "at": "src/interlocking/suspicion.ts:538",
+      "verdict": "unreached",
+      "why": "Less is suspected of a vanished train"
+    },
+    {
+      "n": 237,
+      "at": "src/interlocking/suspicion.ts:543",
+      "verdict": "unreached",
+      "why": "What's suspected of a vanished train starts from the wrong section"
+    },
+    {
+      "n": 238,
+      "at": "src/interlocking/suspicion.ts:551",
+      "verdict": "unreached",
+      "why": "Less is suspected of a vanished train"
+    },
+    {
+      "n": 239,
+      "at": "src/interlocking/suspicion.ts:574",
+      "verdict": "unreached",
+      "why": "Nothing beyond a vanished unknown train is suspected"
+    },
+    {
+      "n": 240,
+      "at": "src/interlocking/suspicion.ts:574",
+      "verdict": "unreached",
+      "why": "What's suspected of a vanished unknown train lies behind it"
+    },
+    {
+      "n": 241,
+      "at": "src/interlocking/suspicion.ts:579",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 242,
+      "at": "src/interlocking/suspicion.ts:582",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 243,
+      "at": "src/interlocking/suspicion.ts:612",
+      "verdict": "unreached",
+      "why": "No vanished train is suspected at all"
+    },
+    {
+      "n": 245,
+      "at": "src/interlocking/suspicion.ts:619",
+      "verdict": "unreached",
+      "why": "No vanished train is suspected at all"
+    },
+    {
+      "n": 246,
+      "at": "src/interlocking/suspicion.ts:650",
+      "verdict": "safe",
+      "why": "A suspicion cleared is journaled for sections with none"
+    },
+    {
+      "n": 247,
+      "at": "src/interlocking/suspicion.ts:676",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 248,
+      "at": "src/interlocking/suspicion.ts:696",
+      "verdict": "unreached",
+      "why": "A crossing's other half isn't asked for its explanation"
+    },
+    {
+      "n": 249,
+      "at": "src/interlocking/suspicion.ts:698",
+      "verdict": "safe",
+      "why": "A section's own explanation counts for nothing, so more is suspected"
+    },
+    {
+      "n": 250,
+      "at": "src/interlocking/suspicion.ts:699",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 251,
+      "at": "src/interlocking/suspicion.ts:700",
+      "verdict": "unreached",
+      "why": "Nothing come into one half of a crossing explains both"
+    },
+    {
+      "n": 252,
+      "at": "src/interlocking/suspicion.ts:700",
+      "verdict": "safe",
+      "why": "Nothing come into either half of a crossing explains nothing, so more is suspected"
+    },
+    {
+      "n": 253,
+      "at": "src/interlocking/suspicion.ts:720",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 254,
+      "at": "src/interlocking/suspicion.ts:775",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 255,
+      "at": "src/interlocking/suspicion.ts:797",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 256,
+      "at": "src/interlocking/suspicion.ts:805",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 257,
+      "at": "src/interlocking/suspicion.ts:825",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 258,
+      "at": "src/interlocking/suspicion.ts:849",
+      "verdict": "unreached",
+      "why": "A crossing's halves are judged apart"
+    },
+    {
+      "n": 259,
+      "at": "src/interlocking/suspicion.ts:872",
+      "verdict": "safe",
+      "why": "A suspicion cleared is journaled for sections with none"
+    },
+    {
+      "n": 260,
+      "at": "src/interlocking/suspicion.ts:895",
+      "verdict": "unreached",
+      "why": "An old report from an unknown train is believed"
+    },
+    {
+      "n": 261,
+      "at": "src/interlocking/suspicion.ts:900",
+      "verdict": "unreached",
+      "why": "A report clears another train's suspicion, and not its own"
+    },
+    {
+      "n": 262,
+      "at": "src/interlocking/suspicion.ts:907",
+      "verdict": "safe",
+      "why": "A train running off the edge is still taken to be on it"
+    },
+    {
+      "n": 263,
+      "at": "src/interlocking/suspicion.ts:911",
+      "verdict": "safe",
+      "why": "A report makes sections suspect that read occupied"
+    },
+    {
+      "n": 264,
+      "at": "src/interlocking/suspicion.ts:911",
+      "verdict": "unreached",
+      "why": "A report puts no section under suspicion"
+    },
+    {
+      "n": 265,
+      "at": "src/interlocking/suspicion.ts:936",
+      "verdict": "unreached",
+      "why": "A train's own word of where it is is not kept"
+    },
+    {
+      "n": 266,
+      "at": "src/interlocking/suspicion.ts:952",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 267,
+      "at": "src/interlocking/suspicion.ts:952",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 268,
+      "at": "src/interlocking/suspicion.ts:974",
+      "verdict": "unreached",
+      "why": "A train is taken to stand still as it moves, and not as it stands"
+    },
+    {
+      "n": 269,
+      "at": "src/interlocking/suspicion.ts:983",
+      "verdict": "unreached",
+      "why": "A section gone clear under a standing train is believed"
+    },
+    {
+      "n": 270,
+      "at": "src/interlocking/suspicion.ts:983",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 272,
+      "at": "src/interlocking/suspicion.ts:1000",
+      "verdict": "safe",
+      "why": "A section with one detector, or a disturbed counter, counts as disagreeing"
+    },
+    {
+      "n": 276,
+      "at": "src/interlocking/trains.ts:49",
+      "verdict": "unreached",
+      "why": "No emergency stop is kept, so the train may be sent on"
+    },
+    {
+      "n": 277,
+      "at": "src/interlocking/trains.ts:82",
+      "verdict": "unreached",
+      "why": "An authority is given an older version than it replaces"
+    },
+    {
+      "n": 278,
+      "at": "src/interlocking/trains.ts:134",
+      "verdict": "unreached",
+      "why": "A train due elsewhere with routes could be taken up again"
+    },
+    {
+      "n": 279,
+      "at": "src/interlocking/trains.ts:134",
+      "verdict": "safe",
+      "why": "A train due at a signal isn't taken up again inside a route"
+    },
+    {
+      "n": 280,
+      "at": "src/interlocking/trains.ts:135",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 282,
+      "at": "src/interlocking/trains.ts:166",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 283,
+      "at": "src/interlocking/trains.ts:167",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 285,
+      "at": "src/interlocking/trains.ts:206",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 286,
+      "at": "src/interlocking/trains.ts:210",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 287,
+      "at": "src/interlocking/trains.ts:287",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 288,
+      "at": "src/interlocking/trains.ts:287",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 289,
+      "at": "src/interlocking/trains.ts:303",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 290,
+      "at": "src/interlocking/trains.ts:323",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 291,
+      "at": "src/interlocking/trains.ts:325",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 292,
+      "at": "src/interlocking/trains.ts:325",
+      "verdict": "unreached",
+      "why": "Routes a train is still in are dropped from its authority"
+    },
+    {
+      "n": 293,
+      "at": "src/interlocking/trains.ts:346",
+      "verdict": "safe",
+      "why": "An authority over several routes isn't trimmed as they release"
+    },
+    {
+      "n": 294,
+      "at": "src/interlocking/trains.ts:350",
+      "verdict": "unreached",
+      "why": "An authority is trimmed at the wrong section"
+    },
+    {
+      "n": 296,
+      "at": "src/interlocking/trains.ts:359",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 297,
+      "at": "src/interlocking/trains.ts:360",
+      "verdict": "unreached",
+      "why": "Every run's journals and plant were as without it"
+    },
+    {
+      "n": 299,
+      "at": "src/interlocking/trains.ts:386",
+      "verdict": "safe",
+      "why": "A train's lock outlasts its authority"
+    }
+  ]
+}

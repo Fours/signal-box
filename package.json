@@ -67,6 +67,8 @@
     "measure:lies": "npm run build --silent && node --max-old-space-size=1024 scripts/measure-lies.ts",
     "measure:stops": "npm run build --silent && node --max-old-space-size=1024 scripts/measure-stops.ts",
     "measure:clocks": "npm run build --silent && node --max-old-space-size=1024 scripts/measure-clocks.ts",
+    "mutate": "node scripts/mutate.ts",
+    "mutate:railway": "npm run build --silent && node scripts/mutate-railway.ts",
     "hunt": "npm run build --silent && node scripts/hunt.ts"
   },
   "dependencies": {
@@ -76,6 +78,9 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/typescript-checker": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",

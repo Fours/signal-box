@@ -44,10 +44,14 @@ npm run measure:ticks # half an hour of that with two pages open, to see that th
 npm run cluster:numbers # 20 nodes killed one after another as real processes, and what each kill cost the railway. Needs Postgres, and about 11 minutes. Run by hand
 npm run cluster:up    # the railway in Docker, with its panel on 127.0.0.1:7080 and its log narrated. cluster:kill -- node-2 kills a node, cluster:down removes it all
 npm run cluster:smoke # the railway in Docker, end to end: node-2 killed and started again, and the run judged. About 2 minutes
+npm run mutate      # do the unit tests notice a broken rule? Stryker on the interlocking's rules and on the invariants. -- --target rules or invariants for one, --only <file>:<from>-<to> for a few lines
+npm run mutate:railway # would the hunt have? 300 of those broken rules, each rehearsed in 20 runs. Needs a `rules` report first
 npm run hunt        # build, then hunt seeds across worker processes: -- --seeds 1..100 --mix railway
 ```
 
 Before you say a task is done, run lint, typecheck, test, coverage and build, and make sure they all pass.
+
+Run `npm run mutate` too when a change touches the rules in `src/interlocking/` or the invariants in `src/rehearsal/`, with `--target` for the one it touches, before the commit. It fails below the target's floor ([0034](docs/decisions/0034-mutation-testing.md)). It isn't in CI: the Mutation workflow runs both targets on demand. A survivor that lets the railway do something a rule forbids, or an invariant pass what it should fail, needs a test or a reason it's equivalent. A floor only goes up. Run `npm run mutate:railway` when an invariant or a limit in `beyond.ts` changes what it excuses, or before a milestone closes.
 
 ## Working with Troupe
 

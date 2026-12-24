@@ -100,6 +100,25 @@ describe('noCollision', () => {
     ]);
   });
 
+  it('finds each pair on its own, and a collision of another pair on the same tick', () => {
+    const three = ['A', 'B', 'C'].map((id) => placed(100, id, ['T3'], 'up'));
+    expect(check(invariant, three).map((v) => v.message)).toEqual([
+      'Trains A and B are on T3 at once',
+      'Trains A and C are on T3 at once',
+      'Trains B and C are on T3 at once',
+    ]);
+    const elsewhere = incident(600, {
+      kind: 'collision',
+      trains: ['D', 'C'],
+      sections: ['T7', 'T7'],
+    });
+    const both = [...meeting.slice(0, 5), elsewhere, ...meeting.slice(5)];
+    expect(check(invariant, both).map((v) => [v.time, v.about.trains])).toEqual([
+      [600, ['A', 'B']],
+      [600, ['C', 'D']],
+    ]);
+  });
+
   it("counts a crossing's two sections as one", () => {
     const records = [placed(100, 'A', ['T8'], 'down'), placed(100, 'B', ['T9'], 'up')];
     expect(check(invariant, records)).toEqual([
@@ -169,6 +188,57 @@ describe('noCollision', () => {
       ]);
     });
 
+    it('finds a strike the plant recorded that is not the one it found itself', () => {
+      // On the tick A ran through fault 7: another train struck it, and A struck another.
+      for (const [id, fault] of [
+        ['B', 7],
+        ['A', 8],
+      ] as const) {
+        const other = incident(2_000, {
+          kind: 'obstructionStruck',
+          train: id,
+          section: 'T7',
+          fault,
+        });
+        expect(check(invariant, [...through, other]).map((v) => [v.message, v.about])).toEqual([
+          ['Train A ran through the obstruction on T2', { trains: ['A'], sections: ['T2'] }],
+          [
+            `The plant recorded train ${id} striking the obstruction on T7`,
+            { trains: [id], sections: ['T7'] },
+          ],
+        ]);
+      }
+    });
+
+    it('finds one on the section a train was placed on, turned round on, or entered as it fell', () => {
+      const out = entered(2_000, 'A', 'T3', 'up');
+      const runs: PlantRecord[][] = [
+        // Placed onto a section one already lay on.
+        [obstruction(50), placed(100, 'A', ['T2'], 'up'), out],
+        // The tick its head came in: the plant moves trains before it drops one.
+        [placed(100, 'A', ['T1'], 'up'), entered(1_000, 'A', 'T2', 'up'), obstruction(1_000), out],
+        // Behind it until it changed ends, and ahead of it since.
+        [
+          placed(100, 'A', ['T2'], 'down'),
+          obstruction(200),
+          { at: 300, type: 'endsChanged', train: 'A', head: 'T2', direction: 'up' },
+          out,
+        ],
+      ];
+      for (const records of runs) {
+        expect(check(invariant, records).map((v) => [v.time, v.message])).toEqual([
+          [2_000, 'Train A ran through the obstruction on T2'],
+        ]);
+      }
+      // One lying on a section the train never came to is nothing to it.
+      const far = through.map((r) =>
+        r.type === 'fault'
+          ? { ...r, fault: { kind: 'obstruction' as const, section: 'T7', offset: 50 } }
+          : r,
+      );
+      expect(check(invariant, far)).toEqual([]);
+    });
+
     it('passes a train standing short of one on its section, and one that ended before it ran on', () => {
       expect(check(invariant, through.slice(0, 3))).toEqual([]);
       const ended = [...through.slice(0, 4), obstruction(1_800, 'end'), through[4] as PlantRecord];
@@ -219,6 +289,22 @@ describe('noPointsUnderTrain', () => {
     expect(check(invariant, byHand)).toEqual([
       expect.objectContaining({ message: 'Points P1 are moving with T3 occupied', time: 500 }),
     ]);
+  });
+
+  it('finds each set of points moving on its own, naming a train on the other half of a crossing', () => {
+    const records = [
+      placed(100, 'A', ['T3'], 'up'),
+      occupancy(100, 'T3', true),
+      occupancy(100, 'T7', true),
+      moving(500, 'P1', 'reverse'),
+      moving(500, 'P2', 'reverse'),
+    ];
+    expect(check(invariant, records).map((v) => v.message)).toEqual([
+      'Points P1 are moving with T3 occupied by A',
+      'Points P2 are moving with T7 occupied',
+    ]);
+    const missed = incident(500, { kind: 'pointsMovedUnderTrain', points: 'P2', section: 'T7' });
+    expect(check(invariant, [missed])[0]?.about).toEqual({ points: ['P2'], sections: ['T7'] });
   });
 
   it('reports each run of the motor once, and an incident it did not see itself', () => {
@@ -491,6 +577,28 @@ describe('noUnsafeAuthority', () => {
     expect(check(invariant, [...start, placed(300, 'B', ['T5'], 'down')])).toEqual([]);
   });
 
+  it('finds a train on the other section of a crossing the authority runs over', () => {
+    // P1 thrown reverse leads A over T9, which crosses T8 at the diamond.
+    const records = [
+      placed(100, 'A', ['T3'], 'up'),
+      moving(200, 'P1', 'reverse'),
+      detected(4_200, 'P1', 'reverse'),
+      placed(5_000, 'B', ['T8'], 'down'),
+      display(6_000, 'A', toSignal('S4')),
+    ];
+    expect(check(invariant, records).map((v) => [v.time, v.message])).toEqual([
+      [6_000, "Train A's cab shows authority to signal S4 over T9, where train B is"],
+    ]);
+  });
+
+  it('stops walking a track that comes round to where it began without reaching the end', () => {
+    // Little Railway's loops: the walk from S2's section never comes to the other loop's S3.
+    const loops = noUnsafeAuthority(builtIn('little-railway'));
+    const s2 = builtIn('little-railway').signals.find((s) => s.id === 'S2')?.section ?? '';
+    const records = [placed(100, 'a1', [s2], 'up'), display(200, 'a1', toSignal('S3'))];
+    expect(check(loops, records)).toEqual([]);
+  });
+
   it('walks to the end of the track for authority to a joint', () => {
     const records = [
       placed(100, 'A', ['T4'], 'up'),
@@ -500,6 +608,7 @@ describe('noUnsafeAuthority', () => {
     expect(check(invariant, records).map((v) => v.message)).toEqual([
       "Train A's cab shows authority to joint J6 over T5, where train B is",
     ]);
+    expect(check(invariant, records)[0]?.about.signals).toEqual([]);
   });
 
   it('judges nothing ahead of a train already past its end, or with nothing on its cab', () => {

@@ -1,0 +1,2857 @@
+{
+  "target": "invariants",
+  "score": 88.33,
+  "seconds": 478,
+  "files": [
+    {
+      "file": "src/rehearsal/areas.ts",
+      "killed": 215,
+      "timeout": 0,
+      "survived": 12,
+      "noCoverage": 0,
+      "compileError": 196,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 94.71
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "killed": 1240,
+      "timeout": 0,
+      "survived": 196,
+      "noCoverage": 17,
+      "compileError": 1014,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 85.34
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "killed": 172,
+      "timeout": 0,
+      "survived": 10,
+      "noCoverage": 3,
+      "compileError": 129,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 92.97
+    },
+    {
+      "file": "src/rehearsal/journal.ts",
+      "killed": 68,
+      "timeout": 1,
+      "survived": 2,
+      "noCoverage": 4,
+      "compileError": 71,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 92
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "killed": 161,
+      "timeout": 0,
+      "survived": 17,
+      "noCoverage": 5,
+      "compileError": 171,
+      "runtimeError": 3,
+      "ignored": 0,
+      "score": 87.97
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "killed": 511,
+      "timeout": 0,
+      "survived": 55,
+      "noCoverage": 3,
+      "compileError": 294,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 89.8
+    },
+    {
+      "file": "src/rehearsal/notes.ts",
+      "killed": 51,
+      "timeout": 0,
+      "survived": 3,
+      "noCoverage": 1,
+      "compileError": 97,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 92.72
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "killed": 192,
+      "timeout": 2,
+      "survived": 16,
+      "noCoverage": 1,
+      "compileError": 168,
+      "runtimeError": 0,
+      "ignored": 0,
+      "score": 91.94
+    }
+  ],
+  "survivors": [
+    {
+      "file": "src/rehearsal/areas.ts",
+      "line": 122,
+      "column": 3,
+      "mutator": "ConditionalExpression",
+      "original": "a === b || (a !== undefined && b !== undefined && a.trackCircuit === b.trackCircuit && a.axleCounter === b.axleCounter && a.disturbed === b.disturbed)",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/areas.ts",
+      "line": 122,
+      "column": 3,
+      "mutator": "LogicalOperator",
+      "original": "a === b || (a !== undefined && b !== undefined && a.trackCircuit === b.trackCircuit && a.axleCounter === b.axleCounter && a.disturbed === b.disturbed)",
+      "replacement": "a === b && a !== undefined && b !== undefined && a.trackCircuit === b.trackCircuit && a.axleCounter === b.axleCounter && a.disturbed === b.disturbed"
+    },
+    {
+      "file": "src/rehearsal/areas.ts",
+      "line": 122,
+      "column": 3,
+      "mutator": "ConditionalExpression",
+      "original": "a === b",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/areas.ts",
+      "line": 123,
+      "column": 4,
+      "mutator": "ConditionalExpression",
+      "original": "a !== undefined && b !== undefined && a.trackCircuit === b.trackCircuit && a.axleCounter === b.axleCounter && a.disturbed === b.disturbed",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/areas.ts",
+      "line": 127,
+      "column": 5,
+      "mutator": "ConditionalExpression",
+      "original": "a.disturbed === b.disturbed",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/areas.ts",
+      "line": 127,
+      "column": 5,
+      "mutator": "EqualityOperator",
+      "original": "a.disturbed === b.disturbed",
+      "replacement": "a.disturbed !== b.disturbed"
+    },
+    {
+      "file": "src/rehearsal/areas.ts",
+      "line": 181,
+      "column": 11,
+      "mutator": "ConditionalExpression",
+      "original": "model.sections.includes(id)",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/areas.ts",
+      "line": 282,
+      "column": 63,
+      "mutator": "ConditionalExpression",
+      "original": "entry.node !== host",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/areas.ts",
+      "line": 299,
+      "column": 10,
+      "mutator": "MethodExpression",
+      "original": "away.sort((a, b) => a.from - b.from)",
+      "replacement": "away"
+    },
+    {
+      "file": "src/rehearsal/areas.ts",
+      "line": 299,
+      "column": 30,
+      "mutator": "ArithmeticOperator",
+      "original": "a.from - b.from",
+      "replacement": "a.from + b.from"
+    },
+    {
+      "file": "src/rehearsal/areas.ts",
+      "line": 338,
+      "column": 36,
+      "mutator": "ConditionalExpression",
+      "original": "a.from < time",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/areas.ts",
+      "line": 338,
+      "column": 36,
+      "mutator": "EqualityOperator",
+      "original": "a.from < time",
+      "replacement": "a.from <= time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 195,
+      "column": 3,
+      "mutator": "EqualityOperator",
+      "original": "s.from <= time",
+      "replacement": "s.from < time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 199,
+      "column": 21,
+      "mutator": "EqualityOperator",
+      "original": "b.from <= a.to",
+      "replacement": "b.from < a.to"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 199,
+      "column": 58,
+      "mutator": "EqualityOperator",
+      "original": "a.from <= b.to",
+      "replacement": "a.from < b.to"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 231,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "(t.changes.at(-1)?.value ?? t.initial) !== now",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 264,
+      "column": 30,
+      "mutator": "BooleanLiteral",
+      "original": "true",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 270,
+      "column": 3,
+      "mutator": "MethodExpression",
+      "original": "marks.sort((a, b) => a.at - b.at)",
+      "replacement": "marks"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 270,
+      "column": 24,
+      "mutator": "ArithmeticOperator",
+      "original": "a.at - b.at",
+      "replacement": "a.at + b.at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 287,
+      "column": 75,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 288,
+      "column": 74,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 289,
+      "column": 14,
+      "mutator": "MethodExpression",
+      "original": "[...new Set(all)].filter((s) => s !== section)",
+      "replacement": "[...new Set(all)]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 289,
+      "column": 46,
+      "mutator": "ConditionalExpression",
+      "original": "s !== section",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 293,
+      "column": 16,
+      "mutator": "EqualityOperator",
+      "original": "f.from <= to",
+      "replacement": "f.from < to"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 293,
+      "column": 50,
+      "mutator": "EqualityOperator",
+      "original": "f.to >= from",
+      "replacement": "f.to > from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 294,
+      "column": 30,
+      "mutator": "EqualityOperator",
+      "original": "f.from <= to",
+      "replacement": "f.from < to"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 294,
+      "column": 46,
+      "mutator": "EqualityOperator",
+      "original": "f.to >= from",
+      "replacement": "f.to > from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 296,
+      "column": 59,
+      "mutator": "EqualityOperator",
+      "original": "t >= from",
+      "replacement": "t > from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 296,
+      "column": 72,
+      "mutator": "ConditionalExpression",
+      "original": "t <= to",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 296,
+      "column": 72,
+      "mutator": "EqualityOperator",
+      "original": "t <= to",
+      "replacement": "t < to"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 299,
+      "column": 16,
+      "mutator": "EqualityOperator",
+      "original": "r.sentAt >= from",
+      "replacement": "r.sentAt > from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 299,
+      "column": 36,
+      "mutator": "ConditionalExpression",
+      "original": "r.time >= from",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 299,
+      "column": 36,
+      "mutator": "EqualityOperator",
+      "original": "r.time >= from",
+      "replacement": "r.time > from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 303,
+      "column": 63,
+      "mutator": "ConditionalExpression",
+      "original": "t <= at",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 303,
+      "column": 63,
+      "mutator": "EqualityOperator",
+      "original": "t <= at",
+      "replacement": "t < at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 305,
+      "column": 16,
+      "mutator": "EqualityOperator",
+      "original": "r.time >= since",
+      "replacement": "r.time > since"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 305,
+      "column": 35,
+      "mutator": "EqualityOperator",
+      "original": "r.time <= at",
+      "replacement": "r.time < at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 309,
+      "column": 73,
+      "mutator": "EqualityOperator",
+      "original": "r.at <= at",
+      "replacement": "r.at < at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 311,
+      "column": 51,
+      "mutator": "EqualityOperator",
+      "original": "t >= from",
+      "replacement": "t > from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 311,
+      "column": 64,
+      "mutator": "ConditionalExpression",
+      "original": "t <= to",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 311,
+      "column": 64,
+      "mutator": "EqualityOperator",
+      "original": "t <= to",
+      "replacement": "t < to"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 313,
+      "column": 62,
+      "mutator": "EqualityOperator",
+      "original": "e.at >= at",
+      "replacement": "e.at > at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 314,
+      "column": 72,
+      "mutator": "EqualityOperator",
+      "original": "t <= at",
+      "replacement": "t < at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 333,
+      "column": 23,
+      "mutator": "StringLiteral",
+      "original": "'byHand'",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 336,
+      "column": 23,
+      "mutator": "StringLiteral",
+      "original": "'held'",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 372,
+      "column": 19,
+      "mutator": "ConditionalExpression",
+      "original": "f.kind === 'radioCut'",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 389,
+      "column": 53,
+      "mutator": "ConditionalExpression",
+      "original": "f.to === null",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 404,
+      "column": 11,
+      "mutator": "ConditionalExpression",
+      "original": "o.ended === null",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 422,
+      "column": 17,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 466,
+      "column": 41,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 469,
+      "column": 10,
+      "mutator": "ConditionalExpression",
+      "original": "lie.fault.kind === 'trackCircuitClear'",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 483,
+      "column": 48,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 484,
+      "column": 44,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 491,
+      "column": 21,
+      "mutator": "MethodExpression",
+      "original": "[...lie.hid].reverse()",
+      "replacement": "[...lie.hid]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 550,
+      "column": 41,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 557,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "o.began >= lie.began",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 557,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "o.began >= lie.began",
+      "replacement": "o.began > lie.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 557,
+      "column": 36,
+      "mutator": "BooleanLiteral",
+      "original": "false",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 560,
+      "column": 41,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 588,
+      "column": 65,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 593,
+      "column": 68,
+      "mutator": "ConditionalExpression",
+      "original": "s.from < lie.began",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 593,
+      "column": 68,
+      "mutator": "EqualityOperator",
+      "original": "s.from < lie.began",
+      "replacement": "s.from <= lie.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 595,
+      "column": 27,
+      "mutator": "LogicalOperator",
+      "original": "entry.train ?? last.train",
+      "replacement": "entry.train && last.train"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 638,
+      "column": 75,
+      "mutator": "EqualityOperator",
+      "original": "t >= lie.began",
+      "replacement": "t > lie.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 639,
+      "column": 37,
+      "mutator": "LogicalOperator",
+      "original": "s.section === o.section && s.from >= lie.began",
+      "replacement": "s.section === o.section || s.from >= lie.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 639,
+      "column": 37,
+      "mutator": "ConditionalExpression",
+      "original": "s.section === o.section",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 639,
+      "column": 64,
+      "mutator": "ConditionalExpression",
+      "original": "s.from >= lie.began",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 639,
+      "column": 64,
+      "mutator": "EqualityOperator",
+      "original": "s.from >= lie.began",
+      "replacement": "s.from > lie.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 641,
+      "column": 32,
+      "mutator": "EqualityOperator",
+      "original": "cleared > until",
+      "replacement": "cleared >= until"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 656,
+      "column": 36,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 657,
+      "column": 40,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 660,
+      "column": 30,
+      "mutator": "ConditionalExpression",
+      "original": "v.time > stretch.to",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 660,
+      "column": 30,
+      "mutator": "EqualityOperator",
+      "original": "v.time > stretch.to",
+      "replacement": "v.time >= stretch.to"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 665,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "s.from <= v.time",
+      "replacement": "s.from < v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 666,
+      "column": 25,
+      "mutator": "EqualityOperator",
+      "original": "s.to >= v.time",
+      "replacement": "s.to > v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 668,
+      "column": 35,
+      "mutator": "EqualityOperator",
+      "original": "entered.from >= stretch.from",
+      "replacement": "entered.from > stretch.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 692,
+      "column": 43,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 698,
+      "column": 64,
+      "mutator": "ConditionalExpression",
+      "original": "trains.length > 0",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 698,
+      "column": 64,
+      "mutator": "EqualityOperator",
+      "original": "trains.length > 0",
+      "replacement": "trains.length >= 0"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 700,
+      "column": 9,
+      "mutator": "MethodExpression",
+      "original": "sections.some((s) => facts.counted.has(s))",
+      "replacement": "sections.every(s => facts.counted.has(s))"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 701,
+      "column": 75,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 704,
+      "column": 11,
+      "mutator": "EqualityOperator",
+      "original": "named.size > 0",
+      "replacement": "named.size >= 0"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 704,
+      "column": 11,
+      "mutator": "ConditionalExpression",
+      "original": "named.size > 0",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 769,
+      "column": 16,
+      "mutator": "MethodExpression",
+      "original": "Math.min(v.time, o.to ?? v.time)",
+      "replacement": "Math.max(v.time, o.to ?? v.time)"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 782,
+      "column": 12,
+      "mutator": "EqualityOperator",
+      "original": "t >= o.from",
+      "replacement": "t > o.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 782,
+      "column": 27,
+      "mutator": "EqualityOperator",
+      "original": "t <= v.time",
+      "replacement": "t < v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 803,
+      "column": 5,
+      "mutator": "EqualityOperator",
+      "original": "o.from < stretch.from",
+      "replacement": "o.from <= stretch.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 859,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "b > a",
+      "replacement": "b >= a"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 873,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "!path.startsWith('/system/sharding/train/')",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 873,
+      "column": 24,
+      "mutator": "StringLiteral",
+      "original": "'/system/sharding/train/'",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 924,
+      "column": 44,
+      "mutator": "StringLiteral",
+      "original": "`${reading.train}|${String(reading.at)}`",
+      "replacement": "``"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 925,
+      "column": 16,
+      "mutator": "StringLiteral",
+      "original": "`${reading.train}|${String(reading.at)}`",
+      "replacement": "``"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 928,
+      "column": 47,
+      "mutator": "StringLiteral",
+      "original": "'/system/sharding/area/'",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 931,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "!path.startsWith('/system/sharding/area/')",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 931,
+      "column": 26,
+      "mutator": "StringLiteral",
+      "original": "'/system/sharding/area/'",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 933,
+      "column": 20,
+      "mutator": "ConditionalExpression",
+      "original": "type === 'delivered'",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 937,
+      "column": 40,
+      "mutator": "ConditionalExpression",
+      "original": "report.speed !== undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 943,
+      "column": 45,
+      "mutator": "MethodExpression",
+      "original": "readings.sort((a, b) => a.at - b.at)",
+      "replacement": "readings"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 943,
+      "column": 69,
+      "mutator": "ArithmeticOperator",
+      "original": "a.at - b.at",
+      "replacement": "a.at + b.at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 951,
+      "column": 35,
+      "mutator": "ConditionalExpression",
+      "original": "entry.event.type !== 'delivered'",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 953,
+      "column": 54,
+      "mutator": "StringLiteral",
+      "original": "'/system/sharding/train/'",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 968,
+      "column": 29,
+      "mutator": "EqualityOperator",
+      "original": "i.from <= at",
+      "replacement": "i.from < at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 968,
+      "column": 63,
+      "mutator": "EqualityOperator",
+      "original": "i.to > at",
+      "replacement": "i.to >= at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 969,
+      "column": 32,
+      "mutator": "EqualityOperator",
+      "original": "i.from >= at",
+      "replacement": "i.from > at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 989,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "path.split('/').length !== 6",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1004,
+      "column": 29,
+      "mutator": "ConditionalExpression",
+      "original": "i.to === null",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1026,
+      "column": 45,
+      "mutator": "BooleanLiteral",
+      "original": "false",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1041,
+      "column": 44,
+      "mutator": "EqualityOperator",
+      "original": "t >= o.from",
+      "replacement": "t > o.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1041,
+      "column": 59,
+      "mutator": "EqualityOperator",
+      "original": "t <= v.time",
+      "replacement": "t < v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1084,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "o.from >= stretch.from",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1084,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "o.from >= stretch.from",
+      "replacement": "o.from > stretch.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1084,
+      "column": 51,
+      "mutator": "EqualityOperator",
+      "original": "o.to < v.time",
+      "replacement": "o.to <= v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1092,
+      "column": 13,
+      "mutator": "EqualityOperator",
+      "original": "f.from > o.from",
+      "replacement": "f.from >= o.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1092,
+      "column": 32,
+      "mutator": "EqualityOperator",
+      "original": "f.from <= stretch.from",
+      "replacement": "f.from < stretch.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1092,
+      "column": 76,
+      "mutator": "EqualityOperator",
+      "original": "f.to >= stretch.from",
+      "replacement": "f.to > stretch.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1104,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "o.from >= stretch.from || (o.to !== null && o.to <= stretch.from)",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1104,
+      "column": 7,
+      "mutator": "LogicalOperator",
+      "original": "o.from >= stretch.from || (o.to !== null && o.to <= stretch.from)",
+      "replacement": "o.from >= stretch.from && o.to !== null && o.to <= stretch.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1104,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "o.from >= stretch.from",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1104,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "o.from >= stretch.from",
+      "replacement": "o.from > stretch.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1104,
+      "column": 34,
+      "mutator": "ConditionalExpression",
+      "original": "o.to !== null && o.to <= stretch.from",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1104,
+      "column": 51,
+      "mutator": "EqualityOperator",
+      "original": "o.to <= stretch.from",
+      "replacement": "o.to < stretch.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1110,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "n.from > o.from",
+      "replacement": "n.from >= o.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1111,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "n.from <= stretch.from",
+      "replacement": "n.from < stretch.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1112,
+      "column": 25,
+      "mutator": "EqualityOperator",
+      "original": "n.to > stretch.from",
+      "replacement": "n.to >= stretch.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1147,
+      "column": 20,
+      "mutator": "EqualityOperator",
+      "original": "r.time >= since",
+      "replacement": "r.time > since"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1147,
+      "column": 39,
+      "mutator": "ConditionalExpression",
+      "original": "r.time <= v.time",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1147,
+      "column": 39,
+      "mutator": "EqualityOperator",
+      "original": "r.time <= v.time",
+      "replacement": "r.time < v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1148,
+      "column": 7,
+      "mutator": "LogicalOperator",
+      "original": "o.to === null && read !== undefined",
+      "replacement": "o.to === null || read !== undefined"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1148,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "o.to === null",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1152,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "r.sentAt + DEFAULT_STALE_AFTER_MS <= Math.max(r.time, stretch.from)",
+      "replacement": "r.sentAt + DEFAULT_STALE_AFTER_MS < Math.max(r.time, stretch.from)"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1154,
+      "column": 31,
+      "mutator": "EqualityOperator",
+      "original": "tailOver(facts, r, o.section) > margin",
+      "replacement": "tailOver(facts, r, o.section) >= margin"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1156,
+      "column": 12,
+      "mutator": "EqualityOperator",
+      "original": "facts.ran(o.train, r.sentAt, o.to) > margin + tick",
+      "replacement": "facts.ran(o.train, r.sentAt, o.to) >= margin + tick"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1174,
+      "column": 40,
+      "mutator": "EqualityOperator",
+      "original": "r.time <= read",
+      "replacement": "r.time < read"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1175,
+      "column": 35,
+      "mutator": "EqualityOperator",
+      "original": "r.time > read",
+      "replacement": "r.time >= read"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1179,
+      "column": 5,
+      "mutator": "EqualityOperator",
+      "original": "before.sentAt >= from",
+      "replacement": "before.sentAt > from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1182,
+      "column": 5,
+      "mutator": "ConditionalExpression",
+      "original": "before.head?.section === after.head?.section",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1214,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "lie.began > o.from",
+      "replacement": "lie.began >= o.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1219,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "b.section !== o.section",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1220,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "b.from < o.from",
+      "replacement": "b.from <= o.from"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1221,
+      "column": 25,
+      "mutator": "EqualityOperator",
+      "original": "b.to > v.time",
+      "replacement": "b.to >= v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1240,
+      "column": 12,
+      "mutator": "StringLiteral",
+      "original": "`${section}'s track circuit and axle counter both read clear over what was on it: two independent failures at once`",
+      "replacement": "``"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1254,
+      "column": 31,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1256,
+      "column": 11,
+      "mutator": "EqualityOperator",
+      "original": "at > v.time",
+      "replacement": "at >= v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1257,
+      "column": 42,
+      "mutator": "EqualityOperator",
+      "original": "s.from <= at",
+      "replacement": "s.from < at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1257,
+      "column": 76,
+      "mutator": "EqualityOperator",
+      "original": "at < s.to",
+      "replacement": "at <= s.to"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1259,
+      "column": 41,
+      "mutator": "EqualityOperator",
+      "original": "o.from <= at",
+      "replacement": "o.from < at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1259,
+      "column": 75,
+      "mutator": "EqualityOperator",
+      "original": "at < o.to",
+      "replacement": "at <= o.to"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1284,
+      "column": 11,
+      "mutator": "ConditionalExpression",
+      "original": "handed !== undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1296,
+      "column": 12,
+      "mutator": "StringLiteral",
+      "original": "`points ${points}' detection was bypassed while their motor was stuck, so it reported where working points would lie`",
+      "replacement": "``"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1307,
+      "column": 8,
+      "mutator": "MethodExpression",
+      "original": "stuck.some((s) => overlap(s, stretch))",
+      "replacement": "stuck.every(s => overlap(s, stretch))"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1312,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "b.began < lie.began",
+      "replacement": "b.began <= lie.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1314,
+      "column": 7,
+      "mutator": "MethodExpression",
+      "original": "stuck.some((s) => overlap(s, { from: b.began, to: b.ended }))",
+      "replacement": "stuck.every(s => overlap(s, { from: b.began, to: b.ended }))"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1338,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "m.began < lie.began",
+      "replacement": "m.began <= lie.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1340,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "lie.began < m.lay",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1340,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "lie.began < m.lay",
+      "replacement": "lie.began <= m.lay"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1341,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "stretch.from >= m.began",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1341,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "stretch.from >= m.began",
+      "replacement": "stretch.from > m.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1363,
+      "column": 36,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1364,
+      "column": 40,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1368,
+      "column": 38,
+      "mutator": "EqualityOperator",
+      "original": "o.began > v.time",
+      "replacement": "o.began >= v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1405,
+      "column": 60,
+      "mutator": "EqualityOperator",
+      "original": "s.from <= v.time",
+      "replacement": "s.from < v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1407,
+      "column": 27,
+      "mutator": "ConditionalExpression",
+      "original": "on.from <= o.began",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1407,
+      "column": 27,
+      "mutator": "EqualityOperator",
+      "original": "on.from <= o.began",
+      "replacement": "on.from < o.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1422,
+      "column": 65,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1428,
+      "column": 18,
+      "mutator": "EqualityOperator",
+      "original": "h.from <= o.began + LAST_MOMENT_MS",
+      "replacement": "h.from < o.began + LAST_MOMENT_MS"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1428,
+      "column": 73,
+      "mutator": "ConditionalExpression",
+      "original": "h.to <= by",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1428,
+      "column": 73,
+      "mutator": "EqualityOperator",
+      "original": "h.to <= by",
+      "replacement": "h.to < by"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1450,
+      "column": 65,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1465,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "left >= (speed * speed) / (2 * (a.emergencyBraking ?? a.braking))",
+      "replacement": "left > speed * speed / (2 * (a.emergencyBraking ?? a.braking))"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1494,
+      "column": 14,
+      "mutator": "EqualityOperator",
+      "original": "s.from <= at",
+      "replacement": "s.from < at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1494,
+      "column": 48,
+      "mutator": "EqualityOperator",
+      "original": "s.to > at",
+      "replacement": "s.to >= at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1497,
+      "column": 82,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1498,
+      "column": 65,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1501,
+      "column": 14,
+      "mutator": "EqualityOperator",
+      "original": "t >= at",
+      "replacement": "t > at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1501,
+      "column": 25,
+      "mutator": "EqualityOperator",
+      "original": "t <= v.time",
+      "replacement": "t < v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1524,
+      "column": 67,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1524,
+      "column": 74,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1528,
+      "column": 38,
+      "mutator": "EqualityOperator",
+      "original": "o.began > v.time",
+      "replacement": "o.began >= v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1530,
+      "column": 40,
+      "mutator": "EqualityOperator",
+      "original": "s.from <= o.began",
+      "replacement": "s.from < o.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1530,
+      "column": 79,
+      "mutator": "EqualityOperator",
+      "original": "s.to > o.began",
+      "replacement": "s.to >= o.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1536,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "a.metres > needs",
+      "replacement": "a.metres >= needs"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1539,
+      "column": 162,
+      "mutator": "ConditionalExpression",
+      "original": "back === Infinity",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1539,
+      "column": 182,
+      "mutator": "StringLiteral",
+      "original": "'for good'",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1552,
+      "column": 36,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1553,
+      "column": 40,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1558,
+      "column": 38,
+      "mutator": "EqualityOperator",
+      "original": "o.began > v.time",
+      "replacement": "o.began >= v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1563,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "a.metres > needs",
+      "replacement": "a.metres >= needs"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1588,
+      "column": 38,
+      "mutator": "EqualityOperator",
+      "original": "o.began > v.time",
+      "replacement": "o.began >= v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1589,
+      "column": 29,
+      "mutator": "ConditionalExpression",
+      "original": "o.ended < v.time",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1589,
+      "column": 29,
+      "mutator": "EqualityOperator",
+      "original": "o.ended < v.time",
+      "replacement": "o.ended <= v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1610,
+      "column": 22,
+      "mutator": "EqualityOperator",
+      "original": "s.from <= o.began",
+      "replacement": "s.from < o.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1610,
+      "column": 61,
+      "mutator": "EqualityOperator",
+      "original": "s.to >= time",
+      "replacement": "s.to > time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1615,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "s.from >= o.began",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1615,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "s.from >= o.began",
+      "replacement": "s.from > o.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1616,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "s.from - o.began <= facts.options.noticeMs",
+      "replacement": "s.from - o.began < facts.options.noticeMs"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1617,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "s.from <= time",
+      "replacement": "s.from < time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1618,
+      "column": 25,
+      "mutator": "EqualityOperator",
+      "original": "s.to >= time",
+      "replacement": "s.to > time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1624,
+      "column": 44,
+      "mutator": "EqualityOperator",
+      "original": "s.from >= o.began",
+      "replacement": "s.from > o.began"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1624,
+      "column": 65,
+      "mutator": "EqualityOperator",
+      "original": "s.from <= time",
+      "replacement": "s.from < time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1633,
+      "column": 36,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1634,
+      "column": 40,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1661,
+      "column": 60,
+      "mutator": "ConditionalExpression",
+      "original": "x.headIn !== true",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1668,
+      "column": 9,
+      "mutator": "MethodExpression",
+      "original": "Math.min(o.offset, length - o.offset)",
+      "replacement": "Math.max(o.offset, length - o.offset)"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1668,
+      "column": 28,
+      "mutator": "ArithmeticOperator",
+      "original": "length - o.offset",
+      "replacement": "length + o.offset"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1685,
+      "column": 10,
+      "mutator": "EqualityOperator",
+      "original": "short >= 0",
+      "replacement": "short > 0"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1685,
+      "column": 24,
+      "mutator": "EqualityOperator",
+      "original": "short <= allows",
+      "replacement": "short < allows"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1695,
+      "column": 38,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1696,
+      "column": 41,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1697,
+      "column": 31,
+      "mutator": "ConditionalExpression",
+      "original": "section === undefined",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1698,
+      "column": 65,
+      "mutator": "ConditionalExpression",
+      "original": "t <= v.time",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1698,
+      "column": 65,
+      "mutator": "EqualityOperator",
+      "original": "t <= v.time",
+      "replacement": "t < v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1703,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "x.began >= thrown",
+      "replacement": "x.began > thrown"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1722,
+      "column": 39,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1735,
+      "column": 7,
+      "mutator": "EqualityOperator",
+      "original": "s.from <= v.time",
+      "replacement": "s.from < v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1736,
+      "column": 25,
+      "mutator": "ConditionalExpression",
+      "original": "s.to >= v.time",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1736,
+      "column": 25,
+      "mutator": "EqualityOperator",
+      "original": "s.to >= v.time",
+      "replacement": "s.to > v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1739,
+      "column": 54,
+      "mutator": "EqualityOperator",
+      "original": "Math.abs(at - o.from) <= TICK_MS",
+      "replacement": "Math.abs(at - o.from) < TICK_MS"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1741,
+      "column": 17,
+      "mutator": "MethodExpression",
+      "original": "facts.obstructions.some( (x) => x.section === section && x.began <= overrun && (x.ended === null || x.ended >= v.time), )",
+      "replacement": "facts.obstructions.every(x => x.section === section && x.began <= overrun && (x.ended === null || x.ended >= v.time))"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1742,
+      "column": 37,
+      "mutator": "EqualityOperator",
+      "original": "x.began <= overrun",
+      "replacement": "x.began < overrun"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1742,
+      "column": 80,
+      "mutator": "ConditionalExpression",
+      "original": "x.ended >= v.time",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1742,
+      "column": 80,
+      "mutator": "EqualityOperator",
+      "original": "x.ended >= v.time",
+      "replacement": "x.ended > v.time"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1765,
+      "column": 30,
+      "mutator": "ConditionalExpression",
+      "original": "l.endedAt > at",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1765,
+      "column": 30,
+      "mutator": "EqualityOperator",
+      "original": "l.endedAt > at",
+      "replacement": "l.endedAt >= at"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1768,
+      "column": 17,
+      "mutator": "MethodExpression",
+      "original": "Math.max(...within.map((l) => l.extraM))",
+      "replacement": "Math.min(...within.map(l => l.extraM))"
+    },
+    {
+      "file": "src/rehearsal/beyond.ts",
+      "line": 1823,
+      "column": 11,
+      "mutator": "ConditionalExpression",
+      "original": "found.length === 0",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 72,
+      "column": 24,
+      "mutator": "EqualityOperator",
+      "original": "a.from <= to + DEFAULT_AREA_CYCLE_MS",
+      "replacement": "a.from < to + DEFAULT_AREA_CYCLE_MS"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 72,
+      "column": 34,
+      "mutator": "ArithmeticOperator",
+      "original": "to + DEFAULT_AREA_CYCLE_MS",
+      "replacement": "to - DEFAULT_AREA_CYCLE_MS"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 72,
+      "column": 65,
+      "mutator": "ConditionalExpression",
+      "original": "a.to === null || a.to > to",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 72,
+      "column": 82,
+      "mutator": "EqualityOperator",
+      "original": "a.to > to",
+      "replacement": "a.to >= to"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 101,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "e.phase === 'begin'",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 101,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "e.phase === 'begin'",
+      "replacement": "e.phase !== 'begin'"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 103,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "e.phase === 'end'",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 103,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "e.phase === 'end'",
+      "replacement": "e.phase !== 'end'"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 128,
+      "column": 11,
+      "mutator": "EqualityOperator",
+      "original": "time > at",
+      "replacement": "time >= at"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 171,
+      "column": 73,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 172,
+      "column": 84,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 237,
+      "column": 33,
+      "mutator": "BooleanLiteral",
+      "original": "false",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/causes.ts",
+      "line": 243,
+      "column": 53,
+      "mutator": "EqualityOperator",
+      "original": "c.time <= time",
+      "replacement": "c.time < time"
+    },
+    {
+      "file": "src/rehearsal/journal.ts",
+      "line": 33,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "!entry.target.startsWith(prefix)",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/journal.ts",
+      "line": 50,
+      "column": 31,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/journal.ts",
+      "line": 107,
+      "column": 52,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/journal.ts",
+      "line": 123,
+      "column": 98,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/journal.ts",
+      "line": 148,
+      "column": 34,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/journal.ts",
+      "line": 150,
+      "column": 10,
+      "mutator": "ConditionalExpression",
+      "original": "signals.length === 0",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 82,
+      "column": 47,
+      "mutator": "BooleanLiteral",
+      "original": "false",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 95,
+      "column": 16,
+      "mutator": "ConditionalExpression",
+      "original": "a.initial || b.initial",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 95,
+      "column": 16,
+      "mutator": "LogicalOperator",
+      "original": "a.initial || b.initial",
+      "replacement": "a.initial && b.initial"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 120,
+      "column": 48,
+      "mutator": "StringLiteral",
+      "original": "' and '",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 129,
+      "column": 14,
+      "mutator": "StringLiteral",
+      "original": "`points ${lie.points}' bypassed detection read where they didn't lie`",
+      "replacement": "``"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 155,
+      "column": 14,
+      "mutator": "MethodExpression",
+      "original": "judged(history) .flatMap((j) => j.violations) .sort((a, b) => a.time - b.time)",
+      "replacement": "judged(history).flatMap(j => j.violations)"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 157,
+      "column": 25,
+      "mutator": "ArithmeticOperator",
+      "original": "a.time - b.time",
+      "replacement": "a.time + b.time"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 185,
+      "column": 26,
+      "mutator": "StringLiteral",
+      "original": "`liesNoticed's noticeMs must be above 0, not ${String(noticeMs)}`",
+      "replacement": "``"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 197,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "lies.length === 0",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 200,
+      "column": 52,
+      "mutator": "UnaryOperator",
+      "original": "-1",
+      "replacement": "+1"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 206,
+      "column": 36,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 209,
+      "column": 31,
+      "mutator": "ConditionalExpression",
+      "original": "fault.kind === 'trackCircuitClear'",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 210,
+      "column": 59,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 213,
+      "column": 15,
+      "mutator": "ArrayDeclaration",
+      "original": "[]",
+      "replacement": "[\"Stryker was here\"]"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 284,
+      "column": 17,
+      "mutator": "ConditionalExpression",
+      "original": "first === undefined || first <= stretch.from",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 284,
+      "column": 40,
+      "mutator": "EqualityOperator",
+      "original": "first <= stretch.from",
+      "replacement": "first < stretch.from"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 285,
+      "column": 33,
+      "mutator": "EqualityOperator",
+      "original": "t > stretch.from",
+      "replacement": "t >= stretch.from"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 285,
+      "column": 53,
+      "mutator": "ConditionalExpression",
+      "original": "t < to",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 285,
+      "column": 53,
+      "mutator": "EqualityOperator",
+      "original": "t < to",
+      "replacement": "t <= to"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 294,
+      "column": 18,
+      "mutator": "MethodExpression",
+      "original": "blind.map((a) => a.from).filter(inside)",
+      "replacement": "blind.map(a => a.from)"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 313,
+      "column": 29,
+      "mutator": "ConditionalExpression",
+      "original": "timeline.initial === 'unknown'",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/lies.ts",
+      "line": 315,
+      "column": 34,
+      "mutator": "ConditionalExpression",
+      "original": "open === null",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 85,
+      "column": 53,
+      "mutator": "ArrowFunction",
+      "original": "(j) => j.buffers === true",
+      "replacement": "() => undefined"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 85,
+      "column": 60,
+      "mutator": "ConditionalExpression",
+      "original": "j.buffers === true",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 90,
+      "column": 40,
+      "mutator": "ConditionalExpression",
+      "original": "w !== undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 102,
+      "column": 14,
+      "mutator": "ConditionalExpression",
+      "original": "step !== undefined && reaches(p, step.section, step.direction)",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 158,
+      "column": 9,
+      "mutator": "CallExpression",
+      "original": "at(record.train, record.sections.at(-1) as SectionId, record.direction, record.at);",
+      "replacement": ";"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 172,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "default: break;",
+      "replacement": "default:"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 200,
+      "column": 82,
+      "mutator": "EqualityOperator",
+      "original": "t > from",
+      "replacement": "t >= from"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 204,
+      "column": 51,
+      "mutator": "EqualityOperator",
+      "original": "d > after",
+      "replacement": "d >= after"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 206,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "time > last && remaining(last).length > 0",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 206,
+      "column": 9,
+      "mutator": "LogicalOperator",
+      "original": "time > last && remaining(last).length > 0",
+      "replacement": "time > last || remaining(last).length > 0"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 206,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "time > last",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 206,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "time > last",
+      "replacement": "time >= last"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 206,
+      "column": 24,
+      "mutator": "ConditionalExpression",
+      "original": "remaining(last).length > 0",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 206,
+      "column": 24,
+      "mutator": "EqualityOperator",
+      "original": "remaining(last).length > 0",
+      "replacement": "remaining(last).length >= 0"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 253,
+      "column": 26,
+      "mutator": "UnaryOperator",
+      "original": "-1",
+      "replacement": "+1"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 291,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "r.at > at",
+      "replacement": "r.at >= at"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 304,
+      "column": 30,
+      "mutator": "BooleanLiteral",
+      "original": "false",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 306,
+      "column": 40,
+      "mutator": "BlockStatement",
+      "original": "{ heads.delete(r.train); }",
+      "replacement": "{}"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 307,
+      "column": 7,
+      "mutator": "CallExpression",
+      "original": "heads.delete(r.train);",
+      "replacement": ";"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 338,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "p.at > at",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 338,
+      "column": 9,
+      "mutator": "EqualityOperator",
+      "original": "p.at > at",
+      "replacement": "p.at >= at"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 365,
+      "column": 10,
+      "mutator": "MethodExpression",
+      "original": "[...beliefs.values()] .flatMap((b) => outlastingIn(b.suspect, heardBy(b, healed), time, (s, at) => causes.suspicion(b, s, at)), ) .sort()",
+      "replacement": "[...beliefs.values()].flatMap(b => outlastingIn(b.suspect, heardBy(b, healed), time, (s, at) => causes.suspicion(b, s, at)))"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 384,
+      "column": 10,
+      "mutator": "MethodExpression",
+      "original": "[...beliefs.values()] .flatMap((b) => outlastingIn(b.lostPoints, heardBy(b, healed), time, (p, at) => causes.points(b, p, at)), ) .sort()",
+      "replacement": "[...beliefs.values()].flatMap(b => outlastingIn(b.lostPoints, heardBy(b, healed), time, (p, at) => causes.points(b, p, at)))"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 407,
+      "column": 31,
+      "mutator": "ConditionalExpression",
+      "original": "valueAt(timeline, time) !== section",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 408,
+      "column": 40,
+      "mutator": "EqualityOperator",
+      "original": "c.time > healed",
+      "replacement": "c.time >= healed"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 408,
+      "column": 59,
+      "mutator": "EqualityOperator",
+      "original": "c.time <= time",
+      "replacement": "c.time < time"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 408,
+      "column": 77,
+      "mutator": "ConditionalExpression",
+      "original": "c.value !== section",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 408,
+      "column": 77,
+      "mutator": "EqualityOperator",
+      "original": "c.value !== section",
+      "replacement": "c.value === section"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 411,
+      "column": 74,
+      "mutator": "ConditionalExpression",
+      "original": "c.value === section",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 428,
+      "column": 79,
+      "mutator": "EqualityOperator",
+      "original": "a.to > healed",
+      "replacement": "a.to >= healed"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 447,
+      "column": 38,
+      "mutator": "EqualityOperator",
+      "original": "c.time > heard",
+      "replacement": "c.time >= heard"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 447,
+      "column": 56,
+      "mutator": "EqualityOperator",
+      "original": "c.time <= time",
+      "replacement": "c.time < time"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 447,
+      "column": 74,
+      "mutator": "BooleanLiteral",
+      "original": "!c.value",
+      "replacement": "c.value"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 451,
+      "column": 10,
+      "mutator": "MethodExpression",
+      "original": "found.sort()",
+      "replacement": "found"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 481,
+      "column": 104,
+      "mutator": "StringLiteral",
+      "original": "', and '",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 483,
+      "column": 39,
+      "mutator": "ConditionalExpression",
+      "original": "sections.length > 0",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 483,
+      "column": 39,
+      "mutator": "EqualityOperator",
+      "original": "sections.length > 0",
+      "replacement": "sections.length >= 0"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 540,
+      "column": 26,
+      "mutator": "StringLiteral",
+      "original": "', '",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 602,
+      "column": 29,
+      "mutator": "StringLiteral",
+      "original": "', '",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 605,
+      "column": 23,
+      "mutator": "StringLiteral",
+      "original": "', '",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 605,
+      "column": 108,
+      "mutator": "ConditionalExpression",
+      "original": "under.length === 1",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 605,
+      "column": 143,
+      "mutator": "StringLiteral",
+      "original": "'each stands'",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 608,
+      "column": 56,
+      "mutator": "StringLiteral",
+      "original": "', and '",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 635,
+      "column": 7,
+      "mutator": "StringLiteral",
+      "original": "`timetableRecovers: withinMs must be a positive whole number, got ${String(withinMs)}`",
+      "replacement": "``"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 649,
+      "column": 13,
+      "mutator": "ConditionalExpression",
+      "original": "plan.workings.size === 0",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 649,
+      "column": 41,
+      "mutator": "EqualityOperator",
+      "original": "healed + withinMs > end",
+      "replacement": "healed + withinMs >= end"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 675,
+      "column": 13,
+      "mutator": "EqualityOperator",
+      "original": "time >= spell.to",
+      "replacement": "time > spell.to"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 677,
+      "column": 13,
+      "mutator": "ConditionalExpression",
+      "original": "trains.length === 0",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 726,
+      "column": 9,
+      "mutator": "ConditionalExpression",
+      "original": "lap.at(-1)?.laps !== true",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 728,
+      "column": 33,
+      "mutator": "MethodExpression",
+      "original": "remaining(at).filter((t) => t === train)",
+      "replacement": "remaining(at)"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 728,
+      "column": 61,
+      "mutator": "ConditionalExpression",
+      "original": "t === train",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 728,
+      "column": 61,
+      "mutator": "EqualityOperator",
+      "original": "t === train",
+      "replacement": "t !== train"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 731,
+      "column": 25,
+      "mutator": "ConditionalExpression",
+      "original": "its(time).length === 0",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 753,
+      "column": 38,
+      "mutator": "ConditionalExpression",
+      "original": "w !== undefined",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 766,
+      "column": 46,
+      "mutator": "StringLiteral",
+      "original": "''",
+      "replacement": "\"Stryker was here!\""
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 905,
+      "column": 56,
+      "mutator": "ConditionalExpression",
+      "original": "r.id === route",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 905,
+      "column": 56,
+      "mutator": "EqualityOperator",
+      "original": "r.id === route",
+      "replacement": "r.id !== route"
+    },
+    {
+      "file": "src/rehearsal/liveness.ts",
+      "line": 924,
+      "column": 36,
+      "mutator": "ConditionalExpression",
+      "original": "sections.length === 0",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/notes.ts",
+      "line": 105,
+      "column": 17,
+      "mutator": "BooleanLiteral",
+      "original": "false",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/notes.ts",
+      "line": 117,
+      "column": 61,
+      "mutator": "UnaryOperator",
+      "original": "-1",
+      "replacement": "+1"
+    },
+    {
+      "file": "src/rehearsal/notes.ts",
+      "line": 131,
+      "column": 22,
+      "mutator": "BooleanLiteral",
+      "original": "false",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/notes.ts",
+      "line": 150,
+      "column": 30,
+      "mutator": "ConditionalExpression",
+      "original": "record.display !== null",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 62,
+      "column": 44,
+      "mutator": "EqualityOperator",
+      "original": "partner < section",
+      "replacement": "partner <= section"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 62,
+      "column": 44,
+      "mutator": "EqualityOperator",
+      "original": "partner < section",
+      "replacement": "partner >= section"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 64,
+      "column": 11,
+      "mutator": "ConditionalExpression",
+      "original": "!trains.has(id)",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 71,
+      "column": 54,
+      "mutator": "ConditionalExpression",
+      "original": "a < b",
+      "replacement": "true"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 71,
+      "column": 54,
+      "mutator": "ConditionalExpression",
+      "original": "a < b",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 71,
+      "column": 54,
+      "mutator": "EqualityOperator",
+      "original": "a < b",
+      "replacement": "a <= b"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 71,
+      "column": 54,
+      "mutator": "EqualityOperator",
+      "original": "a < b",
+      "replacement": "a >= b"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 71,
+      "column": 76,
+      "mutator": "StringLiteral",
+      "original": "`${b}|${a}`",
+      "replacement": "``"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 96,
+      "column": 71,
+      "mutator": "StringLiteral",
+      "original": "' and '",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 161,
+      "column": 33,
+      "mutator": "ConditionalExpression",
+      "original": "head.section === r.section",
+      "replacement": "false"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 181,
+      "column": 9,
+      "mutator": "CallExpression",
+      "original": "heads.delete(r.train);",
+      "replacement": ";"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 188,
+      "column": 7,
+      "mutator": "ConditionalExpression",
+      "original": "default: return;",
+      "replacement": "default:"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 224,
+      "column": 55,
+      "mutator": "StringLiteral",
+      "original": "' and '",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 276,
+      "column": 32,
+      "mutator": "StringLiteral",
+      "original": "'none'",
+      "replacement": "\"\""
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 343,
+      "column": 38,
+      "mutator": "ArrayDeclaration",
+      "original": "[head.section]",
+      "replacement": "[]"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 365,
+      "column": 5,
+      "mutator": "CallExpression",
+      "original": "visited.add(step.section);",
+      "replacement": ";"
+    },
+    {
+      "file": "src/rehearsal/safety.ts",
+      "line": 367,
+      "column": 11,
+      "mutator": "ConditionalExpression",
+      "original": "other !== id",
+      "replacement": "true"
+    }
+  ]
+}
