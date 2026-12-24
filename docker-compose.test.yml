@@ -1,0 +1,22 @@
+# Postgres for `npm run test:cluster`, on this machine only:
+#
+#   npm run postgres:up
+#
+# Port 5442, so it never clashes with Troupe's test database on 5440 or Steadfast's on 5441. CI
+# runs the same image as a service (.github/workflows/ci.yml).
+name: signal-box-test
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: signalbox
+      POSTGRES_PASSWORD: signalbox
+      POSTGRES_DB: signalbox
+    ports:
+      - 127.0.0.1:5442:5432
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'signalbox', '-d', 'signalbox']
+      interval: 1s
+      timeout: 3s
+      retries: 30

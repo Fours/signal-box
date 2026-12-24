@@ -7,7 +7,9 @@
 // - src/ runs on any runtime, from milestone 3 in a browser's Web Worker, so it uses no Node
 //   built-ins or globals.
 // - src/ reads time and chance only through what it's handed (decision 0003).
-// - dev/, examples/, scripts/, site/ and e2e/ reach src/ only through the app's own name,
+// - src/ never imports `pg`: sockets, the database, the environment and the clock are all in
+//   cluster/, the railway as processes (milestone 7).
+// - cluster/, dev/, examples/, scripts/, site/ and e2e/ reach src/ only through the app's own name,
 //   `signal-box`, its Rehearsal entry, `signal-box/rehearsal`, and its replay entry,
 //   `signal-box/replay`, so they use what those export and nothing else. src/rehearsal/ judges the plant and the control system side by side, and
 //   nothing but worker/ imports it (milestone 4).
@@ -65,7 +67,14 @@ const nodeBan = {
   paths: builtinModules
     .filter((name) => !name.startsWith('_'))
     .map((name) => ({ name, message: 'src/ must not import Node built-ins.' })),
-  patterns: [{ group: ['node:*'], message: 'src/ must not import Node built-ins.' }, three],
+  patterns: [
+    { group: ['node:*'], message: 'src/ must not import Node built-ins.' },
+    {
+      group: ['pg', 'pg/*'],
+      message: 'src/ must not import pg: only cluster/ does (milestone 7).',
+    },
+    three,
+  ],
 };
 
 /**
@@ -166,6 +175,7 @@ export const fences = [
   })),
   {
     files: [
+      'cluster/**/*.ts',
       'dev/**/*.{ts,tsx}',
       'examples/**/*.ts',
       'scripts/**/*.ts',

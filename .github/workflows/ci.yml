@@ -33,6 +33,38 @@ jobs:
       - run: npm run example:network
       - run: npm run example:network -- --kill node-2 --at 20m
 
+  # The railway as processes (milestone 7, T3): three nodes and the plant on TCP and Postgres, killed,
+  # stopped and started again, and each run judged. Its own job, since it runs at real time and what
+  # it measures wants the runner to itself.
+  cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: signalbox
+          POSTGRES_PASSWORD: signalbox
+          POSTGRES_DB: signalbox
+        ports:
+          - 5442:5432
+        options: >-
+          --health-cmd "pg_isready -U signalbox -d signalbox"
+          --health-interval 1s
+          --health-timeout 3s
+          --health-retries 30
+    # Required in CI: without it, test:cluster fails rather than guess (test/multiprocess/postgres.ts).
+    env:
+      TROUPE_POSTGRES_URL: postgres://signalbox:signalbox@localhost:5442/signalbox
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:cluster
+
   # The demo site (milestone 3, T9): built, then driven in Chromium, on a desktop and a phone.
   # Its own job, since the browser wants the runner to itself: e2e/frames.spec.ts measures frames,
   # and runs after the rest of the suite, in its own Playwright project, for the same reason.

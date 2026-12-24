@@ -160,6 +160,8 @@ npm run measure:clocks  # build, then find how far apart the cluster's clocks ma
 npm run measure:scene  # build the site, then time the close-up's frames on this machine's GPU
 npm run shot:scene  # build the site, then draw the close-up's pictures on this machine's GPU
 npm run test:e2e    # build the site, then drive it in Chromium with Playwright, on a desktop and a phone
+npm run postgres:up   # Postgres in Docker, on port 5442, for test:cluster. postgres:down removes it
+npm run test:cluster  # build, then run the railway as real processes on Postgres, at real time: about 2 minutes
 npm run hunt        # build, then hunt seeds across worker processes: -- --seeds 1..100 --mix railway
 npm run deploy      # build the site and publish it to signalbox.kylewillett.com (DEPLOY.md)
 ```
@@ -178,6 +180,7 @@ npm run deploy      # build the site and publish it to signalbox.kylewillett.com
 | `src/worker/` | The live run behind the site: pacing on virtual time, commands and the script, views built from the record, the timeline's history, and Backstage's bridge. It names no worker globals |
 | `src/sim/` | Wires the plant and the control system together: on one system (`createSim`), or as a cluster in one process (`createNetwork`), each member set up by the same code Rehearsal uses, and `scaledScheduler` for faster than real time |
 | `src/rehearsal/` | The railway as a Rehearsal scenario: its world, the railway's own faults, the fault mixes, the safety and liveness invariants, the planted bugs, and reading a replay line |
+| `cluster/` | The railway as processes: the plant's and a node's, on TCP and Postgres, and the judge of a real run. Node code, not under `src/`'s rules |
 | `layouts/` | The built-in layouts, as JSON: a double junction, a passing loop, a terminus, the demo network that joins them, and Little Railway. The last two have a 3D board for each area |
 | `timetables/` | The built-in timetables, as JSON |
 | `site/` | The demo site, on Vite and React: the panel at `/`, `little-railway/`, `how-it-works/`, `hunt/`, the close-up in `src/scene/`, and the worker's shell, the only file that touches the worker's globals |

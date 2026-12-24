@@ -37,6 +37,8 @@ npm test
 npm run coverage    # enforces 90% lines on src/
 npm run build       # tsc → dist/
 npm run schema      # build, then write layouts/layout.schema.json from the Zod schema
+npm run postgres:up   # Postgres in Docker, on port 5442, for test:cluster. postgres:down removes it
+npm run test:cluster  # build, then run the railway as real processes on Postgres, at real time: about 2 minutes
 npm run hunt        # build, then hunt seeds across worker processes: -- --seeds 1..100 --mix railway
 ```
 

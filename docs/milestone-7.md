@@ -61,6 +61,10 @@ cluster/                      the railway as processes: Node code, not under src
   env.ts                        what a process reads from its environment, checked, naming what's wrong
   clock.ts                      the real scheduler, on one epoch for every process
   database.ts                   the pool, the journal, the shard store and the run's row
+  railway.ts                    the timetable and its layout, and what every member is set up with
+  member.ts                     one incarnation of a process in the cluster
+  record.ts                     the plant's record on disk
+  log.ts                        what a process says, as JSON lines
   node.ts                       a node: the areas, the trains' computers and the dispatcher
   plant.ts                      the plant: the railway, its member, and the panel's server
   server.ts                     serves the panel, and its messages to and from the page
@@ -101,7 +105,7 @@ Rehearsal wouldn't find this. Its clocks drift and jump, but they all start toge
 
 So every process runs on a scheduler whose `now()` is `performance.timeOrigin + performance.now()`, in whole ms: the wall clock as the process started, and monotonic after that, as Troupe needs. It's handed to `createActorSystem`, the plant and the journal's `clock`, so an event's timestamp, the plant's record and every actor's `ctx.now()` can be compared ([0003](decisions/0003-every-source-of-time-and-chance-is-injected.md)). Nothing in `src/` changes. And since the rule is now something a deployment can break, each process checks it: it compares its clock with Postgres's as it starts and every minute after, and exits, saying why, if they're more than 250 ms apart. That keeps any two processes within 500 ms, which is where T2 found it starts to go wrong, not the 2 s 0025 had said.
 
-**When the timetable started.** The dispatcher needs the timetable's time 0, and `nodeSetup` takes it as `startsAt`, a function that reads the world. A node in its own process has no world to read. So the plant's process writes the run's facts, once, to a `run` row in the database beside the journal: an id, the seed, the commit, the timetable, and time 0 once every node is up. A node reads the row before it hosts anything, and `startsAt` answers from it. The plant wakes the dispatcher every 5 s, so a node that hasn't yet seen time 0 does nothing and is woken again. A node that comes back after a kill finds the row already there, which it must, since a remembered dispatcher starts without being woken.
+**When the timetable started.** The dispatcher needs the timetable's time 0, and `nodeSetup` takes it as `startsAt`, a function that reads the world. A node in its own process has no world to read. So the plant's process writes the run's facts, once, to a `run` row in the database beside the journal: an id, the seed, the commit, the timetable, how long a cab holds, and time 0 once every node is up. A node reads the row before it hosts anything, and `startsAt` answers from it. The plant wakes the dispatcher every 5 s, so a node that hasn't yet seen time 0 does nothing and is woken again. A node that comes back after a kill finds the row already there, which it must, since a remembered dispatcher starts without being woken.
 
 The row, rather than a new event in the dispatcher's journal or a field on `wake`, because either of those would change what every rehearsed run does, and every replay line in `test/rehearsal/found.ts` with it.
 
@@ -110,7 +114,7 @@ The row, rather than a new event in the dispatcher's journal or a field on `wake
 - **It hosts what its member always has:** the fields, the cabs and the radios ([0015](decisions/0015-the-plant-is-a-cluster-member-of-its-own.md)), with the plant stepping on the process's own clock, at real time.
 - **The railway outlives its member.** The plant's member can be downed: kill all three nodes and it's a side of one, which never keeps the cluster (Troupe's 0042). A node that's downed exits, and Compose starts it again. The plant's process can't do that, since the trains would go with it. It ends the member, joins again as a new one on the same railway, and the railway runs on meanwhile, with its trains braking to a stand as their cabs hear nothing. Rehearsal already does this with `incarnationView`, which moves from `src/rehearsal/` to `src/sim/`, so both use one.
 - **A plant that dies ends the run.** The railway is the physical world, and nothing brings that back from a journal. Its container doesn't restart, and starting it again on a database that has a run in it is refused, with a message that says to run `cluster:down` first: the journals would describe a railway that no longer exists.
-- **It keeps the record.** The plant's record is what a run is judged on, so the process writes each entry to a file as it happens, and serves it to `judge.ts`.
+- **It keeps the record.** The plant's record is what a run is judged on, so the process writes each entry to a file as it happens, and `judge.ts` reads the file.
 
 ### Docker Compose
 
@@ -143,7 +147,7 @@ The panel is drawn from what the railway recorded, never by asking the control s
 
 ### Judging a real run
 
-The invariants read a run's history: the plant's record as the world's notes, and the journals. A real run has both. `judge.ts` builds a history of those two kinds of entry from the plant's record and Postgres, and runs `safetyInvariants` on it. What it can't supply is the simulator's own entries, such as when a node paused, which `beyond.ts` reads to mark a violation `expected`. So a real run judged this way can be found wanting where a rehearsed one would be excused, never the reverse, and unless someone made a fault from the panel there's nothing to excuse.
+The invariants read a run's history: the plant's record as the world's notes, and the journals. A real run has both. `judge.ts` builds a history of those from the plant's record and Postgres, and runs `safetyInvariants` on it. It adds an append for each event, at the timestamp its node stored it with, since the invariants take an event's time from its append, and one without is timed 0: an area would be judged on what it believed at the end of the run. What it can't supply is the simulator's own entries, such as when a node paused, which `beyond.ts` reads to mark a violation `expected`. So a real run judged this way can be found wanting where a rehearsed one would be excused, never the reverse, and unless someone made a fault from the panel there's nothing to excuse.
 
 Liveness, `liesNoticed` and Troupe's own invariants need the simulator's end of run and its faults, so they stay with the hunt.
 
@@ -212,8 +216,8 @@ Do these in order. Each one ends with passing tests.
 | Task | Status | Commit |
 | --- | --- | --- |
 | T1. What the hunt finds on Little Railway | Done | 5488dfb |
-| T2. One clock, and what a node must be told | Done | |
-| T3. The railway as processes | | |
+| T2. One clock, and what a node must be told | Done | e97545a |
+| T3. The railway as processes | Done | |
 | T4. Docker Compose, and killing a node | | |
 | T5. The panel on the real cluster | | |
 | T6. What a failover costs | | |
@@ -285,13 +289,24 @@ Before any process is built, on the in-process network, where it's quick to try:
 
 **Done when** tests cover, on real processes and Postgres:
 
-- [ ] Three nodes and the plant form a cluster, the timetable starts, and a train runs from one area into the next on its own.
-- [ ] A node killed with `kill -9` has its areas, trains and dispatcher back on the others within 15 s, and one started again takes shards back.
-- [ ] A node stopped with SIGTERM hands over what it holds, and no signal its areas held at proceed is at danger for more than 5 s.
-- [ ] With all three nodes killed, every train comes to a stand inside its authority. Started again, they carry on with the same railway, and every train moves.
-- [ ] The plant refuses to start on a database that has a run in it, and says what to do.
-- [ ] A process whose clock is more than 250 ms from Postgres's exits, and says why (T2 tested it on a stand-in).
-- [ ] `judge.ts` passes each of these runs, and fails one whose record has been edited to put two trains in one section.
+- [x] Three nodes and the plant form a cluster, the timetable starts, and a train runs from one area into the next on its own.
+- [x] A node killed with `kill -9` has its areas, trains and dispatcher back on the others within 15 s, and one started again takes shards back.
+- [x] A node stopped with SIGTERM hands over what it holds, and no signal its areas held at proceed is at danger for more than 5 s.
+- [x] With all three nodes killed, every train comes to a stand inside its authority. Started again, they carry on with the same railway, and every train the kill stopped moves.
+- [x] The plant refuses to start on a database that has a run in it, and says what to do.
+- [x] A process whose clock is more than 250 ms from Postgres's exits, and says why (T2 tested it on a stand-in).
+- [x] `judge.ts` passes each of these runs, and fails one whose record has been edited to put two trains in one section.
+
+**As built:**
+
+- **Nothing in `src/` changed,** so no rehearsed run did either.
+- **"Every train moves" became every train the kill stopped.** u4 isn't due to move until 10 minutes into `network-hour`, and waiting for it would add that to every run in CI (decided 2026-12-23).
+- **The judge reads the record from a file,** not from the plant, which has no server until T5. T4 runs the judge in the plant's container.
+- **The judge's history has a third kind of entry,** each event's append. Without it every event is timed 0, and a real violation could be excused by what an area believed later.
+- **The run's row says how long a cab holds** too. A node's trains' computers need it, and only the plant knows it.
+- **The plant logs each train moving off and coming to a stand,** since its record has what a train passed and not how fast it went.
+- **A node may log one or two failed starts of the dispatcher before the timetable starts.** They're harmless ([0031](decisions/0031-the-railway-runs-as-processes.md)). T4's narrator should leave them out.
+- **What a sleep does isn't checked yet** (open question 8). It needs the laptop asleep for two minutes, so it follows in a commit of its own.
 
 ### T4. Docker Compose, and killing a node
 
@@ -411,4 +426,4 @@ Updates: 0001 (the plant in a process of its own), 0003 (every reading that cros
 5. **The interlocking's actor, unmutated.** `interlocking.ts`, 1,180 lines, decides when the rules run: on a report, a restart, a timer. It's left out because its mutants need the slower tests and many would only change timing. If the `railway` target runs faster than expected, a sample of it is the first thing to add.
 6. **How long `invariants` takes to work through.** `beyond.ts` alone is 1,548 lines of narrow rules, and each condition is a mutant that may survive. If the first run leaves more than about 300 wrong-side survivors, take `safety.ts`, `journal.ts` and `areas.ts` first, since the claim that no two trains meet rests on those, and set the floor for the rest where they stand.
 7. **Postgres and a long run.** The journals only grow, as on the site (milestone 3's open question 5), and here there's no fresh run after 100 hours. At about 1,640 events an hour that's nothing to Postgres, and `cluster:down` clears it. Not planned.
-8. **A laptop that sleeps.** A process's clock doesn't follow the wall clock once it has started, and may not count time asleep. Postgres's does follow it. So waking a laptop with the cluster running may put every process seconds or hours from Postgres, and each would exit at its next check: the nodes come back on fresh clocks, but the plant's exit ends the run. That's safe, but it would surprise a reader. Not tested. T3 checks what a sleep does, on macOS and in Docker, and if it does this, the plant says plainly why the run ended.
+8. **A laptop that sleeps.** A process's clock doesn't follow the wall clock once it has started, and may not count time asleep. Postgres's does follow it. So waking a laptop with the cluster running may put every process seconds or hours from Postgres, and each would exit at its next check: the nodes come back on fresh clocks, but the plant's exit ends the run. That's safe, but it would surprise a reader. The plant says plainly that the run is over, and why, if its clock is out (T3). What a sleep does on macOS and in Docker is still to be tested.

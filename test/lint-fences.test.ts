@@ -94,6 +94,8 @@ describe('the import fences', () => {
 
 describe('the entry fence', () => {
   it.each([
+    ['cluster/plant.ts', '../src/sim/index.js'],
+    ['cluster/judge.ts', '../src/rehearsal/index.ts'],
     ['dev/runtime.ts', '../src/sim/index.js'],
     ['examples/outcome/outcome.ts', '../../src/index.ts'],
     ['scripts/schema.ts', '../src/layout/index.js'],
@@ -227,6 +229,16 @@ describe('the scene fences', () => {
 });
 
 describe('the runtime fences', () => {
+  it('src/ may not import pg, and cluster/ may', async () => {
+    const code = `import pg from 'pg';\nexport const y = pg;\n`;
+    for (const path of ['src/layout/layout.ts', 'src/sim/network.ts']) {
+      expect(await problems(path, code)).toEqual([
+        expect.stringMatching(/^no-restricted-imports: .*must not import pg/),
+      ]);
+    }
+    expect(await problems('cluster/database.ts', code)).toEqual([]);
+  });
+
   it.each(['node:fs', 'fs', 'node:timers/promises'])('src/ may not import %s', async (target) => {
     const found = await problems(
       'src/plant/plant.ts',

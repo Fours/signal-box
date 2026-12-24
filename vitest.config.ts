@@ -1,13 +1,22 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
+
+const source = (file: string): string => fileURLToPath(new URL(`./src/${file}`, import.meta.url));
 
 export default defineConfig({
   resolve: {
-    // examples/, dev/ and site/ import the app by its own name. Under test that's the source, not dist/.
-    alias: { 'signal-box': fileURLToPath(new URL('./src/index.ts', import.meta.url)) },
+    // examples/, cluster/, dev/ and site/ import the app by its own name. Under test that's the
+    // source, not dist/. Matched whole, since a plain name would also match its other entries.
+    alias: [
+      { find: /^signal-box$/, replacement: source('index.ts') },
+      { find: /^signal-box\/rehearsal$/, replacement: source('rehearsal/index.ts') },
+      { find: /^signal-box\/replay$/, replacement: source('replay.ts') },
+    ],
   },
   test: {
     include: ['test/**/*.test.ts', 'dev/**/*.test.tsx', 'site/**/*.test.{ts,tsx}'],
+    // Real processes on Postgres, which npm run test:cluster runs (milestone 7, T3).
+    exclude: [...configDefaults.exclude, 'test/multiprocess/**'],
     passWithNoTests: true,
     // Vitest hands CSS back empty, but the scene's palette reads the panel's tokens (milestone 6).
     css: { include: [/tokens\.css/] },

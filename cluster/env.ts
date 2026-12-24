@@ -1,0 +1,185 @@
+// How a process of the railway is configured: environment variables only, so the same files run under
+// `npm run test:cluster` and Docker Compose (milestone 7).
+//
+// Every process that joins the cluster reads:
+//
+//   CLUSTER_SECRET       required: the shared secret every member proves (Troupe's 0027)
+//   SEEDS                required: every member's address, comma-separated, the plant's first. The
+//                        same list on each. The timetable starts once they're all up
+//   NODE_PORT            default 2552
+//   NODE_HOST            the interface to listen on, default 127.0.0.1
+//   NODE_ADVERTISE       the address other members dial, default <NODE_HOST>:<NODE_PORT>
+//   TIMINGS              JSON, optional: joinCluster's heartbeatMs, unreachableAfterMs,
+//                        downAfterMs, seedTimeoutMs and leases. Leave it out for the defaults
+//
+// and, with the judge:
+//
+//   TROUPE_POSTGRES_URL  default the test database from docker-compose.test.yml
+//   TROUPE_SCHEMA        the schema for the journal, the leases and the run, default signal_box
+//
+// A node also reads:
+//
+//   NODE_NAME            what its entities say they run on, default its address
+//
+// The plant also reads:
+//
+//   RECORD_FILE          required, by the judge too: the file it writes the plant's record to
+//   TIMETABLE            a file's name in timetables/, default network-hour
+//   SEED                 what the plant draws its chance from, default 1
+//   COMMIT               the commit the processes were built from, default unknown
+import { PLANT_MEMBER } from 'signal-box';
+
+/** The database from docker-compose.test.yml. */
+export const DEFAULT_POSTGRES_URL = 'postgres://signalbox:signalbox@localhost:5442/signalbox';
+
+const TIMINGS = new Set([
+  'heartbeatMs',
+  'unreachableAfterMs',
+  'downAfterMs',
+  'seedTimeoutMs',
+  'leases',
+]);
+
+/** Where the run is kept. */
+export interface DatabaseEnv {
+  readonly postgresUrl: string;
+  readonly schema: string;
+}
+
+/** What every member reads. */
+export interface MemberEnv extends DatabaseEnv {
+  readonly secret: string;
+  readonly port: number;
+  readonly host: string;
+  readonly advertise: string;
+  /** Every member's address, the plant's first. */
+  readonly seeds: readonly string[];
+  /** Passed to `joinCluster` as they are, so its own checks reject bad values. */
+  readonly timings: Readonly<Record<string, unknown>>;
+}
+
+export interface NodeEnv extends MemberEnv {
+  readonly name: string;
+}
+
+export interface PlantEnv extends MemberEnv {
+  readonly recordFile: string;
+  readonly timetable: string;
+  readonly seed: number;
+  readonly commit: string;
+}
+
+export interface JudgeEnv extends DatabaseEnv {
+  readonly recordFile: string;
+}
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+/** A variable, or its fallback if it's missing or empty. */
+function text(env: Env, key: string, fallback?: string): string {
+  const value = env[key];
+  if (value !== undefined && value !== '') return value;
+  if (fallback !== undefined) return fallback;
+  throw new Error(`${key} must be set`);
+}
+
+function int(env: Env, key: string, fallback: number, max = Number.MAX_SAFE_INTEGER): number {
+  const given = text(env, key, String(fallback));
+  const value = /^\d+$/.test(given) ? Number(given) : Number.NaN;
+  if (!Number.isSafeInteger(value) || value > max) {
+    const most = max === Number.MAX_SAFE_INTEGER ? '' : ` up to ${String(max)}`;
+    throw new Error(`${key} must be a whole number${most}, got ${given}`);
+  }
+  return value;
+}
+
+function timings(env: Env): Record<string, unknown> {
+  const raw = text(env, 'TIMINGS', '{}');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error(`TIMINGS must be JSON, got ${raw}`);
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error(`TIMINGS must be a JSON object, got ${raw}`);
+  }
+  for (const key of Object.keys(parsed)) {
+    if (!TIMINGS.has(key)) throw new Error(`TIMINGS has an unknown key, ${key}`);
+  }
+  return parsed as Record<string, unknown>;
+}
+
+function databaseEnv(env: Env): DatabaseEnv {
+  const schema = text(env, 'TROUPE_SCHEMA', 'signal_box');
+  // Troupe's own rule, checked here too since the run's table is made beside Troupe's.
+  if (!/^[a-z_][a-z0-9_]{0,62}$/.test(schema)) {
+    throw new Error(
+      `TROUPE_SCHEMA must be lower-case letters, digits and _, at most 63, got ${schema}`,
+    );
+  }
+  return { postgresUrl: text(env, 'TROUPE_POSTGRES_URL', DEFAULT_POSTGRES_URL), schema };
+}
+
+function memberEnv(env: Env): MemberEnv {
+  const port = int(env, 'NODE_PORT', 2552, 65_535);
+  const host = text(env, 'NODE_HOST', '127.0.0.1');
+  const seeds = text(env, 'SEEDS')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s !== '');
+  if (seeds.length < 2 || new Set(seeds).size !== seeds.length) {
+    throw new Error(
+      `SEEDS must be the plant's address and then each node's, none twice, got ${seeds.join(',')}`,
+    );
+  }
+  return {
+    ...databaseEnv(env),
+    secret: text(env, 'CLUSTER_SECRET'),
+    port,
+    host,
+    advertise: text(env, 'NODE_ADVERTISE', `${host}:${String(port)}`),
+    seeds,
+    timings: timings(env),
+  };
+}
+
+/** Reads a node's configuration. Throws, naming the variable, for anything it can't use. */
+export function nodeEnv(env: Env): NodeEnv {
+  const member = memberEnv(env);
+  const name = text(env, 'NODE_NAME', member.advertise);
+  if (name === PLANT_MEMBER)
+    throw new Error(`NODE_NAME can't be ${PLANT_MEMBER}: that's the plant`);
+  if (member.seeds[0] === member.advertise) {
+    throw new Error(
+      `SEEDS starts with this node's own address, ${member.advertise}: the plant's goes first`,
+    );
+  }
+  return { ...member, name };
+}
+
+/** Reads the plant's configuration. Throws, naming the variable, for anything it can't use. */
+export function plantEnv(env: Env): PlantEnv {
+  const member = memberEnv(env);
+  if (member.seeds[0] !== member.advertise) {
+    throw new Error(
+      `SEEDS must start with the plant's own address, ${member.advertise}, got ${member.seeds.join(',')}`,
+    );
+  }
+  const timetable = text(env, 'TIMETABLE', 'network-hour');
+  if (!/^[a-z0-9-]+$/.test(timetable)) {
+    throw new Error(`TIMETABLE must be a file's name in timetables/, got ${timetable}`);
+  }
+  return {
+    ...member,
+    recordFile: text(env, 'RECORD_FILE'),
+    timetable,
+    seed: int(env, 'SEED', 1),
+    commit: text(env, 'COMMIT', 'unknown'),
+  };
+}
+
+/** Reads the judge's configuration. Throws, naming the variable, for anything it can't use. */
+export function judgeEnv(env: Env): JudgeEnv {
+  return { ...databaseEnv(env), recordFile: text(env, 'RECORD_FILE') };
+}

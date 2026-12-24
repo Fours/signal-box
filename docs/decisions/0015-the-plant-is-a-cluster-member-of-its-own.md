@@ -18,6 +18,8 @@ The plant gets a member of its own, `plant`, beside the three nodes. It hosts th
 
 The nodes, `node-1` to `node-3`, host `area`, `train` and `dispatcher` with `remember: true`, so a killed node's entities start on the others as soon as their shards do, and initialise `field`, `cab` and `radio` with `host: false` to reach them. With a timetable, the timetable's time 0 is when every member is up: the dispatcher is woken then, and trains are placed from then on. Every member shares one scheduler, one in-memory network, one shard store and one journal. `createNetwork` in `src/sim/` builds them, and sets up each member with `plantMemberSetup` and `nodeSetup`, which milestone 4's scenario calls too ([0018](0018-the-plant-runs-in-rehearsals-world.md)). Those, and `createSim`, are the only places where the plant and the control system are wired together. The plant's member is the first seed and is never killed. A node is killed as `kill -9` would kill it: its connections drop, and it loses the journal and the shard store at once, through a gate, so its leases run out rather than being released.
 
+**On a real cluster, the plant's member is a process of its own** (milestone 7, T3), set up by the same `plantMemberSetup`, and still the first seed. It can be downed: with every node killed, it's a side of one. Then its process ends that member and joins again as a new one on the same railway, through a new `incarnationView`, as the hunt's plant does. The railway steps on meanwhile ([0031](0031-the-railway-runs-as-processes.md)).
+
 ## Alternatives considered
 
 | Option | Why not |
@@ -37,6 +39,8 @@ Accepted for milestone 2. T1 built the plant's member and the three nodes with m
 - **T10 (2026-12-11):** `npm run example:network`, with and without `--kill node-2 --at 20m` runs on the plant's member and three nodes in CI, and the dev view runs the same cluster in the page, with Troupe's default membership and leases, and kills and restarts nodes from buttons.
 - **Milestone 4, T1 (2026-12-13):** the wiring is split into the world and each member's setup, so Rehearsal can set up the same members ([0018](0018-the-plant-runs-in-rehearsals-world.md)). A node's `field`, `cab` and `radio` are now set up with factories that throw, since only the plant's member makes them, so a node never holds the plant. Every test above passes unchanged.
 - **Milestone 4, T2 to T8 (2026-12-13 to 2026-12-16):** in Rehearsal, the plant's member is a client set up by the same `plantMemberSetup`, on every incarnation, fronting the one plant in the run's world. Every mix with node or network faults cuts it off, downs it or restarts it, and the last round of the hunt, 100,000 runs, broke no invariant ([0021](0021-the-hunt.md)). The lamps drop to danger on their hold and the cabs brake on theirs while it's gone, and the railway runs on once it's back.
+
+- **Milestone 7, T3 (2026-12-23):** `test/multiprocess/all-killed.test.ts` kills all three nodes at once. The plant's member is downed and is back in the cluster as a new one about 21 s after the kill, with the same process and the same railway, and both trains the kill stopped run on once the nodes are started again.
 
 ## Consequences
 
