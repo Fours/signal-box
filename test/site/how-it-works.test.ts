@@ -2,7 +2,7 @@
 // cites what it says: a source for each fact about a real railway, checked against it when it was
 // written, or the decision record for what Signal Box does. The real railway's sources are primary:
 // the Hidden inquiry, UK law, RAIB, RSSB and the EU's railway agency.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const page = readFileSync(new URL('../../site/how-it-works/index.html', import.meta.url), 'utf8');
@@ -79,5 +79,20 @@ describe('"The railway up close"', () => {
     const words = 'Show what the interlocking believes';
     expect(closeUp.replace(/\s+/g, ' ')).toContain(`<strong>${words}</strong>`);
     expect(scene).toContain(words);
+  });
+});
+
+// Milestone 7, T6: the page says how long a killed node's areas take to be back. That's measured, on
+// real processes, and the numbers are decision 0033's.
+describe('"When a node dies"', () => {
+  it('gives the failover that was measured', () => {
+    const data = new URL('../../docs/decisions/data/', import.meta.url);
+    const file = readdirSync(data).findLast((f) => f.startsWith('0033-failover-')) ?? '';
+    const { summary } = JSON.parse(readFileSync(new URL(file, data), 'utf8')) as {
+      summary: { areaBackMs: { median: number } };
+    };
+    const nodes = /<h2 id="nodes">([\s\S]*?)<h2 /.exec(page)?.[1] ?? '';
+    const said = /About (\d+) seconds later, once its leases have run out/.exec(nodes)?.[1];
+    expect(Number(said)).toBe(Math.round(summary.areaBackMs.median / 1_000));
   });
 });

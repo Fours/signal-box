@@ -32,9 +32,9 @@ Every run so far has been in one process, on virtual time: the hunt's, the site'
 
 ## Evidence
 
-Proposed. T5 put the panel on it ([0032](0032-the-panel-on-the-real-cluster.md)), and T6 measures a failover over repeated kills.
+Proposed. T5 put the panel on it ([0032](0032-the-panel-on-the-real-cluster.md)), and T6 measured a failover over 20 kills ([0033](0033-what-a-failover-costs-the-railway.md)).
 
-On an Apple M5 Pro with Node 26.12.1 and Postgres 18 in Docker, `npm run test:cluster` (2026-12-23), on `network-hour` with Troupe's default membership and leases. These are a few runs, not a measurement, which is T6's:
+On an Apple M5 Pro with Node 26.12.1 and Postgres 18 in Docker, `npm run test:cluster` (2026-12-23), on `network-hour` with Troupe's default membership and leases. These are a few runs. The measurement is [0033](0033-what-a-failover-costs-the-railway.md)'s:
 
 | What was done | What happened | Seen |
 | --- | --- | --- |

@@ -4,14 +4,13 @@
 // holds without leaving a signal at danger. One railway through all of it, since a train takes a
 // minute to cross an area, then judged as a rehearsed run is.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { areaStreamId, type PlantRecord, type SignalId } from 'signal-box';
+import { areaStreamId, type PlantRecord } from 'signal-box';
 import { readRailway } from '../../cluster/railway.ts';
+import { BACK_WITHIN_MS, lampsAt } from '../../scripts/failover-cost.ts';
 import { TestRailway, type Entity, type Proc } from './harness.ts';
 
 const { layout } = readRailway('network-hour');
 const areaOf = new Map(layout.sections.map((s) => [s.id, s.area]));
-/** How long what a killed node held may take to be back, in ms. */
-const BACK_WITHIN_MS = 15_000;
 /** How long a signal a leaving node's area held at proceed may be at danger, in ms. */
 const DANGER_WITHIN_MS = 5_000;
 
@@ -35,13 +34,6 @@ function crossing(record: readonly PlantRecord[]) {
     at.set(r.train, to);
   }
   return undefined;
-}
-
-/** Each signal's lamp after every entry of the record up to `until`. */
-function lampsAt(record: readonly PlantRecord[], until: number): Map<SignalId, string> {
-  const lamps = new Map<SignalId, string>();
-  for (const r of record) if (r.type === 'lamp' && r.at <= until) lamps.set(r.signal, r.lamp);
-  return lamps;
 }
 
 /** Everything a node holds now. */
@@ -131,7 +123,7 @@ describe('the railway as processes', () => {
         () => railway.said('shardAcquired', restarted, node).length > 0,
         60_000,
       );
-      await settled();
+      await railway.settled();
     }
   }, 300_000);
 
@@ -236,21 +228,3 @@ describe('the railway as processes', () => {
     expect(railway.lines.filter((l) => JSON.stringify(l).includes('JournalConflict'))).toEqual([]);
   });
 });
-
-/** Waits until nothing has moved between nodes for 5 s: the shards are where they'll stay. */
-async function settled(): Promise<void> {
-  const moves = () => railway.said('shardAcquired').length + railway.said('shardReleased').length;
-  let seen = moves();
-  let quietFrom = Date.now();
-  await railway.waitFor(
-    'the shards to settle',
-    () => {
-      if (moves() !== seen) {
-        seen = moves();
-        quietFrom = Date.now();
-      }
-      return Date.now() - quietFrom > 5_000;
-    },
-    60_000,
-  );
-}

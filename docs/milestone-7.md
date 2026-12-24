@@ -85,7 +85,7 @@ site/
   cluster/    the page for the real cluster, built for the plant's server and never deployed
   design/     the write-up
 scripts/
-  cluster.ts, cluster-smoke.ts, smoke-checks.ts, cluster-numbers.ts, mutate.ts
+  cluster.ts, cluster-smoke.ts, smoke-checks.ts, cluster-numbers.ts, failover-cost.ts, mutate.ts
 test/
   multiprocess/  real processes on Postgres: npm run test:cluster
   mutation/      the rehearsed runs a broken rule is judged on
@@ -164,9 +164,10 @@ Liveness, `liesNoticed` and Troupe's own invariants need the simulator's end of 
 | --- | --- |
 | Kill to an area back: its first event from another node | The area's journal |
 | Kill to its first signal cleared again, and how long each of its signals was at danger that had been at proceed | The plant's record of its lamps |
-| Kill to the dispatcher, and each train's computer, back | The dispatcher's journal, and the plant's record of each cab |
-| Trains brought to a stand by the kill, and for how long | The plant's record, against where the timetable has them standing anyway |
-| Authorities that lapsed, and incidents | The journals, and the plant's record |
+| Kill to the dispatcher, and each train's computer, back | The line the node it starts on writes. The dispatcher journals nothing as it starts |
+| How long each cab braked on its own, hearing no computer | The plant's record of its cabs |
+| Trains brought to a stand by the kill, and for how long | The plant's lines, against where each train stands in an hour with no kills, on virtual time |
+| Authorities that lapsed, emergency stops, and incidents | The journals, and the plant's record |
 
 What to expect: Troupe measured 10.4 to 11.0 s at the median and 11.7 s at worst over 60 kills, and Steadfast 11.5 s at worst, and an area needs a full report from its field besides, which comes within half a second of it subscribing. The target is every area back within 15 s. A movement authority lasts 60 s, so a kill shouldn't cost any train its authority. The table is the roadmap's lease parallel in numbers: 10 s of one lease, inside 60 s of the other.
 
@@ -224,8 +225,8 @@ Do these in order. Each one ends with passing tests.
 | T2. One clock, and what a node must be told | Done | e97545a |
 | T3. The railway as processes | Done | 0eab38b |
 | T4. Docker Compose, and killing a node | Done | 33a3eae |
-| T5. The panel on the real cluster | Done | |
-| T6. What a failover costs | | |
+| T5. The panel on the real cluster | Done | 390543c |
+| T6. What a failover costs | Done | |
 | T7. Mutation testing | | |
 | T8. The hunt's last round | | |
 | T9. The write-up and the site | | |
@@ -351,12 +352,12 @@ Before any process is built, on the in-process network, where it's quick to try:
 - [x] With a node killed, the panel shows its areas' signals drop to danger, the node unreachable and then dead, and its areas come back on another.
 - [x] The page picks up where it was after the connection drops and comes back.
 - [x] `npm run site:build` builds no `/cluster/` page, and the bundle tests for the site pass unchanged.
-- [ ] Over half an hour of the timetable, the plant's process keeps its ticks, no more than 1 in 1,000 over 200 ms late, with two pages open.
+- [x] Over half an hour of the timetable, the plant's process keeps its ticks, no more than 1 in 1,000 over 200 ms late, with two pages open.
 
 **As built:**
 
 - **The half hour is `npm run measure:ticks`,** run by hand, with its result in `docs/decisions/data/`. CI holds the plant to the same limit over the minute or two of `npm run test:e2e:cluster`, which has a Playwright config and a job of its own.
-- **A killed node's areas are often on another node before it's dead.** Their leases run out before the cluster gives the node up, so the panel goes from "node-2, unreachable" to the new node, and never shows the area with no interlocking. The log says the area moved.
+- **A killed node's areas are often on another node before it's dead.** Their leases run out before the cluster gives the node up, so the panel goes from "node-2, unreachable" to the new node, sometimes with no interlocking for up to a second between them (T6 saw it). The log says the area moved.
 - **The leases are read at most twice a second,** and the journals on each tick. The spec had a view a tick, and a read of the leases takes dozens of queries.
 - **The plant says each minute how its ticks went,** in a `ticks` line. The narrator leaves it out.
 - **A command could name `constructor` as a train.** The live run looked a train up in a plain object, so a made-up name that every object has got through to the plant. Found by the watched run's tests, and fixed for both.
@@ -368,10 +369,19 @@ Before any process is built, on the in-process network, where it's quick to try:
 
 **Done when:**
 
-- [ ] 20 kills on an Apple M5 Pro, each node in turn, with every number in the table above at the median and the worst, are in 0033 with the machine, the versions and the command.
-- [ ] Every area was back within 15 s of every kill, or 0033 says why not and what would change it.
-- [ ] No train's authority lapsed because of a kill, there was no incident, and `judge.ts` passes the whole run.
-- [ ] The how-it-works page's "about 10 seconds" is what was measured, or is corrected.
+- [x] 20 kills on an Apple M5 Pro, each node in turn, with every number in the table above at the median and the worst, are in 0033 with the machine, the versions and the command.
+- [x] Every area was back within 15 s of every kill, or 0033 says why not and what would change it.
+- [x] No train's authority lapsed because of a kill, there was no incident, and `judge.ts` passes the whole run.
+- [x] The how-it-works page's "about 10 seconds" is what was measured, or is corrected.
+
+**As built:**
+
+- **An area was back in 8.8 s at the median and 10.5 s at worst.** The page now says about 9 seconds, and a test holds it to the data.
+- **Kills cost two trains a stand,** of 0.4 and 2.8 s, both just moving off. Most of what a kill costs is a cab braking for about 8 s until another computer drives it, so the table gained a row for that, and one for emergency stops, of which there were none.
+- **Two rows couldn't be read where the table said.** The dispatcher journals nothing as it starts, and the plant's record of a cab says only when it fell to safe. Both are timed from the line the new node writes.
+- **A stand counts against a kill only where the timetable never has that train stand** (decided 2026-12-24). Counting every train that stood after a kill would mostly have counted trains at their platforms.
+- **The ports are fixed,** so each node has an area, as in Docker. It isn't in CI: `test:cluster` holds a kill to 15 s there.
+- **Few signals were at proceed when a node died:** nine over 20 kills. 0033 says how many each number rests on.
 
 ### T7. Mutation testing
 

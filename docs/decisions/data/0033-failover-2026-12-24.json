@@ -1,0 +1,622 @@
+{
+  "date": "2026-12-24",
+  "machine": "Apple M5 Pro, 18 cores, 24 GiB",
+  "os": "darwin 25.4.0",
+  "node": "v26.12.1",
+  "troupe": "1.9.0",
+  "postgres": "18.7 (Debian 18.7-1.pgdg13+5)",
+  "commit": "390543c",
+  "command": "npm run cluster:numbers -- --kills 20",
+  "timetable": "network-hour",
+  "ranForS": 630,
+  "summary": {
+    "kills": 20,
+    "areaBackMs": {
+      "count": 20,
+      "median": 8782,
+      "worst": 10471
+    },
+    "firstClearedMs": {
+      "count": 5,
+      "median": 9284,
+      "worst": 10336
+    },
+    "signalDangerMs": {
+      "count": 7,
+      "median": 7419,
+      "worst": 8436
+    },
+    "signals": {
+      "cleared": 7,
+      "passed": 2,
+      "kept": 0,
+      "danger": 0
+    },
+    "dispatcherBackMs": {
+      "count": 7,
+      "median": 9266,
+      "worst": 10341
+    },
+    "trainBackMs": {
+      "count": 19,
+      "median": 9210,
+      "worst": 9882
+    },
+    "cabHeldMs": {
+      "count": 19,
+      "median": 8277,
+      "worst": 9557
+    },
+    "stands": 2,
+    "standMs": {
+      "count": 2,
+      "median": 1616,
+      "worst": 2827
+    },
+    "early": 2,
+    "lapsed": 0,
+    "emergencyStops": 0,
+    "incidents": 0
+  },
+  "judge": "Run 7bcdf5e9-7b43-49ab-aaec-24ccb35f47b1 is safe: no invariant broken, on 438 entries of the plant's record and 457 events.",
+  "problems": 0,
+  "ticks": {
+    "count": 5908,
+    "late": 0,
+    "worstMs": 11
+  },
+  "timetabledStands": [
+    "u1 L_T11",
+    "u1 L_T5",
+    "u1 L_T8",
+    "u1 T_T5",
+    "u2 L_T11",
+    "u2 L_T8",
+    "u2 T_T15",
+    "u3 L_T11",
+    "u3 L_T2",
+    "u3 L_T5",
+    "u3 T_T13",
+    "u4 L_T5",
+    "u5 L_T11",
+    "u5 L_T2",
+    "u5 L_T8",
+    "u5 T_T5",
+    "u6 L_T5",
+    "u6 T_T7"
+  ],
+  "kills": [
+    {
+      "atS": 10,
+      "node": "node-1",
+      "held": ["train/u1", "area/junction"],
+      "areas": {
+        "junction": 8103
+      },
+      "trains": {
+        "u1": 7763
+      },
+      "signals": [
+        {
+          "signal": "J_S1",
+          "how": "passed"
+        },
+        {
+          "signal": "J_S2",
+          "how": "cleared",
+          "clearedMs": 8322,
+          "dangerMs": 6669
+        }
+      ],
+      "cabs": [
+        {
+          "train": "u1",
+          "ms": 7987
+        }
+      ],
+      "stands": [
+        {
+          "train": "u1",
+          "section": "J_T2",
+          "afterMs": 9537,
+          "ms": 405
+        }
+      ],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 38,
+      "node": "node-2",
+      "held": ["dispatcher/main", "area/single"],
+      "areas": {
+        "single": 10120
+      },
+      "dispatcherMs": 10341,
+      "trains": {},
+      "signals": [
+        {
+          "signal": "L_S1",
+          "how": "cleared",
+          "clearedMs": 10336,
+          "dangerMs": 8285
+        },
+        {
+          "signal": "L_S7",
+          "how": "cleared",
+          "clearedMs": 10336,
+          "dangerMs": 8285
+        }
+      ],
+      "cabs": [],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 67,
+      "node": "node-3",
+      "held": ["train/u2", "train/u4", "area/terminus"],
+      "areas": {
+        "terminus": 7926
+      },
+      "trains": {
+        "u2": 7929,
+        "u4": 8778
+      },
+      "signals": [
+        {
+          "signal": "T_S4",
+          "how": "cleared",
+          "clearedMs": 8132,
+          "dangerMs": 6361
+        }
+      ],
+      "cabs": [
+        {
+          "train": "u4",
+          "ms": 8277
+        },
+        {
+          "train": "u2",
+          "ms": 6969
+        }
+      ],
+      "stands": [
+        {
+          "train": "u2",
+          "section": "T_T7",
+          "afterMs": 5709,
+          "ms": 2827
+        }
+      ],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 98,
+      "node": "node-1",
+      "held": ["area/junction", "train/u1"],
+      "areas": {
+        "junction": 8328
+      },
+      "trains": {
+        "u1": 8892
+      },
+      "signals": [],
+      "cabs": [
+        {
+          "train": "u1",
+          "ms": 7541
+        }
+      ],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 129,
+      "node": "node-2",
+      "held": ["area/single", "dispatcher/main"],
+      "areas": {
+        "single": 8702
+      },
+      "dispatcherMs": 9266,
+      "trains": {},
+      "signals": [
+        {
+          "signal": "L_S1",
+          "how": "passed"
+        }
+      ],
+      "cabs": [],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 159,
+      "node": "node-3",
+      "held": ["train/u4", "area/terminus", "train/u2"],
+      "areas": {
+        "terminus": 7997
+      },
+      "trains": {
+        "u4": 7694,
+        "u2": 7985
+      },
+      "signals": [],
+      "cabs": [
+        {
+          "train": "u4",
+          "ms": 7116
+        },
+        {
+          "train": "u2",
+          "ms": 6606
+        }
+      ],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 190,
+      "node": "node-1",
+      "held": ["area/junction", "train/u1"],
+      "areas": {
+        "junction": 8056
+      },
+      "trains": {
+        "u1": 9210
+      },
+      "signals": [],
+      "cabs": [
+        {
+          "train": "u1",
+          "ms": 8349
+        }
+      ],
+      "stands": [],
+      "early": [
+        {
+          "train": "u1",
+          "section": "L_T5",
+          "afterMs": 4674,
+          "ms": 5702
+        }
+      ],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 220,
+      "node": "node-2",
+      "held": ["area/single", "dispatcher/main"],
+      "areas": {
+        "single": 8862
+      },
+      "dispatcherMs": 9143,
+      "trains": {},
+      "signals": [],
+      "cabs": [],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 250,
+      "node": "node-3",
+      "held": ["train/u4", "area/terminus", "train/u2"],
+      "areas": {
+        "terminus": 7608
+      },
+      "trains": {
+        "u4": 8044,
+        "u2": 8968
+      },
+      "signals": [],
+      "cabs": [
+        {
+          "train": "u4",
+          "ms": 8042
+        },
+        {
+          "train": "u2",
+          "ms": 8040
+        }
+      ],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 282,
+      "node": "node-1",
+      "held": ["area/junction", "train/u1"],
+      "areas": {
+        "junction": 9749
+      },
+      "trains": {
+        "u1": 9691
+      },
+      "signals": [],
+      "cabs": [
+        {
+          "train": "u1",
+          "ms": 9055
+        }
+      ],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 313,
+      "node": "node-2",
+      "held": ["area/single", "dispatcher/main"],
+      "areas": {
+        "single": 10471
+      },
+      "dispatcherMs": 9441,
+      "trains": {},
+      "signals": [],
+      "cabs": [],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 343,
+      "node": "node-3",
+      "held": ["area/terminus", "train/u2", "train/u4"],
+      "areas": {
+        "terminus": 9356
+      },
+      "trains": {
+        "u2": 9344,
+        "u4": 9853
+      },
+      "signals": [],
+      "cabs": [
+        {
+          "train": "u4",
+          "ms": 9557
+        },
+        {
+          "train": "u2",
+          "ms": 8748
+        }
+      ],
+      "stands": [],
+      "early": [
+        {
+          "train": "u2",
+          "section": "L_T11",
+          "afterMs": 10038,
+          "ms": 507
+        }
+      ],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 373,
+      "node": "node-1",
+      "held": ["area/junction", "train/u1"],
+      "areas": {
+        "junction": 9143
+      },
+      "trains": {
+        "u1": 9331
+      },
+      "signals": [],
+      "cabs": [
+        {
+          "train": "u1",
+          "ms": 7826
+        }
+      ],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 402,
+      "node": "node-2",
+      "held": ["dispatcher/main", "area/single"],
+      "areas": {
+        "single": 8442
+      },
+      "dispatcherMs": 7723,
+      "trains": {},
+      "signals": [],
+      "cabs": [],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 431,
+      "node": "node-3",
+      "held": ["train/u2", "train/u4", "area/terminus"],
+      "areas": {
+        "terminus": 9310
+      },
+      "trains": {
+        "u2": 9793,
+        "u4": 9229
+      },
+      "signals": [
+        {
+          "signal": "T_S7",
+          "how": "cleared",
+          "clearedMs": 10046,
+          "dangerMs": 8436
+        }
+      ],
+      "cabs": [
+        {
+          "train": "u2",
+          "ms": 8742
+        },
+        {
+          "train": "u4",
+          "ms": 8640
+        }
+      ],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 460,
+      "node": "node-1",
+      "held": ["area/junction", "train/u1"],
+      "areas": {
+        "junction": 8573
+      },
+      "trains": {
+        "u1": 8569
+      },
+      "signals": [
+        {
+          "signal": "J_S8",
+          "how": "cleared",
+          "clearedMs": 9284,
+          "dangerMs": 7419
+        },
+        {
+          "signal": "J_S10",
+          "how": "cleared",
+          "clearedMs": 9284,
+          "dangerMs": 7419
+        }
+      ],
+      "cabs": [
+        {
+          "train": "u1",
+          "ms": 8336
+        }
+      ],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 490,
+      "node": "node-2",
+      "held": ["area/single", "dispatcher/main"],
+      "areas": {
+        "single": 8463
+      },
+      "dispatcherMs": 9029,
+      "trains": {},
+      "signals": [],
+      "cabs": [],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 518,
+      "node": "node-3",
+      "held": ["train/u4", "area/terminus", "train/u2"],
+      "areas": {
+        "terminus": 9271
+      },
+      "trains": {
+        "u4": 9882,
+        "u2": 9811
+      },
+      "signals": [],
+      "cabs": [
+        {
+          "train": "u2",
+          "ms": 8753
+        },
+        {
+          "train": "u4",
+          "ms": 8754
+        }
+      ],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 548,
+      "node": "node-1",
+      "held": ["area/junction", "train/u1"],
+      "areas": {
+        "junction": 8978
+      },
+      "trains": {
+        "u1": 9532
+      },
+      "signals": [],
+      "cabs": [
+        {
+          "train": "u1",
+          "ms": 8047
+        }
+      ],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    },
+    {
+      "atS": 580,
+      "node": "node-2",
+      "held": ["area/single", "dispatcher/main"],
+      "areas": {
+        "single": 9717
+      },
+      "dispatcherMs": 9580,
+      "trains": {},
+      "signals": [],
+      "cabs": [],
+      "stands": [],
+      "early": [],
+      "lapsed": [],
+      "emergencyStops": [],
+      "incidents": 0
+    }
+  ]
+}

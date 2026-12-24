@@ -33,13 +33,14 @@ The railway runs as processes ([0031](0031-the-railway-runs-as-processes.md)), a
 
 ## Evidence
 
-Proposed. T6 watches the panel while it measures failovers.
+Proposed. T6 watched the panel while it measured failovers.
 
 On an Apple M5 Pro with Node 26.12.1, Postgres 18 in Docker and Playwright's Chromium (2026-12-24):
 
 - **One railway, one set of views.** `test/worker/watched-run.test.ts` runs the same railway watched and live, in one process on virtual time, and compares 1,500 ticks of views. They're equal, but for the rate and the speed.
 - **In Chromium, on real processes** (`npm run test:e2e:cluster`), on `network-hour`: the panel draws the railway and 1T01 runs. With the dispatcher off, a route set by hand clears T_S4 and 2W00 takes it. 1T01 stops with its radio cut, and runs on once it's restored. The close-up has 1T01 on the junction's board while the panel has it in the junction.
 - **A node killed with `kill -9`:** the signal its area held at proceed drops to danger, the node shows unreachable, then dead, and its area is on another node. The other node can take the area before the cluster gives the dead one up, since the lease runs out first. The log then says the area moved, rather than that it went down and failed over.
+- **Through T6's kills** ([0033](0033-what-a-failover-costs-the-railway.md)), a page left open showed each of the first 16: the node unreachable about 6 s after, its area on another node, the node dead at about 15 s, and alive again once started. In 9 of them the area had no interlocking for a moment, up to a second, between its lease running out and another node taking it. After that the browser had put the page in the background, which slows its timers, so the last four weren't followed as closely.
 - **A page that's cut off** for a moment and reconnects has the same log, line for line, as one that never was.
 - **In Docker,** `npm run cluster:smoke` reads the panel's page, and its stream until it's sent the train.
 - **The plant keeps its ticks.** Over 30 minutes of `network-hour` with two pages open, `npm run measure:ticks` counted 17,756 ticks. None came over 200 ms late, where 1 in 1,000 may, and the worst was 16 ms late. The project's test suite and a run of the cluster in Docker shared the machine for part of it, which could only have made it worse. Each minute is in [`data/0032-ticks-2026-12-24.json`](data/0032-ticks-2026-12-24.json).

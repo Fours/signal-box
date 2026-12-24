@@ -49,6 +49,7 @@
     "cluster:judge": "node scripts/cluster.ts judge",
     "cluster:down": "node scripts/cluster.ts down",
     "cluster:smoke": "node scripts/cluster-smoke.ts",
+    "cluster:numbers": "npm run build --silent && npm run cluster:page && node scripts/cluster-numbers.ts",
     "postgres:up": "docker compose -f docker-compose.test.yml up -d --wait",
     "postgres:down": "docker compose -f docker-compose.test.yml down -v",
     "test:e2e": "npm run site:build && playwright test",

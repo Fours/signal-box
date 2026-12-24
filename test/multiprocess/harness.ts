@@ -171,10 +171,18 @@ export class TestRailway {
         : { PANEL_PORT: String(panelPort), NODE_NAMES: this.nodes.map((n) => n.name).join(',') };
   }
 
-  /** A railway on ports of its own, with the panel served too if asked. */
-  static async create({ panel = false } = {}): Promise<TestRailway> {
-    const [panelPort, ...ports] = await freePorts(5);
-    return new TestRailway(ports, panel ? panelPort : undefined);
+  /**
+   * A railway on ports of its own, with the panel served too if asked. Given `firstPort`, they're the
+   * five from it, the plant's first and the panel's last: Troupe places shards by the nodes'
+   * addresses, so the same ports have each node hold the same things every time.
+   */
+  static async create({
+    panel = false,
+    firstPort,
+  }: { panel?: boolean; firstPort?: number } = {}): Promise<TestRailway> {
+    const ports =
+      firstPort === undefined ? await freePorts(5) : [0, 1, 2, 3, 4].map((i) => firstPort + i);
+    return new TestRailway(ports.slice(0, 4), panel ? ports[4] : undefined);
   }
 
   /** Starts every process, and waits for the timetable to start. */
@@ -206,6 +214,25 @@ export class TestRailway {
       for (const entity of mine) held.set(entity, node);
     }
     return held;
+  }
+
+  /** Waits until nothing has moved between nodes for 5 s: the shards are where they'll stay. */
+  async settled(): Promise<void> {
+    const moves = (): number =>
+      this.said('shardAcquired').length + this.said('shardReleased').length;
+    let seen = moves();
+    let quietFrom = Date.now();
+    await this.waitFor(
+      'the shards to settle',
+      () => {
+        if (moves() !== seen) {
+          seen = moves();
+          quietFrom = Date.now();
+        }
+        return Date.now() - quietFrom > 5_000;
+      },
+      60_000,
+    );
   }
 
   /** The plant's record so far. */
