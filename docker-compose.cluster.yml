@@ -1,0 +1,99 @@
+# The railway in Docker (milestone 7, T4): the plant, three nodes that run the control system, and
+# Postgres. `npm run cluster:up` builds and starts it and follows the narrated log, and
+# `npm run cluster:down` removes it. The README walks through killing a node.
+#
+# Every process is cluster/ running this checkout, configured by environment (cluster/env.ts). They
+# talk TCP on the compose network, which nothing outside it can reach. Only Backstage is published,
+# on 127.0.0.1:7081 to 7084, so only this machine can open it.
+
+# Its own project, so it never shares a container with docker-compose.test.yml's Postgres.
+name: signal-box-cluster
+
+x-process: &process
+  build:
+    context: .
+    dockerfile: cluster/Dockerfile
+  image: signal-box-cluster
+  # Node isn't PID 1, so signals reach its handlers and a stop is a graceful leave.
+  init: true
+  # A node that learns it was marked down exits 1 and comes back as a new incarnation. A node you
+  # kill or stop stays down until you start it.
+  restart: on-failure
+  # Said here, since not every Docker waits 10 s by default: long enough to hand every shard over.
+  stop_grace_period: 30s
+  depends_on:
+    postgres:
+      condition: service_healthy
+  environment:
+    &env # Every process proves it knows this, without sending it (Troupe's 0027). Set your own in .env.
+    CLUSTER_SECRET: ${CLUSTER_SECRET:-signal-box-in-docker}
+    # Troupe places each shard by a hash of the nodes' addresses, so the port decides who holds
+    # what. On 2563 node-1 has the junction, node-2 the single line and the dispatcher, and node-3
+    # the terminus. On the default, 2552, node-3 has all three areas, and killing node-2 shows
+    # nothing. cluster:smoke fails if node-2 holds no area.
+    SEEDS: plant:2563,node-1:2563,node-2:2563,node-3:2563
+    NODE_PORT: 2563
+    NODE_HOST: 0.0.0.0
+    BACKSTAGE_HOST: 0.0.0.0
+    TROUPE_POSTGRES_URL: postgres://signalbox:signalbox@postgres:5432/signalbox
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: signalbox
+      POSTGRES_PASSWORD: signalbox
+      POSTGRES_DB: signalbox
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'signalbox', '-d', 'signalbox']
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  # The railway itself. If its process ends, so does the run (decision 0031), so it isn't started
+  # again: started on a database with a run in it, it says to run cluster:down first.
+  plant:
+    <<: *process
+    command: ['node', 'cluster/plant.ts']
+    restart: 'no'
+    environment:
+      <<: *env
+      NODE_ADVERTISE: plant:2563
+      BACKSTAGE_PORT: 7081
+      RECORD_FILE: /record/record.jsonl
+      TIMETABLE: network-hour
+      COMMIT: ${COMMIT:-unknown}
+    # A volume, so the judge can read the record of a plant that has died.
+    volumes: ['record:/record']
+    # The same port inside and out: Backstage answers only a Host header with its own port.
+    ports: ['127.0.0.1:7081:7081']
+
+  node-1:
+    <<: *process
+    environment:
+      <<: *env
+      NODE_NAME: node-1
+      NODE_ADVERTISE: node-1:2563
+      BACKSTAGE_PORT: 7082
+    ports: ['127.0.0.1:7082:7082']
+
+  node-2:
+    <<: *process
+    environment:
+      <<: *env
+      NODE_NAME: node-2
+      NODE_ADVERTISE: node-2:2563
+      BACKSTAGE_PORT: 7083
+    ports: ['127.0.0.1:7083:7083']
+
+  node-3:
+    <<: *process
+    environment:
+      <<: *env
+      NODE_NAME: node-3
+      NODE_ADVERTISE: node-3:2563
+      BACKSTAGE_PORT: 7084
+    ports: ['127.0.0.1:7084:7084']
+
+volumes:
+  record:

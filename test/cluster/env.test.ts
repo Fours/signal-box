@@ -44,6 +44,16 @@ describe('a process’s environment', () => {
     });
   });
 
+  it('serves Backstage only on a port it’s given, on this machine unless told otherwise', () => {
+    expect(nodeEnv(node).backstage).toBeUndefined();
+    expect(nodeEnv({ ...node, BACKSTAGE_PORT: '7082' }).backstage).toEqual({
+      port: 7082,
+      host: '127.0.0.1',
+    });
+    const open = { ...plant, BACKSTAGE_PORT: '7081', BACKSTAGE_HOST: '0.0.0.0' };
+    expect(plantEnv(open).backstage).toEqual({ port: 7081, host: '0.0.0.0' });
+  });
+
   it.each([
     ['CLUSTER_SECRET', '', /^CLUSTER_SECRET must be set/],
     ['SEEDS', '', /^SEEDS must be set/],
@@ -52,6 +62,7 @@ describe('a process’s environment', () => {
     ['SEEDS', 'node-1:2552,plant:2552', /^SEEDS starts with this node's own address/],
     ['NODE_PORT', '-1', /^NODE_PORT must be a whole number up to 65535, got -1/],
     ['NODE_PORT', '70000', /^NODE_PORT must be a whole number up to 65535/],
+    ['BACKSTAGE_PORT', '70000', /^BACKSTAGE_PORT must be a whole number up to 65535/],
     ['NODE_NAME', 'plant', /^NODE_NAME can't be plant/],
     ['TROUPE_SCHEMA', 'Bad"Name', /^TROUPE_SCHEMA must be lower-case/],
     ['TIMINGS', 'soon', /^TIMINGS must be JSON/],

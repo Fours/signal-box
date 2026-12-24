@@ -43,6 +43,13 @@ it('runs the example in CI as the README gives it', () => {
   }
 });
 
+it('runs the railway in Docker in CI, by the commands the README gives', () => {
+  const readme = read('README.md');
+  expect(readme).toContain('\nnpm run cluster:up\n');
+  expect(readme).toContain('\nnpm run cluster:kill -- node-2\n');
+  expect(read('.github/workflows/ci.yml')).toContain('- run: npm run cluster:smoke\n');
+});
+
 it('names only scripts that exist in its words, and in DEPLOY.md', () => {
   const scripts = Object.keys(
     (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts,

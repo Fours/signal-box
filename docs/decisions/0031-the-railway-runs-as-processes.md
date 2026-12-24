@@ -32,7 +32,7 @@ Every run so far has been in one process, on virtual time: the hunt's, the site'
 
 ## Evidence
 
-Proposed. T4 runs it in Docker, T5 puts the panel on it, and T6 measures a failover over repeated kills.
+Proposed. T5 puts the panel on it, and T6 measures a failover over repeated kills.
 
 On an Apple M5 Pro with Node 26.12.1 and Postgres 18 in Docker, `npm run test:cluster` (2026-12-23), on `network-hour` with Troupe's default membership and leases. These are a few runs, not a measurement, which is T6's:
 
@@ -46,10 +46,17 @@ On an Apple M5 Pro with Node 26.12.1 and Postgres 18 in Docker, `npm run test:cl
 - **A second plant is refused,** and leaves the run and its record as they were. A process 400 ms from Postgres's clock, either way, exits 1 and says so, and a plant that does leaves no run behind: `test/multiprocess/refused.test.ts`.
 - **The judge passes both long runs,** and fails one whose record was edited to put a second train into a section.
 
+**In Docker** (T4, 2026-12-23), on the same machine with Docker 29.4.1, by `npm run cluster:up` and `npm run cluster:smoke`:
+
+- `kill -9` on node-2, which held the single line's area, the dispatcher and a train's computer: all of it was back on the other two 7.5 to 9.2 s after, over 4 kills. The signals the area held at proceed dropped to danger about 2 s after the kill, and cleared again as it came back. The train running towards them never stopped.
+- The judge, in a container of its own, passed each run it was asked to.
+- With the other two nodes killed as well, `cluster:smoke` fails, naming what never came back.
+
 ## Consequences
 
 - **A run is only as good as its plant's process.** Its clock doesn't follow the wall clock, so a machine that sleeps may end the run at the plant's next check. It says so as it exits (the spec's open question 8).
 - **A plant cut off from nodes that are still up** would down itself and, as the first seed, form a cluster of its own if it still couldn't reach them within 5 s. The nodes would carry on in theirs, hearing nothing from the plant, so its lamps fall to danger and its trains stand: safe, and stuck until the nodes are started again. On one machine's network that hasn't been seen, and no test makes it happen.
 - **Before the timetable starts, a node may log that it couldn't start the dispatcher.** The plant's member wakes it every 5 s from its first tick, and before time 0 there's nothing for it to run. The wake is dropped, and the next one starts it.
 - **The judge can find a real run wanting where it would excuse a rehearsed one,** since nothing tells it a node was paused or cut off. It never excuses more.
+- **Who holds what depends on the nodes' addresses,** which Troupe hashes to place each shard. In Docker they're chosen so each node has an area (`docker-compose.cluster.yml`). A change of name or port moves them.
 - `pg` is a dev dependency. `src/` and the site never import it.

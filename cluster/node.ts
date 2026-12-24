@@ -10,6 +10,7 @@ import { nodeEnv } from './env.ts';
 import { processLog, runMain, stopOnSignals, type Log } from './log.ts';
 import { joinAs } from './member.ts';
 import { configOf, readRailway } from './railway.ts';
+import { tellJournal } from './tell.ts';
 
 /** How often it looks for what the plant writes in the run's row, in ms. */
 const LOOK_MS = 250;
@@ -54,26 +55,26 @@ runMain(async () => {
   };
   void watchForStart();
 
-  const { system, cluster } = joinAs({
+  const { cluster, end } = joinAs({
     env,
     scheduler,
     database,
     log,
     onDowned: () => {
-      void system.terminate().finally(() => process.exit(1));
+      void end().finally(() => process.exit(1));
     },
   });
   nodeSetup({
     cluster,
     node: env.name,
-    persistence: database.persistence,
+    persistence: tellJournal(database.persistence, log),
     startsAt: () => startsAt,
     config: configOf(readRailway(run.timetable), run.holdMs),
   });
   stopOnSignals(log, async () => {
     stopClock();
-    // Leaves the cluster first, handing every shard over (Troupe's 0030).
-    await system.terminate();
+    // Leaves the cluster first, handing every shard over.
+    await end();
     await database.close();
   });
   await cluster.whenUp;

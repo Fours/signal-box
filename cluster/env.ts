@@ -11,6 +11,8 @@
 //   NODE_ADVERTISE       the address other members dial, default <NODE_HOST>:<NODE_PORT>
 //   TIMINGS              JSON, optional: joinCluster's heartbeatMs, unreachableAfterMs,
 //                        downAfterMs, seedTimeoutMs and leases. Leave it out for the defaults
+//   BACKSTAGE_PORT       serve Backstage on this port, optional: left out, there's none
+//   BACKSTAGE_HOST       the interface Backstage listens on, default 127.0.0.1
 //
 // and, with the judge:
 //
@@ -56,6 +58,8 @@ export interface MemberEnv extends DatabaseEnv {
   readonly seeds: readonly string[];
   /** Passed to `joinCluster` as they are, so its own checks reject bad values. */
   readonly timings: Readonly<Record<string, unknown>>;
+  /** Where to serve Backstage, or `undefined` for none. */
+  readonly backstage: { readonly port: number; readonly host: string } | undefined;
 }
 
 export interface NodeEnv extends MemberEnv {
@@ -141,6 +145,13 @@ function memberEnv(env: Env): MemberEnv {
     advertise: text(env, 'NODE_ADVERTISE', `${host}:${String(port)}`),
     seeds,
     timings: timings(env),
+    backstage:
+      text(env, 'BACKSTAGE_PORT', '') === ''
+        ? undefined
+        : {
+            port: int(env, 'BACKSTAGE_PORT', 0, 65_535),
+            host: text(env, 'BACKSTAGE_HOST', '127.0.0.1'),
+          },
   };
 }
 

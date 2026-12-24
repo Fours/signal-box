@@ -1,0 +1,14 @@
+# The cluster image's build context is the repository root (cluster/Dockerfile), which copies in only
+# what it names. This keeps the rest from being sent, and the machine's own settings out of it.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.build.json
+!src
+!cluster
+!layouts
+!timetables
+**/.env*
+**/*.local
+**/.DS_Store

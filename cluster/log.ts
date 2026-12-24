@@ -2,6 +2,7 @@
 // and `at`, when, on the clock every process shares, so the lines of several can be put in order.
 // People can read it, and the process tests and the narrator parse it.
 import type { ActorSystem, Logger, Scheduler, SystemEvent } from '@kylewillett/troupe';
+import { DISPATCHER_LOG } from 'signal-box';
 
 /** An error's name and message, which is all a line needs and all JSON can carry. */
 export function describeError(error: unknown): { name: string; message: string } {
@@ -19,7 +20,10 @@ function fieldsOf(fields: Record<string, unknown> | undefined): Record<string, u
 export interface Log {
   /** Writes one line. */
   emit(ev: string, fields?: Readonly<Record<string, unknown>>): void;
-  /** Troupe's warnings and errors, as `log` lines. */
+  /**
+   * Troupe's warnings and errors, as `log` lines, and each route the dispatcher asked for and wasn't
+   * given, as a `refused` line. It asks again every second, so a refusal is told when it changes.
+   */
   readonly logger: Logger;
   /** Writes each of a system's events about the cluster and its entities as a line. */
   follow(system: ActorSystem): void;
@@ -50,8 +54,18 @@ export function processLog(scheduler: Scheduler): Log {
     (msg: string, fields?: Record<string, unknown>): void => {
       emit('log', { level, msg, ...fieldsOf(fields) });
     };
+  /** The last refusal told for each working's route. */
+  const refusals = new Map<string, string>();
   const logger: Logger = {
-    debug: () => undefined,
+    debug(msg, fields = {}) {
+      if (msg !== DISPATCHER_LOG.refused) return;
+      const { working, route, reply } = fields;
+      const key = `${String(working)} ${String(route)}`;
+      const told = JSON.stringify(reply);
+      if (refusals.get(key) === told) return;
+      refusals.set(key, told);
+      emit('refused', { working, route, reply });
+    },
     info: () => undefined,
     warn: at('warn'),
     error: at('error'),

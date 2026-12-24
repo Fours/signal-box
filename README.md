@@ -73,6 +73,57 @@ npm run example:network -- --kill node-2 --at 20m
 
 From 20 minutes in, once node-2 holds something, it dies as `kill -9` would: no goodbye, and no journal or shard store from that moment. Its areas' signals drop to danger on their own, any of its trains brake to a stand on their cabs, and its areas, trains and dispatcher start again on the other two nodes. The timetable carries on to its end. Try `node-1` or `node-3`, and other times.
 
+### The railway in Docker
+
+The same railway runs as real processes: three nodes and the plant, each its own Node process, on Troupe's TCP transport and Postgres, at real time ([0031](docs/decisions/0031-the-railway-runs-as-processes.md)). With Docker running:
+
+```bash
+npm run cluster:up
+```
+
+That builds the image, starts everything, and follows its log, told in plain words. The timetable is `network-hour`, repeating. The first train moves off within about ten seconds, and node-2 runs the single line's interlocking and the dispatcher. From another terminal, kill it as `kill -9` would:
+
+```bash
+npm run cluster:kill -- node-2
+```
+
+This is what one kill looked like, about 50 s after the start, from the kill to the first train on a new route:
+
+```
+  55.7s  node-2 is killed. It ran the single line’s interlocking, the dispatcher and the computer driving 2W00.
+  57.3s  2W00 hears nothing from the computer driving it, so its brakes stay on.
+  57.4s  Signals L_S1 and L_S7 drop to danger, with nothing from the single line’s interlocking to hold them clear.
+  60.5s  The others notice that node-2 has stopped answering.
+  64.4s  The computer driving 2W00 is back, on node-1, 8.7 s after node-2 went.
+  64.4s  The dispatcher is back, on node-3, 8.7 s after node-2 went.
+  65.0s  The single line’s interlocking is back, on node-3, 9.2 s after node-2 went. It has its routes, from its journal, and clears no signal until the railway reports.
+  65.0s  Signal L_S1 clears again: the way past it is known to be safe.
+  65.0s  Signal L_S7 clears again: the way past it is known to be safe.
+  66.0s  2W00 is driven again, by its computer on node-1.
+  67.4s  The dispatcher keeps single-track stretch SL2 for 2W00, so nothing meets it there.
+  67.4s  The terminus sets a route from signal T_S4 to signal L_S8.
+  70.5s  node-2 has been silent too long, and is out of the cluster.
+  70.5s  The terminus lets 2W00 run as far as signal L_S8, where the single line begins.
+  70.5s  The single line agrees to take 2W00 on from the terminus, before it gets there.
+  71.2s  2W00 moves off.
+  71.5s  The dispatcher asks for a route from signal L_S8 to signal L_S2 for 2W00, and is refused: it conflicts with the one from signal L_S1 to signal L_S3. It keeps asking.
+  72.7s  1T01 passes signal L_S7, into the single line, cleared since node-2 went.
+  79.3s  2W00 passes signal T_S4.
+```
+
+1T01 never stopped. It runs on **movement authority**, permission from an area to go so far, until a time, and what it held outlasted the failure. The signals ahead of it did drop, since a signal shows proceed only while something keeps telling it to. Then:
+
+```bash
+npm run cluster:start -- node-2   # start it again: it takes back its share
+npm run cluster:judge             # judge the run so far, by the hunt's own safety invariants
+npm run cluster:logs              # follow the log again
+npm run cluster:down              # remove it all, the database included
+```
+
+- **Kill what you like, but the plant.** With all three nodes gone, every train brakes to a stand inside its authority, and runs on once they're back. The plant is the railway itself, so if its process ends, so does the run, and `cluster:up` won't start another until `cluster:down` has removed the last one.
+- **Look inside.** Each process serves Troupe's Backstage: the plant at [127.0.0.1:7081](http://127.0.0.1:7081), and node-1 to node-3 on 7082 to 7084. Nothing else is published, and nothing beyond this machine.
+- **`npm run cluster:smoke`** does all of the above and checks it, as CI does. It takes about two minutes once the image is built.
+
 ## The network
 
 The demo network, [`layouts/network.json`](layouts/network.json), joins milestone 1's three layouts into one railway of 47 sections in three areas:
@@ -162,6 +213,7 @@ npm run shot:scene  # build the site, then draw the close-up's pictures on this 
 npm run test:e2e    # build the site, then drive it in Chromium with Playwright, on a desktop and a phone
 npm run postgres:up   # Postgres in Docker, on port 5442, for test:cluster. postgres:down removes it
 npm run test:cluster  # build, then run the railway as real processes on Postgres, at real time: about 2 minutes
+npm run cluster:smoke  # run the railway in Docker, kill a node, and judge the run: about 2 minutes
 npm run hunt        # build, then hunt seeds across worker processes: -- --seeds 1..100 --mix railway
 npm run deploy      # build the site and publish it to signalbox.kylewillett.com (DEPLOY.md)
 ```
@@ -180,14 +232,14 @@ npm run deploy      # build the site and publish it to signalbox.kylewillett.com
 | `src/worker/` | The live run behind the site: pacing on virtual time, commands and the script, views built from the record, the timeline's history, and Backstage's bridge. It names no worker globals |
 | `src/sim/` | Wires the plant and the control system together: on one system (`createSim`), or as a cluster in one process (`createNetwork`), each member set up by the same code Rehearsal uses, and `scaledScheduler` for faster than real time |
 | `src/rehearsal/` | The railway as a Rehearsal scenario: its world, the railway's own faults, the fault mixes, the safety and liveness invariants, the planted bugs, and reading a replay line |
-| `cluster/` | The railway as processes: the plant's and a node's, on TCP and Postgres, and the judge of a real run. Node code, not under `src/`'s rules |
+| `cluster/` | The railway as processes: the plant's and a node's, on TCP and Postgres, the judge of a real run, the narrator of its log, and the Dockerfile. Node code, not under `src/`'s rules |
 | `layouts/` | The built-in layouts, as JSON: a double junction, a passing loop, a terminus, the demo network that joins them, and Little Railway. The last two have a 3D board for each area |
 | `timetables/` | The built-in timetables, as JSON |
 | `site/` | The demo site, on Vite and React: the panel at `/`, `little-railway/`, `how-it-works/`, `hunt/`, the close-up in `src/scene/`, and the worker's shell, the only file that touches the worker's globals |
 | `e2e/` | Playwright tests of the built site |
 | `dev/` | The dev view, on Vite and React |
 | `examples/` | `npm run example` and `npm run example:network` |
-| `scripts/` | The hunt, the schema's writer, the memory and run-cost measures, and the deploy |
+| `scripts/` | The hunt, the schema's writer, the memory and run-cost measures, the `cluster:*` commands and their smoke test, and the deploy |
 
 Three rules hold everywhere, and lint enforces them:
 

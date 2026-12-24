@@ -68,6 +68,9 @@ cluster/                      the railway as processes: Node code, not under src
   node.ts                       a node: the areas, the trains' computers and the dispatcher
   plant.ts                      the plant: the railway, its member, and the panel's server
   server.ts                     serves the panel, and its messages to and from the page
+  tell.ts                       what a process says for the narrator: its journal, and the railway's trains and signals
+  compose.ts                    reads docker compose logs, back in the order written
+  story.ts                      the story those lines tell, in words
   narrate.ts                    tells the processes' JSON logs as a story
   judge.ts                      the safety invariants, on a real run
   Dockerfile
@@ -80,7 +83,7 @@ site/
   cluster/    the page for the real cluster, built for the plant's server and never deployed
   design/     the write-up
 scripts/
-  cluster-smoke.ts, cluster-numbers.ts, mutate.ts
+  cluster.ts, cluster-smoke.ts, smoke-checks.ts, cluster-numbers.ts, mutate.ts
 test/
   multiprocess/  real processes on Postgres: npm run test:cluster
   mutation/      the rehearsed runs a broken rule is judged on
@@ -217,8 +220,8 @@ Do these in order. Each one ends with passing tests.
 | --- | --- | --- |
 | T1. What the hunt finds on Little Railway | Done | 5488dfb |
 | T2. One clock, and what a node must be told | Done | e97545a |
-| T3. The railway as processes | Done | |
-| T4. Docker Compose, and killing a node | | |
+| T3. The railway as processes | Done | 0eab38b |
+| T4. Docker Compose, and killing a node | Done | |
 | T5. The panel on the real cluster | | |
 | T6. What a failover costs | | |
 | T7. Mutation testing | | |
@@ -317,10 +320,20 @@ Before any process is built, on the in-process network, where it's quick to try:
 
 **Done when:**
 
-- [ ] From a clean clone with Docker and Node, `npm install` and `npm run cluster:up` have trains running, and the narrated log says so.
-- [ ] `npm run cluster:smoke` passes, locally and in CI, and fails if an area doesn't come back.
-- [ ] Nothing is published except on 127.0.0.1.
-- [ ] The narrated log of a kill, from the kill to the first train on a new route, reads as a story to someone who hasn't read the code. It's in the README.
+- [x] From a clean clone with Docker and Node, `npm install` and `npm run cluster:up` have trains running, and the narrated log says so.
+- [x] `npm run cluster:smoke` passes, locally and in CI, and fails if an area doesn't come back.
+- [x] Nothing is published except on 127.0.0.1.
+- [x] The narrated log of a kill, from the kill to the first train on a new route, reads as a story to someone who hasn't read the code. It's in the README.
+
+**As built:**
+
+- **The port decides who holds what.** Troupe places a shard by a hash of the nodes' addresses. On 2552, the default, node-3 has all three areas, and killing node-2 shows nothing. On 2563 each node has one: node-1 the junction, node-2 the single line and the dispatcher, node-3 the terminus. It's never published, so a reader needn't know it. The smoke test fails if node-2 holds no area.
+- **The processes say more than T3's did,** so the narrator needs only their logs: each event a node journals, once it's stored, each change in what the dispatcher is refused, and from the plant, each signal passed, each lamp, each cab that brakes on its own and any incident. Nothing in `src/` changed.
+- **`cluster:kill` takes a node's name and nothing else.** `docker compose kill` with no name kills the plant and Postgres too, which ends the run.
+- **The judge runs in a container of its own,** with the plant's settings and the volume its record is on, not in the plant's. So a run whose plant has died can still be judged.
+- **The Compose file says how long a stop may take,** 30 s. Docker's default is 10 s, but one machine's was found to be 1 s, which cut off a graceful leave. It takes well under a second for one node.
+- **It stays on `network-hour`** (open question 1).
+- **Backstage is served from T4,** since the Compose file publishes it. T5 links it from the panel.
 
 ### T5. The panel on the real cluster
 
@@ -419,7 +432,7 @@ Updates: 0001 (the plant in a process of its own), 0003 (every reading that cros
 
 ## Open questions
 
-1. **Real time is slow to watch.** At 1× a train takes minutes to cross an area, where the site runs at 4×. The first trains of `network-hour` start at once, so there's something moving within seconds, but a reader who kills a node may wait a while to see its area set a route. If T4 finds the demo dull, start it on `network-rush`, which has five trains on the railway within the first minute. Faster time isn't the answer, since the leases run on Postgres's clock.
+1. **Real time is slow to watch.** At 1× a train takes minutes to cross an area, where the site runs at 4×. The first trains of `network-hour` start at once, so there's something moving within seconds, but a reader who kills a node may wait a while to see its area set a route. If T4 finds the demo dull, start it on `network-rush`, which has five trains on the railway within the first minute. Faster time isn't the answer, since the leases run on Postgres's clock. **Decided (2026-12-23):** it stays on `network-hour`. A train runs from the first seconds, and one passes a signal that was cleared again after the kill within about 20 s of it, if node-2 is killed in the first minute. `network-rush` runs once, so it would leave a reader with an empty railway after 20 minutes.
 2. **Clocks on more than one machine.** On one Docker host every process reads the same clock. Across machines kept by NTP they'd differ by milliseconds. T2 found it takes between 500 and 750 ms to go wrong, not the 2 s 0025 allowed, and that it fails to the wrong side. The other way to judge a report is by a round trip the area timed itself, which is a change to the radio's protocol, and would mean another full hunt. **Decided (2026-12-23):** the protocol stays, and a process that finds itself 250 ms out exits, which keeps any two within 500 ms (0025).
 3. **A signaller's workload.** Milestone 5's last round left a suspicion only a signaller could clear in about one in five seeds of `heavy` and `lies`, a train standing for good in some of them, and points out of correspondence for good in a quarter. Each is safe, and marked `expected`. A signaller in the hunt would clear them, and rehearse the panel's commands beside the dispatcher's. It needs moves on sight, which nothing in Signal Box has (milestone 3's open question 4), and liveness judged with a person who can hold trains on purpose (milestone 4's open question 3). That's a milestone, not a task. **Decided (2026-12-22):** left out, and the write-up's "What it isn't" says so.
 4. **Whether the real cluster finds a bug the hunt couldn't.** The clocks are one, which 0025 foresaw. If T2 to T6 find others, each is worth more to the write-up than the failover table, and worth asking whether Rehearsal could have drawn it: clocks that start apart would be a fair ask of Troupe.

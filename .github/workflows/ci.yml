@@ -65,6 +65,19 @@ jobs:
       - run: npm ci
       - run: npm run test:cluster
 
+  # The railway in Docker, as the README runs it (milestone 7, T4): docker-compose.cluster.yml built
+  # from this checkout, node-2 killed and started again, and the run judged. Its own job, since it
+  # builds the image and runs at real time. Nothing to install: the scripts import nothing but Node.
+  cluster-docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: npm run cluster:smoke
+
   # The demo site (milestone 3, T9): built, then driven in Chromium, on a desktop and a phone.
   # Its own job, since the browser wants the runner to itself: e2e/frames.spec.ts measures frames,
   # and runs after the rest of the suite, in its own Playwright project, for the same reason.

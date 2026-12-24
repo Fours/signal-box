@@ -4,39 +4,15 @@
 // so a plant that dies ends the run, and one started on a database with a run in it is refused.
 import { randomUUID } from 'node:crypto';
 import { seededRandom } from '@kylewillett/troupe/testkit';
-import {
-  checkTrainParts,
-  createWorld,
-  incarnationView,
-  plantMemberSetup,
-  type Plant,
-} from 'signal-box';
+import { checkTrainParts, createWorld, incarnationView, plantMemberSetup } from 'signal-box';
 import { clusterScheduler, keepClock } from './clock.ts';
 import { openDatabase } from './database.ts';
 import { plantEnv } from './env.ts';
-import { describeError, processLog, runMain, stopOnSignals, type Log } from './log.ts';
+import { describeError, processLog, runMain, stopOnSignals } from './log.ts';
 import { joinAs } from './member.ts';
 import { configOf, readRailway } from './railway.ts';
 import { keepRecord } from './record.ts';
-
-/**
- * Says when each train moves off and comes to a stand, and where: the record has what a train passed,
- * not how fast it went, and people watching a node die want to know whether its trains stopped.
- */
-function tellTrains(plant: Plant, log: Log): void {
-  const moving = new Map<string, boolean>();
-  plant.field.onTick(() => {
-    const { trains } = plant.snapshot();
-    for (const { id, headcode, speed, steps } of Object.values(trains)) {
-      const now = speed > 0;
-      if ((moving.get(id) ?? false) === now) continue;
-      moving.set(id, now);
-      const section = steps.at(-1)?.section;
-      log.emit(now ? 'trainMoving' : 'trainStanding', { train: id, headcode, section });
-    }
-    for (const id of moving.keys()) if (!(id in trains)) moving.delete(id);
-  });
-}
+import { tellPlant } from './tell.ts';
 
 /** How often it looks whether every member is up, before the timetable starts, in ms. */
 const LOOK_MS = 250;
@@ -78,8 +54,8 @@ runMain(async () => {
   await database.createRun({ id, seed, commit, timetable, holdMs: config.holdMs });
   // Only once the run is this process's, so a plant that's refused leaves the last run's record be.
   const closeRecord = keepRecord(world.plant, id, env.recordFile);
-  tellTrains(world.plant, log);
-  log.emit('run', { id, seed, commit, timetable });
+  tellPlant(world.plant, files.layout, log);
+  log.emit('run', { id, seed, commit, timetable, areas: files.layout.areas });
 
   /** This incarnation's way out, and how to tell who's in the cluster with it. */
   let member: { up: () => readonly string[]; end: () => Promise<void> };
@@ -102,16 +78,15 @@ runMain(async () => {
         },
       );
     };
-    const { system, cluster } = joinAs({ env, scheduler, database, log, onDowned: again });
+    const { cluster, end: leave } = joinAs({ env, scheduler, database, log, onDowned: again });
     const view = incarnationView(world, (run) => {
       scheduler.runSoon(run);
     });
     const setup = plantMemberSetup({ cluster, world: view.world, config });
-    let ended: Promise<void> | undefined;
     const end = (): Promise<void> => {
       setup.stop();
       view.end();
-      return (ended ??= system.terminate());
+      return leave();
     };
     member = {
       up: () =>
