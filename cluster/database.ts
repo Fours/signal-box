@@ -88,11 +88,12 @@ const RUN_LOCK = 7_031;
 /**
  * The database, on a pool of its own. Every timestamp in the journal is read from `scheduler`, the
  * clock the process runs on, so it can be compared with the plant's record (decision 0003).
+ * @param max The most connections it opens. Default 10.
  */
-export function openDatabase(env: DatabaseEnv, scheduler: Scheduler, log: Log): Database {
+export function openDatabase(env: DatabaseEnv, scheduler: Scheduler, log: Log, max = 10): Database {
   const pool = new pg.Pool({
     connectionString: env.postgresUrl,
-    max: 10,
+    max,
     connectionTimeoutMillis: 5_000,
   });
   pool.on('error', (error) => {

@@ -65,6 +65,38 @@ jobs:
       - run: npm ci
       - run: npm run test:cluster
 
+  # The panel on the real cluster (milestone 7, T5): the plant and three nodes as processes, with the
+  # page the plant serves open in Chromium. Its own job, since it runs at real time and checks that
+  # the plant keeps its ticks. The half hour of that is npm run measure:ticks, run by hand.
+  e2e-cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: signalbox
+          POSTGRES_PASSWORD: signalbox
+          POSTGRES_DB: signalbox
+        ports:
+          - 5442:5432
+        options: >-
+          --health-cmd "pg_isready -U signalbox -d signalbox"
+          --health-interval 1s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      TROUPE_POSTGRES_URL: postgres://signalbox:signalbox@localhost:5442/signalbox
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:cluster
+
   # The railway in Docker, as the README runs it (milestone 7, T4): docker-compose.cluster.yml built
   # from this checkout, node-2 killed and started again, and the run judged. Its own job, since it
   # builds the image and runs at real time. Nothing to install: the scripts import nothing but Node.

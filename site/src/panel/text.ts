@@ -238,6 +238,18 @@ function nodeText(entry: Extract<LogEntry, { kind: 'node' }>): string {
   return `${entry.node} killed: ${last} and the plant's member keep the cluster, since the plant's member is its first seed, and ${last} takes on everything`;
 }
 
+/** What a real cluster learned of one of its nodes, in words. */
+function memberText({ node, state }: Extract<LogEntry, { kind: 'member' }>): string {
+  switch (state) {
+    case 'unreachable':
+      return `${node} is unreachable: the cluster has stopped hearing from it`;
+    case 'dead':
+      return `${node} is out of the cluster`;
+    case 'up':
+      return `${node} is in the cluster again`;
+  }
+}
+
 /** A line of the log, in words, with areas named as `layout` names them. */
 export function logText(entry: PageLogEntry, layout?: Layout): string {
   switch (entry.kind) {
@@ -261,6 +273,8 @@ export function logText(entry: PageLogEntry, layout?: Layout): string {
       return `The dispatcher cancelled ${entry.route}: no train is coming to it`;
     case 'node':
       return nodeText(entry);
+    case 'member':
+      return memberText(entry);
     case 'failover': {
       const who = failoverWho(entry, layout);
       if (entry.to === null) return `${who} went down with ${entry.from ?? 'its node'}`;
@@ -282,7 +296,7 @@ export function logText(entry: PageLogEntry, layout?: Layout): string {
         ? `${entry.train}'s emergency stop lifted: its way ahead is clear`
         : `${entry.train} stopped in an emergency: ${causeText(entry.cause)}`;
     case 'incident':
-      return `INCIDENT: ${incidentText(entry.incident)}. The railway stopped here: pick a speed to go on`;
+      return `INCIDENT: ${incidentText(entry.incident)}${entry.ranOn === true ? '' : '. The railway stopped here: pick a speed to go on'}`;
     case 'freshRun':
       return `A fresh run, on seed ${String(entry.seed)}: the last, on seed ${String(entry.previous)}, ran ${duration(entry.after)} of railway time, as much as a tab should hold`;
     case 'ignored':

@@ -6,6 +6,7 @@ import type { RailwayName } from 'signal-box';
 import { App } from './App.tsx';
 import { analytics } from './browser-analytics.ts';
 import { SmallScreen, useSmallScreen } from './SmallScreen.tsx';
+import { workerConnection } from './worker-connection.ts';
 import './style.css';
 
 const root = document.getElementById('root');
@@ -15,7 +16,15 @@ const railway: RailwayName =
   root.dataset.railway === 'little-railway' ? 'little-railway' : 'network';
 
 function Page() {
-  return useSmallScreen() ? <SmallScreen /> : <App railway={railway} />;
+  return useSmallScreen() ? (
+    <SmallScreen />
+  ) : (
+    <App
+      railway={railway}
+      connect={workerConnection}
+      title={railway === 'network' ? 'Signal Box' : 'Signal Box: Little Railway'}
+    />
+  );
 }
 
 createRoot(root).render(

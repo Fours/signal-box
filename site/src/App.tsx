@@ -5,7 +5,9 @@
 // client over the worker, with the selection linked both ways. A replay line, pasted or in the
 // link's fragment, or a recorded run, plays on the panel read only in the live run's place, until
 // back to the live railway (milestone 4, T7). It imports only types from the app, since the railway
-// runs in the worker.
+// runs in the worker. On a real cluster it runs in processes, and the app is the same, on a
+// connection to the plant's (decision 0032): what such a run can't do, its `ready` says, and the page
+// doesn't offer.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type {
   AreaId,
@@ -16,12 +18,14 @@ import type {
   PanelView,
   RailwayName,
   Replayed,
+  RunCan,
   ToWorker,
   TrainId,
   ViolationAbout,
 } from 'signal-box';
 import { eventOf, replayEventOf } from './analytics.ts';
 import { analytics } from './browser-analytics.ts';
+import type { Connect, Connection } from './connection.ts';
 import { BackstagePane } from './panel/Backstage.tsx';
 import { entityOf, workerBackstage, type EntityKind } from './panel/backstage-client.ts';
 import { Clock, Dispatcher, Incidents, NodeList, SpeedControl } from './panel/Controls.tsx';
@@ -60,6 +64,7 @@ interface Ready {
   readonly dayStartsAt: number;
   readonly keeps: number;
   readonly closeUp: CloseUp | null;
+  readonly can: RunCan;
 }
 
 /** The entity at an actor's path in Backstage, an area or a train, or null for neither. */
@@ -76,9 +81,18 @@ function fromUrl(): { seed: number; speed: number } {
   };
 }
 
+export interface AppProps {
+  readonly railway: RailwayName;
+  /** Connects to the page's railway: the same function for as long as the page lives. */
+  readonly connect: Connect;
+  readonly title: string;
+}
+
 /** The app, on one railway: its page's. */
-export function App({ railway }: { readonly railway: RailwayName }) {
-  const worker = useRef<Worker | null>(null);
+export function App({ railway, connect, title }: AppProps) {
+  const connection = useRef<Connection | null>(null);
+  // Whether the railway can't be reached, which a worker always can.
+  const [lost, setLost] = useState(false);
   const [ready, setReady] = useState<Ready | null>(null);
   const [view, setView] = useState<PanelView | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -125,12 +139,12 @@ export function App({ railway }: { readonly railway: RailwayName }) {
   }, []);
 
   const send = (message: ToWorker) => {
-    worker.current?.postMessage(message);
+    connection.current?.send(message);
   };
   const hub = useMemo(
     () =>
       workerBackstage((request) => {
-        worker.current?.postMessage({ type: 'backstage', request } satisfies ToWorker);
+        connection.current?.send({ type: 'backstage', request });
       }),
     [],
   );
@@ -203,10 +217,7 @@ export function App({ railway }: { readonly railway: RailwayName }) {
   };
 
   useEffect(() => {
-    const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-    worker.current = w;
-    w.onmessage = (event: MessageEvent<FromWorker>) => {
-      const message = event.data;
+    const heard = (message: FromWorker) => {
       if (message.type === 'ready') {
         // A new run, the visitor's or a fresh one after a long visit: nothing of the last is kept.
         readied.current = message;
@@ -251,12 +262,21 @@ export function App({ railway }: { readonly railway: RailwayName }) {
         setReplayError(message.message);
       } else setFailed(message.message);
     };
-    w.postMessage({ type: 'start', railway, ...fromUrl() } satisfies ToWorker);
+    const connected = connect({
+      message: heard,
+      lost: setLost,
+      unsent: () => {
+        const at = lastView.current?.at ?? 0;
+        addLog([{ at, kind: 'note', text: "Not done: the railway can't be reached." }]);
+      },
+    });
+    connection.current = connected;
+    connected.send({ type: 'start', railway, ...fromUrl() });
     const linked = replayFromHash(window.location.hash);
     if (linked !== null) startReplay(linked);
     return () => {
-      w.terminate();
-      worker.current = null;
+      connected.close();
+      connection.current = null;
     };
   }, []);
 
@@ -330,24 +350,26 @@ export function App({ railway }: { readonly railway: RailwayName }) {
   return (
     <main className="site">
       <header className="controls">
-        <h1>{railway === 'network' ? 'Signal Box' : 'Signal Box: Little Railway'}</h1>
+        <h1>{title}</h1>
         {railway === 'network' ? null : <a href="/">← The demo network</a>}
         {view === null || ready === null || shown === null ? null : (
           <>
             <Clock view={shown} dayStartsAt={ready.dayStartsAt} />
-            <SpeedControl
-              speeds={ready.speeds}
-              speed={replay === null ? view.speed : playSpeed}
-              onSpeed={(speed) => {
-                if (replay !== null) {
-                  setPlaySpeed(speed);
-                  return;
-                }
-                // A speed picked while looking back goes back to live at it.
-                goLive();
-                send({ type: 'speed', speed });
-              }}
-            />
+            {!ready.can.speed ? null : (
+              <SpeedControl
+                speeds={ready.speeds}
+                speed={replay === null ? view.speed : playSpeed}
+                onSpeed={(speed) => {
+                  if (replay !== null) {
+                    setPlaySpeed(speed);
+                    return;
+                  }
+                  // A speed picked while looking back goes back to live at it.
+                  goLive();
+                  send({ type: 'speed', speed });
+                }}
+              />
+            )}
             {replay !== null ? null : (
               <Dispatcher
                 view={view}
@@ -357,7 +379,7 @@ export function App({ railway }: { readonly railway: RailwayName }) {
               />
             )}
             <Incidents view={shown} />
-            {replay !== null ? null : (
+            {replay !== null || ready.can.backstage !== true ? null : (
               <button
                 type="button"
                 className="open-backstage"
@@ -371,16 +393,18 @@ export function App({ railway }: { readonly railway: RailwayName }) {
                 Backstage
               </button>
             )}
-            <button
-              type="button"
-              className="open-replay"
-              aria-expanded={asking}
-              onClick={() => {
-                setAsking(!asking);
-              }}
-            >
-              Replay a line
-            </button>
+            {!ready.can.replay ? null : (
+              <button
+                type="button"
+                className="open-replay"
+                aria-expanded={asking}
+                onClick={() => {
+                  setAsking(!asking);
+                }}
+              >
+                Replay a line
+              </button>
+            )}
           </>
         )}
         <span className="seed">
@@ -388,6 +412,12 @@ export function App({ railway }: { readonly railway: RailwayName }) {
           <output aria-label="Seed">{replayed?.seed ?? ready?.seed ?? ''}</output>
         </span>
       </header>
+      {!lost ? null : (
+        <p role="status" className="lost">
+          The railway can’t be reached. {view === null ? '' : 'This is how it last was. '}Trying
+          again…
+        </p>
+      )}
       {asking ? (
         <ReplayForm
           onPlay={(line) => {
@@ -475,18 +505,20 @@ export function App({ railway }: { readonly railway: RailwayName }) {
               : {})}
             closeUp={panelCloseUp}
           />
-          <Timeline
-            from={Math.max(0, view.at - ready.keeps)}
-            to={view.at}
-            at={past?.at ?? null}
-            marks={marks.filter((m) => m.at >= view.at - ready.keeps)}
-            dayStartsAt={ready.dayStartsAt}
-            onScrub={scrub}
-            onLive={() => {
-              goLive();
-              send({ type: 'live' });
-            }}
-          />
+          {!ready.can.timeline ? null : (
+            <Timeline
+              from={Math.max(0, view.at - ready.keeps)}
+              to={view.at}
+              at={past?.at ?? null}
+              marks={marks.filter((m) => m.at >= view.at - ready.keeps)}
+              dayStartsAt={ready.dayStartsAt}
+              onScrub={scrub}
+              onLive={() => {
+                goLive();
+                send({ type: 'live' });
+              }}
+            />
+          )}
         </>
       )}
       {/* The close-up, once the panel has drawn: it loads Three.js only then (milestone 6). */}
@@ -600,7 +632,8 @@ function Desk({ ready, view, log, command, note, inspect, closeUp, violation }: 
         <NodeList
           layout={layout}
           view={view}
-          {...(view.live
+          can={ready.can}
+          {...(view.live && ready.can.nodes === true
             ? {
                 onNode: (node: string, start: boolean) => {
                   command({ type: start ? 'startNode' : 'killNode', node });

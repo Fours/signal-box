@@ -6,7 +6,7 @@
 // plant's incidents, which should be none.
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { loadLayout, type Layout, type PanelView, type TrainView } from 'signal-box';
+import { loadLayout, type Incident, type Layout, type PanelView, type TrainView } from 'signal-box';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import network from '../../../layouts/network.json' with { type: 'json' };
 import { Incidents, LAST_NODE_WORDS, NodeList } from './Controls.tsx';
@@ -290,6 +290,57 @@ describe('the nodes', () => {
     });
     expect(asked).toEqual(['kill node-1', 'start node-3']);
     expect(button('Kill node-1').disabled).toBe(false);
+  });
+
+  it('on a real cluster, gives the command that kills or starts one, and links Backstage', () => {
+    const v = view();
+    act(() => {
+      root.render(
+        <NodeList
+          layout={layout}
+          view={{
+            ...v,
+            areas: { ...v.areas, single: { node: 'node-2' } },
+            nodes: [
+              { name: 'node-1', alive: true },
+              { name: 'node-2', alive: true, unreachable: true },
+              { name: 'node-3', alive: false },
+            ],
+          }}
+          can={{
+            nodes: { kill: 'npm run cluster:kill --', start: 'npm run cluster:start --' },
+            backstage: { plant: 7081, 'node-1': 7082, 'node-2': 7083, 'node-3': 7084 },
+          }}
+        />,
+      );
+    });
+    expect(container.querySelectorAll('button')).toHaveLength(0);
+    const item = (name: string) => container.querySelector(`[data-node="${name}"]`);
+    const command = (name: string) => item(name)?.querySelector('code')?.textContent;
+    const link = (name: string) => item(name)?.querySelector('a')?.getAttribute('href');
+    expect(command('node-1')).toBe('npm run cluster:kill -- node-1');
+    expect(command('node-3')).toBe('npm run cluster:start -- node-3');
+    expect(item('node-2')?.className).toBe('unreachable');
+    expect(item('node-2')?.querySelector('.runs')?.textContent).toMatch(/^unreachable, and until/);
+    expect(link('node-1')).toBe('http://localhost:7082/');
+    expect(link('plant')).toBe('http://localhost:7081/');
+    // A dead process serves nothing.
+    expect(link('node-3')).toBeUndefined();
+    expect(command('plant')).toBeUndefined();
+  });
+
+  it('names what the cluster learned of a node, and an incident that stopped nothing', () => {
+    const text = (state: 'up' | 'unreachable' | 'dead') =>
+      logText({ at: 0, kind: 'member', node: 'node-2', state });
+    expect(text('unreachable')).toBe(
+      'node-2 is unreachable: the cluster has stopped hearing from it',
+    );
+    expect(text('dead')).toBe('node-2 is out of the cluster');
+    expect(text('up')).toBe('node-2 is in the cluster again');
+    const incident = { kind: 'runThrough', train: 'u1', points: 'J_P1' } as Incident;
+    expect(logText({ at: 0, kind: 'incident', incident, ranOn: true })).toBe(
+      'INCIDENT: train u1 ran through J_P1',
+    );
   });
 
   it('never kills the last node running, and says why', () => {

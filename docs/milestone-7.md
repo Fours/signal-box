@@ -68,6 +68,8 @@ cluster/                      the railway as processes: Node code, not under src
   node.ts                       a node: the areas, the trains' computers and the dispatcher
   plant.ts                      the plant: the railway, its member, and the panel's server
   server.ts                     serves the panel, and its messages to and from the page
+  recent.ts                     the leases, as the panel reads them: at most twice a second
+  ticks.ts                      whether the plant keeps its ticks, told each minute
   tell.ts                       what a process says for the narrator: its journal, and the railway's trains and signals
   compose.ts                    reads docker compose logs, back in the order written
   story.ts                      the story those lines tell, in words
@@ -221,8 +223,8 @@ Do these in order. Each one ends with passing tests.
 | T1. What the hunt finds on Little Railway | Done | 5488dfb |
 | T2. One clock, and what a node must be told | Done | e97545a |
 | T3. The railway as processes | Done | 0eab38b |
-| T4. Docker Compose, and killing a node | Done | |
-| T5. The panel on the real cluster | | |
+| T4. Docker Compose, and killing a node | Done | 33a3eae |
+| T5. The panel on the real cluster | Done | |
 | T6. What a failover costs | | |
 | T7. Mutation testing | | |
 | T8. The hunt's last round | | |
@@ -344,12 +346,20 @@ Before any process is built, on the in-process network, where it's quick to try:
 
 **Done when** tests cover:
 
-- [ ] A watched run and a live run of the same railway give the same views, on an in-process network, but for the rate and the speed.
-- [ ] In Chromium, against real processes: the panel draws the railway and its trains move, a route set by hand is set, a cut radio stops a train, and the close-up draws the same train where the panel does.
-- [ ] With a node killed, the panel shows its areas' signals drop to danger, the node unreachable and then dead, and its areas come back on another.
-- [ ] The page picks up where it was after the connection drops and comes back.
-- [ ] `npm run site:build` builds no `/cluster/` page, and the bundle tests for the site pass unchanged.
+- [x] A watched run and a live run of the same railway give the same views, on an in-process network, but for the rate and the speed.
+- [x] In Chromium, against real processes: the panel draws the railway and its trains move, a route set by hand is set, a cut radio stops a train, and the close-up draws the same train where the panel does.
+- [x] With a node killed, the panel shows its areas' signals drop to danger, the node unreachable and then dead, and its areas come back on another.
+- [x] The page picks up where it was after the connection drops and comes back.
+- [x] `npm run site:build` builds no `/cluster/` page, and the bundle tests for the site pass unchanged.
 - [ ] Over half an hour of the timetable, the plant's process keeps its ticks, no more than 1 in 1,000 over 200 ms late, with two pages open.
+
+**As built:**
+
+- **The half hour is `npm run measure:ticks`,** run by hand, with its result in `docs/decisions/data/`. CI holds the plant to the same limit over the minute or two of `npm run test:e2e:cluster`, which has a Playwright config and a job of its own.
+- **A killed node's areas are often on another node before it's dead.** Their leases run out before the cluster gives the node up, so the panel goes from "node-2, unreachable" to the new node, and never shows the area with no interlocking. The log says the area moved.
+- **The leases are read at most twice a second,** and the journals on each tick. The spec had a view a tick, and a read of the leases takes dozens of queries.
+- **The plant says each minute how its ticks went,** in a `ticks` line. The narrator leaves it out.
+- **A command could name `constructor` as a train.** The live run looked a train up in a plain object, so a made-up name that every object has got through to the plant. Found by the watched run's tests, and fixed for both.
 
 ### T6. What a failover costs
 

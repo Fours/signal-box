@@ -144,8 +144,13 @@ export class TestRailway {
   readonly #dir = mkdtempSync(join(tmpdir(), 'signal-box-'));
   readonly recordFile = join(this.#dir, 'record.jsonl');
   readonly #env: Readonly<Record<string, string>>;
+  /** What tells the plant to serve the panel. */
+  readonly #panelEnv: Readonly<Record<string, string>>;
+  /** Where the plant serves the panel, if it was asked to. */
+  readonly panelPort: number | undefined;
 
-  private constructor(ports: readonly number[]) {
+  private constructor(ports: readonly number[], panelPort?: number) {
+    this.panelPort = panelPort;
     const addresses = ports.map((p) => `127.0.0.1:${String(p)}`);
     this.#env = {
       CLUSTER_SECRET: 'multiprocess-secret',
@@ -160,15 +165,22 @@ export class TestRailway {
     };
     this.plant = proc('plant', 0, 'plant.ts');
     this.nodes = [1, 2, 3].map((i) => proc(`node-${String(i)}`, i, 'node.ts'));
+    this.#panelEnv =
+      panelPort === undefined
+        ? {}
+        : { PANEL_PORT: String(panelPort), NODE_NAMES: this.nodes.map((n) => n.name).join(',') };
   }
 
-  static async create(): Promise<TestRailway> {
-    return new TestRailway(await freePorts(4));
+  /** A railway on ports of its own, with the panel served too if asked. */
+  static async create({ panel = false } = {}): Promise<TestRailway> {
+    const [panelPort, ...ports] = await freePorts(5);
+    return new TestRailway(ports, panel ? panelPort : undefined);
   }
 
   /** Starts every process, and waits for the timetable to start. */
   async start(): Promise<void> {
-    for (const proc of [this.plant, ...this.nodes]) proc.start();
+    this.plant.start(this.#panelEnv);
+    for (const node of this.nodes) node.start();
     await this.waitFor('the timetable to start', () => this.said('timetable')[0], 60_000);
   }
 
@@ -266,10 +278,15 @@ export class TestRailway {
     );
   }
 
-  /** Errors the processes logged, and actors that failed. */
+  /**
+   * Errors the processes logged, and actors that failed. Not the dispatcher's starts before the
+   * timetable's time 0, which are refused, and harmless (decision 0031).
+   */
   problems(): Line[] {
+    const early = (l: Line): boolean =>
+      (l['error'] as { message?: string } | undefined)?.message === 'The timetable has not started';
     return this.lines.filter(
-      (l) => (l.ev === 'log' && l['level'] === 'error') || l.ev === 'failed',
+      (l) => (l.ev === 'log' && l['level'] === 'error' && !early(l)) || l.ev === 'failed',
     );
   }
 

@@ -72,7 +72,12 @@ it('runs the site in a browser in CI, every project of its tests once', () => {
   const names = (found: RegExpExecArray[]) => found.map((m) => m[1]).sort();
   expect(names(projects)).toContain('scene');
   expect(names(run)).toEqual(names(projects));
-  expect(ci.match(/npm run test:e2e/g)).toHaveLength(commands.length);
+  expect(ci.match(/npm run test:e2e(?![\w:-])/g)).toHaveLength(commands.length);
+});
+
+it("runs the real cluster's panel in a browser in CI, every project of its tests", () => {
+  // With no project named, it runs them all.
+  expect(read('.github/workflows/ci.yml')).toContain('- run: npm run test:e2e:cluster\n');
 });
 
 it('links only to files that exist', () => {

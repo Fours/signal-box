@@ -2,7 +2,7 @@
 # the judge with `node cluster/judge.ts`. Built from the repository root by
 # docker-compose.cluster.yml, so it runs this checkout.
 
-# The build: every dev dependency, then dist/.
+# The build: every dev dependency, then dist/ and the panel's page.
 FROM node:26-slim AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
@@ -16,6 +16,8 @@ RUN mkdir /deps && cd /deps && npm init -y >/dev/null \
 COPY tsconfig.json tsconfig.build.json ./
 COPY src ./src
 RUN npm run build
+COPY site ./site
+RUN npm run cluster:page
 
 # What runs. The processes import the app by its own name, which package.json gives them.
 FROM node:26-slim
@@ -25,6 +27,8 @@ COPY --from=build /src/package.json ./
 COPY --from=build /src/dist ./dist
 COPY --from=build /deps/node_modules ./node_modules
 COPY cluster ./cluster
+# Where cluster/plant.ts serves it from.
+COPY --from=build /src/site/cluster/dist ./site/cluster/dist
 COPY layouts ./layouts
 COPY timetables ./timetables
 # Where the plant keeps its record: a volume, which starts with this folder's owner.

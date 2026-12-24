@@ -291,7 +291,9 @@ export function Panel(props: PanelProps) {
         >
           {areaLabels(layout, box.top).map(({ area, at }) => {
             const node = view.areas[area.id]?.node ?? null;
-            const words = `${area.name}: ${node === null ? 'no interlocking running' : `its interlocking runs on ${node}`}.`;
+            // On a real cluster, its node may have gone and not been given up for dead yet.
+            const unreachable = view.nodes.some((n) => n.name === node && n.unreachable === true);
+            const words = `${area.name}: ${node === null ? 'no interlocking running' : `its interlocking runs on ${node}${unreachable ? ', which is unreachable' : ''}`}.`;
             const inView = closeUp?.area === area.id;
             const pressable = inspect !== undefined || closeUp !== undefined;
             const select = () => {
@@ -315,7 +317,7 @@ export function Panel(props: PanelProps) {
             return (
               <g
                 key={area.id}
-                className={`area-label${node === null ? ' dark' : ''}${selected('area', area.id) ? ' selected' : ''}${inView ? ' in-view' : ''}${marked('areas', area.id).className}`}
+                className={`area-label${node === null ? ' dark' : ''}${unreachable ? ' unreachable' : ''}${selected('area', area.id) ? ' selected' : ''}${inView ? ' in-view' : ''}${marked('areas', area.id).className}`}
                 data-area-label={area.id}
                 data-in-view={inView ? '' : undefined}
                 {...marked('areas', area.id).data}
@@ -344,7 +346,9 @@ export function Panel(props: PanelProps) {
                   {area.name}
                 </text>
                 <text x={at[0]} y={at[1] + 0.65} className="area-node">
-                  {node ?? 'no interlocking running'}
+                  {node === null
+                    ? 'no interlocking running'
+                    : `${node}${unreachable ? ', unreachable' : ''}`}
                 </text>
               </g>
             );

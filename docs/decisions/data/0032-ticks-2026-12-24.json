@@ -1,0 +1,164 @@
+{
+  "date": "2026-12-24",
+  "machine": "Apple M5 Pro",
+  "node": "v26.12.1",
+  "browser": "Chromium 159.0.8154.6",
+  "command": "npm run measure:ticks",
+  "pages": 2,
+  "minutes": 30,
+  "count": 17756,
+  "late": 0,
+  "worstMs": 16,
+  "each": [
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 5
+    },
+    {
+      "count": 594,
+      "late": 0,
+      "worstMs": 16
+    },
+    {
+      "count": 595,
+      "late": 0,
+      "worstMs": 2
+    },
+    {
+      "count": 594,
+      "late": 0,
+      "worstMs": 2
+    },
+    {
+      "count": 596,
+      "late": 0,
+      "worstMs": 6
+    },
+    {
+      "count": 597,
+      "late": 0,
+      "worstMs": 2
+    },
+    {
+      "count": 597,
+      "late": 0,
+      "worstMs": 2
+    },
+    {
+      "count": 595,
+      "late": 0,
+      "worstMs": 2
+    },
+    {
+      "count": 595,
+      "late": 0,
+      "worstMs": 2
+    },
+    {
+      "count": 596,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 594,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 591,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 4
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 591,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 591,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 3
+    },
+    {
+      "count": 590,
+      "late": 0,
+      "worstMs": 8
+    }
+  ]
+}

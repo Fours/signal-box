@@ -8,6 +8,8 @@
 //
 //   npm run cluster:smoke
 //
+// The panel has to be served too, with a view of the railway sent to it.
+//
 // It reads the story the narrator tells (cluster/story.ts) and prints it as it goes. At real time,
 // it takes about two minutes once the image is built.
 import { Story } from '../cluster/story.ts';
@@ -72,6 +74,27 @@ function published(): Port[] {
   return lines.flatMap((line) => (JSON.parse(line) as { Publishers?: Port[] }).Publishers ?? []);
 }
 
+/** Opens the panel's stream, as its page does, and resolves once it's sent a view of a train. */
+async function panelShowsATrain(): Promise<void> {
+  const page = await fetch('http://127.0.0.1:7080/');
+  const text = await page.text();
+  if (!page.ok || !text.includes('id="root"')) {
+    throw new Error(`the panel answered ${String(page.status)}: ${text.slice(0, 200)}`);
+  }
+  const timeout = AbortSignal.timeout(START_DEADLINE_MS);
+  const events = await fetch('http://127.0.0.1:7080/events', { signal: timeout });
+  if (!events.ok || events.body === null) {
+    throw new Error(`the panel's events answered ${String(events.status)}`);
+  }
+  let sent = '';
+  // Leaving the loop closes the stream.
+  for await (const chunk of events.body.pipeThrough(new TextDecoderStream())) {
+    sent += chunk;
+    if (sent.includes('"type":"ready"') && sent.includes('"headcode":"1T01"')) return;
+  }
+  throw new Error("the panel's events ended without a view of a train");
+}
+
 async function main(): Promise<void> {
   if (up() !== 0) throw new Error('the cluster did not start');
   const elsewhere = publishedElsewhere(published());
@@ -83,6 +106,8 @@ async function main(): Promise<void> {
     });
     const backstage = await fetch('http://127.0.0.1:7081/');
     if (!backstage.ok) throw new Error(`Backstage answered ${String(backstage.status)}`);
+    await panelShowsATrain();
+    say('the panel is served, and shows the train');
     await until(`${NODE} to hold an area with a signal at proceed`, START_DEADLINE_MS, () =>
       readyToKill(story, NODE),
     );

@@ -100,6 +100,7 @@ describe('the entry fence', () => {
     ['examples/outcome/outcome.ts', '../../src/index.ts'],
     ['scripts/schema.ts', '../src/layout/index.js'],
     ['site/src/worker.ts', '../../src/index.ts'],
+    ['site/cluster/main.ts', '../../src/index.ts'],
     ['site/src/panel/protocol.ts', '../../../src/worker/protocol.js'],
     ['e2e/live.spec.ts', '../src/worker/index.js'],
   ])('%s may not import %s', async (path, target) => {

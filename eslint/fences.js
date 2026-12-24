@@ -198,9 +198,26 @@ export const fences = [
     },
   },
   {
-    files: ['site/src/**/*.{ts,tsx}'],
+    // The real cluster's page is the site's app, one folder over: `../src/` is site/src/.
+    files: ['site/cluster/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(\\.\\./){2,}src(/|$)',
+              message: "Import the app as 'signal-box', its public entry, not from src/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['site/src/**/*.{ts,tsx}', 'site/cluster/**/*.{ts,tsx}'],
     // The worker's shell loads the app; tests aren't in the page's bundle, so may load it too.
-    ignores: ['site/src/worker.ts', 'site/src/**/*.test.{ts,tsx}'],
+    ignores: ['site/src/worker.ts', 'site/**/*.test.{ts,tsx}', 'site/cluster/vite.config.ts'],
     plugins: { '@typescript-eslint': tseslint.plugin },
     rules: {
       '@typescript-eslint/no-restricted-imports': pageImports(three, staticRender),

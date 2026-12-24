@@ -29,6 +29,11 @@
 //   TIMETABLE            a file's name in timetables/, default network-hour
 //   SEED                 what the plant draws its chance from, default 1
 //   COMMIT               the commit the processes were built from, default unknown
+//   PANEL_PORT           serve the panel on this port, optional: left out, there's none
+//   PANEL_HOST           the interface the panel listens on, default 127.0.0.1
+//   NODE_NAMES           what the panel calls the nodes, in SEEDS's order, default their hosts
+//   BACKSTAGE_PORTS      the port each member's Backstage is opened on, in SEEDS's order, for the
+//                        panel to link to. Left out, it links to none
 import { PLANT_MEMBER } from 'signal-box';
 
 /** The database from docker-compose.test.yml. */
@@ -71,6 +76,17 @@ export interface PlantEnv extends MemberEnv {
   readonly timetable: string;
   readonly seed: number;
   readonly commit: string;
+  /** Where to serve the panel, or `undefined` for none. */
+  readonly panel: PanelEnv | undefined;
+}
+
+export interface PanelEnv {
+  readonly port: number;
+  readonly host: string;
+  /** Each node, as the panel names it, and its address. */
+  readonly nodes: readonly { readonly name: string; readonly address: string }[];
+  /** The port each member serves Backstage on, by its name. Empty for none to link to. */
+  readonly backstage: Readonly<Record<string, number>>;
 }
 
 export interface JudgeEnv extends DatabaseEnv {
@@ -155,6 +171,43 @@ function memberEnv(env: Env): MemberEnv {
   };
 }
 
+/** A list, comma-separated, as long as it has to be, or `undefined` if it's missing or empty. */
+function list(env: Env, key: string, length: number, of: string): string[] | undefined {
+  const given = text(env, key, '');
+  if (given === '') return undefined;
+  const items = given.split(',').map((s) => s.trim());
+  if (items.length !== length || items.includes('') || new Set(items).size !== length) {
+    throw new Error(`${key} must be ${String(length)} different ${of}, got ${given}`);
+  }
+  return items;
+}
+
+function panelEnv(env: Env, seeds: readonly string[]): PanelEnv | undefined {
+  if (text(env, 'PANEL_PORT', '') === '') return undefined;
+  const addresses = seeds.slice(1);
+  const hosts = addresses.map((a) => a.slice(0, a.lastIndexOf(':')));
+  const names =
+    list(env, 'NODE_NAMES', addresses.length, 'names, one for each node in SEEDS') ??
+    // Nodes on one host are told apart by their whole address.
+    (new Set(hosts).size === hosts.length ? hosts : addresses);
+  if (names.includes(PLANT_MEMBER)) {
+    throw new Error(`NODE_NAMES can't have ${PLANT_MEMBER}: that's the plant`);
+  }
+  const members = [PLANT_MEMBER, ...names];
+  const ports = list(env, 'BACKSTAGE_PORTS', seeds.length, 'ports, one for each member in SEEDS');
+  return {
+    port: int(env, 'PANEL_PORT', 0, 65_535),
+    host: text(env, 'PANEL_HOST', '127.0.0.1'),
+    nodes: addresses.map((address, i) => ({ name: names[i] ?? address, address })),
+    backstage: Object.fromEntries(
+      (ports ?? []).map((port, i) => [
+        members[i] ?? '',
+        int({ BACKSTAGE_PORTS: port }, 'BACKSTAGE_PORTS', 0, 65_535),
+      ]),
+    ),
+  };
+}
+
 /** Reads a node's configuration. Throws, naming the variable, for anything it can't use. */
 export function nodeEnv(env: Env): NodeEnv {
   const member = memberEnv(env);
@@ -187,6 +240,7 @@ export function plantEnv(env: Env): PlantEnv {
     timetable,
     seed: int(env, 'SEED', 1),
     commit: text(env, 'COMMIT', 'unknown'),
+    panel: panelEnv(env, member.seeds),
   };
 }
 

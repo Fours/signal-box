@@ -5,13 +5,7 @@ import { silentLogger, type Logger } from '@kylewillett/troupe';
 import { inMemoryPersistence, type Persistence } from '@kylewillett/troupe/persistence';
 import { ManualScheduler, seededRandom } from '@kylewillett/troupe/testkit';
 import { DISPATCHER_LOG } from '../dispatcher/index.js';
-import {
-  DEFAULT_APPROACH_RELEASE_MS,
-  type InterlockingEvent,
-  type Refusal,
-  type RouteReply,
-} from '../interlocking/index.js';
-import type { Incident, PlantRecord } from '../plant/index.js';
+import type { Refusal, RouteReply } from '../interlocking/index.js';
 import {
   createNetwork,
   manualLoop,
@@ -24,18 +18,13 @@ import type { TimetablePlan } from '../timetable/index.js';
 import type { Command, FromWorker, LogEntry, NodeView, ScriptEntry, ToWorker } from './protocol.js';
 import { DAY_STARTS_AT, DEFAULT_SPEED, MAX_GAP_MS, SPEEDS, speedProblem } from './speeds.js';
 import { createHistory, HISTORY_MS, SAMPLE_MS, type History } from './history.js';
-import {
-  isShown,
-  plantPicture,
-  recordReader,
-  type Holders,
-  type RecordParts,
-  type RecordReader,
-} from './record.js';
+import { plantPicture, recordReader, type RecordParts, type RecordReader } from './record.js';
 import { buildView } from './view.js';
-import { faultTarget, railwayFaultOf } from './faults.js';
 import { backstageBridge, type Inspectable } from './backstage.js';
 import { closeUpOf } from './close-up.js';
+import { areaLine, type Line } from './lines.js';
+import { createTeller, type Teller } from './teller.js';
+import { railwayWorks, type Works } from './works.js';
 
 /** How much railway time a run goes on for before a fresh one starts, unless told otherwise. */
 export const FRESH_AFTER_MS = 100 * 3_600_000;
@@ -43,8 +32,6 @@ export const FRESH_AFTER_MS = 100 * 3_600_000;
 /** The seed of the fresh run that follows a run on `seed`: drawn from it, so runs repeat. */
 export const freshSeed = (seed: number): number => streamSeed(seed, 'fresh');
 
-/** How long a route request waits for its area to answer, in ms of virtual time. */
-export const ROUTE_ASK_MS = 5_000;
 /** The real time the rate is measured over, in ms. */
 const RATE_WINDOW_MS = 1_000;
 /** The real time one pace may spend moving the railway, in ms, unless the options say otherwise. */
@@ -164,27 +151,22 @@ interface Run {
   nextSample: number;
   /** The speed to go back to once the timeline has paused the run, or null if it hasn't. */
   resume: number | null;
-  /** The headcode of each train whose radio the page cut or restored, for the log's line. */
-  readonly headcodes: Map<string, string>;
-  /** The id the plant gave each fault the panel made and hasn't ended, by its kind and where. */
-  readonly faults: Map<string, number>;
+  /** What the log tells from the plant's record and the nodes, and every incident so far. */
+  readonly teller: Teller;
+  /** The railway, as the page's commands work it. */
+  readonly works: Works;
   readonly script: ScriptEntry[];
   readonly toPlay: ScriptEntry[];
   readonly pending: Command[];
   readonly log: LogEntry[];
-  readonly incidents: (Incident & { readonly at: number })[];
   readonly samples: { readonly real: number; readonly virtual: number }[];
   speed: number;
   /** The fraction of a virtual ms carried from one pace to the next. */
   carry: number;
   recorded: RecordParts | null;
-  /** How much of the plant's record has been read for incidents. */
-  recordRead: number;
   /** Whether something changed that the last view doesn't show. */
   changed: boolean;
   lastRate: number;
-  /** The node each area, by id, and the dispatcher last ran on, once each has run on one. */
-  readonly held: Map<string, string | null>;
   /**
    * Whether a node has been killed or started yet. Until then, the cluster is placing what it runs
    * as its nodes join, which isn't failover, and the log doesn't tell it.
@@ -197,66 +179,6 @@ export function streamSeed(seed: number, stream: string): number {
   let hash = (seed ^ 0x9e3779b9) >>> 0;
   for (const char of stream) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0;
   return hash;
-}
-
-/** A log entry before it's given its time. */
-type Line = LogEntry extends infer E ? (E extends LogEntry ? Omit<E, 'at'> : never) : never;
-
-/**
- * The log's line for an entry of the plant's record, if it has one: a radio cut or restored, a
- * track circuit failed or repaired, and a fault the panel draws begun or ended. An incident is
- * told apart, since it also stops the run.
- */
-export function recordLine(entry: PlantRecord, headcode: (train: string) => string): Line | null {
-  switch (entry.type) {
-    case 'radioCut':
-      return { kind: 'radio', train: entry.train, headcode: headcode(entry.train), cut: entry.cut };
-    case 'trackCircuit':
-      return { kind: 'trackCircuit', section: entry.section, failed: entry.failed };
-    case 'fault': {
-      const { fault: f } = entry;
-      if (entry.ignored !== undefined || !isShown(f)) return null;
-      const on = 'section' in f ? f.section : f.points;
-      return { kind: 'fault', fault: f.kind, on, began: entry.phase === 'begin' };
-    }
-    default:
-      return null;
-  }
-}
-
-/**
- * The log's line for an area's event, if it has one: a cancelled route approach locked, a section
- * suspected or explained (decision 0023), and an emergency stop given or lifted (0025).
- */
-export function areaLine(
-  area: string,
-  event: InterlockingEvent,
-  headcode: (train: string) => string,
-): Line | null {
-  switch (event.type) {
-    case 'routeCancelled':
-      return event.approachLocked
-        ? { kind: 'approachLocked', route: event.route, ms: DEFAULT_APPROACH_RELEASE_MS }
-        : null;
-    case 'sectionSuspect': {
-      const { section, why, train } = event;
-      return {
-        kind: 'suspect',
-        area,
-        section,
-        why,
-        ...(train === undefined ? {} : { train: headcode(train) }),
-      };
-    }
-    case 'suspicionCleared':
-      return { kind: 'suspicionCleared', area, section: event.section, why: event.why };
-    case 'emergencyStopped':
-      return { kind: 'emergency', area, train: headcode(event.train), cause: event.cause };
-    case 'emergencyLifted':
-      return { kind: 'emergency', area, train: headcode(event.train), cause: null };
-    default:
-      return null;
-  }
 }
 
 const quietly = (promise: Promise<unknown>): void => {
@@ -366,29 +288,6 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     log(r, { kind: 'ignored', asked, why });
   };
 
-  const route = (r: Run, command: Extract<Command, { route: string }>): void => {
-    const found = layout.routeTable.find((x) => x.id === command.route);
-    const area = found === undefined ? undefined : layout.signalAreas[found.entrance];
-    if (area === undefined) {
-      ignore(r, command, `The layout has no route ${command.route}`);
-      return;
-    }
-    const { type: request, route: id } = command;
-    r.network.areas
-      .ref(area)
-      .ask<RouteReply>((replyTo) => ({ type: request, route: id, replyTo }), {
-        timeoutMs: ROUTE_ASK_MS,
-      })
-      .then(
-        (reply) => {
-          log(r, { kind: 'route', request, route: id, reply });
-        },
-        () => {
-          log(r, { kind: 'route', request, route: id, reply: null });
-        },
-      );
-  };
-
   const node = (r: Run, command: Extract<Command, { node: string }>): void => {
     const { network } = r;
     if (!network.names.includes(command.node)) {
@@ -422,96 +321,17 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     r.history?.nodes(r.scheduler.now(), nodesOf(r));
   };
 
-  /** Cuts or restores a train's radio. Told once the plant has, from its record. */
-  const radio = (r: Run, command: Extract<Command, { type: 'cutRadio' }>): void => {
-    const { plant } = r.network;
-    const train = plant.snapshot().trains[command.train];
-    if (train === undefined || typeof command.cut !== 'boolean') {
-      ignore(r, command, `${command.train} isn't on the railway`);
-      return;
-    }
-    r.headcodes.set(train.id, train.headcode);
-    plant.cutRadio(command.train, command.cut);
-  };
-
-  /** Fails or repairs a track circuit. Told once the plant has, from its record. */
-  const trackCircuit = (r: Run, command: Extract<Command, { type: 'failTrackCircuit' }>): void => {
-    const { plant } = r.network;
-    if (!(command.section in plant.snapshot().sections) || typeof command.failed !== 'boolean') {
-      ignore(r, command, `There is no section ${command.section}`);
-      return;
-    }
-    plant.failTrackCircuit(command.section, command.failed);
-  };
-
-  /** Begins or ends a fault the panel makes. Told once the plant has begun or ended it. */
-  const fault = (r: Run, command: Extract<Command, { type: 'fault' }>): void => {
-    const { plant } = r.network;
-    const target = faultTarget(command.fault);
-    if (target === undefined || typeof command.on !== 'boolean') {
-      ignore(r, command, 'Not a command the railway knows');
-      return;
-    }
-    const key = `${command.fault.kind} ${target}`;
-    const begun = r.faults.get(key);
-    if (!command.on) {
-      if (begun === undefined) {
-        ignore(r, command, `There is no such fault on ${target} to end`);
-        return;
-      }
-      r.faults.delete(key);
-      plant.endFault(begun);
-      return;
-    }
-    if (begun !== undefined) {
-      ignore(r, command, `That fault is already on ${target}`);
-      return;
-    }
-    const made = railwayFaultOf(layout, plant.snapshot(), command.fault);
-    if (typeof made === 'string') {
-      ignore(r, command, made);
-      return;
-    }
-    r.faults.set(key, plant.beginFault(made));
-  };
-
   const apply = (r: Run, command: Command): void => {
     r.script.push({ at: r.scheduler.now(), command });
     r.changed = true;
     switch (command.type) {
-      case 'setRoute':
-      case 'cancelRoute': {
-        route(r, command);
-        return;
-      }
       case 'killNode':
       case 'startNode': {
         node(r, command);
         return;
       }
-      case 'dispatcher': {
-        if (r.network.dispatcher === null || typeof command.on !== 'boolean') {
-          ignore(r, command, 'There is no dispatcher to turn on or off');
-          return;
-        }
-        r.network.dispatcher.tell({ type: command.on ? 'resume' : 'pause' });
-        log(r, { kind: 'dispatcher', on: command.on });
-        return;
-      }
-      case 'cutRadio': {
-        radio(r, command);
-        return;
-      }
-      case 'failTrackCircuit': {
-        trackCircuit(r, command);
-        return;
-      }
-      case 'fault': {
-        fault(r, command);
-        return;
-      }
       default: {
-        ignore(r, command, 'Not a command the railway knows');
+        r.works.apply(command);
         return;
       }
     }
@@ -568,6 +388,16 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
         log(made, line, Math.max(0, at - startsAt));
       },
     });
+    const own = (): Run => made as Run;
+    const teller = createTeller({
+      layout,
+      plant: network.plant,
+      dispatcher: network.dispatcher !== null,
+      railwayAt: (at) => railwayAtTime(own(), at),
+      log: (line, at) => {
+        log(own(), line, at);
+      },
+    });
     run = {
       seed,
       network,
@@ -586,21 +416,29 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
         : null,
       nextSample: scheduler.now(),
       resume: null,
-      headcodes: new Map(),
-      faults: new Map(),
+      teller,
+      works: railwayWorks({
+        layout,
+        plant: network.plant,
+        areas: () => network.areas,
+        dispatcher: () => network.dispatcher,
+        log: (line) => {
+          log(own(), line);
+        },
+        named: (train, headcode) => {
+          teller.name(train, headcode);
+        },
+      }),
       script: [],
       toPlay: [...script].sort((a, b) => a.at - b.at),
       pending: [],
       log: [],
-      incidents: [],
       samples: [],
       speed,
       carry: 0,
       recorded: null,
-      recordRead: 0,
       changed: true,
       lastRate: 0,
-      held: new Map(),
       faulted: false,
     };
     made = run;
@@ -615,6 +453,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       dayStartsAt: DAY_STARTS_AT,
       keeps: historyMs,
       closeUp,
+      can: { speed: true, timeline: true, replay: true, nodes: true, backstage: true },
     });
     // Backstage's connections move to the new run's systems, each with a new hello.
     bridge.follow();
@@ -631,55 +470,9 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     return (r.scheduler.now() - first.virtual) / (real - first.real);
   };
 
-  /**
-   * Logs each area and the dispatcher whose node changed since the last read, once a node has been
-   * killed or started.
-   */
-  const failovers = (r: Run, holders: Holders): void => {
-    const now: readonly (readonly ['area' | 'dispatcher', string, string | null])[] = [
-      ...layout.areas.map((a) => ['area', a.id, holders.areas[a.id] ?? null] as const),
-      ...(r.network.dispatcher === null
-        ? []
-        : [['dispatcher', 'dispatcher', holders.dispatcher] as const]),
-    ];
-    for (const [entity, id, to] of now) {
-      const from = r.held.get(id);
-      if (from === to || (from === undefined && to === null)) continue;
-      r.held.set(id, to);
-      if (from !== undefined && r.faulted) log(r, { kind: 'failover', entity, id, from, to });
-    }
-  };
-
-  /**
-   * Reads the plant's record on, and logs the faults it started and cleared, at the moment it did,
-   * and each incident, which should never happen. Says whether there were any new incidents.
-   */
-  const readRecord = (r: Run): boolean => {
-    const { record } = r.network.plant;
-    let found = false;
-    for (; r.recordRead < record.length; r.recordRead += 1) {
-      const entry = record[r.recordRead];
-      if (entry === undefined) continue;
-      const line = recordLine(entry, (train) => r.headcodes.get(train) ?? train);
-      if (line !== null) {
-        log(r, line, railwayAtTime(r, entry.at));
-        continue;
-      }
-      if (entry.type !== 'incident') continue;
-      const { at, ...rest } = entry;
-      // The incident without its time on the run's clock: the log and the view give railway time.
-      const incident: Incident = rest;
-      const railway = railwayAtTime(r, at);
-      r.incidents.push({ ...incident, at: railway });
-      log(r, { kind: 'incident', incident }, railway);
-      found = true;
-    }
-    return found;
-  };
-
   /** Stops the run where the plant recorded an incident, so the visitor sees it where it happened. */
   const stopForIncident = (r: Run): boolean => {
-    if (!readRecord(r)) return false;
+    if (!r.teller.readRecord()) return false;
     r.speed = 0;
     r.resume = null;
     r.carry = 0;
@@ -701,7 +494,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     // A run replaced while this pace was going says nothing more.
     if (run !== r) return;
     const { plant } = r.network;
-    readRecord(r);
+    r.teller.readRecord();
     const achieved = rate(r, real);
     const changedRate = Math.abs(achieved - r.lastRate) > 0.01;
     if (r.scheduler.now() === movedFrom && !r.changed && !changedRate) return;
@@ -717,7 +510,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     };
     if (run !== r) return;
     r.recorded = parts;
-    failovers(r, parts.holders);
+    r.teller.failovers(parts.holders, r.faulted);
     const nodes = nodesOf(r);
     r.history?.keep(r.scheduler.now(), parts, nodes);
     const view = buildView(layout, parts, {
@@ -726,7 +519,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
       speed: r.speed,
       live: true,
       nodes,
-      incidents: [...r.incidents],
+      incidents: [...r.teller.incidents],
     });
     post({ type: 'view', view });
     if (r.log.length > 0) post({ type: 'log', entries: r.log.splice(0) });
@@ -774,7 +567,7 @@ export function createLiveRun(options: LiveRunOptions): LiveRun {
     history
       .viewAt(startsAt + message.at, {
         railwayAt: (at) => railwayAtTime(r, at),
-        incidents: [...r.incidents],
+        incidents: [...r.teller.incidents],
       })
       .then(
         (view) => {

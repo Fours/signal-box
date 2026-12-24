@@ -19,6 +19,8 @@ const noWebGL = { launchOptions: { args: ['--disable-3d-apis'] } };
 
 export default defineConfig({
   testDir: 'e2e',
+  // The real cluster's page has a config of its own, playwright.cluster.config.ts.
+  testIgnore: /[\\/]e2e[\\/]cluster[\\/]/,
   forbidOnly: CI,
   retries: 0,
   reporter: CI ? [['list'], ['github']] : 'list',
@@ -28,6 +30,7 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'], ...noWebGL },
       testIgnore: [
+        /[\\/]e2e[\\/]cluster[\\/]/,
         /rate\.spec/,
         /phone\.spec/,
         /frames\.spec/,

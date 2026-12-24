@@ -110,6 +110,11 @@ button[aria-pressed='true'] {
   color: var(--muted);
 }
 
+/* A real cluster's plant that can't be reached. */
+.lost {
+  color: var(--unknown);
+}
+
 .controls a {
   color: var(--authority);
 }
@@ -148,6 +153,27 @@ button[aria-pressed='true'] {
 
 .nodes li.alive .node-action:not(:disabled) {
   color: var(--danger);
+}
+
+.nodes li.unreachable strong {
+  color: var(--unknown);
+}
+
+/* On a real cluster: each process's own Backstage, and the command that kills or starts it. */
+.nodes .backstage-link {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  font-size: 12px;
+  color: var(--authority);
+}
+
+.nodes .node-command {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  user-select: all;
 }
 
 .nodes .runs {
@@ -197,7 +223,8 @@ button[aria-pressed='true'] {
 }
 
 .area-label.dark .area-name,
-.area-label.dark .area-node {
+.area-label.dark .area-node,
+.area-label.unreachable .area-node {
   fill: var(--unknown);
 }
 

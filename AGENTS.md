@@ -39,7 +39,9 @@ npm run build       # tsc → dist/
 npm run schema      # build, then write layouts/layout.schema.json from the Zod schema
 npm run postgres:up   # Postgres in Docker, on port 5442, for test:cluster. postgres:down removes it
 npm run test:cluster  # build, then run the railway as real processes on Postgres, at real time: about 2 minutes
-npm run cluster:up    # the railway in Docker, with its log narrated. cluster:kill -- node-2 kills a node, cluster:down removes it all
+npm run test:e2e:cluster  # build, then drive the panel in Chromium on the railway as real processes: about 2 minutes. Needs Postgres
+npm run measure:ticks # half an hour of that with two pages open, to see that the plant keeps its ticks. Run by hand
+npm run cluster:up    # the railway in Docker, with its panel on 127.0.0.1:7080 and its log narrated. cluster:kill -- node-2 kills a node, cluster:down removes it all
 npm run cluster:smoke # the railway in Docker, end to end: node-2 killed and started again, and the run judged. About 2 minutes
 npm run hunt        # build, then hunt seeds across worker processes: -- --seeds 1..100 --mix railway
 ```

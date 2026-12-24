@@ -8,5 +8,5 @@
     "types": ["vite/client", "node"]
   },
   "include": ["."],
-  "exclude": ["dist"]
+  "exclude": ["dist", "cluster/dist"]
 }

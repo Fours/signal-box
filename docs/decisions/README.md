@@ -51,3 +51,4 @@ Troupe's records are in `../troupe/docs/decisions/`, and Steadfast's in `../stea
 | [0029](0029-the-scene-draws-the-plant-from-the-views.md) | The scene draws the plant from the views, by a pure adapter, interpolating between the plant's ticks and never ahead of them; belief is an overlay | Accepted | 6 |
 | [0030](0030-the-scene-is-the-panels-railway-before-dawn.md) | The scene is the panel's railway before dawn: Little Railway's assets in the panel's palette, where only signalling and life beside the line give light | Accepted | 6 |
 | [0031](0031-the-railway-runs-as-processes.md) | The railway runs as processes set up by the code the hunt rehearses, with the run's facts in the database and a plant that outlives its place in the cluster | Proposed | 7 |
+| [0032](0032-the-panel-on-the-real-cluster.md) | The panel is drawn from the real cluster by the plant's process, over the worker's own protocol, and shows only what a real run can do | Proposed | 7 |

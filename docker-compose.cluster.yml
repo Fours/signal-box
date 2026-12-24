@@ -3,8 +3,8 @@
 # `npm run cluster:down` removes it. The README walks through killing a node.
 #
 # Every process is cluster/ running this checkout, configured by environment (cluster/env.ts). They
-# talk TCP on the compose network, which nothing outside it can reach. Only Backstage is published,
-# on 127.0.0.1:7081 to 7084, so only this machine can open it.
+# talk TCP on the compose network, which nothing outside it can reach. Only the panel, on
+# 127.0.0.1:7080, and Backstage, on 7081 to 7084, are published, so only this machine can open them.
 
 # Its own project, so it never shares a container with docker-compose.test.yml's Postgres.
 name: signal-box-cluster
@@ -60,13 +60,17 @@ services:
       <<: *env
       NODE_ADVERTISE: plant:2563
       BACKSTAGE_PORT: 7081
+      # The panel, which links each process's Backstage by the port published here, in SEEDS's order.
+      PANEL_PORT: 7080
+      PANEL_HOST: 0.0.0.0
+      BACKSTAGE_PORTS: 7081,7082,7083,7084
       RECORD_FILE: /record/record.jsonl
       TIMETABLE: network-hour
       COMMIT: ${COMMIT:-unknown}
     # A volume, so the judge can read the record of a plant that has died.
     volumes: ['record:/record']
-    # The same port inside and out: Backstage answers only a Host header with its own port.
-    ports: ['127.0.0.1:7081:7081']
+    # The same ports inside and out: each answers only a Host header with its own port.
+    ports: ['127.0.0.1:7080:7080', '127.0.0.1:7081:7081']
 
   node-1:
     <<: *process

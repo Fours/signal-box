@@ -81,13 +81,13 @@ The same railway runs as real processes: three nodes and the plant, each its own
 npm run cluster:up
 ```
 
-That builds the image, starts everything, and follows its log, told in plain words. The timetable is `network-hour`, repeating. The first train moves off within about ten seconds, and node-2 runs the single line's interlocking and the dispatcher. From another terminal, kill it as `kill -9` would:
+That builds the image, starts everything, and follows its log, told in plain words. The signalling panel is at [127.0.0.1:7080](http://127.0.0.1:7080): the site's own, with the close-up under it, drawn from the real cluster ([0032](docs/decisions/0032-the-panel-on-the-real-cluster.md)). Set routes, cut radios and fail track circuits on it as on the site. Real processes can't be paused or wound back, so it has no speeds and no timeline. The timetable is `network-hour`, repeating. The first train moves off within about ten seconds, and node-2 runs the single line's interlocking and the dispatcher. From another terminal, kill it as `kill -9` would:
 
 ```bash
 npm run cluster:kill -- node-2
 ```
 
-This is what one kill looked like, about 50 s after the start, from the kill to the first train on a new route:
+On the panel, node-2's signals drop to danger, and it goes from unreachable to dead as the cluster gives it up, with its area back on another node. This is what one kill looked like in the log, about 50 s after the start, from the kill to the first train on a new route:
 
 ```
   55.7s  node-2 is killed. It ran the single line’s interlocking, the dispatcher and the computer driving 2W00.
@@ -121,7 +121,7 @@ npm run cluster:down              # remove it all, the database included
 ```
 
 - **Kill what you like, but the plant.** With all three nodes gone, every train brakes to a stand inside its authority, and runs on once they're back. The plant is the railway itself, so if its process ends, so does the run, and `cluster:up` won't start another until `cluster:down` has removed the last one.
-- **Look inside.** Each process serves Troupe's Backstage: the plant at [127.0.0.1:7081](http://127.0.0.1:7081), and node-1 to node-3 on 7082 to 7084. Nothing else is published, and nothing beyond this machine.
+- **Look inside.** Each process serves Troupe's Backstage: the plant at [127.0.0.1:7081](http://127.0.0.1:7081), and node-1 to node-3 on 7082 to 7084. The panel links to each. Nothing else is published, and nothing beyond this machine.
 - **`npm run cluster:smoke`** does all of the above and checks it, as CI does. It takes about two minutes once the image is built.
 
 ## The network
@@ -213,6 +213,8 @@ npm run shot:scene  # build the site, then draw the close-up's pictures on this 
 npm run test:e2e    # build the site, then drive it in Chromium with Playwright, on a desktop and a phone
 npm run postgres:up   # Postgres in Docker, on port 5442, for test:cluster. postgres:down removes it
 npm run test:cluster  # build, then run the railway as real processes on Postgres, at real time: about 2 minutes
+npm run test:e2e:cluster  # build, then drive the panel in Chromium on the railway as real processes: about 2 minutes. Needs Postgres
+npm run measure:ticks  # half an hour of that, with two pages open, to see that the plant keeps its ticks
 npm run cluster:smoke  # run the railway in Docker, kill a node, and judge the run: about 2 minutes
 npm run hunt        # build, then hunt seeds across worker processes: -- --seeds 1..100 --mix railway
 npm run deploy      # build the site and publish it to signalbox.kylewillett.com (DEPLOY.md)
@@ -229,14 +231,14 @@ npm run deploy      # build the site and publish it to signalbox.kylewillett.com
 | `src/train/` | The on-board computer: a train's driver, on its movement authority |
 | `src/timetable/` | The timetable format: types, Zod schema and checks |
 | `src/dispatcher/` | The dispatcher, which runs a timetable |
-| `src/worker/` | The live run behind the site: pacing on virtual time, commands and the script, views built from the record, the timeline's history, and Backstage's bridge. It names no worker globals |
+| `src/worker/` | The live run behind the site, and the watched run behind the real cluster's panel: pacing on virtual time, commands and the script, views built from the record, the timeline's history, and Backstage's bridge. It names no worker globals |
 | `src/sim/` | Wires the plant and the control system together: on one system (`createSim`), or as a cluster in one process (`createNetwork`), each member set up by the same code Rehearsal uses, and `scaledScheduler` for faster than real time |
 | `src/rehearsal/` | The railway as a Rehearsal scenario: its world, the railway's own faults, the fault mixes, the safety and liveness invariants, the planted bugs, and reading a replay line |
-| `cluster/` | The railway as processes: the plant's and a node's, on TCP and Postgres, the judge of a real run, the narrator of its log, and the Dockerfile. Node code, not under `src/`'s rules |
+| `cluster/` | The railway as processes: the plant's and a node's, on TCP and Postgres, the server of its panel, the judge of a real run, the narrator of its log, and the Dockerfile. Node code, not under `src/`'s rules |
 | `layouts/` | The built-in layouts, as JSON: a double junction, a passing loop, a terminus, the demo network that joins them, and Little Railway. The last two have a 3D board for each area |
 | `timetables/` | The built-in timetables, as JSON |
-| `site/` | The demo site, on Vite and React: the panel at `/`, `little-railway/`, `how-it-works/`, `hunt/`, the close-up in `src/scene/`, and the worker's shell, the only file that touches the worker's globals |
-| `e2e/` | Playwright tests of the built site |
+| `site/` | The demo site, on Vite and React: the panel at `/`, `little-railway/`, `how-it-works/`, `hunt/`, the close-up in `src/scene/`, and the worker's shell, the only file that touches the worker's globals. `cluster/` is the real cluster's page, which the plant serves and the site never carries |
+| `e2e/` | Playwright tests of the built site, and in `cluster/`, of the panel on real processes |
 | `dev/` | The dev view, on Vite and React |
 | `examples/` | `npm run example` and `npm run example:network` |
 | `scripts/` | The hunt, the schema's writer, the memory and run-cost measures, the `cluster:*` commands and their smoke test, and the deploy |

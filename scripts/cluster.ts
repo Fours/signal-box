@@ -100,7 +100,8 @@ async function main(argv: readonly string[]): Promise<number> {
       const status = up();
       if (status !== 0) return status;
       console.log(
-        '\nBackstage: the plant on http://127.0.0.1:7081, node-1 to node-3 on 7082 to 7084.\n' +
+        '\nThe panel: http://127.0.0.1:7080\n' +
+          'Backstage: the plant on http://127.0.0.1:7081, node-1 to node-3 on 7082 to 7084.\n' +
           'Ctrl-C stops following. The railway runs on until npm run cluster:down.\n',
       );
       await follow(new Story()).done;

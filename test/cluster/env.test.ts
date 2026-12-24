@@ -54,6 +54,45 @@ describe('a process’s environment', () => {
     expect(plantEnv(open).backstage).toEqual({ port: 7081, host: '0.0.0.0' });
   });
 
+  it('serves the panel only on a port it’s given, with the nodes named and Backstage linked', () => {
+    expect(plantEnv(plant).panel).toBeUndefined();
+    expect(plantEnv({ ...plant, PANEL_PORT: '7080' }).panel).toEqual({
+      port: 7080,
+      host: '127.0.0.1',
+      nodes: [{ name: 'node-1', address: 'node-1:2552' }],
+      backstage: {},
+    });
+    // Nodes on one host are told apart by their ports, unless they're named.
+    const local = {
+      ...plant,
+      SEEDS: '127.0.0.1:1,127.0.0.1:2,127.0.0.1:3',
+      NODE_ADVERTISE: '127.0.0.1:1',
+      PANEL_PORT: '7080',
+      PANEL_HOST: '0.0.0.0',
+    };
+    expect(plantEnv(local).panel?.nodes.map((n) => n.name)).toEqual(['127.0.0.1:2', '127.0.0.1:3']);
+    const named = { ...local, NODE_NAMES: 'node-1, node-2', BACKSTAGE_PORTS: '7081,7082,7083' };
+    expect(plantEnv(named).panel).toEqual({
+      port: 7080,
+      host: '0.0.0.0',
+      nodes: [
+        { name: 'node-1', address: '127.0.0.1:2' },
+        { name: 'node-2', address: '127.0.0.1:3' },
+      ],
+      backstage: { plant: 7081, 'node-1': 7082, 'node-2': 7083 },
+    });
+  });
+
+  it.each([
+    ['PANEL_PORT', '70000', /^PANEL_PORT must be a whole number up to 65535/],
+    ['NODE_NAMES', 'a,b', /^NODE_NAMES must be 1 different names/],
+    ['NODE_NAMES', 'plant', /^NODE_NAMES can't have plant/],
+    ['BACKSTAGE_PORTS', '7081', /^BACKSTAGE_PORTS must be 2 different ports/],
+    ['BACKSTAGE_PORTS', '7081,x', /^BACKSTAGE_PORTS must be a whole number/],
+  ])('refuses a panel with %s=%s', (key, value, message) => {
+    expect(() => plantEnv({ ...plant, PANEL_PORT: '7080', [key]: value })).toThrow(message);
+  });
+
   it.each([
     ['CLUSTER_SECRET', '', /^CLUSTER_SECRET must be set/],
     ['SEEDS', '', /^SEEDS must be set/],

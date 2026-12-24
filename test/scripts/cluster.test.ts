@@ -36,8 +36,11 @@ describe('cluster:kill and cluster:start', () => {
 });
 
 it('publishes nothing except on 127.0.0.1', () => {
-  const ports = [...compose.matchAll(/^ {4}ports: \[(.*)\]$/gm)].map((m) => m[1] ?? '');
-  expect(ports).toHaveLength(4);
+  const ports = [...compose.matchAll(/^ {4}ports: \[(.*)\]$/gm)].flatMap((m) =>
+    (m[1] ?? '').split(', '),
+  );
+  // The panel, and four processes' Backstage.
+  expect(ports).toHaveLength(5);
   expect(compose.match(/ports:/g)).toHaveLength(4);
   for (const port of ports) expect(port).toMatch(/^'127\.0\.0\.1:(\d+):\1'$/);
   expect(
@@ -119,4 +122,11 @@ describe('what the smoke test asks', () => {
     read('plant', 'trainPassed', 9_300, passed);
     expect(passedSince(s, loss)).toBe(true);
   });
+});
+
+it("gives the plant's panel each process's Backstage port, in the order of its seeds", () => {
+  const env = (name: string) =>
+    [...compose.matchAll(new RegExp(`^ +${name}: (.*)$`, 'gm'))].map((m) => m[1] ?? '');
+  expect(env('BACKSTAGE_PORTS')[0]?.split(',')).toEqual(env('BACKSTAGE_PORT'));
+  expect(env('SEEDS')[0]?.split(',')).toEqual(env('NODE_ADVERTISE'));
 });

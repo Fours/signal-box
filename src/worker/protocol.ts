@@ -128,6 +128,24 @@ export interface CloseUp {
   readonly platforms: readonly SectionId[];
 }
 
+/**
+ * What the page may ask of a run, so it shows only that. The live run can do all of it. A real
+ * cluster's processes can't be paused, sped up or wound back, and nothing the page reaches can kill
+ * one (decision 0032).
+ */
+export interface RunCan {
+  /** Take a speed, a pause among them. */
+  readonly speed: boolean;
+  /** Answer `viewAt` from its history. */
+  readonly timeline: boolean;
+  /** Play a Rehearsal run in its place. */
+  readonly replay: boolean;
+  /** Kill and start nodes, or the commands that do, each to have the node's name put after it. */
+  readonly nodes: true | { readonly kill: string; readonly start: string };
+  /** Answer Backstage, or the port each of `systems` serves its own on, for those that do. */
+  readonly backstage: true | Readonly<Record<string, number>>;
+}
+
 /** A command, with the time it landed: ms of the run's virtual time from its start. */
 export interface ScriptEntry {
   readonly at: number;
@@ -151,6 +169,8 @@ export type FromWorker =
       readonly keeps: number;
       /** What the 3D close-up draws its boards from, or null if the layout has no scene block. */
       readonly closeUp: CloseUp | null;
+      /** What the page may ask of the run. */
+      readonly can: RunCan;
     }
   /** After every pace that moved anything. */
   | { readonly type: 'view'; readonly view: PanelView }
@@ -283,6 +303,15 @@ export type LogEntry = { readonly at: number } & (
       readonly left?: readonly string[];
     }
   /**
+   * A node of a real cluster stopped answering, was given up for dead, or is in it, as the cluster
+   * itself learned it. Not told for a node's first time in.
+   */
+  | {
+      readonly kind: 'member';
+      readonly node: string;
+      readonly state: 'up' | 'unreachable' | 'dead';
+    }
+  /**
    * The node an area's interlocking, or the dispatcher, runs on changed, from the shard store's
    * holders: `to` null when its node went, `from` null when it came up again on another. Not told
    * for the first node each runs on.
@@ -340,7 +369,12 @@ export type LogEntry = { readonly at: number } & (
    * The plant recorded an incident, which should never happen, and the run stopped there: it moves
    * again once the visitor picks a speed.
    */
-  | { readonly kind: 'incident'; readonly incident: Incident }
+  | {
+      readonly kind: 'incident';
+      readonly incident: Incident;
+      /** Set on a real cluster, where nothing stops the railway. */
+      readonly ranOn?: true;
+    }
   /**
    * The run before this one went on for `after` ms of railway time, as much as a tab should hold,
    * so this one started fresh on `seed`, drawn from the last one's.
@@ -452,6 +486,11 @@ export interface AreaView {
 export interface NodeView {
   readonly name: string;
   readonly alive: boolean;
+  /**
+   * Set while the cluster hears nothing from it and hasn't yet given it up for dead, on a real
+   * cluster: what it runs is its own until then. The live run knows at once, and never sets it.
+   */
+  readonly unreachable?: true;
 }
 
 /**

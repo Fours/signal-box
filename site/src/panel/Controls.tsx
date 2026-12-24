@@ -2,7 +2,7 @@
 // dispatcher and its switch, the plant's incidents, the seed, and the cluster's nodes with what each runs, each to kill
 // or start again.
 import { useEffect, useState } from 'react';
-import type { Layout, PanelView } from 'signal-box';
+import type { Layout, NodeView, PanelView, RunCan } from 'signal-box';
 import { clock, speedLabel } from './clock.ts';
 import { incidentText } from './text.ts';
 
@@ -78,6 +78,11 @@ export interface NodeListProps {
   readonly view: PanelView;
   /** Kills a node, or starts it again. Without it, the list only says what each node runs. */
   readonly onNode?: (node: string, start: boolean) => void;
+  /**
+   * What the run can do. On a real cluster, the page can't kill or start a process, so the list has
+   * the command that does, and a link to each process's own Backstage.
+   */
+  readonly can?: Pick<RunCan, 'nodes' | 'backstage'>;
 }
 
 /**
@@ -87,19 +92,55 @@ export interface NodeListProps {
 export const LAST_NODE_WORDS =
   "The last node running: alone, the plant's member would down itself, and the field with it.";
 
-export function NodeList({ layout, view, onNode }: NodeListProps) {
+/** Backstage as a process of the cluster serves it, on this machine. */
+function BackstageLink({ of, port }: { readonly of: string; readonly port: number | undefined }) {
+  if (port === undefined) return null;
+  return (
+    <a
+      className="backstage-link"
+      href={`http://${window.location.hostname}:${String(port)}/`}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`Backstage on ${of}`}
+    >
+      Backstage
+    </a>
+  );
+}
+
+/** What a node is doing, in words: what it runs, or that it isn't there. */
+function nodeWords(layout: Layout, view: PanelView, node: NodeView): string {
+  if (!node.alive) return 'dead';
+  const runs = runsOn(layout, view, node.name).join(', ');
+  if (node.unreachable === true) {
+    return runs === ''
+      ? 'unreachable'
+      : `unreachable, and until it's given up for dead, has ${runs}`;
+  }
+  return runs === '' ? 'runs nothing yet' : runs;
+}
+
+export function NodeList({ layout, view, onNode, can }: NodeListProps) {
+  const commands = can === undefined || can.nodes === true ? null : can.nodes;
+  const ports = can === undefined || can.backstage === true ? null : can.backstage;
   const living = view.nodes.filter((n) => n.alive).length;
   return (
     <ul className="nodes" aria-label="Nodes">
       {view.nodes.map((n) => {
-        const runs = runsOn(layout, view, n.name);
         const last = n.alive && living === 1;
         return (
-          <li key={n.name} data-node={n.name} className={n.alive ? 'alive' : 'dead'}>
-            <strong>{n.name}</strong>{' '}
-            <span className="runs">
-              {n.alive ? (runs.length === 0 ? 'runs nothing yet' : runs.join(', ')) : 'dead'}
-            </span>
+          <li
+            key={n.name}
+            data-node={n.name}
+            className={!n.alive ? 'dead' : n.unreachable === true ? 'unreachable' : 'alive'}
+          >
+            <strong>{n.name}</strong> <span className="runs">{nodeWords(layout, view, n)}</span>
+            <BackstageLink of={n.name} port={n.alive ? ports?.[n.name] : undefined} />
+            {commands === null ? null : (
+              <code className="node-command">
+                {n.alive ? commands.kill : commands.start} {n.name}
+              </code>
+            )}
             {onNode === undefined ? null : (
               <button
                 type="button"
@@ -117,6 +158,12 @@ export function NodeList({ layout, view, onNode }: NodeListProps) {
           </li>
         );
       })}
+      {ports?.['plant'] === undefined ? null : (
+        <li data-node="plant" className="alive">
+          <strong>plant</strong> <span className="runs">the railway itself</span>
+          <BackstageLink of="the plant" port={ports['plant']} />
+        </li>
+      )}
     </ul>
   );
 }

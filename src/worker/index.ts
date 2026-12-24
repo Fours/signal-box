@@ -6,7 +6,6 @@ export {
   FRESH_AFTER_MS,
   freshSeed,
   LAST_NODE,
-  ROUTE_ASK_MS,
   streamSeed,
   type CurrentRun,
   type LiveRun,
@@ -33,7 +32,14 @@ export {
 } from './history.js';
 export { closeUpOf } from './close-up.js';
 export { faultTarget, railwayFaultOf } from './faults.js';
-export { areaLine, recordLine } from './live-run.js';
+export { areaLine, recordLine } from './lines.js';
+export {
+  createWatchedRun,
+  type WatchedNode,
+  type WatchedRun,
+  type WatchedRunOptions,
+} from './watched-run.js';
+export { ROUTE_ASK_MS } from './works.js';
 export {
   initialDiscrete,
   isShown,
