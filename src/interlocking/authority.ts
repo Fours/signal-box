@@ -668,19 +668,35 @@ export function leftEvents(state: AreaState): InterlockingEvent[] {
  * but never occupied, so none released. It would hold the routes, and renew the train's
  * authority from its reports, for good (T8's hunt). Neither the report nor the track circuits
  * alone lets the train go: a flicker, or a report from a train standing at its berth, doesn't.
+ *
+ * The track it started from, behind its first route, needn't be clear if the whole train fits in
+ * the routes between: the next train may have come in behind it, and can't register there while
+ * this one holds it, so neither would ever move (milestone 7, T8: seed 630 of `railway`, u1 gone
+ * with J_T2's track circuit failed under it, so that nothing released, and b1 come onto J_T1).
  */
 function ranOnPast(
   model: AreaModel,
   state: AreaState,
   train: TrainAuthority,
-  report: Pick<RadioUplink, 'head' | 'train'>,
+  report: Pick<RadioUplink, 'head' | 'train' | 'length'>,
 ): boolean {
   const { end } = train;
   if (train.routes.length === 0 || !('boundary' in end)) return false;
   const area = model.layout.sections.find((s) => s.id === report.head.section)?.area;
+  const through = (a: Authority) =>
+    a.routes.flatMap((r) => model.routes.get(r.route)?.steps.map((s) => s.section) ?? []);
+  const routed = new Set(held(train).flatMap(through));
+  // Only the authority to the boundary says how far the train has come from its berth.
+  const own = new Set(through(train));
+  const between = model.layout.sections
+    .filter((s) => own.has(s.id))
+    .reduce((metres, s) => metres + s.length, 0);
+  const behind = (section: SectionId) => !routed.has(section) && report.length <= between;
   return (
     area === end.next &&
-    held(train).every((a) => a.steps.every((s) => occupancy(state, s.section) === false)) &&
+    held(train).every((a) =>
+      a.steps.every((s) => occupancy(state, s.section) === false || behind(s.section)),
+    ) &&
     !suspectedOf(state, report.train)
   );
 }

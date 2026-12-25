@@ -1,4 +1,4 @@
-// Milestone 4, T8, milestone 5, T8, and milestone 7, T1: every bug the hunt found stays fixed. Each was found from
+// Milestone 4, T8, milestone 5, T8, and milestone 7, T1 and T8: every bug the hunt found stays fixed. Each was found from
 // random seeds, or by hand from one, where its entry says so, shrunk, and its run recorded at the commit before its fix, for the site. Its line
 // replays here on the code as it is now, with every invariant checked, and breaks none. A line printed before a fix
 // names the commit it was printed at, so the recorded run, not the line, is what still shows the bug,
@@ -33,11 +33,14 @@ const data = join(root, 'docs/decisions/data');
 
 /**
  * The recorded run of a found bug, from whichever folder holds it: milestone 4's 0021-runs-<date>,
- * milestone 5's 0026-runs, or milestone 7's 0026-little-railway, which the site doesn't serve yet.
+ * milestone 5's 0026-runs, or milestone 7's 0026-little-railway and 0026-last-round-runs, which the
+ * site doesn't serve yet.
  */
 function recordedOf(bug: FoundBug): { file: string; index: unknown[] } | undefined {
   const folders = readdirSync(data).filter((f) =>
-    /^0021-runs-\d{4}-\d{2}-\d{2}$|^0026-runs$|^0026-little-railway$/.test(f),
+    /^0021-runs-\d{4}-\d{2}-\d{2}$|^0026-runs$|^0026-little-railway$|^0026-last-round-runs$/.test(
+      f,
+    ),
   );
   for (const folder of folders) {
     const file = join(data, folder, `${bug.name}.json`);

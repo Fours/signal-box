@@ -1,9 +1,9 @@
-// The bugs `npm run hunt` found (milestone 4, T8, milestone 5, T8, and milestone 7, T1), which found.test.ts replays
+// The bugs `npm run hunt` found (milestone 4, T8, milestone 5, T8, and milestone 7, T1 and T8), which found.test.ts replays
 // on the fixed code. Each was found from random seeds and shrunk, and its run recorded for the site
 // at the commit before its fix, from its line, as `npm run hunt -- --replay '<line>' --record <file>`
 // writes it. Recorded from the hunt, never edited by hand. Decision record 0021 tells milestone 4's,
 // in data/0021-runs-2026-12-15/, and 0026 milestone 5's, in data/0026-runs/, and milestone 7's, on
-// Little Railway, in data/0026-little-railway/.
+// Little Railway in data/0026-little-railway/, and from its last round in data/0026-last-round-runs/.
 
 /** A bug the hunt found, shrunk, recorded and fixed. */
 export interface FoundBug {
@@ -1496,5 +1496,23 @@ export const FOUND: readonly FoundBug[] = [
       'Found by hand, from seed 756. b1 heard its stop and stood in BT4, short of an obstruction there. Its radio was cut until its authority lapsed, and the area forgot the stop with it. Registered again at S4, b1 was given a route and sent on into the obstruction.',
     fix: "The area keeps a stop for a section that went occupied past the authority's lapse, until that section reads clear, and puts the train back under it when it's registered again.",
     test: 'test/interlocking/little-railway.test.ts',
+  },
+  {
+    name: 'behind-the-next-train',
+    mix: 'railway',
+    mode: 'contract',
+    seed: 630,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 700.7 s to 1120.7 s, 420.0 s after a train last moved the timetable on: b1, u1, u2, u4 on it reached no call and didn't leave",
+    faults: 22,
+    shrunkTo: 1,
+    runs: 125,
+    line: 'eyJzZWVkIjo2MzAsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjozNzAwMCwid29ybGQiOiJ0cmFja0NpcmN1aXRGYWlsZWQiLCJtcyI6NTM1MzAsImRhdGEiOnsic2VjdGlvbiI6IkpfVDIifX1dLCJ1bnRpbE1zIjoxMTIwNzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA3MDAuNyBzIHRvIDExMjAuNyBzLCA0MjAuMCBzIGFmdGVyIGEgdHJhaW4gbGFzdCBtb3ZlZCB0aGUgdGltZXRhYmxlIG9uOiBiMSwgdTEsIHUyLCB1NCBvbiBpdCByZWFjaGVkIG5vIGNhbGwgYW5kIGRpZG4ndCBsZWF2ZSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI1YWZjNzIzIiwidmVyc2lvbiI6IjEuOS4wIn0',
+    code: '5afc723',
+    wrong:
+      "J_T2's track circuit failed as u1 ran over it, so nothing released behind u1, and it was still failed as b1 came onto J_T1. The junction lets a train go once it reports itself past the boundary, but only with every section of its authority clear, and b1 now stood in the first. b1 couldn't register there while u1 held it, and u1, long gone, held it for good.",
+    fix: "A train's report from past its boundary lets it go though something stands where it started from, if the whole train fits in the routes it has run through since.",
+    test: 'test/interlocking/near-misses.test.ts',
   },
 ];

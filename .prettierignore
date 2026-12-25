@@ -23,3 +23,5 @@ docs/decisions/data/0026-limits/*.json
 !docs/decisions/data/0026-limits/index.json
 docs/decisions/data/0026-little-railway/*.json
 !docs/decisions/data/0026-little-railway/index.json
+docs/decisions/data/0026-last-round-runs/*.json
+!docs/decisions/data/0026-last-round-runs/index.json

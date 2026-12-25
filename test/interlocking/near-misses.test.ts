@@ -467,6 +467,47 @@ describe('letting a train go', () => {
     // One given no route hasn't run out of it.
     expect(past(holds('W3+', end))).not.toContain('trainLeft');
   });
+
+  it('by that report, though the next train has come in behind it, if it fits in its routes (T8)', () => {
+    // Milestone 7, T8: seed 630 of railway. J_T2's track circuit failed under u1, so nothing
+    // released behind it, b1 came onto J_T1, and neither could move for the other, for good. Here
+    // W2 is where A started, and W3, 300 m, its route to the boundary.
+    const end = { boundary: 'E_S1', next: 'east' };
+    const past = (
+      A: TrainAuthority,
+      occupied: string[],
+      length = 100,
+      more: Partial<AreaState> = {},
+    ) =>
+      types(
+        reports(
+          west,
+          having(sees(west, ...occupied), { trains: { A }, ...more }),
+          'A',
+          head('E1+'),
+          { length },
+        ),
+      );
+    const whole = holds('W2+ W3+', end, 'W_S3-E_S1#1');
+    expect(past(whole, ['W2'])).toEqual(['trainLeft']);
+    expect(past(whole, ['W2'], 300)).toEqual(['trainLeft']);
+    // Too long to be clear of W2, or with something in the route itself.
+    expect(past(whole, ['W2'], 301)).not.toContain('trainLeft');
+    expect(past(whole, ['W3'])).not.toContain('trainLeft');
+    expect(past(whole, ['W2', 'W3'])).not.toContain('trainLeft');
+    // Or suspected of being there still.
+    const doubted = { suspect: { W2: suspect('vanished', 'A') } };
+    expect(past(whole, ['W2'], 100, doubted)).not.toContain('trainLeft');
+    // A longer authority a shortening replaced says nothing of how far it has come.
+    const longer = holds(
+      'W2+ W3+',
+      end,
+      'W_S3-E_S1#1',
+      replaced('W1+ W2+ W3+', end, 'W_S1-W_S3#1 W_S3-E_S1#1'),
+    );
+    expect(past(longer, ['W1'])).toEqual(['trainLeft']);
+    expect(past(longer, ['W1'], 400)).not.toContain('trainLeft');
+  });
 });
 
 describe('accepting a train', () => {
