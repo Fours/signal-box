@@ -1568,4 +1568,21 @@ export const FOUND: readonly FoundBug[] = [
     fix: 'A cab goes to a stand as its train changes ends, whatever it was last told to do.',
     test: 'test/plant/cab.test.ts',
   },
+  {
+    name: 'old-reading-reported',
+    mix: 'lies',
+    mode: 'chaos',
+    seed: 725,
+    invariant: 'liesNoticed',
+    message: "Area loops didn't notice, 3.0 s on, that BT1's track circuit read clear over b1",
+    faults: 30,
+    shrunkTo: 8,
+    runs: 501,
+    line: 'eyJzZWVkIjo3MjUsIm1vZGUiOiJjaGFvcyIsInBsYW4iOlt7ImF0IjoxNzk3MSwicGFydGl0aW9uIjpbWyJub2RlLTIiLCJwbGFudCJdLFsibm9kZS0xIiwibm9kZS0zIl1dLCJtcyI6MjUyOX0seyJhdCI6MjUwMDAsIndvcmxkIjoicmFkaW9EZWxheSIsIm1zIjoyNjk5NywiZGF0YSI6eyJ0cmFpbiI6NSwibWF4TXMiOjIxNDJ9fSx7ImF0IjozNjcwMCwid29ybGQiOiJ0cmFja0NpcmN1aXRGYWlsZWQiLCJtcyI6ODEsImRhdGEiOnsic2VjdGlvbiI6IkJUMiJ9fSx7ImF0Ijo0NTYwNzEsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NzEwMjcsImRhdGEiOnsidHJhaW4iOjl9fSx7ImF0Ijo1MTk1NjEsImtpbGwiOiJub2RlLTMiLCJyZXN0YXJ0QWZ0ZXJNcyI6Mzk1N30seyJhdCI6NTIzNTE4LCJ3b3JsZCI6Im9ic3RydWN0aW9uIiwibXMiOjExNjAwMiwiZGF0YSI6eyJzZWN0aW9uIjoiQVQyIiwib2Zmc2V0IjozMX19LHsiYXQiOjUyNzExMiwid29ybGQiOiJ0cmFja0NpcmN1aXRDbGVhciIsIm1zIjo5MjQzMSwiZGF0YSI6eyJzZWN0aW9uIjoiQlQxIn19LHsiYXQiOjcxOTk5OCwia2lsbCI6Im5vZGUtMiIsInJlc3RhcnRBZnRlck1zIjoxfV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJsaWVzTm90aWNlZCIsIm1lc3NhZ2UiOiJBcmVhIGxvb3BzIGRpZG4ndCBub3RpY2UsIDMuMCBzIG9uLCB0aGF0IEJUMSdzIHRyYWNrIGNpcmN1aXQgcmVhZCBjbGVhciBvdmVyIGIxIn0sInNjZW5hcmlvVmVyc2lvbiI6ImFmMWM3NzIrcmFpbHdheT1saXR0bGUtcmFpbHdheSIsInZlcnNpb24iOiIxLjkuMCJ9',
+    code: 'af1c772',
+    wrong:
+      'b1 stood in BT1. Its computer started again on another node, and first reported a reading that had waited 4.7 s in a buffer, too old for the area to go by. It said nothing more until its next renewal, 5 s on, while a lie read BT1 clear over it.',
+    fix: 'A computer that has reported an old reading reports again at its first fresh one.',
+    test: 'test/train/computer.test.ts',
+  },
 ];

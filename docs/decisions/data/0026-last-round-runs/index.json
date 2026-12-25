@@ -12,6 +12,12 @@
     "message": "Train u1 moved with no authority on its cab"
   },
   {
+    "name": "old-reading-reported",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area loops didn't notice, 3.0 s on, that BT1's track circuit read clear over b1"
+  },
+  {
     "name": "timed-from-the-lie",
     "bug": null,
     "invariant": "noRoutesLeftLocked",

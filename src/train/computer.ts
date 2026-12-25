@@ -115,6 +115,13 @@ export interface TrainComputerState {
   /** Whether to report as soon as the cab next says where the train is. */
   readonly reportNext: boolean;
   /**
+   * Whether the last report said an old reading of the cab's, so the train reports again at the
+   * first fresh one. A reading can wait in a buffer while the computer's node fails over or is
+   * paused, and an area goes by no report that old for what's on a track circuit, so the area
+   * would otherwise wait a whole renewal for word it can use (milestone 7, T8).
+   */
+  readonly reportAgain: boolean;
+  /**
    * Whether an area has answered one of this run's reports. Until one has, the computer doesn't
    * drive, so a computer that starts while its train is running leaves the cab's display as it
    * was: the cab runs on the last drive it had, and brakes on its own if no other comes.
@@ -210,8 +217,9 @@ function ranSince(odometry: Odometry, ms: number): number {
  * under the display it shows. It drives every `cycleMs` and reports to each area it holds
  * authority from
  * every `renewMs`, and at once when it comes to a stand, when its head comes into another section,
- * when it takes up or refuses a new authority, and when it has turned round. Accepted by a next area it hasn't heard from, it
- * reports every cycle until it does (milestone 4, T8). An area whose authority ends at a boundary says when
+ * when it takes up or refuses a new authority, when it has turned round, and once it has a fresh
+ * reading after reporting an old one. Accepted by a next area it hasn't heard from, it reports
+ * every cycle until it does (milestone 4, T8). An area whose authority ends at a boundary says when
  * the next area has accepted the train there, and from then on the train reports to that one as
  * well, so the next area's authority joins on before the train needs to brake for the boundary. It stops itself once its train has gone.
  * @throws RangeError at once if `areas` lacks an area of the layout, `cycleMs` or `renewMs` isn't a
@@ -279,8 +287,12 @@ export function trainComputer(
       seq,
       sent: [...state.sent, { seq, at }].slice(-SENT_KEPT),
       reportNext: false,
+      reportAgain: old(odometry, ctx),
     };
   };
+
+  /** Whether a reading of the cab's is older than the cab, heard, would leave it: two cycles. */
+  const old = (reading: Odometry, ctx: Ctx): boolean => ctx.now() - reading.at >= 2 * cycleMs;
 
   /** Subscribes to the cab's odometry and the radio's downlinks, replacing any subscription. */
   const subscribe = (ctx: Ctx): void => {
@@ -515,6 +527,10 @@ export function trainComputer(
    * come into another section, and when a report is waiting for it. After turning round, that
    * waits for odometry that shows the train turned. A report as the head comes into a section lets
    * the area check its track circuit against the train within a radio round trip (decision 0023).
+   * And the first fresh odometry after a report that said an old one is reported too, once any
+   * turn it waits for shows (milestone 7, T8: seed 725 of chaos `lies` on Little Railway, b1's
+   * computer started again and reported a reading 4.7 s old, then nothing for 5 s more, as a lie
+   * read the track clear under it).
    */
   const odometry = (state: TrainComputerState, msg: Odometry, ctx: Ctx): TrainComputerState => {
     const was = state.odometry;
@@ -525,7 +541,8 @@ export function trainComputer(
     const entered = was !== null && was.head.section !== msg.head.section;
     const next = { ...state, odometry: msg };
     const due = state.reportNext && (was === null || turned);
-    return due || stood || entered ? report(next, ctx) : next;
+    const again = state.reportAgain && !state.reportNext && !old(msg, ctx);
+    return due || stood || entered || again ? report(next, ctx) : next;
   };
 
   /** An area has no authority for the train: what it held from there goes, unless it's newer. */
@@ -621,6 +638,7 @@ export function trainComputer(
         refused: {},
         stopped: {},
         reportNext: true,
+        reportAgain: false,
         heard: false,
         cabHeardAt: ctx.now(),
         radioHeardAt: ctx.now(),

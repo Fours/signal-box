@@ -586,6 +586,27 @@ describe('what the computer ignores', () => {
     expect(reports()).toBeGreaterThan(0);
   });
 
+  it('reports again at its first fresh reading, once, after reporting an old one (milestone 7, T8)', async () => {
+    // The hunt's seed 725 of chaos lies on Little Railway: b1's computer started again and reported
+    // a reading 4.7 s old that had waited in a buffer, then nothing until its renewal, 5 s on.
+    const p = probed();
+    await kit.advance(4_700);
+    const reading = (at: number): TrainMsg => ({ ...p.odometry, at });
+    p.ref.tell(reading(0));
+    await kit.settle();
+    expect(p.seqs()).toHaveLength(1);
+    // Another as old says nothing new. The first fresh one is reported, and the next isn't.
+    p.ref.tell(reading(100));
+    await kit.settle();
+    expect(p.seqs()).toHaveLength(0);
+    p.ref.tell(reading(4_700));
+    await kit.settle();
+    expect(p.seqs()).toHaveLength(1);
+    p.ref.tell(reading(4_700));
+    await kit.settle();
+    expect(p.seqs()).toHaveLength(0);
+  });
+
   it('ignores answers to reports it never sent, older versions, and older refusals', async () => {
     const p = probed();
     await kit.settle();
