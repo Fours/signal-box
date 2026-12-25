@@ -259,6 +259,45 @@ const trainAt = (signal: string): TrainAuthority => ({
   replaced: null,
 });
 
+describe('a train stopped with its tail outside its platform (milestone 7, T8)', () => {
+  // Seed 1723 of nodes: the terminus stopped u1 with its tail over T_P2, and lifted the stop, which
+  // u1's radio lost. The dispatcher took it for standing at its call and turned it round, its head
+  // then past the signal it was to start from, where nothing could register it, for good.
+  const w = [...plan.workings.values()].find((x) => x.forms !== null);
+  if (w === undefined) throw new Error('No working forms another');
+  const berth = plan.workings.get(w.forms ?? '')?.signals[0] as string;
+  const at = w.path.at(-1);
+  const length = plan.trains.get(w.train)?.length ?? 0;
+  const state = (
+    [
+      { type: 'workingStarted', working: w.headcode },
+      { type: 'called', working: w.headcode, signal: berth, at: 0 },
+    ] satisfies DispatcherEvent[]
+  ).reduce(onDispatcherEvent, INITIAL_DISPATCHER_STATE);
+  const turned = (offset: number | null) => {
+    const statuses = plan.layout.areas.map((a): AreaStatus => {
+      const base = { ...single({}, {}), area: a.id };
+      if (a.id !== plan.layout.signalAreas[berth] || at === undefined) return base;
+      const routes = [{ route: w.routes.at(-1)?.id ?? '', setting: 1 }];
+      return {
+        ...base,
+        trains: { [w.train]: { ...trainAt(''), routes, end: { joint: w.end } } },
+        reports:
+          offset === null ? {} : { [w.train]: { head: { ...at, offset }, speed: 0, seq: 9 } },
+      };
+    });
+    return decide(plan, state, viewOf(plan, statuses), 3_600_000, new Set()).changeEnds;
+  };
+
+  it('is turned round only once the whole of it is in', () => {
+    expect(length).toBeGreaterThan(0);
+    expect(turned(length)).toEqual([{ train: w.train, berth }]);
+    expect(turned(length - 1)).toEqual([]);
+    // Nor while no area says where it is.
+    expect(turned(null)).toEqual([]);
+  });
+});
+
 describe('a train given authority ahead that the area behind let lapse (T8)', () => {
   // T8's hunt: the junction let u1's authority lapse under a radio cut as it stood at J_S2, and
   // cancelled J_S2-L_S7. u1 registered again at J_S2, while the single line kept the authority it

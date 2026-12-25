@@ -7,6 +7,7 @@ import {
   chainAt,
   cyclesBy,
   signalBerth,
+  trainAt,
   trainCycle,
   trainInCycle,
   workingAt,
@@ -385,9 +386,16 @@ function callKept(
   return poll.now >= seen.at + call.dwell * 1000 && poll.now >= (call.notBefore ?? 0) * 1000;
 }
 
+/** How long a train of any cycle is, in metres: its platform is longer, as the timetable's checks see. */
+const lengthOf = (plan: TimetablePlan, train: TimetableTrainId): number =>
+  trainAt(plan, train)?.length ?? 0;
+
 /**
  * Where the working's routes end. At the end of the track it leaves by, it's leaving. At a buffer
- * stop it calls, then the train changes ends to the signal the working it forms starts at.
+ * stop it calls, then the train changes ends to the signal the working it forms starts at. Not
+ * while its tail is still outside the platform, as an emergency stop can leave it: turned round
+ * there, its head would be past that signal, where nothing can register it (milestone 7, T8: seed
+ * 1723 of `nodes`, u1 stopped with its tail over T_P2, the stop lifted, and its radio losing that).
  */
 function turnRound(poll: Poll, train: TimetableTrainId, h: Headcode, w: WorkingPlan): void {
   if (w.forms === null) {
@@ -395,6 +403,8 @@ function turnRound(poll: Poll, train: TimetableTrainId, h: Headcode, w: WorkingP
     return;
   }
   const berth = workingOf(poll, w.forms).signals[0] as SignalId;
+  const head = poll.view.report(train)?.head;
+  if (head === undefined || head.offset < lengthOf(poll.plan, train)) return;
   // A turnround is a call, of no dwell unless the timetable gives one.
   const call = w.calls.get(berth) ?? { signal: berth, dwell: 0 };
   if (callKept(poll, h, call, w.path.at(-1))) poll.changeEnds.push({ train, berth });

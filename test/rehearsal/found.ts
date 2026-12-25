@@ -1515,4 +1515,22 @@ export const FOUND: readonly FoundBug[] = [
     fix: "A train's report from past its boundary lets it go though something stands where it started from, if the whole train fits in the routes it has run through since.",
     test: 'test/interlocking/near-misses.test.ts',
   },
+  {
+    name: 'turned-round-outside',
+    mix: 'nodes',
+    mode: 'contract',
+    seed: 1723,
+    invariant: 'timetableRecovers',
+    message:
+      "The railway stood still from 696.3 s to 1116.3 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+    faults: 41,
+    shrunkTo: 12,
+    runs: 301,
+    line: 'eyJzZWVkIjoxNzIzLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MjI5ODAsImtpbGwiOiJub2RlLTMiLCJyZXN0YXJ0QWZ0ZXJNcyI6MTAwMH0seyJhdCI6MjMzMDAsIndvcmxkIjoicG9pbnRzVW5kZXRlY3RlZCIsIm1zIjo0MzgwMywiZGF0YSI6eyJwb2ludHMiOiJUX1AzIn19LHsiYXQiOjI0MjE1LCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjoxMTE2OTksImRhdGEiOnsidHJhaW4iOjMsImxvc3MiOjAuMzl9fSx7ImF0Ijo0MzgzNiwid29ybGQiOiJwb2ludHNVbmRldGVjdGVkIiwibXMiOjQ5MjkyLCJkYXRhIjp7InBvaW50cyI6IlRfUDMifX0seyJhdCI6OTg0MDEsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjE1NTY5LCJkYXRhIjp7InNlY3Rpb24iOiJMX1Q3In19LHsiYXQiOjExNDU1OSwicGF1c2UiOiJub2RlLTEiLCJtcyI6NDcxNX0seyJhdCI6MTcxNzc1LCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6MzAwNzgsImRhdGEiOnsidHJhaW4iOjUsIm1heE1zIjoxMzgyfX0seyJhdCI6MzYxOTc3LCJwYXVzZSI6Im5vZGUtMiIsIm1zIjo2OTU5fSx7ImF0Ijo0MDY3MTAsIndvcmxkIjoicG9pbnRzVW5kZXRlY3RlZCIsIm1zIjo5NjU3NCwiZGF0YSI6eyJwb2ludHMiOiJUX1A0In19LHsiYXQiOjYwMjEwMywicGF1c2UiOiJub2RlLTIiLCJtcyI6NjA2M30seyJhdCI6NjA4MTY2LCJwYXVzZSI6Im5vZGUtMSIsIm1zIjo1NjI5fSx7ImF0Ijo2MzAxMDEsIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjY2MTU2LCJkYXRhIjp7InRyYWluIjo4LCJsb3NzIjowLjY2fX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoidGltZXRhYmxlUmVjb3ZlcnMiLCJtZXNzYWdlIjoiVGhlIHJhaWx3YXkgc3Rvb2Qgc3RpbGwgZnJvbSA2OTYuMyBzIHRvIDExMTYuMyBzLCA0MjAuMCBzIGFmdGVyIHRoZSBmYXVsdHMgZW5kZWQ6IHUxLCB1NCBvbiBpdCByZWFjaGVkIG5vIGNhbGwgYW5kIGRpZG4ndCBsZWF2ZSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI1YWZjNzIzIiwidmVyc2lvbiI6IjEuOS4wIn0',
+    code: '5afc723',
+    wrong:
+      "The terminus stopped u1 with its head in the platform, T_T5, and its tail still over T_P2, then lifted the stop, which u1's radio lost. The dispatcher took u1 for standing at its call and turned it round. Its head was then past T_S3, the signal it was to start from, where no area could register it, so it stood there for good.",
+    fix: 'A train is turned round only once the whole of it is in the platform, by its last report and its length in the timetable.',
+    test: 'test/dispatcher/stranded.test.ts',
+  },
 ];
