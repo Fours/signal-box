@@ -7,13 +7,14 @@ import type { History } from '@kylewillett/troupe/rehearsal';
 import {
   areaStreamId,
   DEFAULT_AREA_CYCLE_MS,
+  DEFAULT_STALE_AFTER_MS,
   DEFAULT_TTL_MS,
   type EmergencyCause,
   type InterlockingEvent,
 } from '../interlocking/index.js';
 import type { AreaId, Layout, PointsId, SectionId } from '../layout/index.js';
 import { trackOf, type RailwayFault, type TrainId } from '../plant/index.js';
-import { valueAt, type AreaBeliefs } from './areas.js';
+import { valueAt, type AreaBeliefs, type Timeline } from './areas.js';
 import { streamEvents } from './journal.js';
 import { plantRecords, spansOf } from './notes.js';
 
@@ -64,16 +65,28 @@ const recent = (f: Lasting, at: number, within: number): boolean =>
  * Whether what a fault did, or that it ended, could be news to an area at `at`: the field reports
  * it within the area's cycle, or within its cycle of coming back if it was away then (seeds 39 and
  * 146 of chaos `all`: a track circuit mended while the area's node was cut off, and its section
- * found clear for nothing 5 s after).
+ * found clear for nothing 5 s after). One that came back knowing nothing of what the fault was on
+ * hears of it when it next knows, however long the field took to answer (milestone 7, T8: seeds
+ * 619 of `nodes` and 2068 of chaos `all`, heard 1.2 s and 0.6 s after the area was back).
  */
-function shows(area: AreaBeliefs, f: Lasting, at: number): boolean {
+function shows(area: AreaBeliefs, f: OnRailway, at: number): boolean {
   let { to } = f;
   for (const a of area.away) {
     if (to !== null && a.from <= to + DEFAULT_AREA_CYCLE_MS && (a.to === null || a.to > to)) {
-      ({ to } = a);
+      to = a.to === null ? null : (knownFrom(area, f.fault, a.to) ?? a.to);
     }
   }
   return recent({ from: f.from, to }, at, DEFAULT_AREA_CYCLE_MS);
+}
+
+/** When an area that knew nothing of what a fault was on at `time` next knew, if it didn't then. */
+function knownFrom(area: AreaBeliefs, fault: RailwayFault, time: number): number | undefined {
+  const next = <T>(timeline: Timeline<T> | undefined): number | undefined =>
+    timeline !== undefined && valueAt(timeline, time) === 'unknown'
+      ? timeline.changes.find((c) => c.time > time)?.time
+      : undefined;
+  if ('section' in fault) return next(area.occupied.get(fault.section));
+  return 'points' in fault ? next(area.detected.get(fault.points)) : undefined;
 }
 
 /** The faults of the railway's own that landed on something, from the plant's record. */
@@ -231,11 +244,26 @@ export function causesOf(
   const away = (area: AreaBeliefs, at: number): boolean =>
     area.away.some((a) => recent(a, at, 2 * DEFAULT_AREA_CYCLE_MS));
 
+  /**
+   * Whether an area knew nothing at `at` of a section or points, having lost touch with the field
+   * under a fault on the cluster, wherever it was: by the time it goes stale, the fault may have
+   * just ended (milestone 7, T8: seed 3629 of `heavy`, node-1 cut off, and the single line, on
+   * another node, hearing nothing for 2 s).
+   */
+  const lostTouch = (area: AreaBeliefs, cause: EmergencyCause, at: number): boolean => {
+    const id = 'points' in cause ? cause.points : cause.section;
+    const now = 'points' in cause ? area.detected.get(id) : area.occupied.get(id);
+    if (now === undefined || valueAt<unknown>(now, at) !== 'unknown') return false;
+    const lost = area.lost.get(id)?.findLast((t) => t <= at);
+    const within = DEFAULT_STALE_AFTER_MS + DEFAULT_AREA_CYCLE_MS;
+    return lost !== undefined && cluster.some((f) => recent(f, lost, within));
+  };
+
   const halted = ({ area, time, cause }: Halt, train: TrainId): boolean => {
     if (cause === null) return outOfTouch(train, time);
     const b = beliefs.get(area);
     if (b === undefined) return false;
-    if (away(b, time)) return true;
+    if (away(b, time) || lostTouch(b, cause, time)) return true;
     if ('points' in cause) return points(b, cause.points, time);
     if (occupied(b, cause.section, train, time)) return true;
     const suspected = b.suspect.get(cause.section);

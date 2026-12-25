@@ -122,6 +122,62 @@ describe('what an area away as a fault ended hears of it', () => {
   });
 });
 
+describe('what an area that came back knowing nothing hears of it (milestone 7, T8)', () => {
+  // Seeds 619 of nodes and 2068 of chaos all: a track circuit mended while the area was away, and
+  // the field's answer 1.2 s after it was back.
+  const killed: HistoryEntry = {
+    kind: 'stop',
+    time: 19_000,
+    node: 'node-1',
+    inc: 0,
+    why: 'killed',
+  };
+  const started = (time: number) => inSingle(time, { type: 'started' });
+  const hears = (time: number, ...ids: string[]) =>
+    inSingle(time, {
+      type: 'indicated',
+      values: ids.map((id) => ({ kind: 'section', id, occupied: false })),
+    });
+
+  it('is news once it knows of the section again, however long that took', () => {
+    const failed: RailwayFault = { kind: 'trackCircuitFailed', section: 'L_T6' };
+    const mended = [begins(10_000, failed), ends(20_000, failed)];
+    const at = (time: number, ...heard: Append[]) => {
+      const { causes, single } = run(
+        mended,
+        [started(100), hears(5_000, 'L_T6'), started(30_000), ...heard],
+        [killed],
+      );
+      return causes.suspicion(single, 'L_T6', time);
+    };
+    expect(at(33_500, hears(33_000, 'L_T6'))).toBe(true);
+    expect(at(33_501, hears(33_000, 'L_T6'))).toBe(false);
+    // Hearing of another section tells it nothing of this one.
+    expect(at(33_000, hears(30_100, 'L_T6'), hears(33_000, 'L_T9'))).toBe(false);
+  });
+
+  it('is news of points too', () => {
+    const at = (time: number, detected: number) => {
+      const { causes, single } = run(
+        [begins(10_000, STUCK), ends(20_000, STUCK)],
+        [
+          started(100),
+          started(30_000),
+          inSingle(detected, {
+            type: 'indicated',
+            values: [{ kind: 'points', id: 'L_P2', detected: 'normal' }],
+          }),
+        ],
+        [killed],
+      );
+      return causes.points(single, 'L_P2', time);
+    };
+    expect(at(33_500, 33_000)).toBe(true);
+    expect(at(33_501, 33_000)).toBe(false);
+    expect(at(33_000, 30_100)).toBe(false);
+  });
+});
+
 describe('what made an area suspect a section', () => {
   const suspect = (section: string, records: PlantRecord[], entries: HistoryEntry[] = []) => {
     const { causes, single } = run(records, [], entries);
@@ -343,6 +399,42 @@ describe('what left a train where it can’t register', () => {
       ).causes.stranded('u1', 100_000);
     expect(back(21_000)).toBe(true);
     expect(back(21_001)).toBe(false);
+  });
+
+  it('is a stop for what the area lost touch with under a fault on the cluster (milestone 7, T8)', () => {
+    // Seed 3629 of heavy: node-1 cut off, and the single line, on another node, hearing nothing of
+    // the field for 2 s. It stopped u1 for L_T5, unknown.
+    const known = (time: number) =>
+      inSingle(time, {
+        type: 'indicated',
+        values: [
+          { kind: 'section', id: 'L_T5', occupied: false },
+          { kind: 'points', id: 'L_P2', detected: 'normal' },
+        ],
+      });
+    const lost = (time: number, ...ids: string[]) =>
+      inSingle(time, { type: 'indicationsLost', ids });
+    const why = (cause: EmergencyCause, appends: Append[], faulty = true) =>
+      run(
+        [here],
+        [...appends, stop(20_000, cause)],
+        faulty ? [onCluster(15_000, 'begin'), onCluster(17_500, 'end')] : [],
+      ).causes.stranded('u1', 100_000);
+    const unknown: EmergencyCause = { section: 'L_T5', why: 'unknown' };
+    const undetected: EmergencyCause = { points: 'L_P2', why: 'undetected' };
+    expect(why(unknown, [known(1_000), lost(20_000, 'L_T5')])).toBe(true);
+    expect(why(undetected, [known(1_000), lost(20_000, 'L_P2')])).toBe(true);
+    // Whatever it knew and lost again after.
+    const again = [known(1_000), lost(20_000, 'L_T5'), known(25_000), lost(40_000, 'L_T5')];
+    expect(why(unknown, again)).toBe(true);
+    // With no fault on the cluster, or one over longer before than an object takes to go stale.
+    expect(why(unknown, [known(1_000), lost(20_000, 'L_T5')], false)).toBe(false);
+    expect(why(unknown, [known(1_000), lost(20_001, 'L_T5')])).toBe(false);
+    // Known, never lost, or known again before the stop.
+    expect(why(unknown, [known(1_000)])).toBe(false);
+    expect(why(unknown, [])).toBe(false);
+    expect(why(unknown, [known(1_000), lost(18_000, 'L_T5'), known(19_000)])).toBe(false);
+    expect(why(undetected, [known(1_000), lost(20_000, 'L_T5')])).toBe(false);
   });
 
   it('is a lapse with the train out of touch', () => {

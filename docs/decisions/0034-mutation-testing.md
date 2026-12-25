@@ -113,6 +113,8 @@ Some of the tests had holes too. Some in `lies.test.ts` passed on a history that
 
 **The sound code still passes.** 3,150 runs over every mix, 400 of them on Little Railway, had no violation after the first two fixes, and the one run the third could touch still passes. So does every run the hunt has found a bug in (`test/rehearsal/found.ts`).
 
+**The stricter judge then found bugs the old one had excused** (T8, 2026-12-25). The last round, run on T7's code, failed 13 of the network's 60,000 seeds. Ten were three real bugs, in the interlocking and the dispatcher, and three were causes `causes.ts` didn't know ([0026](0026-the-hunt-for-wrong-side-failures.md)). One bug needed a single failed track circuit to stop the railway for good. At milestone 5's last round, seeds 630 and 1303, which show it, and 1723, which shows another, had stood still in the same way, and each was marked `expected`, as a train that couldn't register until a signaller moved it.
+
 ## Consequences
 
 - **What 100,000 passing runs are worth:** they say no fault drawn so far has beaten the rules as they stand. They'd find most bugs that stop the railway, and a bug in one of several overlapping rules only if some seed defeats the others as well. The unit tests are what hold each rule on its own.
