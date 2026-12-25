@@ -394,6 +394,39 @@ describe('unseenUnheard, near misses', () => {
     expect(failed('J_T1')).toBeUndefined();
   });
 
+  it('is fooled by an obstruction next to it as by a failed track circuit (milestone 7, T8)', () => {
+    // Seed 725 of chaos lies on Little Railway. Here u1 stands on J_T7. J_T8 is beside it, and
+    // shares its track circuit with J_T9 across the crossing, so what's on either reads on J_T8.
+    const seen = [
+      indicated(1_100, section('J_T7', true)),
+      indicated(2_000, section('J_T7', false)),
+    ];
+    const beside = (fault: RailwayFault, from: number, to: number | null = null, heard = false) =>
+      limit(
+        [
+          placed(1_000, 'u1', ['J_T7'], 'down'),
+          ...(heard ? [] : [radioCut(1_200, 'u1')]),
+          begin(from, 2, fault),
+          ...(to === null ? [] : [end(to, 2, fault)]),
+          begin(2_000, 1, { kind: 'trackCircuitClear', section: 'J_T7' }),
+          hiding(2_000, 1),
+        ],
+        collision(20_000, 'J_T7'),
+        seen,
+      );
+    const tree = (id: string): RailwayFault => ({ kind: 'obstruction', section: id, offset: 50 });
+    expect(beside(tree('J_T8'), 1_500)).toBe('unseenUnheard');
+    expect(beside(tree('J_T9'), 1_500)).toBe('unseenUnheard');
+    expect(beside({ kind: 'trackCircuitFailed', section: 'J_T9' }, 1_500)).toBe('unseenUnheard');
+    // On a section beside the crossing's other half only, there before u1 came, gone before the
+    // lie, or there only since: nothing looked like u1 moving on. Nor is a train heard beyond it.
+    expect(beside(tree('J_T10'), 1_500)).toBeUndefined();
+    expect(beside(tree('J_T8'), 500)).toBeUndefined();
+    expect(beside(tree('J_T8'), 1_500, 1_800)).toBeUndefined();
+    expect(beside(tree('J_T8'), 5_000)).toBeUndefined();
+    expect(beside(tree('J_T8'), 1_500, null, true)).toBeUndefined();
+  });
+
   it('takes a train for nothing come in only if it was there before the lie', () => {
     // J_T1 read occupied, with nothing come in, until the lie; u1 came on under it, unheard, and
     // its tail left J_T14, so the area could see it come.

@@ -719,7 +719,7 @@ function unseenText(how: How, area: string): string {
     case 'away':
       return `area ${area} was away as it arrived`;
     case 'fooled':
-      return `a track circuit next to it had failed to occupied, so area ${area} took it as having moved on`;
+      return `a track circuit next to it read occupied with no train come in, so area ${area} took it as having moved on`;
     case 'leaving':
       return `it had moved on into the next section, so area ${area} took the lie for its tail leaving`;
     case 'past':
@@ -1070,10 +1070,13 @@ function heardIn(
 
 /**
  * Whether the sequence was fooled, by two faults at once: a train stood on the section from before
- * the lie began to the violation, and a track circuit next to it failed to occupied after the train
- * came and before the lie, still failed as it began. To the area that's the train moving on into
- * the next section, so the lie reading the section clear is its tail leaving, and only the train's
- * report could show it still there (T8's hunt, chaos `heavy` seed 569).
+ * the lie began to the violation, and a track circuit next to it came to read occupied after the
+ * train came and before the lie, and still did as it began, failed or with an obstruction on it.
+ * To the area that's the train moving on into the next section, so the lie reading the section
+ * clear is its tail leaving, and only the train's report could show it still there (T8's hunt,
+ * chaos `heavy` seed 569). A crossing's track circuit is both halves', so what's on one reads on
+ * the other (milestone 7, T8: seed 725 of chaos `lies` on Little Railway, b1 standing short of the
+ * diamond, an obstruction on its other half, and the area started again with b1's radio cut).
  */
 function fooledBySequence(
   facts: Facts,
@@ -1082,16 +1085,15 @@ function fooledBySequence(
   v: RailwayViolation,
 ): boolean {
   if (o.from >= stretch.from || (o.to !== null && o.to < v.time)) return false;
-  return facts
-    .beside(o.section)
-    .some((n) =>
-      facts
-        .failed(n)
-        .some(
-          (f) =>
-            f.from > o.from && f.from <= stretch.from && (f.to === null || f.to >= stretch.from),
-        ),
-    );
+  const next = new Set(facts.beside(o.section).flatMap((n) => [n, facts.partner.get(n) ?? n]));
+  return [
+    ...[...next].flatMap((n) => facts.failed(n)),
+    ...facts.obstructions
+      .filter((x) => next.has(x.section))
+      .map((x) => ({ from: x.began, to: x.ended })),
+  ].some(
+    (f) => f.from > o.from && f.from <= stretch.from && (f.to === null || f.to >= stretch.from),
+  );
 }
 
 /**

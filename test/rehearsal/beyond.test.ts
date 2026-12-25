@@ -292,7 +292,7 @@ describe('unseenUnheard', () => {
     ];
     expect(judge(fooled(1_500), seen, collision('J_T1'))).toEqual({
       limit: 'unseenUnheard',
-      why: "J_T1's track circuit read clear under u1, which has no axle counter; a track circuit next to it had failed to occupied, so area junction took it as having moved on, and couldn't hear it",
+      why: "J_T1's track circuit read clear under u1, which has no axle counter; a track circuit next to it read occupied with no train come in, so area junction took it as having moved on, and couldn't hear it",
     });
     // Heard, or failed before the train came: not fooled.
     expect(judge(fooled(1_500, true), seen, collision('J_T1'))).toBeUndefined();
