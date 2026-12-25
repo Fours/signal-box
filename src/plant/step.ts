@@ -471,7 +471,12 @@ function hides(
   }
 }
 
-/** Turns a standing train, and clears its cab's display. On a moving one, records a warning. */
+/**
+ * Turns a standing train, and clears its cab's display and controls. On a moving one, records a
+ * warning. The cab at the other end is nobody's until the computer drives it: a drive for the old
+ * one, taken a moment before the turn, would take the train off the other way with no authority
+ * (milestone 7, T8: seed 2517 of `all`).
+ */
 function changeEnds(draft: Draft, id: TrainId): void {
   const { at } = draft;
   const train = draft.trains[id];
@@ -490,8 +495,9 @@ function changeEnds(draft: Draft, id: TrainId): void {
     head: head.section,
     direction: head.direction,
   });
-  // The cab at the other end shows nothing until the computer drives it.
-  if (train.driver.kind === 'cab') show(draft, turned, { ...train.driver, turnedAt: at }, null);
+  if (train.driver.kind === 'cab') {
+    show(draft, turned, { ...train.driver, targetSpeed: 0, turnedAt: at }, null);
+  }
 }
 
 function cutRadio(draft: Draft, train: TrainId, cut: boolean): void {

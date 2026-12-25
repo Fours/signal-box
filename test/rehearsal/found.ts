@@ -1551,4 +1551,21 @@ export const FOUND: readonly FoundBug[] = [
     fix: "A section already suspected when it goes occupied has been occupied for longer than the area knows, as one found occupied at a start has, so it's no longer timed from then.",
     test: 'test/interlocking/suspicion.test.ts',
   },
+  {
+    name: 'drive-through-turn',
+    mix: 'all',
+    mode: 'contract',
+    seed: 2517,
+    invariant: 'noOverrun',
+    message: 'Train u1 moved with no authority on its cab',
+    faults: 50,
+    shrunkTo: 9,
+    runs: 501,
+    line: 'eyJzZWVkIjoyNTE3LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MjUyMDAsIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjcyNzkzLCJkYXRhIjp7InRyYWluIjowLCJsb3NzIjowLjYzfX0seyJhdCI6MzAwMDUsImN1dCI6Im5vZGUtMyIsIm1zIjo3NjY3fSx7ImF0IjoxODQzODksImRpc2siOiJoYW5nIiwibXMiOjY1MDN9LHsiYXQiOjI3NDY2NiwicGF1c2UiOiJub2RlLTMiLCJtcyI6MzgyMH0seyJhdCI6MzMxNTAwLCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6MzE0NjAsImRhdGEiOnsidHJhaW4iOjAsIm1heE1zIjoxNTMwfX0seyJhdCI6MzgwMTUzLCJkcmlmdCI6Im5vZGUtMiIsInBwbSI6MTgzOTcsIm1zIjo0NjUwfSx7ImF0Ijo0MjczNDgsIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjIxNDU2LCJkYXRhIjp7InRyYWluIjo4LCJsb3NzIjowLjc4fX0seyJhdCI6NDk2MzY2LCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjoxMTU5OTMsImRhdGEiOnsidHJhaW4iOjksImxvc3MiOjAuODV9fSx7ImF0Ijo1NzMzMzcsIndvcmxkIjoicmFkaW9Mb3NzIiwibXMiOjEwMDUwMSwiZGF0YSI6eyJ0cmFpbiI6NSwibG9zcyI6MC4zOH19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vT3ZlcnJ1biIsIm1lc3NhZ2UiOiJUcmFpbiB1MSBtb3ZlZCB3aXRoIG5vIGF1dGhvcml0eSBvbiBpdHMgY2FiIn0sInNjZW5hcmlvVmVyc2lvbiI6Ijc0Yjg4YjkiLCJ2ZXJzaW9uIjoiMS45LjAifQ',
+    code: '74b88b9',
+    wrong:
+      "u1's computer told the cab to drive on, and 0.1 s later was told to turn the train round, while the cab's last reading still had it standing. The cab took both in one step and kept the drive, so u1 set off the other way with no authority on its display.",
+    fix: 'A cab goes to a stand as its train changes ends, whatever it was last told to do.',
+    test: 'test/plant/cab.test.ts',
+  },
 ];

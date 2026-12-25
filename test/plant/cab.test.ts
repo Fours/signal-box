@@ -312,6 +312,30 @@ describe('changeEnds', () => {
     ]);
   });
 
+  it('forgets a drive the cab took just before it turned (milestone 7, T8)', () => {
+    // Seed 2517 of `all`: u1's computer drove it on and turned it round within one of the plant's
+    // ticks, still standing by the last reading it had. The drive stayed, and took u1 the other way.
+    const t = setup();
+    placeCab(t, 'A', { section: 'T1', offset: 100, direction: 'up' });
+    t.to(100);
+    t.plant.cab.command({
+      type: 'drive',
+      basedOn: t.scheduler.now(),
+      train: 'A',
+      targetSpeed: 10,
+      authority: toSignal('S1'),
+    });
+    change(t, 'A');
+    t.to(5_000);
+    expect(t.entries('endsChanged')).toHaveLength(1);
+    expect(t.train('A')).toMatchObject({ speed: 0, offset: 350 });
+    expect(overruns(t)).toEqual([]);
+    // Driven from the other end, it runs.
+    driving(t, 'A', 10, toJoint('J1'), 10_000);
+    expect(t.train('A').speed).toBeGreaterThan(0);
+    expect(t.incidents()).toEqual([]);
+  });
+
   it('turns a train lying over two sections', () => {
     const t = setup();
     placeCab(t, 'A', { section: 'T2', offset: 20, direction: 'up' });
