@@ -1533,4 +1533,22 @@ export const FOUND: readonly FoundBug[] = [
     fix: 'A train is turned round only once the whole of it is in the platform, by its last report and its length in the timetable.',
     test: 'test/dispatcher/stranded.test.ts',
   },
+  {
+    name: 'timed-from-the-lie',
+    mix: 'heavy',
+    mode: 'chaos',
+    seed: 2009,
+    invariant: 'noRoutesLeftLocked',
+    message:
+      'When the run ended, area junction held J_S4-J_J15 releasing, for no working still running',
+    faults: 69,
+    shrunkTo: 4,
+    runs: 301,
+    line: 'eyJzZWVkIjoyMDA5LCJtb2RlIjoiY2hhb3MiLCJwbGFuIjpbeyJhdCI6MTIxMDAsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjIzNDM5LCJkYXRhIjp7InNlY3Rpb24iOiJUX1Q0In19LHsiYXQiOjI3MDAwLCJkaXNrIjoibG9zdFJlcGxpZXMiLCJyYXRlIjowLjQ1LCJtcyI6NDI1OH0seyJhdCI6MTA5NjQ0LCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjEwNTQ1OSwiZGF0YSI6eyJzZWN0aW9uIjoiSl9UMTAifX0seyJhdCI6MTQ1NTgxLCJwYXVzZSI6Im5vZGUtMiIsIm1zIjozODg5fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1JvdXRlc0xlZnRMb2NrZWQiLCJtZXNzYWdlIjoiV2hlbiB0aGUgcnVuIGVuZGVkLCBhcmVhIGp1bmN0aW9uIGhlbGQgSl9TNC1KX0oxNSByZWxlYXNpbmcsIGZvciBubyB3b3JraW5nIHN0aWxsIHJ1bm5pbmcifSwic2NlbmFyaW9WZXJzaW9uIjoiNWFmYzcyMyIsInZlcnNpb24iOiIxLjkuMCJ9',
+    code: '5afc723',
+    wrong:
+      "b1 ran into J_T10, the last section before the edge of the railway, under a lie that read it clear, and its report made the section suspect. The lie ended 13 s later. The junction timed b1's stay from then, so as b1 ran off the edge it seemed not to have had time to. J_T10 was suspected of it for good, with its route still locked.",
+    fix: "A section already suspected when it goes occupied has been occupied for longer than the area knows, as one found occupied at a start has, so it's no longer timed from then.",
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];

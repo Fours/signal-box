@@ -907,6 +907,27 @@ describe('an area on the plant', () => {
     60_000,
   );
 
+  it('believes a train gone off the edge, though a lie hid how long it had been there (T8)', async () => {
+    // Milestone 7, T8: seed 2009 of chaos heavy. b1 ran 13 s into J_T10 under a lie, so the area
+    // timed it from the lie's end, and suspected it of vanishing as it ran off the edge, for good.
+    const t = plantSetup();
+    t.plant.placeTrain(train('A', { section: 'T1', offset: 350, direction: 'up' }, SLOW));
+    t.sim.startTrain('A');
+    await t.to(2_000);
+    expect(await t.set('S1-S2')).toEqual({ ok: true });
+    expect(await t.set('S2-J6')).toEqual({ ok: true });
+    await t.until(() => t.odometry().head.section === 'T4');
+    const lie = t.plant.beginFault({ kind: 'trackCircuitClear', section: 'T5' });
+    await t.until(() => t.odometry().head.section === 'T5' && t.odometry().head.offset > 250);
+    expect((await t.status()).sections.T5?.suspect).toBeDefined();
+    t.plant.endFault(lie);
+    await t.until(() => t.plant.record.some((r) => r.type === 'trainGone'));
+    await t.to(kit.scheduler.now() + 1_000);
+    const { sections, trains } = await t.status();
+    expect(sections.T5).toEqual({ occupied: false, lockedBy: [] });
+    expect(trains).toEqual({});
+  });
+
   it('leaves nothing suspect after a track circuit fails over clear track and is repaired', async () => {
     const t = plantSetup();
     await t.to(1_000);

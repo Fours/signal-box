@@ -247,7 +247,10 @@ interface Run {
    * that couldn't have reached it by then isn't what occupies it (T8's hunt).
    */
   readonly occupiedAt: Map<SectionId, number>;
-  /** The sections in `occupiedAt` not seen going occupied from clear, as found when it started. */
+  /**
+   * The sections in `occupiedAt` not seen going occupied from clear, as found when it started, or
+   * suspected of a train already when they did.
+   */
   readonly foundOccupied: Set<SectionId>;
 }
 
@@ -724,8 +727,14 @@ export function interlocking(
         run.foundOccupied.delete(value.id);
       } else if (!run.occupiedAt.has(value.id)) {
         run.occupiedAt.set(value.id, now);
-        if (reads(state, value.id) === false) occupiedFor.set(value.id, 0);
-        else run.foundOccupied.add(value.id);
+        // Nor one it suspected: a train may have been in it all along, under a lie that has ended
+        // (milestone 7, T8: seed 2009 of chaos `heavy`, b1 in J_T10 for 13 s before it read so,
+        // and suspected of vanishing as it ran off the edge, for good).
+        if (reads(state, value.id) === false && state.suspect[value.id] === undefined) {
+          occupiedFor.set(value.id, 0);
+        } else {
+          run.foundOccupied.add(value.id);
+        }
       }
     }
     const first = report.full && !run.reported;
