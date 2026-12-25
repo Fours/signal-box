@@ -685,6 +685,57 @@ describe('a crossing (T8)', () => {
   });
 });
 
+describe('a train the area doesn’t know, standing with no authority (milestone 7, T8)', () => {
+  // The hunt's seed 725 of chaos lies on Little Railway: b1, its authority lapsed, stood in BT1. Its
+  // computer's node went down, an obstruction fell on the diamond ahead, and a lie read BT1 clear,
+  // which looked like b1 moving on. Its last report, 12 s old, had it standing with nothing.
+  const standing: HeardReport = { ...report(up('T1', 390)), holds: 0, ageMs: 12_000, reach: 200 };
+  const seemsToMoveOn = (said: HeardReport, from: AreaState = model.initial) => {
+    const there = indicate(from, tc({ ...CLEAR, T1: true })).state;
+    const ahead = indicate(there, tc({ ...CLEAR, T1: true, T2: true })).state;
+    return indicate(ahead, tc({ ...CLEAR, T2: true }), new Map([['A', said]])).doubts;
+  };
+  const held = [{ type: 'sectionSuspect', section: 'T1', why: 'report', train: 'A' }];
+
+  it('is still where it last said it was, however long ago', () => {
+    expect(seemsToMoveOn(standing)).toEqual(held);
+  });
+
+  it('may have moved on if it was moving, held authority, or didn’t say', () => {
+    expect(seemsToMoveOn({ ...standing, speed: 1 })).toEqual([]);
+    expect(seemsToMoveOn({ ...standing, holds: 1 })).toEqual([]);
+    const unsaid: HeardReport = { ...report(up('T1', 390)), ageMs: 12_000, reach: 200 };
+    expect(seemsToMoveOn(unsaid)).toEqual([]);
+  });
+
+  it('may have moved on if the area has given it authority since', () => {
+    expect(seemsToMoveOn(standing, withA())).toEqual([]);
+  });
+
+  it('isn’t held by its report with its head in another area’s track, which could let it on', () => {
+    const network = loadLayout(
+      JSON.parse(readFileSync(new URL('../../layouts/network.json', import.meta.url), 'utf8')),
+    );
+    const junction = areaModel(network, 'junction');
+    const all = (...occupied: string[]): Indication[] =>
+      junction.sections.map((id) => ({ kind: 'section', id, occupied: occupied.includes(id) }));
+    // A's tail is on J_T6 from either: its head 10 m into L_T14, the single line's, or in J_T6.
+    const why = (head: TrainHead) => {
+      const there = indicate(junction.initial, all('J_T6'), new Map(), junction).state;
+      const said = new Map([['A', { ...standing, head }]]);
+      return indicate(there, all(), said, junction).doubts[0];
+    };
+    expect(why({ section: 'L_T14', offset: 10, direction: 'up' })).toMatchObject({
+      section: 'J_T6',
+      why: 'vanished',
+    });
+    expect(why({ section: 'J_T6', offset: 200, direction: 'up' })).toMatchObject({
+      section: 'J_T6',
+      why: 'report',
+    });
+  });
+});
+
 describe('a restart', () => {
   it('keeps every suspicion, and what came into each section, as it forgets what it knew', () => {
     const lost = run(
@@ -1018,6 +1069,30 @@ describe('an area on the plant', () => {
     // It answers it nothing more, and holds it to nothing.
     expect(radio.messages()).toEqual([]);
     expect((await t.status()).trains).toEqual({});
+  });
+
+  it('keeps that it stood with no authority, past any reach it could have run (milestone 7, T8)', async () => {
+    const t = plantSetup();
+    t.plant.placeTrain(train('A', { section: 'T1', offset: 200, direction: 'down' }, SLOW));
+    await t.to(1_000);
+    t.area.tell({
+      type: 'report',
+      train: 'A',
+      seq: 1,
+      sentAt: kit.scheduler.now(),
+      head: { section: 'T1', offset: 200, direction: 'down' },
+      speed: 0,
+      length: 50,
+      holds: 0,
+      replyTo: kit.probe<RadioDownlink>('radio-A').ref,
+    });
+    // Half a minute on, something falls on T2, and a lie reads T1 clear over A.
+    await t.to(31_000);
+    t.plant.occupyByHand('T2', true);
+    await t.to(32_000);
+    t.plant.beginFault({ kind: 'trackCircuitClear', section: 'T1' });
+    await t.to(33_000);
+    expect((await t.status()).sections.T1).toMatchObject({ suspect: 'report' });
   });
 
   it('suspects detectors that disagree for two cycles, believes them once they agree, and resets a lost count', async () => {

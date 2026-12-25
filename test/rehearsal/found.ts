@@ -1585,4 +1585,23 @@ export const FOUND: readonly FoundBug[] = [
     fix: 'A computer that has reported an old reading reports again at its first fresh one.',
     test: 'test/train/computer.test.ts',
   },
+  {
+    // Found in the full run of seed 725, whose shrink slid to `old-reading-reported`: shrunk by hand
+    // instead, keeping only what fails before this fix and passes with it alone.
+    name: 'standing-unknown',
+    mix: 'lies',
+    mode: 'chaos',
+    seed: 725,
+    invariant: 'liesNoticed',
+    message: "Area loops didn't notice, 3.0 s on, that BT1's track circuit read clear over b1",
+    faults: 30,
+    shrunkTo: 8,
+    runs: 52,
+    line: 'eyJzZWVkIjo3MjUsIm1vZGUiOiJjaGFvcyIsInBsYW4iOlt7ImF0IjoxMjUyNywid29ybGQiOiJyYWRpb0RlbGF5IiwibXMiOjEwNzk5MCwiZGF0YSI6eyJ0cmFpbiI6NSwibWF4TXMiOjIxNDJ9fSx7ImF0IjoxNzk2MiwicGFydGl0aW9uIjpbWyJub2RlLTIiLCJwbGFudCJdLFsibm9kZS0xIiwibm9kZS0zIl1dLCJtcyI6MjUyOX0seyJhdCI6MjA4MzcsIndvcmxkIjoidHJhY2tDaXJjdWl0RmFpbGVkIiwibXMiOjgzNDE3LCJkYXRhIjp7InNlY3Rpb24iOiJCVDIifX0seyJhdCI6MTA4ODczLCJraWxsIjoibm9kZS0yIiwicmVzdGFydEFmdGVyTXMiOjEzNjJ9LHsiYXQiOjIzNjMxNywid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo3MTAyNywiZGF0YSI6eyJ0cmFpbiI6OX19LHsiYXQiOjUxOTU2MSwia2lsbCI6Im5vZGUtMyIsInJlc3RhcnRBZnRlck1zIjozOTU3fSx7ImF0Ijo1MjM1MTgsIndvcmxkIjoib2JzdHJ1Y3Rpb24iLCJtcyI6MTE2MDAyLCJkYXRhIjp7InNlY3Rpb24iOiJBVDIiLCJvZmZzZXQiOjMxfX0seyJhdCI6NTI3MTEyLCJ3b3JsZCI6InRyYWNrQ2lyY3VpdENsZWFyIiwibXMiOjkyNDMxLCJkYXRhIjp7InNlY3Rpb24iOiJCVDEifX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSBsb29wcyBkaWRuJ3Qgbm90aWNlLCAzLjAgcyBvbiwgdGhhdCBCVDEncyB0cmFjayBjaXJjdWl0IHJlYWQgY2xlYXIgb3ZlciBiMSJ9LCJzY2VuYXJpb1ZlcnNpb24iOiJhZjFjNzcyK3JhaWx3YXk9bGl0dGxlLXJhaWx3YXkiLCJ2ZXJzaW9uIjoiMS45LjAifQ',
+    code: 'af1c772',
+    wrong:
+      "b1 stood in BT1 with no authority, and the area no longer knew it. An obstruction fell on the diamond just ahead, then a lie read BT1 clear, with the node b1's computer ran on just killed. The area took it for b1 moving on to the diamond, though b1's last report, 12 s old, had it standing there with nothing to move on.",
+    fix: "A train the area doesn't know, last reported standing in the area's own track with no authority, is still there, however old the report.",
+    test: 'test/interlocking/suspicion.test.ts',
+  },
 ];

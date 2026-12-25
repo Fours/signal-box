@@ -208,7 +208,10 @@ interface Run {
    * (T8's last round: seed 1637 of chaos `heavy`, b1 standing unregistered on J_T1 at the edge, its
    * report 1.4 s old thrown away as a lie read J_T1 clear, and its next 3.7 s on).
    */
-  readonly strangers: Map<TrainId, { head: TrainHead; speed: number; length: number; at: number }>;
+  readonly strangers: Map<
+    TrainId,
+    { head: TrainHead; speed: number; length: number; holds: number; at: number }
+  >;
   /** Each train's length, by any report the area heard from it: it never changes (T8). */
   readonly lengths: Map<TrainId, number>;
   /**
@@ -660,8 +663,8 @@ export function interlocking(
       } else {
         // A train the area doesn't know leaves no report behind, but where it said it was.
         run.reports.delete(msg.train);
-        const { head, speed, length } = msg;
-        run.strangers.set(msg.train, { head, speed, length, at: sentAt(msg, now) });
+        const { head, speed, length, holds } = msg;
+        run.strangers.set(msg.train, { head, speed, length, holds, at: sentAt(msg, now) });
       }
       msg.replyTo.tell(reply);
     };

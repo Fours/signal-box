@@ -18,6 +18,12 @@
     "message": "Area loops didn't notice, 3.0 s on, that BT1's track circuit read clear over b1"
   },
   {
+    "name": "standing-unknown",
+    "bug": null,
+    "invariant": "liesNoticed",
+    "message": "Area loops didn't notice, 3.0 s on, that BT1's track circuit read clear over b1"
+  },
+  {
     "name": "timed-from-the-lie",
     "bug": null,
     "invariant": "noRoutesLeftLocked",

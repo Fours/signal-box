@@ -778,10 +778,29 @@ function heldByReach(
 }
 
 /**
+ * Whether a report shows a train the area doesn't know standing in the area's own track with none
+ * of its authority. Only the area could let it move there, and it knows of no authority it gave,
+ * so the train stands where it was until the area registers it, which takes a report from it.
+ */
+const standingUnknown = (
+  model: AreaModel,
+  state: AreaState,
+  train: TrainId,
+  report: HeardReport,
+): boolean =>
+  state.trains[train] === undefined &&
+  report.speed === 0 &&
+  report.holds === 0 &&
+  model.sections.includes(report.head.section);
+
+/**
  * The sections going clear that a train standing under its emergency stop is on by its report,
  * with each crossing's other half, and the train. It runs no further until the area lifts the stop
  * (decision 0025), so its report puts it exactly where it is, whatever the report's age and
- * however little of it is on the section. Not one whose two detectors agree (T8's hunt: seed 346
+ * however little of it is on the section. So does the report of a train the area doesn't know,
+ * standing with no authority (milestone 7, T8: seed 725 of chaos `lies` on Little Railway, b1
+ * standing in BT1 with its computer's node down, an obstruction on the diamond ahead, and a lie on
+ * BT1 taken for b1 moving on). Not one whose two detectors agree (T8's hunt: seed 346
  * of `heavy`, shrunk, b2 standing with 1.3 m of its tail on the crossing, inside the margin, and a
  * lie there taken for its tail leaving).
  */
@@ -794,8 +813,10 @@ function heldStanding(
 ): Map<SectionId, TrainId> {
   const held = new Map<SectionId, TrainId>();
   const standing = [...reports]
-    .filter(([train, r]) =>
-      standingUnderStop(state, { train, speed: r.speed, holds: r.holds ?? -1 }),
+    .filter(
+      ([train, r]) =>
+        standingUnderStop(state, { train, speed: r.speed, holds: r.holds ?? -1 }) ||
+        standingUnknown(model, state, train, r),
     )
     .sort(([a], [b]) => a.localeCompare(b));
   for (const section of clearing) {
