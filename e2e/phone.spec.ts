@@ -3,8 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 // T9, on a phone (the `phone` project: 375 × 812, touch only). The panel needs a wide screen and a
 // pointer, so its page shows a notice instead, and the railway's worker never starts. The notice
 // links to the how-it-works page, which reads on a phone: one column, nothing wider than the
-// screen, and text at a readable size (milestone 3, open question 7). So does the hunt page, whose
-// "Watch it" links say the panel needs a wider screen (milestone 4, T9).
+// screen, and text at a readable size (milestone 3, open question 7). So do the hunt page, whose
+// "Watch it" links say the panel needs a wider screen (milestone 4, T9), and the write-up, whose
+// pictures and drawing are read at a phone's width too (milestone 7, T9).
 
 /** Every worker the page starts, and every error it throws. */
 function watch(page: Page) {
@@ -98,12 +99,71 @@ test('the hunt page reads on a phone, and each "Watch it" says the panel needs a
   expect(outside).toBe(0);
 
   const watches = page.locator('.watch');
-  await expect(watches).toHaveCount(81);
+  await expect(watches).toHaveCount(99);
   for (const watching of await watches.all()) {
     await expect(watching.getByRole('link', { name: 'Watch it' })).toBeVisible();
     await expect(watching).toContainText('the panel needs a wider screen');
   }
   // Followed on a phone, it lands on the notice, and starts no railway.
+  await page.locator('.watch a').first().click();
+  await expect(page.getByText(/needs a wider screen and a mouse/)).toBeVisible();
+  await page.waitForTimeout(1_000);
+  expect(seen.workers).toEqual([]);
+  expect(seen.errors).toEqual([]);
+});
+
+test('the write-up reads on a phone, its tables, pictures and drawing too', async ({ page }) => {
+  const seen = watch(page);
+  await page.goto('/design/');
+  await expect(
+    page.getByRole('heading', { name: 'Permission that runs out', level: 1 }),
+  ).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  const { sizes, outside } = await page.evaluate<{ sizes: number[]; outside: number }>(TEXT);
+  expect(sizes.length).toBeGreaterThan(40);
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
+  expect(outside).toBe(0);
+
+  for (const table of await page.getByRole('table').all()) {
+    const box = await table.boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
+  }
+  const pictures = page.getByRole('figure').locator('img');
+  expect(await pictures.count()).toBeGreaterThan(3);
+  for (const picture of await pictures.all()) {
+    await picture.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => picture.evaluate((img: { naturalWidth: number }) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    expect((await picture.boundingBox())?.width).toBeLessThanOrEqual(375);
+  }
+  // The two leases: every word of the drawing inside it, and no two over each other.
+  const drawing = page.getByRole('img', { name: /^Two bars on one timeline/ });
+  const within = await drawing.boundingBox();
+  const words = await Promise.all(
+    (await drawing.locator('text').all()).map(async (text) => ({
+      says: await text.textContent(),
+      box: await text.boundingBox(),
+    })),
+  );
+  expect(words.length).toBeGreaterThan(8);
+  for (const [i, { says, box }] of words.entries()) {
+    if (within === null || box === null) throw new Error(`No box for ${says ?? ''}`);
+    expect(box.x, says ?? '').toBeGreaterThanOrEqual(within.x);
+    expect(box.x + box.width, says ?? '').toBeLessThanOrEqual(within.x + within.width);
+    expect(box.height, says ?? '').toBeGreaterThanOrEqual(12);
+    for (const other of words.slice(i + 1)) {
+      if (other.box === null) continue;
+      const apart =
+        box.x + box.width <= other.box.x ||
+        other.box.x + other.box.width <= box.x ||
+        // A line's box is taller than its letters, so lines one under the other overlap a little.
+        box.y + box.height <= other.box.y + 3 ||
+        other.box.y + other.box.height <= box.y + 3;
+      expect(apart, `${says ?? ''} and ${other.says ?? ''}`).toBe(true);
+    }
+  }
+
   await page.locator('.watch a').first().click();
   await expect(page.getByText(/needs a wider screen and a mouse/)).toBeVisible();
   await page.waitForTimeout(1_000);

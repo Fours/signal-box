@@ -6,7 +6,7 @@
     <title>What the hunt found · Signal Box</title>
     <meta
       name="description"
-      content="Signal Box's hunt: seeded runs of a railway and its cluster under faults and lies, the 51 bugs they found, the limits no interlocking can catch, and each one playing on the signalling panel."
+      content="Signal Box's hunt: seeded runs of a railway and its cluster under faults and lies, the 67 bugs they found, the limits no interlocking can catch, and each one playing on the signalling panel."
     />
     <link rel="canonical" href="https://signalbox.kylewillett.com/hunt/" />
     <meta property="og:title" content="What the hunt found · Signal Box" />
@@ -21,7 +21,9 @@
   <body>
     <main class="article">
       <nav class="top">
-        <a href="/">← The signalling panel</a> &middot; <a href="/how-it-works/">How it works</a>
+        <a href="/">← The signalling panel</a> &middot;
+        <a href="/how-it-works/">How it works</a> &middot;
+        <a href="/design/">Why it's built this way</a>
       </nav>
 
       <h1>What the hunt found</h1>
@@ -33,8 +35,9 @@
         collision. Each is fixed, and you can watch each one fail on the signalling panel, from a
         run recorded before its fix. Then the railway was made to lie, and the hunt ran about
         200,000 times more and found 23 more: the <a href="#wrong-side">wrong-side failures</a>,
-        below. On the finished code the hunt ran once more, on two railways, and
-        <a href="#numbers">nothing failed</a>.
+        below. A <a href="#little-railway">second railway</a> found ten more, and the
+        <a href="#last-bugs">last round</a>, on both, found six before it passed: on the finished
+        code, <a href="#numbers">nothing failed</a>.
       </p>
       <p>
         How the hunt works is on the <a href="/how-it-works/#rehearsal">how-it-works page</a>, and
@@ -367,8 +370,9 @@
       </ul>
       <p>
         It took four tries. If a seed fails, it's fixed and the round starts again, and the first
-        three failed 18 runs, then two, then one. They held six bugs, each fixed, and four mistakes
-        in how the hunt judges a run. None of the failures was two trains meeting.
+        three failed 18 runs, then two, then one. They held <a href="#last-bugs">six bugs</a>, each
+        fixed, and four mistakes in how the hunt judges a run. None of the failures was two trains
+        meeting.
         <a
           href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0026-the-hunt-for-wrong-side-failures.md"
           >Decision 0026</a
@@ -1998,6 +2002,411 @@
         </p>
       </article>
 
+      <h2 id="little-railway">What a second railway found</h2>
+      <p>
+        <a href="/little-railway/">Little Railway</a> is two loops that cross on the level, run by
+        one area. Loops ask what the network never did. A train comes round to where it was last
+        heard, and two trains share the diamond's one track circuit. Its first hunt failed ten
+        seeds, and those and the rounds after them held ten bugs. In one a train struck an
+        obstruction, and in none did two trains meet. Trains a1 and b1 lap loops A and B, and each
+        run plays on Little Railway's own page.
+      </p>
+      <article class="bug" id="heard-a-lap-ago">
+        <h3>A report from the lap before <code>heard-a-lap-ago</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 57 of the <code>heavy</code> mix in contract
+          mode on Little Railway: 85 faults, shrunk to 7.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1 was last heard in BT3, and came round its loop to BT6
+          with its radio cut. BT3 is also ahead of BT6, on b1's next lap, so the old report seemed
+          to put b1 past BT6. When a lie read BT6 clear, the area took b1 to have gone. In the
+          shrunk run what lay under the lie was an obstruction, and the same old report explained it
+          away.
+        </p>
+        <p>
+          <strong>The fix.</strong> A report explains a section going clear only if it was sent
+          since the area saw the section go occupied.
+          <a href="https://github.com/Fours/signal-box/commit/168c81f">168c81f</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=heard-a-lap-ago">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="moved-on-to-nothing">
+        <h3>
+          A train held to have left for a section it never reached <code>moved-on-to-nothing</code>
+        </h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 37 of the <code>lies</code> mix in contract
+          mode on Little Railway: 32 faults, shrunk to 7.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1 stood on the diamond as BT3's track circuit, ahead of
+          it, failed and was repaired. That looked like b1 moving on into BT3 and vanishing there.
+          The area suspected BT3, but still held that b1 had left BT2, so when a lie read the
+          diamond clear, it took that for b1's tail leaving.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train that vanishes from the section ahead may never have
+          reached it, so the section behind is no longer marked as left.
+          <a href="https://github.com/Fours/signal-box/commit/cf713e6">cf713e6</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=moved-on-to-nothing">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="moved-on-backwards">
+        <h3>A lie's end that looked like a train backing up <code>moved-on-backwards</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 32 of the <code>heavy</code> mix in contract
+          mode on Little Railway: 72 faults, shrunk to 9.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> A lie read BT6 clear under b1's tail as b1 ran on into
+          BT1. When the lie ended, BT6 went occupied, as if b1 had backed into it from BT1, so the
+          area marked BT1 as left. Later a lie read BT1 clear over b1, and the area took that for
+          its tail leaving.
+        </p>
+        <p>
+          <strong>The fix.</strong> A section going occupied isn't entered from a neighbour when the
+          train there has authority only to leave by the other end.
+          <a href="https://github.com/Fours/signal-box/commit/e906305">e906305</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=moved-on-backwards">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="half-a-crossing">
+        <h3>A train that could be on one half of the diamond <code>half-a-crossing</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 75 of the <code>heavy</code> mix in contract
+          mode on Little Railway: 77 faults, shrunk to 14.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> a1 vanished under a lie, and the area suspected every
+          section it could have run on to. AT2 was among them, but not BT2, the diamond's other
+          half, on the same track circuit. a1 ran on to the diamond under a second lie, and the area
+          believed BT2 clear with a1 across it.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train that could have run on to one half of a crossing makes
+          both suspect, as a report from it does.
+          <a href="https://github.com/Fours/signal-box/commit/014895c">014895c</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=half-a-crossing">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="one-train-twice">
+        <h3>One train on the diamond, taken for two <code>one-train-twice</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 35 of the <code>network</code> mix in
+          chaos mode on Little Railway: 42 faults, shrunk to 2.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> The area lost touch with the field while b1 was on the
+          diamond, and came back to find AT2 occupied by no train it knew. As b1 left, AT2 and BT2
+          went clear together, since they share a track circuit, and the area took AT2's clearing
+          for a second train vanishing. It suspected all of loop A of a train that wasn't there, and
+          held a1, the only train that could have swept the loop, for good.
+        </p>
+        <p>
+          <strong>The fix.</strong> When both halves of a crossing go clear together, and the area
+          knows the train on one and none on the other, both are suspect of that one train, and its
+          report clears both.
+          <a href="https://github.com/Fours/signal-box/commit/2dd4b1d">2dd4b1d</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=one-train-twice">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="one-train-twice-again">
+        <h3>One train taken for two, by another way in <code>one-train-twice-again</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 30 of the <code>heavy</code> mix in
+          contract mode on Little Railway: 88 faults, shrunk to 22.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> The same mistake: the area found AT2 occupied with b1 on
+          BT2, and took the one train on the diamond for two. Loop A stayed suspect once the faults
+          had ended, and a1 stood while b1 lapped.
+        </p>
+        <p>
+          <strong>The fix.</strong> The same: one train on a crossing explains both halves.
+          <a href="https://github.com/Fours/signal-box/commit/2dd4b1d">2dd4b1d</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=one-train-twice-again">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="refused-by-its-own-lock">
+        <h3>A train refused by its own lock <code>refused-by-its-own-lock</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 1 of the <code>lies</code> mix in
+          contract mode on Little Railway: 28 faults, shrunk to 4.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> a1 registered on the approach to S1, which locked AT5
+          and AT6 for it. A lie read AT6 clear under a1 as it ran on, so AT5 went clear with nothing
+          occupied ahead of it, and its lock was never let go. A lap later a1 came round to the
+          station and was refused its next route by its own lock, for good.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train's lock lets go of a clear section once the train's
+          authority has been trimmed past it, whatever the section ahead read at the time.
+          <a href="https://github.com/Fours/signal-box/commit/131c32c">131c32c</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=refused-by-its-own-lock">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="overran-unseen">
+        <h3>
+          A train past its signal, taken for a failed track circuit <code>overran-unseen</code>
+        </h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 34 of the <code>heavy</code> mix in contract
+          mode on Little Railway: 87 faults, shrunk to 5.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1 braked late and stood past S3, in BT1. Its authority
+          ended at S3, so the area took BT1 going occupied for a failed track circuit, though b1 was
+          reporting from there. b1's authority lapsed under a radio cut, and when a lie read BT1
+          clear over it, the area took that for the track circuit being repaired.
+        </p>
+        <p>
+          <strong>The fix.</strong> A known train that reports itself in a section the area had
+          taken for empty is what came in, and the area journals that. A second bug, found while
+          shrinking this one, went with it: a train beside a crossing no longer seems to move on as
+          another train takes its other half (<a
+            href="https://github.com/Fours/signal-box/commit/4afb81d"
+            >4afb81d</a
+          >). <a href="https://github.com/Fours/signal-box/commit/ec7ce5d">ec7ce5d</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=overran-unseen">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="overran-unseen-again">
+        <h3>Past its signal unseen, on the other loop <code>overran-unseen-again</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 24 of the <code>heavy</code> mix in chaos mode
+          on Little Railway: 92 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> The same mistake: a1 braked late and stood past its
+          signal in AT4, a section the area held nothing had come into, and a lie over it was
+          believed.
+        </p>
+        <p>
+          <strong>The fix.</strong> The same: a train's report says what came in.
+          <a href="https://github.com/Fours/signal-box/commit/ec7ce5d">ec7ce5d</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=overran-unseen-again">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="ran-back-under-its-tail">
+        <h3>
+          Backing up again, with no authority under its head <code>ran-back-under-its-tail</code>
+        </h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 901 of the <code>heavy</code> mix in chaos mode
+          on Little Railway: 88 faults, shrunk to 6.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1 braked late and stood just past S3, its head in BT1,
+          where its authority didn't reach, and its tail on BT6. A lie under its tail ended, which
+          looked like b1 backing into BT6, so the area marked BT1 as left. It took the next lie,
+          over BT1, for b1's tail leaving.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train isn't on its way back from a section if its authority in
+          the section behind only runs on into it.
+          <a href="https://github.com/Fours/signal-box/commit/fb4c69a">fb4c69a</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=ran-back-under-its-tail">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="stop-forgotten">
+        <h3>
+          An emergency stop forgotten with the authority it was under <code>stop-forgotten</code>
+        </h3>
+        <p class="found">
+          Made by hand from seed 756 of <code>heavy</code>. Caught by <code>noCollision</code> on
+          seed 1 in contract mode on Little Railway: 2 faults, shrunk to 2.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1 heard its emergency stop and stood in BT4, short of
+          an obstruction there. Its radio was cut until its authority lapsed, and the area forgot
+          the stop along with the authority. Registered again at S4, b1 was given a route and sent
+          on into the obstruction.
+        </p>
+        <p>
+          <strong>The fix.</strong> The area keeps the stop until the section that caused it reads
+          clear, and puts the train back under it when it registers again.
+          <a href="https://github.com/Fours/signal-box/commit/fb4c69a">fb4c69a</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=stop-forgotten">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+
+      <h2 id="last-bugs">What the last round found before it passed</h2>
+      <p>
+        The three tries that failed held six more bugs. Three left a train or its track stuck for
+        good, two were lies the area missed, and one drove a train with nothing on its cab's
+        display. At least two had been there in milestone 5's round, which marked them expected. The
+        judge has since been made stricter (<a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0034-mutation-testing.md"
+          >decision 0034</a
+        >).
+      </p>
+      <article class="bug" id="behind-the-next-train">
+        <h3>
+          One failed track circuit, and the railway stopped for good
+          <code>behind-the-next-train</code>
+        </h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 630 of the <code>railway</code> mix in
+          contract mode: 22 faults, shrunk to 1.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> J_T2's track circuit failed as u1 ran over it, so
+          nothing released behind u1, and b1 came onto J_T1, where u1 had started. The junction let
+          a train go past its boundary only once every section of its authority was clear, and b1
+          now stood in the first. So u1, long gone, held the track b1 needed, and b1 kept u1 from
+          being let go.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train that reports itself past the boundary is let go though
+          something stands where it started, if the whole of it fits in the routes it has run
+          through since. <a href="https://github.com/Fours/signal-box/commit/57cddcb">57cddcb</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=behind-the-next-train">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="turned-round-outside">
+        <h3>Turned round with its tail outside the platform <code>turned-round-outside</code></h3>
+        <p class="found">
+          Caught by <code>timetableRecovers</code> on seed 1723 of the <code>nodes</code> mix in
+          contract mode: 41 faults, shrunk to 12.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> The terminus stopped u1 with its head in the platform
+          and its tail still over T_P2. The dispatcher took it for standing at its call and turned
+          it round. That put its head past T_S3, the signal it was to start from, where no area
+          could register it, so it stood there for good.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train is turned round only once the whole of it is in the
+          platform. <a href="https://github.com/Fours/signal-box/commit/7e3aac8">7e3aac8</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=turned-round-outside">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="timed-from-the-lie">
+        <h3>A stay timed from the end of a lie <code>timed-from-the-lie</code></h3>
+        <p class="found">
+          Caught by <code>noRoutesLeftLocked</code> on seed 2009 of the <code>heavy</code> mix in
+          chaos mode: 69 faults, shrunk to 4.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1 ran into J_T10, the last section before the edge of
+          the railway, under a lie that read it clear. The lie ended 13&nbsp;s later, and the
+          junction timed b1's stay from then, so b1 seemed to run off the edge sooner than it could
+          have. J_T10 stayed suspect for good, with its route still locked.
+        </p>
+        <p>
+          <strong>The fix.</strong> A section already suspected when it goes occupied has been
+          occupied for longer than the area knows, so it isn't timed from then.
+          <a href="https://github.com/Fours/signal-box/commit/74b88b9">74b88b9</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=timed-from-the-lie">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="drive-through-turn">
+        <h3>Driving on through a change of ends <code>drive-through-turn</code></h3>
+        <p class="found">
+          Caught by <code>noOverrun</code> on seed 2517 of the <code>all</code> mix in contract
+          mode: 50 faults, shrunk to 9.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> u1's computer told the cab to drive on, and a moment
+          later to change ends. The cab took both in one step and kept the drive, so u1 set off the
+          other way with no authority on its display.
+        </p>
+        <p>
+          <strong>The fix.</strong> A cab goes to a stand as its train changes ends, whatever it was
+          last told to do. <a href="https://github.com/Fours/signal-box/commit/0886479">0886479</a>
+        </p>
+        <p class="watch">
+          <a href="/?speed=16#recorded=drive-through-turn">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="old-reading-reported">
+        <h3>An old reading reported, then silence <code>old-reading-reported</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 725 of the <code>lies</code> mix in chaos mode
+          on Little Railway: 30 faults, shrunk to 8.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> b1 stood in BT1 as its computer started again on another
+          node. It first reported a reading that had waited 4.7&nbsp;s in a buffer, too old for the
+          area to go by, then said nothing for 5&nbsp;s, while a lie read BT1 clear over it.
+        </p>
+        <p>
+          <strong>The fix.</strong> A computer that has reported an old reading reports again at its
+          first fresh one. <a href="https://github.com/Fours/signal-box/commit/b38620b">b38620b</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=old-reading-reported">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="standing-unknown">
+        <h3>A standing train the area didn't know <code>standing-unknown</code></h3>
+        <p class="found">
+          Caught by <code>liesNoticed</code> on seed 725 of the <code>lies</code> mix in chaos mode
+          on Little Railway: 30 faults, shrunk to 8.
+        </p>
+        <p>
+          <strong>What went wrong.</strong> Seed 725 again, shrunk by hand to a second bug in it. b1
+          stood with no authority, unknown to the area, as an obstruction fell just ahead of it and
+          a lie read its own section clear. The area took that for b1 moving on, though b1's last
+          report had it standing.
+        </p>
+        <p>
+          <strong>The fix.</strong> A train the area doesn't know, last reported standing with no
+          authority, is still there, however old the report.
+          <a href="https://github.com/Fours/signal-box/commit/97b4144">97b4144</a>
+        </p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=standing-unknown">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+
       <h2 id="planted-lies">Cross-checks switched off on purpose</h2>
       <p>
         Each cross-check is shown catching what it's there for: switched off by a one-line bug,
@@ -2169,6 +2578,24 @@
         </p>
         <p class="watch">
           <a href="/?speed=16#recorded=unseen-unheard">Watch it</a
+          ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+        </p>
+      </article>
+      <article class="bug" id="tree-cleared-by-report">
+        <h3>A tree on the line, cleared by a truthful report <code>unseenUnheard</code></h3>
+        <p class="found">
+          Broke <code>noCollision</code> on seed 18 of the <code>heavy</code> mix in contract mode
+          on Little Railway, marked as the same limit: 70 faults, shrunk to 3.
+        </p>
+        <p>
+          <strong>In this run.</strong> An obstruction fell on BT6, and the area suspected the
+          section of hiding b1. A lie then read BT6 clear. b1 reported, truthfully, that it was
+          somewhere else, which cleared BT6 of suspicion. b1 came round and struck the obstruction.
+          Nothing the area had could say that something other than a train was there.
+        </p>
+        <p><strong>What would catch it.</strong> The same: a second detector of another kind.</p>
+        <p class="watch">
+          <a href="/little-railway/?speed=16#recorded=tree-cleared-by-report">Watch it</a
           ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
         </p>
       </article>

@@ -3,7 +3,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { RailwayName } from 'signal-box';
-import { App } from './App.tsx';
+import { App, type SitePage } from './App.tsx';
 import { analytics } from './browser-analytics.ts';
 import { SmallScreen, useSmallScreen } from './SmallScreen.tsx';
 import { workerConnection } from './worker-connection.ts';
@@ -15,6 +15,13 @@ if (root === null) throw new Error('No #root element');
 const railway: RailwayName =
   root.dataset.railway === 'little-railway' ? 'little-railway' : 'network';
 
+/** What there is to read, linked above the panel. */
+const PAGES: readonly SitePage[] = [
+  { href: '/how-it-works/', name: 'How it works' },
+  { href: '/hunt/', name: 'The hunt' },
+  { href: '/design/', name: 'The write-up' },
+];
+
 function Page() {
   return useSmallScreen() ? (
     <SmallScreen />
@@ -23,6 +30,7 @@ function Page() {
       railway={railway}
       connect={workerConnection}
       title={railway === 'network' ? 'Signal Box' : 'Signal Box: Little Railway'}
+      pages={PAGES}
     />
   );
 }

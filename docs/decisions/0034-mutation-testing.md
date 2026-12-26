@@ -1,6 +1,6 @@
 # 0034. Mutation testing asks whether the tests notice a broken rule, and whether the invariants would have without them
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Milestone:** 7
 
@@ -39,7 +39,7 @@ There are two things that could notice. The unit tests know the rules. The invar
 
 ## Evidence
 
-The milestone's last round (T8) has passed, on the code as T8's fixes left it, and both targets were run again on it, at the end of this section.
+Accepted. The milestone's last round (T8) passed, on the code as T8's fixes left it, and both targets were run again on it, at the end of this section.
 
 **Setup:** Apple M5 Pro (18 cores, 24 GiB), macOS (Darwin 25.4.0), Node 26.12.1, Stryker 10.2.0, Vitest 4.1.12, on commit `e1992fa` with T7's own changes. The first runs of the two targets were recorded before any test was added. Every run is from 2026-12-24, and the last of each is a full one, since Stryker's incremental mode keeps an old verdict on code that runs as a module loads.
 

@@ -229,8 +229,8 @@ Do these in order. Each one ends with passing tests.
 | T5. The panel on the real cluster | Done | 390543c |
 | T6. What a failover costs | Done | e1992fa |
 | T7. Mutation testing | Done | 5afc723 |
-| T8. The hunt's last round | Done | |
-| T9. The write-up and the site | | |
+| T8. The hunt's last round | Done | f0e09a1 |
+| T9. The write-up and the site | In progress: drafted | |
 
 ### T1. What the hunt finds on Little Railway
 
@@ -256,7 +256,7 @@ Milestone 6's open question 11 traced ten failing seeds to four causes. Take the
 - **`heavy` 18 is a limit, not a wrong-side bug.** b1's report was right to clear BT6: b1 wasn't there, and nothing the area has could say a tree was. It took no second fault on the track circuit, as milestone 6 guessed. `unseenUnheard` missed it because it marked no obstruction the area had seen come.
 - **The rounds widened the limits more than they found bugs.** Each widening is one the journal or the plant's record shows, with its near misses, in [0022](decisions/0022-any-one-lie-and-what-is-beyond.md).
 - **A new journaled event, `trainSeenIn`,** says a train reported from a section the area took for empty, and the area's state gained `lapsedStops`, so its snapshot's version is 9.
-- **The recorded runs aren't on the site yet.** They're in `docs/decisions/data/0026-little-railway/`, for T9 to serve with the write-up. One is of the limit, `tree-cleared-by-report`.
+- **The recorded runs** are in `docs/decisions/data/0026-little-railway/`. T9 put them on `/hunt/`. One is of the limit, `tree-cleared-by-report`.
 
 ### T2. One clock, and what a node must be told
 
@@ -426,7 +426,7 @@ If a seed fails, it's fixed and the round starts again. The network's 60,000 run
 - **The round passed on its fourth try,** at 78cf50a: 72,180 runs, none failed. The first three failed 18 runs, 2 and 1. They held six bugs and four mistakes in the judge, all in [0026](decisions/0026-the-hunt-for-wrong-side-failures.md). None was two trains meeting.
 - **Milestone 5's last round had met at least two of the six,** and marked them `expected`. T7's stricter judge is what showed them.
 - **The second box is for the end of T9.** It's checked with `git diff` from 78cf50a, over the files in `src/` a run executes, the layouts, the timetables and the lockfile. If one of them has changed, the round runs again.
-- **The six bugs' runs aren't on the site yet.** They're in `docs/decisions/data/0026-last-round-runs/`, for T9 to serve with T1's. `/hunt/` has the round's numbers, in place of milestones 4's and 5's.
+- **The six bugs' runs** are in `docs/decisions/data/0026-last-round-runs/`, and T9 put them on `/hunt/` with T1's. The page has the round's numbers, in place of milestones 4's and 5's.
 
 ### T9. The write-up and the site
 
@@ -443,6 +443,13 @@ If a seed fails, it's fixed and the round starts again. The network's 60,000 run
 - [ ] Someone who doesn't know the project has read it and can say what the authority and the lease have in common.
 - [ ] `npm run test:e2e:live` passes against the deployed site.
 - [ ] The README's commands work as written, the `cluster:*` ones among them, from a clean clone.
+
+**As built, so far (2026-12-26).** The write-up is a draft, for Kyle to edit. It isn't deployed, and the README doesn't link to it until it is.
+
+- **The failover was measured again,** on the code the last round passed, since T8's fixes changed it: an area back in 9.1 s at the median and 11.2 at worst ([0033](decisions/0033-what-a-failover-costs-the-railway.md)). The write-up, the how-it-works page and the README give these numbers.
+- **Every number in the write-up is tagged with where it's from,** and `test/site/design.test.ts` compares each with the data, the record's words or the code's own default. A digit with no tag fails, so an edit can't add one unchecked.
+- **The hunt page has the milestone's 16 bugs and its new limit,** each with its run. Those on Little Railway play on its own page.
+- **The panel links to the three pages there are to read,** on the site only. The real cluster's page has none of them to serve.
 
 ## Definition of done
 

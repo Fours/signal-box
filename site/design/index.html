@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Permission that runs out · Signal Box</title>
+    <meta
+      name="description"
+      content="Why Signal Box is built the way it is: how a railway run by a cluster keeps two trains apart when any part of it can die, and how anyone would know that it works."
+    />
+    <link rel="canonical" href="https://signalbox.kylewillett.com/design/" />
+    <meta
+      property="og:title"
+      content="Permission that runs out: how Signal Box keeps two trains apart"
+    />
+    <meta
+      property="og:description"
+      content="A railway run by a cluster of computers, any of which can die. Why it's built the way it is, and how anyone would know it works."
+    />
+    <meta property="og:url" content="https://signalbox.kylewillett.com/design/" />
+    <meta property="og:type" content="article" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="article">
+      <nav class="top">
+        <a href="/">← The signalling panel</a> &middot;
+        <a href="/how-it-works/">How it works</a> &middot; <a href="/hunt/">What the hunt found</a>
+      </nav>
+
+      <h1>Permission that runs out</h1>
+      <p class="lede">
+        Signal Box is a small railway run by a cluster of computers, any of which can die at any
+        moment. This is why it's built the way it is, and how anyone would know that it works. You
+        don't need to know anything about railways, or about clusters.
+      </p>
+
+      <h2 id="one-track">Two trains and one track</h2>
+      <p>
+        A signal box has one job that matters more than all the others: never let two trains onto
+        the same piece of track. Setting the points, clearing the signals and keeping to time all
+        come after that.
+      </p>
+      <p>
+        It sounds easy until something breaks. A train can't swerve, and it can't stop quickly. At
+        full speed, a train here needs <span data-n="stopM">227</span> metres. So whatever tells it
+        to go has to be right about track the train hasn't reached yet, and has to stay right even
+        if it dies while the train is on its way.
+      </p>
+      <p>
+        In Signal Box, trains run to a timetable over a railway split into three areas. Each area
+        has an <strong>interlocking</strong>, the program that decides which train may go where. The
+        interlockings run on three computers, called <strong>nodes</strong>, and when a node dies,
+        the others take over what it was running. That part is
+        <a href="https://github.com/Fours/troupe">Troupe</a>, a library I wrote for programs that
+        have to survive losing the machine they're on. Signal Box is what I built to find out
+        whether to believe it.
+      </p>
+      <figure>
+        <img
+          src="../src/design/panel.jpg"
+          width="1416"
+          height="748"
+          alt="The junction on the signalling panel: train 1T01 is coming into it from the left past a green signal, with the track ahead of it white and a dashed blue line along it. Every other signal but one is red."
+        />
+        <figcaption>
+          One area, the junction. The train is on the red track. White track is set and locked for
+          it, and the dashed blue line is as far as it's allowed to go.
+          <a href="/">Watch it run</a>, on a wide screen.
+        </figcaption>
+      </figure>
+
+      <h2 id="cant-see">What it can't see</h2>
+      <p>
+        An interlocking never sees a train. It has wires. One says there's something on this stretch
+        of track. Another says these points are lying to the left. Everything it knows came down a
+        wire, and any of it could be late, missing or wrong.
+      </p>
+      <p>
+        So the code is in two halves that aren't allowed to touch. One is the railway itself: where
+        each train really is, and which way the points really lie. The other is everything that
+        controls it, which knows only what the wires say. They pass each other messages and share
+        nothing else, and the build fails if either one imports the other.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0001-the-plant-and-the-control-system-are-kept-apart.md"
+          >Decision 0001</a
+        >
+      </p>
+      <p>
+        That gives every question two answers: what's true, and what the interlocking believes. The
+        worst bugs live in the gap. Ask an interlocking whether two trains have met and it will say
+        no, because it would never have let them if it knew. So nobody asks it. Safety is judged on
+        the railway's own record of what happened, and what the interlocking believed is no defence.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0019-safety-is-judged-on-the-plants-record.md"
+          >Decision 0019</a
+        >
+      </p>
+
+      <h2 id="runs-out">Permission that runs out</h2>
+      <p>
+        How do you give a train permission to move? The obvious way is to tell it to go, and tell it
+        to stop if anything changes. But the message that says stop is the one you can't rely on.
+        The radio may be down. The computer that would have sent it may be the thing that just died.
+      </p>
+      <p>So in Signal Box, permission isn't taken back. It runs out.</p>
+      <p>
+        An area gives a train <strong>movement authority</strong>: you may run as far as that
+        signal, for the next <span data-n="ttlS">60</span> seconds. The train asks again every
+        <span data-n="renewS">5</span> seconds, and each answer starts the time again. If the
+        answers stop, for any reason, the train brakes, and it's standing still before its time is
+        up. Nobody has to tell it.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0011-movement-authority-is-a-lease.md"
+          >Decision 0011</a
+        >
+      </p>
+      <p>
+        The other half of the bargain is that the area waits. Until the time is up, it can't give
+        that track to anyone else, even if it hasn't heard from the train for most of a minute.
+      </p>
+      <p>
+        Now look at the area. Its interlocking has to run on some node, and if that node dies,
+        another has to take over. But from outside, a dead node and a slow one look the same. If the
+        others guess wrong, two nodes run the same area at once, and each can give the same track to
+        a different train.
+      </p>
+      <p>
+        So a node holds an area the way a train holds track. It has a <strong>lease</strong>, kept
+        in a database all the nodes share, good for <span data-n="leaseS">10</span> seconds, and it
+        asks again every <span data-n="leaseRenewS">3</span>. If the answers stop, it stops running
+        the area. Until the time is up, the database gives the area to nobody else.
+        <a
+          data-record
+          href="https://github.com/Fours/troupe/blob/main/docs/decisions/0029-a-shard-is-owned-by-whoever-holds-its-lease.md"
+          >Troupe's decision 0029</a
+        >
+      </p>
+      <p class="pull">
+        A train's authority over track and a node's lease on an area are the same promise: it's
+        yours until this time, you'll stop by yourself, and nobody else gets it before then.
+      </p>
+      <table class="facts">
+        <thead>
+          <tr>
+            <th></th>
+            <th>A train's authority</th>
+            <th>A node's lease</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">What's held</th>
+            <td>The track ahead</td>
+            <td>An area</td>
+          </tr>
+          <tr>
+            <th scope="row">Who gives it</th>
+            <td>The area</td>
+            <td>The shared database</td>
+          </tr>
+          <tr>
+            <th scope="row">How long it lasts</th>
+            <td><span data-n="ttlS">60</span> s</td>
+            <td><span data-n="leaseS">10</span> s</td>
+          </tr>
+          <tr>
+            <th scope="row">Asked for again</th>
+            <td>every <span data-n="renewS">5</span> s</td>
+            <td>every <span data-n="leaseRenewS">3</span> s</td>
+          </tr>
+          <tr>
+            <th scope="row">Given up early by</th>
+            <td><span data-n="marginS">5</span> s</td>
+            <td><span data-n="leaseMarginS">2</span> s</td>
+          </tr>
+          <tr>
+            <th scope="row">If the answers stop</th>
+            <td>The train brakes to a stand</td>
+            <td>The node stops running the area</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        A promise about time needs clocks, and two computers' clocks never quite agree. So neither
+        lease compares them. The train counts from when it <em>asked</em>, and gives up a few
+        seconds early. The area counts from when it <em>answered</em>, which is always later. Each
+        looks only at its own clock, and the one who has to stop always gets there first. The two
+        clocks can say completely different times. They only have to run at about the same speed.
+      </p>
+      <p>
+        What makes the two work together is that one is so much shorter than the other. When a node
+        dies, its lease has to run out before another can take its area. By then a train has used up
+        only a small part of its authority, so it's still running on permission it was properly
+        given.
+      </p>
+      <figure class="leases">
+        <svg
+          viewBox="0 0 340 216"
+          role="img"
+          aria-label="Two bars on one timeline, both starting at zero. The node's lease is short, and the train's authority is about six times as long. Each has a solid part, when the holder may act, and a short margin at its end. A dashed line soon after the node's lease ends marks the area running again on another node, with most of the train's authority still to go."
+        >
+          <text class="l-name" x="14" y="20">A node's lease on an area</text>
+          <rect class="l-held" data-bar="lease" x="14" y="28" width="40" height="16" />
+          <rect class="l-margin" data-bar="lease-margin" x="54" y="28" width="10" height="16" />
+          <text class="l-quiet" x="84" y="38">
+            the node stops by
+            <tspan data-n="leaseHolderS">8</tspan>
+            s
+          </text>
+          <text class="l-quiet" x="84" y="55">
+            another may start from
+            <tspan data-n="leaseS">10</tspan>
+            s
+          </text>
+          <text class="l-name" x="14" y="90">A train's authority over track</text>
+          <rect class="l-held" data-bar="authority" x="14" y="98" width="275" height="16" />
+          <rect
+            class="l-margin"
+            data-bar="authority-margin"
+            x="289"
+            y="98"
+            width="25"
+            height="16"
+          />
+          <line class="l-back" x1="70" x2="70" y1="26" y2="74" />
+          <line class="l-back" x1="70" x2="70" y1="95" y2="124" />
+          <text class="l-said" x="70" y="138">
+            the area is back by
+            <tspan data-n="failover.areaBack.worst">11.2</tspan>
+            s, at worst
+          </text>
+          <text class="l-quiet" x="326" y="157" text-anchor="end">
+            the train is standing by
+            <tspan data-n="holderS">55</tspan>
+            s
+          </text>
+          <text class="l-quiet" x="326" y="174" text-anchor="end">
+            its track may be given away from
+            <tspan data-n="ttlS">60</tspan>
+            s
+          </text>
+          <line class="l-axis" x1="14" x2="314" y1="188" y2="188" />
+          <g class="l-scale">
+            <text class="l-quiet" x="14" y="206" text-anchor="middle">0</text>
+            <text class="l-quiet" x="114" y="206" text-anchor="middle">20</text>
+            <text class="l-quiet" x="214" y="206" text-anchor="middle">40</text>
+            <text class="l-quiet" x="314" y="206" text-anchor="middle">60 s</text>
+          </g>
+        </svg>
+        <figcaption>
+          The two leases, both renewed at the moment a node dies, which is when its lease takes
+          longest to run out. The train may have asked up to <span data-n="renewS">5</span> seconds
+          before, which still leaves it plenty. Blue is when the holder may act. Amber is the
+          margin, when the holder has stopped and nobody else may start. The green line is measured,
+          over <span data-n="failover.kills">20</span> nodes killed for real (<a href="#real"
+            >below</a
+          >).
+        </figcaption>
+      </figure>
+      <p>
+        It isn't free. When a train goes quiet, up to a minute's worth of track is held for
+        something that may never use it. That's the price of not trusting silence.
+      </p>
+
+      <h2 id="stop">When in doubt, stop</h2>
+      <p>
+        The same idea runs through everything smaller. Every signal is told what to show
+        <span data-n="cyclesPerS">twice</span> a second. If it hears nothing for
+        <span data-n="holdS">2</span> seconds, it goes to red by itself. If an area hasn't heard
+        about a stretch of track for <span data-n="staleS">2</span> seconds, it treats it as
+        occupied. If a train's brakes hear nothing from the train's computer for
+        <span data-n="cabHoldS">2</span> seconds, they come on.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md"
+          >Decision 0010</a
+        >
+      </p>
+      <p>
+        So nothing has to notice a failure for the railway to be safe. The dangerous state is the
+        one that takes constant effort to stay in. When the effort stops, whatever the reason,
+        things go red.
+      </p>
+      <p>
+        An area that starts again on another node follows the same rule. It keeps a journal of what
+        it decided and what it was told, and it reads that back. What it decided, it keeps: a route
+        promised to a train is still promised. What it was told, it throws away, because the railway
+        may have changed while it was gone. Every signal stays red until fresh reports say the track
+        is clear.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md"
+          >Decision 0009</a
+        >
+      </p>
+      <figure>
+        <img
+          src="../src/design/node-killed.jpg"
+          width="1416"
+          height="748"
+          loading="lazy"
+          alt="The same junction just after its interlocking started on another node. All of its track is amber and all of its signals are red, and train 1T01 is in the middle of it with its dashed blue line still running on ahead."
+        />
+        <figcaption>
+          The junction, a moment after it came back on another node. Amber means it doesn't know
+          what's there, so all its signals are red. The green one belongs to the next area. The
+          train is still running, on the permission it was given before the node died.
+        </figcaption>
+      </figure>
+      <p>
+        What this costs is trains that stop when they didn't need to. It also hides a trap. A
+        railway where every signal is red for ever is perfectly safe, and no use to anyone. So
+        there's a second rule: once the trouble has passed, the railway must get going again, with
+        nobody tidying up after it. That turned out to be the harder one. Of the first
+        <span data-n="bugs4">28</span> bugs, <span data-n="stuck4">20</span> didn't put a train in
+        danger. They left it standing for good.
+      </p>
+
+      <h2 id="breaking-it">Breaking it on purpose</h2>
+      <p>
+        You can kill a node on the <a href="/">panel</a> and watch the railway cope. That shows it
+        survives one failure, and one I thought of. I wanted the ones I hadn't.
+      </p>
+      <p>
+        So there's a <strong>hunt</strong>. It runs the whole railway and its cluster on simulated
+        time, <span data-n="hunt.minutes">twenty</span> minutes of the morning rush in a few
+        seconds, and breaks things as it goes. It kills nodes, cuts the network, hangs disks, fails
+        track circuits, and has trains brake late. What breaks, and when, is drawn from one number,
+        the <strong>seed</strong>, and the same seed gives exactly the same run every time. When a
+        run breaks a rule, the hunt takes the faults away one at a time to find the fewest that
+        still break it.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0021-the-hunt.md"
+          >Decision 0021</a
+        >
+      </p>
+      <p>
+        Here are three it found. Each is fixed. Each link plays the run on the panel as it was
+        before the fix, and stops where it went wrong.
+      </p>
+
+      <h3>A train that went too far</h3>
+      <p>
+        Seed <span data-n="handoff.seed">237</span> drew
+        <span data-n="handoff.faults">45</span> faults, and
+        <span data-n="handoff.shrunk">one</span> was enough. A disk hung for
+        <span data-n="handoff.hangS">8</span> seconds, and every area stopped and started again. A
+        train was on its way from one area to the next at the time. When the first area came back,
+        it asked the second to expect the train. The second already did, and had already given it
+        track further on. It didn't recognise the question as being about the same train, so it
+        never answered. The train came up to the boundary holding only the first area's permission,
+        which ended there. It was going too fast to stop, and ran past.
+      </p>
+      <p>
+        Neither area was wrong about the railway. They'd lost their place in a conversation. Now an
+        area that's asked about a train it already has says so.
+      </p>
+      <p class="watch">
+        <a href="/?speed=16#recorded=handoff-after-restart">Watch it</a
+        ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+      </p>
+
+      <h3>A railway that stopped for good</h3>
+      <p>
+        Seed <span data-n="behind.seed">630</span> drew
+        <span data-n="behind.faults">22</span> faults, and again
+        <span data-n="behind.shrunk">one</span> was enough. A single track circuit failed for less
+        than a minute, just as a train ran over it. Because of that, the track behind the train was
+        never released. A second train pulled up where the first had started. The area wouldn't let
+        go of the first train until all its track was clear, and the second was standing on it. The
+        second couldn't have the track until the first let go. The first train was long gone.
+      </p>
+      <p>
+        No two trains were anywhere near each other. The railway was completely safe, and it never
+        moved again.
+      </p>
+      <p class="watch">
+        <a href="/?speed=16#recorded=behind-the-next-train">Watch it</a
+        ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+      </p>
+
+      <h3>A train that wasn't there</h3>
+      <p>
+        Seed <span data-n="tail.seed">346</span> drew <span data-n="tail.faults">62</span> faults,
+        and <span data-n="tail.shrunk">two</span> were enough. A train had been stopped with the
+        last <span data-n="tail.onM">1.3</span> metres of its tail still on a diamond, where two
+        tracks cross. Then the track circuit there lied, and said the diamond was clear. The area
+        had the train's own report of where it stood, but trusted those only to within
+        <span data-n="tail.marginM">10</span> metres, so <span data-n="tail.onM">1.3</span> metres
+        counted as nothing. It decided the tail had moved off, and gave another train permission to
+        cross.
+      </p>
+      <p>
+        The fix is a piece of common sense. A train under an emergency stop isn't going anywhere, so
+        its last report is exactly right, however old it is.
+      </p>
+      <figure>
+        <img
+          src="../src/design/standing-tail.jpg"
+          width="1416"
+          height="748"
+          loading="lazy"
+          alt="The junction: train 2B01 stands on the lower line with its tail just reaching the diamond, and train 1B01 waits on the upper line with a glowing red path from it across the diamond."
+        />
+        <figcaption>
+          Where the run stops. The train in black is standing, its tail just reaching the diamond
+          where the tracks cross. The one in blue has just been given the glowing track, straight
+          across it.
+        </figcaption>
+      </figure>
+      <p class="watch">
+        <a href="/?speed=16#recorded=standing-tail">Watch it</a
+        ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+      </p>
+
+      <p>
+        None of the bugs the hunt found was two trains meeting. The last round ran
+        <span data-n="round.seeds">72,000</span> seeds on the finished code, and none of them broke
+        a rule. <a href="/hunt/">The hunt page</a> has every bug, each with its run.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0026-the-hunt-for-wrong-side-failures.md"
+          >Decision 0026</a
+        >
+      </p>
+
+      <h2 id="lies">When the railway lies</h2>
+      <p>
+        That third bug was a different kind of failure. Railways are built so that things break
+        safely. Cut a track circuit's wire and it says there's a train, so the signal goes red. A
+        failure that goes the other way, and says all clear when it isn't, is called a
+        <strong>wrong-side failure</strong>. They're rare, and they have killed people. One loose
+        wire near Clapham Junction did it in
+        <a href="/how-it-works/#lies">the crash that changed how British signalling is done</a>.
+      </p>
+      <p>
+        An interlocking that believes its wires can't survive one. But it usually knows more than
+        one wire has told it. Trains don't vanish. If a train was on this stretch, and the stretch
+        now says clear, the train must have moved on to the next. If nobody saw it arrive there,
+        something's wrong, and the area marks the stretch <strong>suspect</strong> and treats it as
+        occupied.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0023-a-section-is-believed-clear-only-when-its-clearing-is-explained.md"
+          >Decision 0023</a
+        >
+      </p>
+      <figure>
+        <img
+          src="../src/design/lie-believed.jpg"
+          width="944"
+          height="436"
+          loading="lazy"
+          alt="The passing loop as the bug had it: train 2W02 stands on track glowing red, and the area's name is red, since it broke a rule by noticing nothing."
+        />
+        <img
+          src="../src/design/lie-suspected.jpg"
+          width="944"
+          height="436"
+          loading="lazy"
+          alt="The same moment after the fix: the track under train 2W02 is dashed purple, which marks it suspect."
+        />
+        <figcaption>
+          The same lie, before the fix and after it. The track circuit under the train says there's
+          nothing there. Above, the area believed it, and the panel shows the rule it broke in red.
+          Below, it's marked the track suspect, in dashed purple, and lets nothing onto it.
+        </figcaption>
+      </figure>
+      <p class="watch">
+        <a href="/?speed=16#recorded=track-circuit-clear-unnoticed">Watch it believed</a
+        ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+      </p>
+      <p class="watch">
+        <a href="/?speed=16#recorded=track-circuit-clear-unnoticed-after">Watch it suspected</a
+        ><span class="wide"> &middot; the panel needs a wider screen and a mouse</span>
+      </p>
+      <p>
+        The rule I settled on is that any one lie must be caught, whenever the area had anything at
+        all to catch it with. In the last round, <span data-n="lies.hid">44,791</span> lies hid
+        something that mattered. The areas noticed <span data-n="lies.noticed">44,108</span> of them
+        within <span data-n="noticeS">3</span> seconds.
+      </p>
+      <p>
+        The other <span data-n="lies.beyond">683</span> are the honest part. Nothing the area had
+        could have told it. A track circuit lies over a train that never got a word through. Two
+        detectors on the same stretch lie at the same moment. Something falls on the line closer
+        than a train can stop. No program sitting in a signal box can catch those, so each kind is
+        written down as a <strong>limit</strong>, with what would catch it: a second detector that
+        works a different way, a longer gap, a lower speed.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0022-any-one-lie-and-what-is-beyond.md"
+          >Decision 0022</a
+        >
+      </p>
+
+      <h2 id="judge">Is the judge any good?</h2>
+      <p>
+        If <span data-n="round.seeds">72,000</span> runs pass, that's worth exactly as much as
+        whatever judged them. A judge that never says no would pass them all.
+      </p>
+      <p>
+        The first check was to plant bugs. I broke the control system on purpose in
+        <span data-n="planted.all">sixteen</span> ways and sent the hunt after each. It found
+        <span data-n="planted.found">eleven</span>. The other
+        <span data-n="planted.tolerated">five</span> did no harm, because some other rule covered
+        for the one I'd broken. That's reassuring, but I chose those bugs, so they're the ones I'd
+        thought of.
+      </p>
+      <p>
+        The second check took the choosing away from me. A tool makes broken copies of the
+        interlocking's rules, each with one small thing changed: a comparison the wrong way round, a
+        condition left out. I drew <span data-n="mutants.tried">300</span> of them at random. Each
+        ran the railway <span data-n="mutants.runs">20</span> times, with only the hunt's judge
+        watching.
+      </p>
+      <p class="pull">
+        It caught <span data-n="mutants.caught">69</span> of the
+        <span data-n="mutants.tried">300</span>.
+      </p>
+      <p>
+        That's not many, and it's worth being clear about what it means.
+        <span data-n="mutants.same">110</span> of the ones it missed made no difference at all: all
+        <span data-n="mutants.runs">20</span> runs went exactly as they would have anyway. In others
+        the rule mattered less than it looked, or another one covered for it. Of those it caught,
+        <span data-n="mutants.stuck">66</span> were caught because the railway got stuck, not
+        because a train was in danger. An earlier <span data-n="mutants.tried">300</span>, drawn
+        before I'd added tests for the rules nobody was checking, came out at
+        <span data-n="mutants.earlier">89</span>. The later draw has more of the subtle ones in it.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0034-mutation-testing.md"
+          >Decision 0034</a
+        >
+      </p>
+      <p>
+        So the hunt says that nothing thrown at the rules so far has beaten them. It doesn't say
+        each rule is right. That's what the ordinary tests are for, and they notice
+        <span data-n="rules.score">95</span> out of every hundred broken rules.
+      </p>
+      <p>
+        The best thing to come out of it was <span data-n="judge.faults">three</span> mistakes in
+        the judge. All were in what it excused. Some runs end badly for reasons no interlocking
+        could help, and the judge marks those as expected. It was doing that too easily. The railway
+        that stopped for good, up above, had already turned up in an earlier round. The judge had
+        looked at it and marked it expected. Once the judge was stricter, the next round failed
+        <span data-n="round1.failed">18</span> runs, and that was one of them.
+      </p>
+
+      <h2 id="real">Out of the simulator</h2>
+      <p>
+        Everything so far ran in one program, on simulated time. The same code also runs as real
+        ones: three nodes and the railway, each a separate process, talking over a network and
+        sharing a database.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0031-the-railway-runs-as-processes.md"
+          >Decision 0031</a
+        >
+      </p>
+      <p>
+        Pulling it apart found a mistake that no amount of hunting would have. I said that neither
+        lease compares two clocks. That's true, but something else did. A train's report says when
+        it was sent, and the area was working out how old it was by taking the train's clock away
+        from its own. In the simulator, every clock starts together, so that worked. A real
+        process's clock counts from when the process started. If a node had restarted ten minutes
+        after the others, its trains' reports would have looked ten minutes old, and the area could
+        have mistaken something lying on the line for the train itself, and not stopped it.
+      </p>
+      <p>
+        Now they all count from the same moment, and each process checks its clock against the
+        database's and shuts itself down if it's more than
+        <span data-n="clock.checkMs">250</span> milliseconds out. In tests, any two clocks up to
+        <span data-n="clock.okMs">500</span> apart did no harm, and at
+        <span data-n="clock.badMs">750</span> a train hit something it should have been stopped for.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0003-every-source-of-time-and-chance-is-injected.md"
+          >Decision 0003</a
+        >
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0025-the-emergency-stop.md"
+          >Decision 0025</a
+        >
+      </p>
+      <p>
+        Then I killed nodes for real, <span data-n="failover.kills">20</span> times, and timed what
+        each one cost.
+        <a
+          data-record
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0033-what-a-failover-costs-the-railway.md"
+          >Decision 0033</a
+        >
+      </p>
+      <table class="facts times">
+        <thead>
+          <tr>
+            <th>Seconds</th>
+            <th>Typical</th>
+            <th>Worst</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Until the area was running on another node</th>
+            <td><span data-n="failover.areaBack.median">9.1</span></td>
+            <td><span data-n="failover.areaBack.worst">11.2</span></td>
+          </tr>
+          <tr>
+            <th scope="row">A signal at red that would have been green</th>
+            <td><span data-n="failover.signalDanger.median">8.0</span></td>
+            <td><span data-n="failover.signalDanger.worst">9.3</span></td>
+          </tr>
+          <tr>
+            <th scope="row">A train braking, with no computer driving it</th>
+            <td><span data-n="failover.cabHeld.median">8.1</span></td>
+            <td><span data-n="failover.cabHeld.worst">9.9</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        In <span data-n="failover.kills">20</span> kills, no train ran out of permission and nothing
+        was hit. Just <span data-n="failover.stands">one</span> was stopped where it wouldn't have
+        stopped anyway, for <span data-n="failover.standWorst">4.6</span> seconds. Others slowed
+        down, and ran on once a computer was driving them again.
+      </p>
+      <p>
+        You can do it yourself. With Docker running, clone
+        <a href="https://github.com/Fours/signal-box">the repository</a>, run
+        <code>npm install</code>, then:
+      </p>
+      <pre><code>npm run cluster:up
+npm run cluster:kill -- node-2</code></pre>
+      <p>
+        The first starts the railway, with this site's own panel showing it. Run the second from
+        another terminal. It kills the node running the middle of the railway, and the log tells you
+        what happens next in plain words.
+      </p>
+
+      <h2 id="isnt">What it isn't</h2>
+      <ul>
+        <li>
+          <strong>It isn't a real railway's rules.</strong> The ideas are borrowed from real
+          signalling. The numbers are plausible, but they aren't any railway's. Nothing here is
+          certified, and nobody should run a train on it.
+        </li>
+        <li>
+          <strong>It isn't proof.</strong> The hunt finds what its seeds happen to draw. It passing
+          means I've stopped finding bugs, not that there are none.
+        </li>
+        <li>
+          <strong>There's nobody in the signal box.</strong> Some lies leave the railway stopped,
+          safely, until a person looks at the track and says it's clear. There's no such person
+          here, so in at least a <span data-n="signaller">quarter</span> of the hunt's roughest runs
+          something is left waiting for one.
+        </li>
+        <li>
+          <strong>The real cluster is one machine.</strong> Its processes are real and so are the
+          kills. Networks that split and disks that hang have only been tried in the simulator.
+        </li>
+        <li>
+          <strong>Trains don't lie.</strong> A train always knows how far it has run, and its radio
+          messages arrive intact or not at all. Real ones can't assume either.
+        </li>
+      </ul>
+      <p>
+        The idea I'd keep, if I had to throw the rest away, is the one in the middle. If you're
+        going to let something act on its own, don't plan on being able to tell it to stop. Give it
+        permission that runs out.
+      </p>
+
+      <h2 id="more">More</h2>
+      <p>
+        <a href="/">Run the railway</a>, or read
+        <a href="/how-it-works/">how each part works</a> and
+        <a href="/hunt/">what the hunt found</a>. The code is
+        <a href="https://github.com/Fours/signal-box">on GitHub</a>, and every choice on this page
+        has a
+        <a href="https://github.com/Fours/signal-box/tree/main/docs/decisions">decision record</a>
+        with what else was considered and the evidence for it.
+      </p>
+    </main>
+    <script type="module" src="../src/design/main.ts"></script>
+  </body>
+</html>

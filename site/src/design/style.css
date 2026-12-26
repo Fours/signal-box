@@ -1,0 +1,137 @@
+/*
+ * The write-up, on the how-it-works page's styles: its tables, and the two leases on one timeline.
+ * Everything fits a phone's column, so nothing on the page scrolls sideways.
+ */
+
+h3 {
+  font-size: 1.05rem;
+  line-height: 1.35;
+  margin: 28px 0 4px;
+  color: #fff;
+}
+
+.watch a {
+  font-weight: 600;
+}
+
+.wide {
+  display: none;
+}
+
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  .wide {
+    display: inline;
+  }
+}
+
+.facts {
+  width: 100%;
+  margin: 20px 0;
+  border-collapse: collapse;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.facts th,
+.facts td {
+  padding: 8px 12px 8px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+}
+
+.facts th {
+  font-weight: 600;
+  color: #fff;
+}
+
+.facts tbody th {
+  font-weight: 400;
+  color: var(--fg);
+}
+
+.facts :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.facts.times :is(th, td):not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pull {
+  margin: 24px 0;
+  padding-left: 16px;
+  border-left: 3px solid var(--authority);
+  font-size: 1.1rem;
+  color: #fff;
+}
+
+pre {
+  margin: 16px 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  background: var(--desk);
+  border-radius: 6px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+/* A picture before a fix, and one after it. */
+figure img + img {
+  margin-top: 10px;
+}
+
+/* The two leases. */
+.leases svg {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 32rem;
+  height: auto;
+  background: var(--desk);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.leases text {
+  fill: var(--fg);
+  font-size: 13px;
+}
+
+.leases .l-name {
+  fill: #fff;
+  font-weight: 600;
+}
+
+.leases .l-quiet {
+  fill: #a3a8b5;
+}
+
+.leases .l-held {
+  fill: var(--train);
+}
+
+.leases .l-margin {
+  fill: var(--unknown);
+}
+
+.leases .l-axis {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.leases .l-back {
+  stroke: var(--proceed);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.leases .l-said {
+  fill: var(--proceed);
+}

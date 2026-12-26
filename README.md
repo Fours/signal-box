@@ -8,7 +8,7 @@ Troupe's own demos show a counter, a cart and a bank account. Signal Box puts th
 
 [![The signalling panel: the demo network's three areas, lit by what each interlocking knows, with trains labelled by headcode and the log beside it](docs/images/panel.png)](https://signalbox.kylewillett.com/)
 
-> **Status:** milestones 1 to 5 of 7 are done. Milestone 1 built the interlocking in one process: layouts, the plant, the field, and an interlocking per area that sets and releases routes and recovers from its journal. Milestone 2 added trains driven by on-board computers on movement authority, a dispatcher that runs a timetable, and three areas on three nodes of a Troupe cluster that hand trains between them and survive a node being killed. Milestone 3 put it all in a Web Worker behind the signalling panel, on the demo site, where a visitor runs the timetable, works the railway by hand, kills nodes, cuts radios and fails track circuits, scrubs back through the last hour, and watches the cluster from inside with Backstage. Milestone 4 ran it under Troupe's Rehearsal: 281,000 seeded runs under node, network, clock, disk and railway faults, judged on the plant's record, which found 28 bugs, none of them a collision, each fixed and each playable on the panel from a run recorded before its fix. Milestone 5 made the railway lie: track circuits and axle counters that read clear with a train on them, points detected where they don't lie, and obstructions on the line. The interlocking checks what it's told against what else it knows, axle counters sit beside the single lines' track circuits, and an area stops a train at once when its way ahead goes bad. Any one lie is caught whenever the area had evidence against it, and each case no interlocking could catch is a named limit. The hunt ran about 200,000 more runs and found 23 more bugs, six of them a train striking an obstruction, never another train. See the [roadmap](docs/roadmap.md), the specs for milestones [1](docs/milestone-1.md), [2](docs/milestone-2.md), [3](docs/milestone-3.md), [4](docs/milestone-4.md) and [5](docs/milestone-5.md), and the [decision records](docs/decisions/).
+> **Status:** all seven milestones are built, and the last is being finished: the write-up is a draft. The railway runs in one process, in a browser's Web Worker, and as real processes on Postgres. The hunt has found 67 bugs in it, none of them two trains meeting, each fixed and playable on the panel from a run recorded before its fix, and its last round, 72,000 seeds on the finished code, broke no rule. See the [roadmap](docs/roadmap.md), the specs for milestones [1](docs/milestone-1.md), [2](docs/milestone-2.md), [3](docs/milestone-3.md), [4](docs/milestone-4.md), [5](docs/milestone-5.md), [6](docs/milestone-6.md) and [7](docs/milestone-7.md), and the [decision records](docs/decisions/).
 
 ## Try it
 
@@ -124,6 +124,20 @@ npm run cluster:down              # remove it all, the database included
 - **Look inside.** Each process serves Troupe's Backstage: the plant at [127.0.0.1:7081](http://127.0.0.1:7081), and node-1 to node-3 on 7082 to 7084. The panel links to each. Nothing else is published, and nothing beyond this machine.
 - **`npm run cluster:smoke`** does all of the above and checks it, as CI does. It takes about two minutes once the image is built.
 
+### What a killed node costs
+
+`npm run cluster:numbers` kills a node, waits, starts it again and kills the next, and reads what each kill cost from what the railway recorded. Over 20 kills with `kill -9`, on one Apple M5 Pro ([0033](docs/decisions/0033-what-a-failover-costs-the-railway.md)):
+
+| Seconds after the kill, or for how long | Median | Worst |
+| --- | --- | --- |
+| The area running on another node | 9.1 | 11.2 |
+| The dispatcher running on another node | 9.2 | 10.0 |
+| A train's computer running on another node | 9.4 | 10.0 |
+| A signal at danger that had been at proceed | 8.0 | 9.3 |
+| A cab braking on its own, hearing no computer | 8.1 | 9.9 |
+
+No train's authority ran out, and there was no incident. One train was brought to a stand that wouldn't have stood there anyway, for 4.6 s. The node's lease lasts 10 s and the train's authority 60 s, so a train runs through the gap on what it already holds.
+
 ## The network
 
 The demo network, [`layouts/network.json`](layouts/network.json), joins milestone 1's three layouts into one railway of 47 sections in three areas:
@@ -177,6 +191,17 @@ npm run hunt -- --seeds 1..1000 --mix lies
 
 That runs a thousand seeds of lies: track circuits and axle counters that read clear, points' detection stuck or bypassed, and obstructions on the line, with kills, pauses and partitions of the nodes beside them. A lie the area had evidence against and missed fails the seed, judged by `liesNoticed` within 3 s, and so does any train that strikes what lies in its way. A lie no interlocking could catch is a named limit, marked expected with why ([0022](docs/decisions/0022-any-one-lie-and-what-is-beyond.md)). The summary counts each kind of lie, how many hid something, and how many were noticed or beyond a limit. In the last round, 44,791 lies hid something. 44,108 were noticed in time, and the other 683 were each beyond a limit ([0026](docs/decisions/0026-the-hunt-for-wrong-side-failures.md)). The hunt page's "Wrong-side failures" plays each lie before and after its fix, each bug found, and each limit.
 
+### Is the judge any good?
+
+A hunt that passes is worth what its judge is worth. `npm run mutate` breaks the interlocking's rules and the hunt's invariants one small change at a time, with Stryker, and asks whether the unit tests notice. They notice 95.16% of the rules' mutants and 88.46% of the invariants', and the survivors have been read ([0034](docs/decisions/0034-mutation-testing.md)). `npm run mutate:railway` asks the harder question: with no unit tests, would the hunt have noticed? It rehearses 300 of the broken rules in 20 runs each.
+
+```bash
+npm run mutate -- --target rules   # about 12 minutes
+npm run mutate:railway             # then this, about 35 more
+```
+
+It caught 69 of the 300. The rules overlap, so with one broken another usually still keeps the trains apart: 66 of the 69 were caught because the railway stopped for good, and 110 of the 228 missed changed nothing at all in 20 runs. So a passing hunt says no fault drawn so far has beaten the rules, not that each rule is right, which is what the unit tests are for. The work found no fault in the rules and three in the judge, all in what it excused. With those fixed, the hunt's next round found bugs an earlier one had marked as expected.
+
 ## The dev view
 
 ```bash
@@ -210,12 +235,16 @@ npm run site:build  # the demo site, built to site/dist/
 npm run measure:clocks  # build, then find how far apart the cluster's clocks may be before a train strikes something
 npm run measure:scene  # build the site, then time the close-up's frames on this machine's GPU
 npm run shot:scene  # build the site, then draw the close-up's pictures on this machine's GPU
+npm run shot:design # build the site, then draw the write-up's pictures of the panel
 npm run test:e2e    # build the site, then drive it in Chromium with Playwright, on a desktop and a phone
 npm run postgres:up   # Postgres in Docker, on port 5442, for test:cluster. postgres:down removes it
 npm run test:cluster  # build, then run the railway as real processes on Postgres, at real time: about 2 minutes
 npm run test:e2e:cluster  # build, then drive the panel in Chromium on the railway as real processes: about 2 minutes. Needs Postgres
 npm run measure:ticks  # half an hour of that, with two pages open, to see that the plant keeps its ticks
 npm run cluster:smoke  # run the railway in Docker, kill a node, and judge the run: about 2 minutes
+npm run cluster:numbers  # kill 20 nodes one after another as real processes, and time what each kill cost: about 11 minutes. Needs Postgres
+npm run mutate      # do the unit tests notice a broken rule? Stryker on the interlocking's rules and on the invariants
+npm run mutate:railway  # would the hunt have? 300 of those broken rules, each rehearsed in 20 runs. Needs a `rules` report first
 npm run hunt        # build, then hunt seeds across worker processes: -- --seeds 1..100 --mix railway
 npm run deploy      # build the site and publish it to signalbox.kylewillett.com (DEPLOY.md)
 ```
@@ -237,11 +266,11 @@ npm run deploy      # build the site and publish it to signalbox.kylewillett.com
 | `cluster/` | The railway as processes: the plant's and a node's, on TCP and Postgres, the server of its panel, the judge of a real run, the narrator of its log, and the Dockerfile. Node code, not under `src/`'s rules |
 | `layouts/` | The built-in layouts, as JSON: a double junction, a passing loop, a terminus, the demo network that joins them, and Little Railway. The last two have a 3D board for each area |
 | `timetables/` | The built-in timetables, as JSON |
-| `site/` | The demo site, on Vite and React: the panel at `/`, `little-railway/`, `how-it-works/`, `hunt/`, the close-up in `src/scene/`, and the worker's shell, the only file that touches the worker's globals. `cluster/` is the real cluster's page, which the plant serves and the site never carries |
+| `site/` | The demo site, on Vite and React: the panel at `/`, `little-railway/`, `how-it-works/`, `hunt/`, the write-up at `design/`, the close-up in `src/scene/`, and the worker's shell, the only file that touches the worker's globals. `cluster/` is the real cluster's page, which the plant serves and the site never carries |
 | `e2e/` | Playwright tests of the built site, and in `cluster/`, of the panel on real processes |
 | `dev/` | The dev view, on Vite and React |
 | `examples/` | `npm run example` and `npm run example:network` |
-| `scripts/` | The hunt, the schema's writer, the memory and run-cost measures, the `cluster:*` commands and their smoke test, and the deploy |
+| `scripts/` | The hunt, the mutation runs, the schema's writer, the memory, run-cost and failover measures, the `cluster:*` commands and their smoke test, and the deploy |
 
 Three rules hold everywhere, and lint enforces them:
 

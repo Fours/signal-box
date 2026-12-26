@@ -6,7 +6,7 @@ import { LOCAL } from './site.ts';
 // simulation: they load in the worker only (milestone 3, "Repo shape"). The site's build lists
 // which modules went into which chunk in site/dist/.vite/chunks.json. Backstage's UI, with React
 // inside it, is a chunk of its own, which the page loads only when Backstage is opened (T8). The
-// how-it-works and hunt pages load none of the panel, and posthog-js is a chunk of its own (T9).
+// how-it-works, hunt and design pages load none of the panel, and posthog-js is a chunk of its own (T9).
 // Three.js and the scene's render/ are a chunk of their own, which the page loads after the panel's
 // first render (milestone 6). The chunk list is the local build's, so against the live site there's
 // nothing here to check.
@@ -59,17 +59,22 @@ test("Little Railway's page loads what the demo network's does, and nothing more
   expect(code('littleRailway').sort()).toEqual(code('index').sort());
 });
 
-test('the how-it-works and hunt pages load none of the panel, nor React', () => {
+test('the how-it-works, hunt and design pages load none of the panel, nor React', () => {
   const entries = chunks.filter((c) => c.build === 'page' && c.entry);
   expect(entries.map((c) => c.file).sort()).toEqual([
+    expect.stringMatching(/^assets\/design-.*\.js$/) as unknown,
     expect.stringMatching(/^assets\/howItWorks-.*\.js$/) as unknown,
     expect.stringMatching(/^assets\/hunt-.*\.js$/) as unknown,
     expect.stringMatching(/^assets\/index-.*\.js$/) as unknown,
     expect.stringMatching(/^assets\/littleRailway-.*\.js$/) as unknown,
   ]);
-  for (const name of ['howItWorks', 'hunt']) {
+  for (const [name, folder] of [
+    ['howItWorks', 'how-it-works'],
+    ['hunt', 'hunt'],
+    ['design', 'design'],
+  ] as const) {
     const modules = loadedBy(name);
-    expect(modules).toContain(`site/src/${name === 'hunt' ? 'hunt' : 'how-it-works'}/main.ts`);
+    expect(modules).toContain(`site/src/${folder}/main.ts`);
     expect(modules.filter((m) => m.startsWith('node_modules/'))).toEqual([]);
     expect(modules.filter((m) => m.includes('/panel/'))).toEqual([]);
   }
@@ -82,7 +87,7 @@ test('posthog-js is a chunk of its own, which no page loads at once', () => {
     [expect.stringMatching(/^assets\/posthog-.*\.js$/) as unknown, false],
   ]);
   expect(own[0]?.modules.every(posthog)).toBe(true);
-  for (const page of [...PANELS, 'howItWorks', 'hunt']) {
+  for (const page of [...PANELS, 'howItWorks', 'hunt', 'design']) {
     expect(loadedBy(page).filter(posthog)).toEqual([]);
   }
 });

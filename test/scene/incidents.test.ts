@@ -23,25 +23,33 @@ import {
 import { allRuns } from '../../site/recorded-runs.js';
 import { closeUpOf } from '../../src/worker/close-up.js';
 import type { FromWorker } from '../../src/worker/index.js';
+import { railwayNamed, readLine } from '../../src/rehearsal/index.js';
 import { createReplayRun } from '../../src/worker/replay-run.js';
 import { replayOf } from '../../src/worker/replay.js';
 import { whereOf } from '../../src/worker/where.js';
 import { timetable } from '../dispatcher/helpers.js';
+import { builtIn } from '../plant/helpers.js';
 import { headOn, network, pointsUnder, rearEnd, runThrough } from '../worker/wrecks.js';
 
 const rush = timetable('network-rush');
-const closeUp = closeUpOf(rush);
-if (closeUp === null) throw new Error('No close-up');
-const track = indexOf(closeUp.track);
+const onBoard = (plan: typeof rush) => {
+  const closeUp = closeUpOf(plan);
+  if (closeUp === null) throw new Error('No close-up');
+  return { closeUp, track: indexOf(closeUp.track) };
+};
+const { closeUp, track } = onBoard(rush);
+/** Little Railway, where the hunt found four of the runs below (milestone 7). */
+const little = timetable('little-railway', builtIn('little-railway'));
+const littleTrack = onBoard(little).track;
 
 /** What the scene draws for a replay's view: the view at its own moment, as the page feeds it. */
-function drawn(view: PanelView | null): SceneValues {
+function drawn(view: PanelView | null, on = track): SceneValues {
   if (view === null) throw new Error('No view');
   // After an earlier view, a tick before, as playing gives it.
   const feed = feedOn(feedOn(EMPTY_FEED, { ...view, at: view.at - 100 }, 0), view, 16);
   const at = drawAt(feed, 16);
   expect(at).toBe(view.at);
-  return sceneOf(track, feed, view.at);
+  return sceneOf(on, feed, view.at);
 }
 const trainIn = (values: SceneValues, id: string): TrainValue => {
   const t = values.trains.find((x) => x.id === id);
@@ -51,7 +59,7 @@ const trainIn = (values: SceneValues, id: string): TrainValue => {
 const apart = (a: readonly number[] = [], b: readonly number[] = []) =>
   Math.hypot((a[0] ?? 0) - (b[0] ?? 0), (a[1] ?? 0) - (b[1] ?? 0));
 /** A distance on the board, in metres of track. */
-const metres = (units: number) => units * track.metresPerUnit;
+const metres = (units: number, on = track) => units * on.metresPerUnit;
 
 // ---------- the recorded runs ----------
 
@@ -59,14 +67,24 @@ const metres = (units: number) => units * track.metresPerUnit;
 const collisions = [
   ...allRuns(new URL('../../docs/decisions/data/', import.meta.url).pathname).runs,
 ]
-  .map(([name, text]) => ({ name, text }))
+  .map(([name, text]) => {
+    const { scenarioVersion } = readLine((JSON.parse(text) as { line: string }).line);
+    return { name, text, railway: railwayNamed(scenarioVersion) };
+  })
   .filter(({ text }) => /"kind":\s*"(obstructionStruck|collision)"/.test(text));
 
+/**
+ * Two of them stop at a lie the area missed, not at the strike, which is 25 s after it in one and
+ * minutes before it in the other, with what it struck long gone.
+ */
+const STOP_AT_A_LIE = ['heard-a-lap-ago', 'moved-on-to-nothing'];
+const ending = collisions.filter(({ name }) => !STOP_AT_A_LIE.includes(name));
+
 /** A recorded run as the worker plays it for the page. */
-async function played(text: string) {
+async function played(text: string, plan: typeof rush) {
   const posted: FromWorker[] = [];
   const run = createReplayRun({
-    plan: rush,
+    plan,
     post: (m) => posted.push(m),
     fetchJson: () => Promise.resolve(JSON.parse(text) as unknown),
   });
@@ -81,21 +99,28 @@ async function played(text: string) {
 }
 
 describe('each recorded run that ends in a collision', () => {
-  it('is one of the twelve on the page where a train struck something', () => {
-    expect(collisions).toHaveLength(12);
+  it('is one of the sixteen on the page where a train struck something', () => {
+    expect(collisions).toHaveLength(16);
+    expect(collisions.filter((c) => c.railway !== 'network')).toHaveLength(4);
     // None has two trains meeting: when one does, it's drawn, and this file should say so.
     for (const { text } of collisions) expect(text).not.toMatch(/"kind":\s*"collision"/);
   });
 
-  it.each(collisions)(
+  it.each(STOP_AT_A_LIE)('stops at a lie instead, in %s', async (name) => {
+    const { replayed } = await played(collisions.find((c) => c.name === name)?.text ?? '', little);
+    expect(replayed.violations[0]?.invariant).toBe('liesNoticed');
+  });
+
+  it.each(ending)(
     'ends with the scene on its area, the train at what it struck: $name',
-    async ({ text }) => {
-      const { replayed, at, view } = await played(text);
+    async ({ text, railway }) => {
+      const [plan, on] = railway === 'network' ? [rush, track] : [little, littleTrack];
+      const { replayed, at, view } = await played(text, plan);
       // Stopped there, on both: the view is the violation's own moment.
       expect(view.at).toBe(at);
       const struck = view.incidents.find((i) => i.kind === 'obstructionStruck');
       if (struck?.kind !== 'obstructionStruck') throw new Error('Nothing struck by then');
-      const values = drawn(view);
+      const values = drawn(view, on);
       const train = trainIn(values, struck.train);
       const lies = values.obstructions.find((o) => o.section === struck.section);
       const incident = values.incidents.find((i) => i.kind === 'obstructionStruck');
@@ -107,11 +132,11 @@ describe('each recorded run that ends in a collision', () => {
         apart(train.head?.at, lies?.at),
         ...train.cars.map((c) => Math.max(0, apart(c.at, lies?.at) - c.length / 2)),
       );
-      expect(metres(nearest)).toBeLessThan(5);
+      expect(metres(nearest, on)).toBeLessThan(5);
       expect(replayed.where).not.toBeNull();
-      const focus = focusOn(track, replayed.where as ViolationPlace);
+      const focus = focusOn(on, replayed.where as ViolationPlace);
       expect(focus.area).toBe(lies?.area);
-      expect(metres(apart(focus.look.at, train.head?.at))).toBeLessThan(5);
+      expect(metres(apart(focus.look.at, train.head?.at), on)).toBeLessThan(5);
       expect(focus.look.zoom).toBeLessThan(0.5);
     },
   );

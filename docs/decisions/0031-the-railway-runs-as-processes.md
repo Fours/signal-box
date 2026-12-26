@@ -1,6 +1,6 @@
 # 0031. The railway runs as processes set up by the code the hunt rehearses, with the run's facts in the database and a plant that outlives its place in the cluster
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
 - **Milestone:** 7
 
@@ -32,7 +32,7 @@ Every run so far has been in one process, on virtual time: the hunt's, the site'
 
 ## Evidence
 
-Proposed. T5 put the panel on it ([0032](0032-the-panel-on-the-real-cluster.md)), and T6 measured a failover over 20 kills ([0033](0033-what-a-failover-costs-the-railway.md)).
+Accepted. T5 put the panel on it ([0032](0032-the-panel-on-the-real-cluster.md)), CI runs it as processes and in Docker on every push, and 20 kills on the code the hunt's last round passed cost no train its authority ([0033](0033-what-a-failover-costs-the-railway.md)). One thing isn't known: what a laptop that sleeps does to a run, on macOS and in Docker (the spec's open question 8).
 
 On an Apple M5 Pro with Node 26.12.1 and Postgres 18 in Docker, `npm run test:cluster` (2026-12-23), on `network-hour` with Troupe's default membership and leases. These are a few runs. The measurement is [0033](0033-what-a-failover-costs-the-railway.md)'s:
 

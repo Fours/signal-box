@@ -59,7 +59,7 @@ button[aria-pressed='true'] {
 .controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 8px 20px;
   align-items: center;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--rule);
@@ -117,6 +117,14 @@ button[aria-pressed='true'] {
 
 .controls a {
   color: var(--authority);
+}
+
+/* The site's other pages, at the far end of the controls. */
+.pages {
+  display: flex;
+  gap: 14px;
+  margin-left: auto;
+  font-size: 12px;
 }
 
 /* The desk: the panel, and the nodes beside it. */

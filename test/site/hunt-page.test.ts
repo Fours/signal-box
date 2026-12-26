@@ -10,11 +10,18 @@
 // said to be made by hand.
 //
 // Milestone 7, T8: the last round, on both railways, in place of milestone 4's and 5's. Its numbers and
-// its lies are its summaries', which are all of one commit, and none of them failed.
+// its lies are its summaries', which are all of one commit, and none of them failed. T9: the runs of
+// Little Railway's bugs and of the last round's, each linked to the page of the railway it's on.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { allRuns, checkedRuns } from '../../site/recorded-runs.js';
-import { LIMITS, NO_OVERRUN, readLine, shortestOverlap } from '../../src/rehearsal/index.js';
+import {
+  LIMITS,
+  NO_OVERRUN,
+  railwayNamed,
+  readLine,
+  shortestOverlap,
+} from '../../src/rehearsal/index.js';
 import type { FromWorker, Replayed } from '../../src/worker/index.js';
 import { createReplayRun } from '../../src/worker/replay-run.js';
 import { timetable } from '../dispatcher/helpers.js';
@@ -37,6 +44,10 @@ const text = (fragment: string): string =>
 /** A "Watch it" link to `href`, however Prettier wraps it. */
 const watchIt = (href: string) =>
   new RegExp(`<a\\s+href="${href.replace(/[?]/g, '\\$&')}"\\s*>Watch it</a\\s*>`);
+
+/** Where a recorded run plays: on the page of the railway its line names. */
+const pageOf = (run: { name: string; line: { scenarioVersion?: string } }): string =>
+  `/${railwayNamed(run.line.scenarioVersion) === 'network' ? '' : 'little-railway/'}?speed=16#recorded=${run.name}`;
 
 /** Each `<article class="bug">` on the page, by its id. */
 const articles = new Map(
@@ -95,6 +106,8 @@ const namesIn = (folder: string): Set<string> =>
 
 const after = namesIn('0026-after');
 const limits = namesIn('0026-limits');
+/** Little Railway's run of a limit, among its bugs' (milestone 7, T1). */
+const TREE = 'tree-cleared-by-report';
 const baseline = namesIn('0022-baseline/runs');
 
 /** The words of an entry's "found" paragraph. */
@@ -108,9 +121,11 @@ describe('the hunt page', () => {
     const linked = [...page.matchAll(/href="[^"#]*#recorded=([^"]*)"/g)].map((m) => m[1]);
     expect([...linked].sort()).toEqual(runs.map((r) => r.name).sort());
     expect([...articles.keys()].sort()).toEqual(runs.map((r) => r.name).sort());
-    for (const [name, body] of articles) {
-      expect(body, name).toMatch(watchIt(`/?speed=16#recorded=${name}`));
+    for (const run of runs) {
+      expect(articles.get(run.name), run.name).toMatch(watchIt(pageOf(run)));
     }
+    // Milestone 7's, on Little Railway, which the network's page would refuse to play.
+    expect(runs.filter((r) => pageOf(r).startsWith('/little-railway/'))).toHaveLength(14);
   });
 
   it("gives each entry its run's invariant, seed, mode and shrunk plan", () => {
@@ -119,7 +134,7 @@ describe('the hunt page', () => {
       if (after.has(run.name)) {
         expect(said, run.name).toMatch(/^Run again on the fixed code, nothing broken: /);
         expect(run.invariant, run.name).toBeNull();
-      } else if (limits.has(run.name)) {
+      } else if (limits.has(run.name) || run.name === TREE) {
         expect(said, run.name).toMatch(new RegExp(`(^B|hunted: b)roke ${run.invariant ?? ''} on `));
       } else {
         expect(said, run.name).toContain(`Caught by ${run.invariant ?? ''} on `);
@@ -137,7 +152,7 @@ describe('the hunt page', () => {
     );
     expect(planted.size).toBe(11);
     // The baseline's lie that's beyond the interlocking has no fix: its after-run says so.
-    const unfixed = new Set([...planted, ...after, ...limits, 'detection-stuck-authority']);
+    const unfixed = new Set([...planted, ...after, ...limits, TREE, 'detection-stuck-authority']);
     for (const [name, body] of articles) {
       const fix = /<strong>The fix\.<\/strong>[\s\S]*?commit\/([0-9a-f]{7})">\1<\/a>/.exec(body);
       expect(fix === null, name).toBe(unfixed.has(name));
@@ -171,6 +186,16 @@ describe('the hunt page', () => {
         limit === 'bothDetectors',
       );
     }
+  });
+
+  it("counts milestone 7's bugs: one entry for each run of one, two of them seen twice", () => {
+    const own = [...namesIn('0026-little-railway')].filter((n) => n !== TREE);
+    // `-again` is a bug's second run, and `overran-unseen` held a second bug, fixed with it.
+    const bugs = new Set(own.map((n) => n.replace(/-again$/, ''))).size + 1;
+    expect(bugs).toBe(10);
+    expect(text(page)).toContain('A second railway found ten more');
+    expect(namesIn('0026-last-round-runs').size).toBe(6);
+    expect(page).toContain(`the ${String(28 + 23 + bugs + 6)} bugs they found`);
   });
 
   describe("the last round's numbers, from its summaries", () => {

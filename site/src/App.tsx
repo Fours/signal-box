@@ -86,10 +86,18 @@ export interface AppProps {
   /** Connects to the page's railway: the same function for as long as the page lives. */
   readonly connect: Connect;
   readonly title: string;
+  /** The site's other pages, to link to above the panel. The real cluster's page has none. */
+  readonly pages?: readonly SitePage[];
+}
+
+/** A page of the site, and what its link says. */
+export interface SitePage {
+  readonly href: string;
+  readonly name: string;
 }
 
 /** The app, on one railway: its page's. */
-export function App({ railway, connect, title }: AppProps) {
+export function App({ railway, connect, title, pages = [] }: AppProps) {
   const connection = useRef<Connection | null>(null);
   // Whether the railway can't be reached, which a worker always can.
   const [lost, setLost] = useState(false);
@@ -411,6 +419,15 @@ export function App({ railway, connect, title }: AppProps) {
           {replayed === null ? 'Seed' : 'Replaying seed'}{' '}
           <output aria-label="Seed">{replayed?.seed ?? ready?.seed ?? ''}</output>
         </span>
+        {pages.length === 0 ? null : (
+          <nav className="pages" aria-label="About Signal Box">
+            {pages.map(({ href, name }) => (
+              <a key={href} href={href}>
+                {name}
+              </a>
+            ))}
+          </nav>
+        )}
       </header>
       {!lost ? null : (
         <p role="status" className="lost">

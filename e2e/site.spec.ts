@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LOCAL, SITE_HOST } from './site.ts';
 
-// T9: every page as the deployed site serves them, the hunt page since milestone 4's T9. Each names its own URL on
+// T9: every page as the deployed site serves them, the hunt page since milestone 4's T9 and
+// the write-up since milestone 7's. Each names its own URL on
 // signalbox.kylewillett.com for search engines and link previews. PostHog is a chunk of its own
 // that neither page waits for: not among the page's scripts or preloads, but imported once the
 // page is idle, after the first render (site/src/analytics.ts). Under automation it never loads,
@@ -28,6 +29,12 @@ const PAGES = [
     path: '/hunt/',
     url: `${SITE}hunt/`,
     ready: (page: Page) => page.getByRole('heading', { name: 'What the hunt found' }),
+  },
+  {
+    path: '/design/',
+    url: `${SITE}design/`,
+    ready: (page: Page) =>
+      page.getByRole('heading', { name: 'Permission that runs out', level: 1 }),
   },
 ];
 
@@ -85,6 +92,15 @@ for (const { path, url, ready } of PAGES) {
     if (!LOCAL) expect(code).toContain('phc_');
   });
 }
+
+test('the panel links to each page there is to read', async ({ page }) => {
+  await open(page, '/', (p) => p.getByRole('group', { name: /^Signalling panel/ }));
+  const links = page.getByRole('navigation', { name: 'About Signal Box' }).getByRole('link');
+  const to = await links.evaluateAll((all: { getAttribute(name: string): string }[]) =>
+    all.map((a) => a.getAttribute('href')),
+  );
+  expect(to).toEqual(['/how-it-works/', '/hunt/', '/design/']);
+});
 
 test('the favicon is served', async ({ request }) => {
   const response = await request.get('/favicon.svg');

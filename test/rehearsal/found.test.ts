@@ -33,8 +33,7 @@ const data = join(root, 'docs/decisions/data');
 
 /**
  * The recorded run of a found bug, from whichever folder holds it: milestone 4's 0021-runs-<date>,
- * milestone 5's 0026-runs, or milestone 7's 0026-little-railway and 0026-last-round-runs, which the
- * site doesn't serve yet.
+ * milestone 5's 0026-runs, or milestone 7's 0026-little-railway and 0026-last-round-runs.
  */
 function recordedOf(bug: FoundBug): { file: string; index: unknown[] } | undefined {
   const folders = readdirSync(data).filter((f) =>

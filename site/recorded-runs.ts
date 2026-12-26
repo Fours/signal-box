@@ -18,9 +18,9 @@ export function runsFolder(data: string): string | null {
 }
 
 /**
- * Milestone 5's folders of recorded runs, under the data folder, in the order the site lists them:
- * the baseline's lies before the fix (0022), the same lines after it, the limits, the planted bugs,
- * and the bugs the hunt found (0026).
+ * The folders of recorded runs since milestone 5, under the data folder, in the order the site lists
+ * them: the baseline's lies before the fix (0022), the same lines after it, the limits, the planted
+ * bugs, and the bugs the hunt found (0026), then milestone 7's, on Little Railway and in the last round.
  */
 export const RUN_FOLDERS = [
   '0022-baseline/runs',
@@ -28,6 +28,8 @@ export const RUN_FOLDERS = [
   '0026-limits',
   '0022-planted',
   '0026-runs',
+  '0026-little-railway',
+  '0026-last-round-runs',
 ] as const;
 
 /**

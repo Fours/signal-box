@@ -20,7 +20,11 @@
   </head>
   <body>
     <main class="article">
-      <nav class="top"><a href="/">← The signalling panel</a></nav>
+      <nav class="top">
+        <a href="/">← The signalling panel</a> &middot;
+        <a href="/hunt/">What the hunt found</a> &middot;
+        <a href="/design/">Why it's built this way</a>
+      </nav>
 
       <h1>How Signal Box works</h1>
       <p class="lede">
@@ -129,10 +133,29 @@
         but forget what they knew about the track, so every signal stays at danger until fresh
         reports prove it may clear. Trains that were moving run on inside the authority they hold,
         which lasts longer than the failover, and nothing has to be tidied up by hand.
+        <a href="/design/#runs-out">The write-up</a> draws the two side by side.
         <a
           href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0009-the-interlocking-journals-what-it-knows-and-what-it-decided.md"
           >Decision 0009</a
         >
+      </p>
+      <p id="for-real">
+        That figure was measured outside the browser, where each node is a real process and is
+        really killed. It was done 20 times. The areas were back after 9.1 seconds at the median and
+        11.2 at the worst, no train ran past what it had been given, and the longest any train stood
+        still because of it was 4.6 seconds.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0033-what-a-failover-costs-the-railway.md"
+          >Decision 0033</a
+        >
+      </p>
+      <p>
+        To do it yourself, with Docker running, clone
+        <a href="https://github.com/Fours/signal-box">the repository</a>, run
+        <code>npm install</code>, then <code>npm run cluster:up</code>. It starts the railway as
+        real processes, and prints where to open this same panel on it. From another terminal,
+        <code>npm run cluster:kill -- node-2</code> kills a node, and the first one's log says what
+        happens next. <code>npm run cluster:down</code> removes it all.
       </p>
 
       <h2 id="browser">All of it in your browser</h2>
@@ -654,8 +677,9 @@
         a
         <a href="https://github.com/Fours/signal-box/tree/main/docs/decisions">decision record</a>
         with the alternatives and the evidence. <a href="/hunt/">The hunt page</a> lists every bug
-        Rehearsal found. Signal Box is the second real user of
-        <a href="https://github.com/Fours/troupe">Troupe</a>, an actor framework for TypeScript.
+        Rehearsal found, and <a href="/design/">the write-up</a> says why it's all built this way.
+        Signal Box is the second real user of <a href="https://github.com/Fours/troupe">Troupe</a>,
+        an actor framework for TypeScript.
       </p>
       <p>
         <a href="/">Open the signalling panel</a>, or see the same system run

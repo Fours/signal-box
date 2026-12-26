@@ -1,6 +1,6 @@
 # 0032. The panel is drawn from the real cluster by the plant's process, over the worker's own protocol, and shows only what a real run can do
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Milestone:** 7
 
@@ -33,7 +33,7 @@ The railway runs as processes ([0031](0031-the-railway-runs-as-processes.md)), a
 
 ## Evidence
 
-Proposed. T6 watched the panel while it measured failovers.
+Accepted. The panel was watched through T6's kills, and CI drives it in Chromium on real processes on every push.
 
 On an Apple M5 Pro with Node 26.12.1, Postgres 18 in Docker and Playwright's Chromium (2026-12-24):
 

@@ -36,7 +36,8 @@ export function SmallScreen() {
         </p>
         <p>Come back on a laptop or a desktop to run the trains, set routes and break things.</p>
         <p>
-          <a href="/how-it-works/">Read how it works</a>, which reads fine on a phone.
+          <a href="/how-it-works/">Read how it works</a> or{' '}
+          <a href="/design/">why it’s built this way</a>, which both read fine on a phone.
         </p>
       </div>
     </main>

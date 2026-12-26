@@ -16,7 +16,9 @@ test.describe.configure({ timeout: 90_000 });
 
 /** Each entry's "Watch it", as the page in the repo links it: the same page the site serves. */
 const page = readFileSync(new URL('../site/hunt/index.html', import.meta.url), 'utf8');
-const recorded = [...page.matchAll(/href="(\/\?speed=16#recorded=([a-z0-9-]+))"/g)].map((m) => ({
+const recorded = [
+  ...page.matchAll(/href="(\/(?:little-railway\/)?\?speed=16#recorded=([a-z0-9-]+))"/g),
+].map((m) => ({
   href: m[1] ?? '',
   name: m[2] ?? '',
 }));
@@ -34,7 +36,8 @@ const namesIn = (folder: string): Set<string> =>
     ).map((e) => e.name),
   );
 const after = namesIn('0026-after');
-const limits = namesIn('0026-limits');
+// With Little Railway's run of one, which is among its bugs' (milestone 7, T1).
+const limits = namesIn('0026-limits').add('tree-cleared-by-report');
 
 /** What each run again on the fixed code draws once it has played. */
 const fixed: Record<string, string> = {
@@ -46,7 +49,10 @@ const fixed: Record<string, string> = {
 
 const timeline = (p: Page) => p.getByRole('region', { name: 'Timeline' });
 const log = (p: Page) => p.getByRole('region', { name: 'Log' });
-const drawing = (p: Page) => p.locator('svg[aria-label="Signalling panel: Demo network"]');
+const drawing = (p: Page) =>
+  p.locator(
+    `svg[aria-label="Signalling panel: ${p.url().includes('/little-railway/') ? 'Little Railway' : 'Demo network'}"]`,
+  );
 
 /** Seconds of railway time, from the clock. */
 async function clock(p: Page): Promise<number> {
@@ -92,7 +98,7 @@ test('lists every recorded run, with no small-screen note on a desktop', async (
   await p.goto('/hunt/');
   await expect(p.getByRole('heading', { name: 'What the hunt found', level: 1 })).toBeVisible();
   await expect(p.locator('article.bug')).toHaveCount(recorded.length);
-  expect(recorded.length).toBe(80);
+  expect(recorded.length).toBe(98);
   expect(Object.keys(fixed).sort()).toEqual([...after].sort());
   await expect(p.getByRole('link', { name: 'Watch it' })).toHaveCount(recorded.length + 1);
   await expect(p.locator('.wide').first()).toBeHidden();

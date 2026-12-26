@@ -89,10 +89,26 @@ describe('"When a node dies"', () => {
     const data = new URL('../../docs/decisions/data/', import.meta.url);
     const file = readdirSync(data).findLast((f) => f.startsWith('0033-failover-')) ?? '';
     const { summary } = JSON.parse(readFileSync(new URL(file, data), 'utf8')) as {
-      summary: { areaBackMs: { median: number } };
+      summary: {
+        kills: number;
+        areaBackMs: { median: number; worst: number };
+        standMs: { worst: number };
+        lapsed: number;
+      };
     };
     const nodes = /<h2 id="nodes">([\s\S]*?)<h2 /.exec(page)?.[1] ?? '';
     const said = /About (\d+) seconds later, once its leases have run out/.exec(nodes)?.[1];
     expect(Number(said)).toBe(Math.round(summary.areaBackMs.median / 1_000));
+    // Then the measurement itself (milestone 7, T9).
+    const measured = nodes.replace(/\s+/g, ' ');
+    const secs = (ms: number) => (ms / 1_000).toFixed(1);
+    expect(measured).toContain(`It was done ${String(summary.kills)} times.`);
+    expect(measured).toContain(
+      `back after ${secs(summary.areaBackMs.median)} seconds at the median and ${secs(summary.areaBackMs.worst)} at the worst`,
+    );
+    expect(measured).toContain(
+      `stood still because of it was ${secs(summary.standMs.worst)} seconds`,
+    );
+    expect(summary.lapsed).toBe(0);
   });
 });

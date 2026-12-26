@@ -1,6 +1,6 @@
-# 0033. A node killed costs the railway its signals for about 7 s and its trains some speed, and no train its authority
+# 0033. A node killed costs the railway its signals for about 8 s and its trains some speed, and no train its authority
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Milestone:** 7
 
@@ -32,36 +32,37 @@ Signal Box rests on two leases. An area runs on a node for as long as the node h
 
 ## Evidence
 
-Proposed until the milestone's last round (T8) has passed on the same code.
+Accepted. The milestone's last round (T8) passed on this code, and the kills were measured again on it, since T8's fixes changed the interlocking. This is that run. T6's, before them, is under it.
 
-**Setup:** Apple M5 Pro (18 cores, 24 GiB), macOS (Darwin 25.4.0), Node 26.12.1, Troupe 1.9.0, Postgres 18.7 in Docker, at commit `390543c` with no changes to what ran. The command is `npm run cluster:numbers -- --kills 20`, on 2026-12-24. It ran for 10.5 minutes.
+**Setup:** Apple M5 Pro (18 cores, 24 GiB), macOS (Darwin 25.4.0), Node 26.12.1, Troupe 1.9.0, Postgres 18.7 in Docker, at commit `f0e09a1` with no uncommitted changes. The command is `npm run cluster:numbers -- --kills 20`, on 2026-12-26. It ran for 10.5 minutes.
 
-**Raw data:** [`data/0033-failover-2026-12-24.json`](data/0033-failover-2026-12-24.json), with every kill.
+**Raw data:** [`data/0033-failover-2026-12-26.json`](data/0033-failover-2026-12-26.json), with every kill.
 
 **Results,** over 20 kills: seven each of node-1 and node-2, and six of node-3. Times are in seconds.
 
 | What | How many | Median | Worst |
 | --- | --- | --- | --- |
-| Kill to an area answering from another node | 20 | 8.8 | 10.5 |
-| Kill to the dispatcher running on another node | 7 | 9.3 | 10.3 |
-| Kill to a train's computer running on another node | 19 | 9.2 | 9.9 |
-| Kill to the first signal clearing again | 5 kills | 9.3 | 10.3 |
-| A signal at danger that had been at proceed | 7 signals | 7.4 | 8.4 |
-| A cab braking on its own, hearing no computer | 19 | 8.3 | 9.6 |
-| A train brought to a stand by the kill | 2 | 1.6 | 2.8 |
+| Kill to an area answering from another node | 20 | 9.1 | 11.2 |
+| Kill to the dispatcher running on another node | 7 | 9.2 | 10.0 |
+| Kill to a train's computer running on another node | 19 | 9.4 | 10.0 |
+| Kill to the first signal clearing again | 5 kills | 9.8 | 11.2 |
+| A signal at danger that had been at proceed | 7 signals | 8.0 | 9.3 |
+| A cab braking on its own, hearing no computer | 19 | 8.1 | 9.9 |
+| A train brought to a stand by the kill | 1 | 4.6 | 4.6 |
 
-- **No authority lapsed, no train was sent an emergency stop, and there was no incident.** The judge passed the whole run, on 438 entries of the plant's record and 457 events.
-- **The two trains that stood had only just moved off,** so they were slow enough to stop: 1T01 entering the railway, for 0.4 s, and 2W00 leaving its platform, for 2.8 s. Two more stopped early in a section they stand in anyway. The other cabs were on trains already standing, or on trains that slowed and ran on.
+- **No authority lapsed, no train was sent an emergency stop, and there was no incident.** The judge passed the whole run, on 441 entries of the plant's record and 445 events.
+- **The one train that stood** was 2W00, leaving its platform at the terminus, 6.3 s after node-3 was killed: it had only just moved off, so it was slow enough to stop. Three more stopped early in a section they stand in anyway. The other cabs were on trains already standing, or on trains that slowed and ran on.
 - **Nine signals were at proceed in a killed node's areas,** over the 20 kills. Seven dropped and cleared again. The other two were passed by a train first, which puts them to danger anyway.
-- **The plant kept its ticks:** none of 5,908 came over 200 ms late.
+- **The plant kept its ticks:** none of 5,921 came over 200 ms late.
+- **T6's run,** 20 kills on 2026-12-24 at `390543c`, before T8's fixes, came to much the same: an area back in 8.8 s at the median and 10.5 at worst, a signal at danger for 7.4 and 8.4, and a cab braking for 8.3 and 9.6. It stopped two trains, for 0.4 and 2.8 s ([`data/0033-failover-2026-12-24.json`](data/0033-failover-2026-12-24.json)).
 
-An area is back when its lease has run out and its journal is read. The lease has 7 to 10 s left at the kill, and the areas took 7.6 to 10.5 s.
+An area is back when its lease has run out and its journal is read. The lease has 7 to 10 s left at the kill, and the areas took 7.5 to 11.2 s.
 
 ## Consequences
 
-- **The two leases, in numbers:** 10.5 s at worst to replace the node, inside the 60 s a train may run on what it holds. The other 50 s is room for a second failure.
+- **The two leases, in numbers:** 11.2 s at worst to replace the node, inside the 60 s a train may run on what it holds. The rest is room for a second failure.
 - **What a kill costs is time.** A cab brakes 2 s after its computer goes, and runs on when another takes over. A train at line speed loses speed. One just moving off may stop.
 - **The signal numbers rest on few signals.** A signal is at proceed only while a route is set for a train that hasn't reached it, so most kills found none. The areas' times rest on all 20.
 - **How late trains ran isn't measured.** The numbers say how long brakes were on, not what that did to the timetable.
 - **It's one machine,** where a network never drops a message. On a real network a failover could take longer, and the rule that keeps it safe is the same: nobody has a lease until the last holder's has run out.
-- The how-it-works page gives the median, and `test/site/how-it-works.test.ts` holds it to the data.
+- The how-it-works page, the write-up and the README give these numbers, and `test/site/` and `test/readme.test.ts` hold them to the newest data file.

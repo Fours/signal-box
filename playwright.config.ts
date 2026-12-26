@@ -13,7 +13,7 @@ import { BASE_URL, LOCAL, PORT } from './e2e/site.ts';
 // SwiftShader takes every core it's given, so on CI `scene` has a job and a runner of its own, one
 // test at a time: beside them, other tests were starved, and read the page before it caught up.
 // `SCENE_SHOT=1` adds `scene-shot`, which draws it on this machine's GPU for decision 0030's
-// screenshot.
+// screenshot, and the panel's pictures in the write-up (`npm run shot:design`).
 const CI = process.env.CI !== undefined;
 const noWebGL = { launchOptions: { args: ['--disable-3d-apis'] } };
 
@@ -39,7 +39,7 @@ export default defineConfig({
         /beside\.spec/,
         /incidents\.spec/,
         /little-railway\.spec/,
-        /scene-shot\.spec/,
+        /(scene|design)-shot\.spec/,
         /measure-scene\.spec/,
       ],
     },
@@ -128,7 +128,7 @@ export default defineConfig({
                 args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
               },
             },
-            testMatch: /scene-shot\.spec/,
+            testMatch: /(scene|design)-shot\.spec/,
           },
         ]),
   ],

@@ -84,13 +84,14 @@ export default defineConfig({
     // The scene's chunk is mostly Three.js, about 550 kB of it, and loads after the panel.
     chunkSizeWarningLimit: 900,
     rolldownOptions: {
-      // Four pages: the panel, on the demo network and on Little Railway, and the how-it-works and
-      // hunt pages, which load none of it.
+      // Five pages: the panel, on the demo network and on Little Railway, and the how-it-works, hunt
+      // and design pages, which load none of it.
       input: {
         index: join(root, 'index.html'),
         littleRailway: join(root, 'little-railway/index.html'),
         howItWorks: join(root, 'how-it-works/index.html'),
         hunt: join(root, 'hunt/index.html'),
+        design: join(root, 'design/index.html'),
       },
       // posthog-js in a chunk of its own, loaded only once the page is idle (src/analytics.ts).
       // The 3D scene's render/ and Three.js in another, loaded after the panel's first render

@@ -1,7 +1,7 @@
 // The README's commands work as written: every npm command in its shell blocks, and in its words,
 // runs a script package.json has, as do DEPLOY.md's. CI runs the example commands exactly as the
 // README gives them, and the site's tests (T9). Every file the README links to or shows is there.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -99,4 +99,63 @@ it("gives the hunt page's line to replay, and the hunt's commands as CI runs the
   expect(page).toMatch(new RegExp(`<p class="line">\\s*<code\\s*>${line ?? '-'}</code`));
   expect(readme).toContain('\nnpm run hunt -- --seeds 1..1000\n');
   expect(read('.github/workflows/ci.yml')).toContain('npm run hunt -- --seeds 1..100');
+});
+
+// Milestone 7, T9: the README's tables and figures are the newest measurement's.
+const data = (prefix: string): unknown => {
+  const dir = new URL('../docs/decisions/data/', import.meta.url);
+  const file = readdirSync(dir).findLast((f) => f.startsWith(prefix)) ?? '';
+  return JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+};
+
+it('gives what a killed node costs as it was measured', () => {
+  interface Spread {
+    readonly median: number;
+    readonly worst: number;
+  }
+  const { summary } = data('0033-failover-') as {
+    summary: { kills: number } & Record<string, Spread>;
+  };
+  const part = /### What a killed node costs\n([\s\S]*?)\n## /.exec(read('README.md'))?.[1] ?? '';
+  expect(part).toContain(`${String(summary.kills)} kills`);
+  const rows = [...part.matchAll(/^\| ([^|]+) \| ([\d.]+) \| ([\d.]+) \|$/gm)].map((m) =>
+    m.slice(1),
+  );
+  const row = (says: string, of: string) => {
+    const { median, worst } = summary[of] ?? { median: Number.NaN, worst: Number.NaN };
+    return [says, (median / 1_000).toFixed(1), (worst / 1_000).toFixed(1)];
+  };
+  expect(rows).toEqual([
+    row('The area running on another node', 'areaBackMs'),
+    row('The dispatcher running on another node', 'dispatcherBackMs'),
+    row("A train's computer running on another node", 'trainBackMs'),
+    row('A signal at danger that had been at proceed', 'signalDangerMs'),
+    row('A cab braking on its own, hearing no computer', 'cabHeldMs'),
+  ]);
+});
+
+it('gives the mutation runs as decision 0034 has them', () => {
+  const readme = read('README.md');
+  const record = read('docs/decisions/0034-mutation-testing.md');
+  const last = (target: string) =>
+    new RegExp(`\\| \`${target}\` \\| [\\d.]+ \\| ([\\d.]+) \\|`).exec(record)?.[1] ?? '';
+  expect(readme).toContain(
+    `${last('rules')}% of the rules' mutants and ${last('invariants')}% of the invariants'`,
+  );
+  const { mutants } = data('0034-railway-t8-last-') as {
+    mutants: {
+      outcome: { outcome: string; by?: string; journalsDiffer?: number; plantsDiffer?: number };
+    }[];
+  };
+  const outcomes = mutants.map((m) => m.outcome);
+  const caught = outcomes.filter((o) => o.outcome === 'caught');
+  const missed = outcomes.filter((o) => o.outcome === 'missed');
+  const stuck = caught.filter((o) =>
+    ['timetableRecovers', 'noRoutesLeftLocked'].includes(o.by ?? ''),
+  );
+  const same = missed.filter((o) => o.journalsDiffer === 0 && o.plantsDiffer === 0);
+  const [n, c, st, sa, m] = [mutants, caught, stuck, same, missed].map((x) => String(x.length));
+  expect(readme).toContain(`It caught ${c ?? ''} of the ${n ?? ''}.`);
+  expect(readme).toContain(`${st ?? ''} of the ${c ?? ''} were caught because`);
+  expect(readme).toContain(`${sa ?? ''} of the ${m ?? ''} missed changed nothing`);
 });
