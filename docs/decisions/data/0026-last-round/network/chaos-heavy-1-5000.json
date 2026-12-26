@@ -1,0 +1,112 @@
+{
+  "version": "78cf50a",
+  "mode": "chaos",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 1736888,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 330336,
+  "violated": {},
+  "failed": 0,
+  "expected": 3169,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "liesNoticed: bypassedAndStuck": 1,
+    "liesNoticed: unseenUnheard": 76,
+    "noCollision: alreadyOccupied": 88,
+    "noCollision: areaAway": 2,
+    "noCollision: insideBraking": 399,
+    "noCollision: lateBraking": 2,
+    "noCollision: stopUnheard": 1,
+    "noCollision: unseenUnheard": 3,
+    "noOverrun: lateBraking": 632,
+    "noPointsUnderTrain: onMovingPoints": 31,
+    "noPointsUnderTrain: unseenUnheard": 1,
+    "noRoutesLeftLocked: suspectOutlasting": 41,
+    "noRunThrough: areaAway": 1,
+    "noRunThrough: bypassedAndStuck": 2,
+    "noUnsafeAuthority: areaAway": 1,
+    "noUnsafeAuthority: bypassedAndStuck": 8,
+    "noUnsafeAuthority: stuckMidThrow": 12,
+    "timetableRecovers: correspondenceOutlasting": 1294,
+    "timetableRecovers: overran": 553,
+    "timetableRecovers: stopOutlasting": 659,
+    "timetableRecovers: stoppedForGood": 390,
+    "timetableRecovers: stranded": 433,
+    "timetableRecovers: suspectOutlasting": 1073
+  },
+  "expectedSeeds": {
+    "liesNoticed: bypassedAndStuck": [4134],
+    "liesNoticed: unseenUnheard": [73, 87, 124, 138, 182, 225, 227, 297, 298, 321],
+    "noCollision: alreadyOccupied": [75, 82, 109, 201, 258, 295, 323, 506, 542, 612],
+    "noCollision: areaAway": [2676, 4834],
+    "noCollision: insideBraking": [7, 18, 42, 43, 60, 117, 133, 155, 156, 166],
+    "noCollision: lateBraking": [817, 2324],
+    "noCollision: stopUnheard": [2432],
+    "noCollision: unseenUnheard": [73, 3214, 4487],
+    "noOverrun: lateBraking": [8, 10, 62, 86, 89, 103, 122, 140, 144, 150],
+    "noPointsUnderTrain: onMovingPoints": [198, 359, 435, 447, 737, 782, 923, 1022, 1853, 1948],
+    "noPointsUnderTrain: unseenUnheard": [87],
+    "noRoutesLeftLocked: suspectOutlasting": [115, 124, 264, 410, 437, 542, 693, 771, 966, 1132],
+    "noRunThrough: areaAway": [4134],
+    "noRunThrough: bypassedAndStuck": [163, 2897],
+    "noUnsafeAuthority: areaAway": [4134],
+    "noUnsafeAuthority: bypassedAndStuck": [163, 2897, 3273, 3607, 4134, 4655, 4790, 4832],
+    "noUnsafeAuthority: stuckMidThrow": [268, 1103, 1397, 2502, 2605, 3459, 4025, 4036, 4057, 4503],
+    "timetableRecovers: correspondenceOutlasting": [9, 14, 16, 24, 27, 31, 32, 36, 39, 44],
+    "timetableRecovers: overran": [8, 10, 62, 86, 89, 103, 122, 140, 144, 150],
+    "timetableRecovers: stopOutlasting": [14, 25, 27, 36, 41, 44, 46, 56, 70, 74],
+    "timetableRecovers: stoppedForGood": [7, 18, 60, 73, 75, 117, 133, 155, 156, 163],
+    "timetableRecovers: stranded": [15, 28, 29, 48, 65, 66, 72, 102, 105, 106],
+    "timetableRecovers: suspectOutlasting": [20, 25, 27, 36, 37, 41, 44, 46, 49, 70]
+  },
+  "lies": {
+    "detectionStuck": {
+      "drawn": 11420,
+      "hid": 6048,
+      "noticed": 6048,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 3936
+    },
+    "trackCircuitClear": {
+      "drawn": 11493,
+      "hid": 2063,
+      "noticed": 1986,
+      "beyond": {
+        "unseenUnheard": 77
+      },
+      "unnoticed": 0,
+      "underNodeFault": 954
+    },
+    "axleCounterClear": {
+      "drawn": 11345,
+      "hid": 2653,
+      "noticed": 2653,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 1361
+    },
+    "detectionBypassed": {
+      "drawn": 11390,
+      "hid": 13,
+      "noticed": 12,
+      "beyond": {
+        "bypassedAndStuck": 1
+      },
+      "unnoticed": 0,
+      "underNodeFault": 5
+    }
+  },
+  "liesUnderNodeFaults": 3618,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

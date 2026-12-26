@@ -1,0 +1,60 @@
+{
+  "version": "5afc723",
+  "mode": "contract",
+  "mix": "network",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 1663742,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 158443,
+  "violated": {
+    "timetableRecovers": 1
+  },
+  "failed": 1,
+  "expected": 1186,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "noOverrun: lateBraking": 1027,
+    "noRoutesLeftLocked: suspectOutlasting": 10,
+    "timetableRecovers: overran": 952,
+    "timetableRecovers: stopOutlasting": 38,
+    "timetableRecovers: stranded": 46,
+    "timetableRecovers: suspectOutlasting": 97
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [1, 4, 6, 7, 14, 25, 31, 36, 38, 46],
+    "noRoutesLeftLocked: suspectOutlasting": [
+      43, 124, 239, 1793, 1875, 2112, 3117, 3720, 3918, 4958
+    ],
+    "timetableRecovers: overran": [1, 4, 6, 7, 14, 25, 36, 38, 46, 47],
+    "timetableRecovers: stopOutlasting": [126, 333, 458, 562, 646, 686, 784, 785, 843, 861],
+    "timetableRecovers: stranded": [63, 387, 473, 501, 525, 664, 685, 714, 960, 1082],
+    "timetableRecovers: suspectOutlasting": [126, 190, 219, 458, 470, 504, 562, 564, 642, 646]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 1836,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 754.4 s to 1174.4 s, 420.0 s after a train last moved the timetable on: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1174400,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T11", "L_T5", "T_T5"]
+          }
+        }
+      ]
+    }
+  ]
+}

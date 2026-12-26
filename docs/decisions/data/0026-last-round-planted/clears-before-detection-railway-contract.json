@@ -1,0 +1,244 @@
+{
+  "version": "78cf50a",
+  "mode": "contract",
+  "mix": "railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 19,
+  "runs": 362,
+  "ms": 198689,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 433,
+  "violated": {
+    "noUnsafeAuthority": 7
+  },
+  "failed": 7,
+  "expected": 7,
+  "checkedTwice": 0,
+  "expectedBy": {
+    "noOverrun: lateBraking": 6,
+    "timetableRecovers: overran": 6,
+    "timetableRecovers: suspectOutlasting": 1
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [1, 5, 8, 10, 11, 13],
+    "timetableRecovers: overran": [1, 5, 8, 10, 11, 13],
+    "timetableRecovers: suspectOutlasting": [14]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 2,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S6 across points L_P2, which are moving",
+      "faults": 21,
+      "shrunkTo": 0,
+      "untilMs": 864301,
+      "runs": 7,
+      "line": "eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6ODY0MzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9VbnNhZmVBdXRob3JpdHkiLCJtZXNzYWdlIjoiVHJhaW4gdTEncyBjYWIgc2hvd3MgYXV0aG9yaXR5IHRvIHNpZ25hbCBMX1M2IGFjcm9zcyBwb2ludHMgTF9QMiwgd2hpY2ggYXJlIG1vdmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI3OGNmNTBhK3BsYW50ZWQ9Y2xlYXJzLWJlZm9yZS1kZXRlY3Rpb24iLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 3,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u4's cab shows authority to signal L_S8 across points T_P5, which are moving",
+      "faults": 19,
+      "shrunkTo": 2,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjozLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6NTIwNTUzLCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6MTExMTgwLCJkYXRhIjp7InRyYWluIjoyLCJtYXhNcyI6MjE3OX19LHsiYXQiOjUzMDA5OSwid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6Mjc2MzEsImRhdGEiOnsidHJhaW4iOjcsImxvc3MiOjAuODZ9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1NCdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzggYWNyb3NzIHBvaW50cyBUX1A1LCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6Ijc4Y2Y1MGErcGxhbnRlZD1jbGVhcnMtYmVmb3JlLWRldGVjdGlvbiIsInZlcnNpb24iOiIxLjkuMCJ9",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 4,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal J_S8 across points J_P4, which are moving",
+      "faults": 23,
+      "shrunkTo": 0,
+      "untilMs": 986301,
+      "runs": 7,
+      "line": "eyJzZWVkIjo0LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6OTg2MzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9VbnNhZmVBdXRob3JpdHkiLCJtZXNzYWdlIjoiVHJhaW4gdTEncyBjYWIgc2hvd3MgYXV0aG9yaXR5IHRvIHNpZ25hbCBKX1M4IGFjcm9zcyBwb2ludHMgSl9QNCwgd2hpY2ggYXJlIG1vdmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI3OGNmNTBhK3BsYW50ZWQ9Y2xlYXJzLWJlZm9yZS1kZXRlY3Rpb24iLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 9,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u2's cab shows authority to signal L_S6 across points L_P2, which are moving",
+      "faults": 19,
+      "shrunkTo": 1,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjo5LCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbeyJhdCI6MjcyNDk5LCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6MTEyMSwiZGF0YSI6eyJ0cmFpbiI6MSwibWF4TXMiOjI5NDF9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1MidzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzYgYWNyb3NzIHBvaW50cyBMX1AyLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6Ijc4Y2Y1MGErcGxhbnRlZD1jbGVhcnMtYmVmb3JlLWRldGVjdGlvbiIsInZlcnNpb24iOiIxLjkuMCJ9",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 12,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal T_S7 across points L_P2, which are moving",
+      "faults": 22,
+      "shrunkTo": 1,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjoxMiwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjM1NDk4Mywid29ybGQiOiJyYWRpb0RlbGF5IiwibXMiOjIzNzE0LCJkYXRhIjp7InRyYWluIjowLCJtYXhNcyI6MjgyNX19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vVW5zYWZlQXV0aG9yaXR5IiwibWVzc2FnZSI6IlRyYWluIHUxJ3MgY2FiIHNob3dzIGF1dGhvcml0eSB0byBzaWduYWwgVF9TNyBhY3Jvc3MgcG9pbnRzIExfUDIsIHdoaWNoIGFyZSBtb3ZpbmcifSwic2NlbmFyaW9WZXJzaW9uIjoiNzhjZjUwYStwbGFudGVkPWNsZWFycy1iZWZvcmUtZGV0ZWN0aW9uIiwidmVyc2lvbiI6IjEuOS4wIn0",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 16,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u2's cab shows authority to signal J_S10 across points L_P1, which are moving",
+      "faults": 25,
+      "shrunkTo": 2,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjoxNiwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjE5MjU5Miwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjozMzkwOSwiZGF0YSI6eyJ0cmFpbiI6NX19LHsiYXQiOjMwMTYwMCwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo4MDUxNiwiZGF0YSI6eyJ0cmFpbiI6MX19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vVW5zYWZlQXV0aG9yaXR5IiwibWVzc2FnZSI6IlRyYWluIHUyJ3MgY2FiIHNob3dzIGF1dGhvcml0eSB0byBzaWduYWwgSl9TMTAgYWNyb3NzIHBvaW50cyBMX1AxLCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6Ijc4Y2Y1MGErcGxhbnRlZD1jbGVhcnMtYmVmb3JlLWRldGVjdGlvbiIsInZlcnNpb24iOiIxLjkuMCJ9",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 17,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u4's cab shows authority to signal L_S8 across points T_P5, which are moving",
+      "faults": 21,
+      "shrunkTo": 6,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjoxNywibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjMxMzc2OCwid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6MTU2NTcsImRhdGEiOnsidHJhaW4iOjIsImxvc3MiOjAuMzd9fSx7ImF0IjozMjk0MjUsIndvcmxkIjoicmFkaW9EZWxheSIsIm1zIjoxMDE5NzAsImRhdGEiOnsidHJhaW4iOjgsIm1heE1zIjo3ODU3fX0seyJhdCI6MzYwODI1LCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6MTEyMzg4LCJkYXRhIjp7InRyYWluIjo2LCJtYXhNcyI6MzA0N319LHsiYXQiOjUyNjk2MSwid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6MTE2ODE4LCJkYXRhIjp7InRyYWluIjoxLCJsb3NzIjowLjExfX0seyJhdCI6NTQxMDM2LCJ3b3JsZCI6InJhZGlvRGVsYXkiLCJtcyI6NjA0MjUsImRhdGEiOnsidHJhaW4iOjgsIm1heE1zIjoxNzk1fX0seyJhdCI6NTU0OTUwLCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjoxMTg1ODEsImRhdGEiOnsidHJhaW4iOjQsImxvc3MiOjAuNDV9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiB1NCdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzggYWNyb3NzIHBvaW50cyBUX1A1LCB3aGljaCBhcmUgbW92aW5nIn0sInNjZW5hcmlvVmVyc2lvbiI6Ijc4Y2Y1MGErcGxhbnRlZD1jbGVhcnMtYmVmb3JlLWRldGVjdGlvbiIsInZlcnNpb24iOiIxLjkuMCJ9",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 2,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u1's cab shows authority to signal L_S6 across points L_P2, which are moving",
+          "time": 979200,
+          "about": {
+            "trains": ["u1"],
+            "points": ["L_P2"],
+            "signals": ["L_S6"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u4's cab shows authority to signal L_S8 across points T_P5, which are moving",
+          "time": 561500,
+          "about": {
+            "trains": ["u4"],
+            "points": ["T_P5"],
+            "signals": ["L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 4,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u4's cab shows authority to signal L_S8 across points T_P5, which are moving",
+          "time": 657600,
+          "about": {
+            "trains": ["u4"],
+            "points": ["T_P5"],
+            "signals": ["L_S8"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 9,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to signal L_S6 across points L_P2, which are moving",
+          "time": 274500,
+          "about": {
+            "trains": ["u2"],
+            "points": ["L_P2"],
+            "signals": ["L_S6"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 12,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u4's cab shows authority to signal J_S10 across points L_P1, which are moving",
+          "time": 847500,
+          "about": {
+            "trains": ["u4"],
+            "points": ["L_P1"],
+            "signals": ["J_S10"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 16,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u2's cab shows authority to signal J_S10 across points L_P1, which are moving",
+          "time": 502600,
+          "about": {
+            "trains": ["u2"],
+            "points": ["L_P1"],
+            "signals": ["J_S10"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 17,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train u4's cab shows authority to signal L_S8 across points T_P5, which are moving",
+          "time": 563500,
+          "about": {
+            "trains": ["u4"],
+            "points": ["T_P5"],
+            "signals": ["L_S8"]
+          }
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "clears-before-detection",
+    "found": {
+      "seed": 2,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train u1's cab shows authority to signal L_S6 across points L_P2, which are moving",
+      "faults": 21,
+      "shrunkTo": 0,
+      "untilMs": 864301,
+      "runs": 7,
+      "line": "eyJzZWVkIjoyLCJtb2RlIjoiY29udHJhY3QiLCJwbGFuIjpbXSwidW50aWxNcyI6ODY0MzAxLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50Ijoibm9VbnNhZmVBdXRob3JpdHkiLCJtZXNzYWdlIjoiVHJhaW4gdTEncyBjYWIgc2hvd3MgYXV0aG9yaXR5IHRvIHNpZ25hbCBMX1M2IGFjcm9zcyBwb2ludHMgTF9QMiwgd2hpY2ggYXJlIG1vdmluZyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI3OGNmNTBhK3BsYW50ZWQ9Y2xlYXJzLWJlZm9yZS1kZXRlY3Rpb24iLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

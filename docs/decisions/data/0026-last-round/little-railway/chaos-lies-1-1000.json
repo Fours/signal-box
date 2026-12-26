@@ -1,0 +1,65 @@
+{
+  "version": "78cf50a",
+  "mode": "chaos",
+  "mix": "lies",
+  "railway": "little-railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 113696,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 31757,
+  "violated": {},
+  "failed": 0,
+  "expected": 845,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 62,
+    "noCollision: alreadyOccupied": 58,
+    "noCollision: areaAway": 2,
+    "noCollision: insideBraking": 390,
+    "noCollision: stopUnheard": 3,
+    "noCollision: unseenUnheard": 7,
+    "noOverrun: lateBraking": 313,
+    "timetableRecovers: overran": 210,
+    "timetableRecovers: stopOutlasting": 12,
+    "timetableRecovers: stoppedForGood": 438,
+    "timetableRecovers: stranded": 8,
+    "timetableRecovers: suspectOutlasting": 148
+  },
+  "expectedSeeds": {
+    "liesNoticed: unseenUnheard": [16, 24, 67, 95, 116, 134, 167, 178, 204, 209],
+    "noCollision: alreadyOccupied": [43, 47, 57, 63, 69, 97, 114, 131, 140, 145],
+    "noCollision: areaAway": [293, 401],
+    "noCollision: insideBraking": [2, 3, 6, 10, 11, 15, 18, 19, 21, 22],
+    "noCollision: stopUnheard": [89, 192, 798],
+    "noCollision: unseenUnheard": [429, 438, 468, 632, 687, 772, 906],
+    "noOverrun: lateBraking": [1, 4, 7, 8, 14, 15, 16, 18, 19, 21],
+    "timetableRecovers: overran": [1, 4, 7, 8, 14, 16, 23, 25, 28, 41],
+    "timetableRecovers: stopOutlasting": [249, 266, 268, 388, 432, 480, 586, 703, 802, 905],
+    "timetableRecovers: stoppedForGood": [2, 3, 6, 10, 11, 15, 18, 19, 21, 22],
+    "timetableRecovers: stranded": [26, 79, 106, 483, 516, 689, 875, 989],
+    "timetableRecovers: suspectOutlasting": [5, 12, 13, 34, 38, 51, 52, 58, 70, 76]
+  },
+  "lies": {
+    "trackCircuitClear": {
+      "drawn": 3248,
+      "hid": 1399,
+      "noticed": 1336,
+      "beyond": {
+        "unseenUnheard": 63
+      },
+      "unnoticed": 0,
+      "underNodeFault": 360
+    }
+  },
+  "liesUnderNodeFaults": 298,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

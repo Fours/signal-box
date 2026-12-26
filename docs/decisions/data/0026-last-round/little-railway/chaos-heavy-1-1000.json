@@ -1,0 +1,65 @@
+{
+  "version": "78cf50a",
+  "mode": "chaos",
+  "mix": "heavy",
+  "railway": "little-railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 117576,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 84841,
+  "violated": {},
+  "failed": 0,
+  "expected": 868,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 160,
+    "noCollision: alreadyOccupied": 61,
+    "noCollision: insideBraking": 387,
+    "noCollision: lateBraking": 1,
+    "noCollision: stopUnheard": 4,
+    "noCollision: unseenUnheard": 20,
+    "noOverrun: lateBraking": 321,
+    "timetableRecovers: overran": 217,
+    "timetableRecovers: stopOutlasting": 14,
+    "timetableRecovers: stoppedForGood": 449,
+    "timetableRecovers: stranded": 21,
+    "timetableRecovers: suspectOutlasting": 124
+  },
+  "expectedSeeds": {
+    "liesNoticed: unseenUnheard": [8, 16, 30, 38, 42, 45, 49, 50, 51, 52],
+    "noCollision: alreadyOccupied": [4, 13, 20, 52, 102, 116, 131, 145, 169, 174],
+    "noCollision: insideBraking": [1, 4, 6, 14, 15, 16, 18, 19, 22, 27],
+    "noCollision: lateBraking": [870],
+    "noCollision: stopUnheard": [21, 326, 559, 709],
+    "noCollision: unseenUnheard": [79, 115, 119, 127, 198, 297, 444, 505, 582, 599],
+    "noOverrun: lateBraking": [2, 5, 8, 11, 24, 25, 28, 31, 36, 37],
+    "timetableRecovers: overran": [2, 5, 8, 11, 25, 28, 31, 36, 37, 39],
+    "timetableRecovers: stopOutlasting": [10, 128, 200, 214, 371, 377, 386, 397, 548, 693],
+    "timetableRecovers: stoppedForGood": [1, 4, 6, 13, 14, 15, 16, 18, 19, 20],
+    "timetableRecovers: stranded": [7, 67, 142, 175, 185, 274, 284, 569, 603, 608],
+    "timetableRecovers: suspectOutlasting": [10, 17, 33, 57, 61, 78, 80, 86, 89, 92]
+  },
+  "lies": {
+    "trackCircuitClear": {
+      "drawn": 3777,
+      "hid": 1647,
+      "noticed": 1477,
+      "beyond": {
+        "unseenUnheard": 170
+      },
+      "unnoticed": 0,
+      "underNodeFault": 1032
+    }
+  },
+  "liesUnderNodeFaults": 653,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

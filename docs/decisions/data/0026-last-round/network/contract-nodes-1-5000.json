@@ -1,0 +1,41 @@
+{
+  "version": "78cf50a",
+  "mode": "contract",
+  "mix": "nodes",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 1693274,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 193089,
+  "violated": {},
+  "failed": 0,
+  "expected": 1116,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "noOverrun: lateBraking": 917,
+    "noRoutesLeftLocked: suspectOutlasting": 28,
+    "timetableRecovers: overran": 857,
+    "timetableRecovers: stopOutlasting": 32,
+    "timetableRecovers: stranded": 54,
+    "timetableRecovers: suspectOutlasting": 118
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [11, 17, 19, 24, 25, 30, 38, 44, 45, 46],
+    "noRoutesLeftLocked: suspectOutlasting": [165, 192, 242, 619, 723, 846, 1133, 1368, 1424, 1466],
+    "timetableRecovers: overran": [11, 17, 19, 25, 30, 45, 46, 50, 71, 77],
+    "timetableRecovers: stopOutlasting": [191, 198, 471, 604, 687, 848, 983, 1023, 1287, 1444],
+    "timetableRecovers: stranded": [142, 245, 246, 251, 292, 301, 321, 351, 477, 551],
+    "timetableRecovers: suspectOutlasting": [1, 33, 78, 138, 190, 191, 198, 205, 296, 313]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

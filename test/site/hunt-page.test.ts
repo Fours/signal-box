@@ -1,13 +1,16 @@
 // Milestone 4, T9: the /hunt/ page, written by hand, checked against what the hunt recorded. Every
 // recorded run the site serves has one entry and one "Watch it", at 16×, and each entry's seed, network
-// mode, invariant and shrunk plan are its run's own. The last round's numbers are its summaries.
+// mode, invariant and shrunk plan are its run's own.
 // The line offered to paste is the one the deployed code can't pass, u2 braking late by twice the
 // shortest overlap (T4), and the site's own replayer stops it at the overrun.
 //
 // Milestone 5, T9: "Wrong-side failures", the same way. Each lie of the baseline has its run on
 // milestone 4's code and its run again on the fixed code, which breaks nothing. Each limit has a
 // run whose own violation the site's invariants mark as that limit, and the one no seed drew is
-// said to be made by hand. The last round's numbers and its lies are its summaries.
+// said to be made by hand.
+//
+// Milestone 7, T8: the last round, on both railways, in place of milestone 4's and 5's. Its numbers and
+// its lies are its summaries', which are all of one commit, and none of them failed.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { allRuns, checkedRuns } from '../../site/recorded-runs.js';
@@ -55,6 +58,35 @@ function served() {
     };
     return { ...entry, line: readLine(run.line), message: run.message, reproduced: run.reproduced };
   });
+}
+
+/** The hunt's mixes. */
+const MIXES = ['all', 'nodes', 'network', 'railway', 'heavy', 'lies'];
+
+/** What the page's tables take from a hunt's summary. */
+interface Summary {
+  version: string;
+  mode: string;
+  mix: string;
+  railway?: string;
+  seeds: { from: number; to: number };
+  ran: number;
+  faults: number;
+  failed: number;
+  expected: number;
+  ms: number;
+  checkedTwice: number;
+  nondeterministic: unknown[];
+  lies: Record<
+    string,
+    {
+      drawn: number;
+      hid: number;
+      noticed: number;
+      beyond: Record<string, number>;
+      unnoticed: number;
+    }
+  >;
 }
 
 /** The names of the runs in one of milestone 5's folders. */
@@ -141,123 +173,96 @@ describe('the hunt page', () => {
     }
   });
 
-  it("shows the last round's numbers, from its summaries", () => {
-    const folder = at('docs/decisions/data/0021-t8/round-2-again/');
-    const files = readdirSync(folder).filter((f) => f.endsWith('.json'));
-    expect(files).toHaveLength(10);
-    const total = { ran: 0, faults: 0, failed: 0, expected: 0, ms: 0 };
-    const n = (x: number) => x.toLocaleString('en-US');
-    const row = (cells: string) => [...cells.matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
-    for (const file of files) {
-      const s = JSON.parse(readFileSync(new URL(file, folder), 'utf8')) as {
-        mode: string;
-        mix: string;
-        ran: number;
-        faults: number;
-        failed: number;
-        expected: number;
-        ms: number;
-      };
-      for (const key of Object.keys(total) as (keyof typeof total)[]) total[key] += s[key];
-      const tr = new RegExp(`<tr data-summary="${s.mode}-${s.mix}">([\\s\\S]*?)</tr>`).exec(page);
-      expect(row(tr?.[1] ?? ''), file).toEqual([
-        s.mix,
-        s.mode,
-        n(s.ran),
-        n(s.faults),
-        n(s.failed),
-        n(s.expected),
-        (s.ms / 3_600_000).toFixed(1),
-      ]);
-    }
-    const foot = /<tfoot>([\s\S]*?)<\/tfoot>/.exec(page)?.[1] ?? '';
-    expect(row(foot).slice(2)).toEqual([
-      n(total.ran),
-      n(total.faults),
-      '0',
-      n(total.expected),
-      (total.ms / 3_600_000).toFixed(1),
-    ]);
-    expect(total.failed).toBe(0);
-  });
-
-  it("shows milestone 5's last round, and its lies, from its summaries", () => {
-    const folder = at('docs/decisions/data/0026-t8/last-2/');
-    const files = readdirSync(folder).filter((f) => f.endsWith('.json'));
-    expect(files).toHaveLength(12);
-    const total = { ran: 0, faults: 0, failed: 0, expected: 0, ms: 0 };
-    const lies: Record<string, number[]> = {};
+  describe("the last round's numbers, from its summaries", () => {
+    const rounds = [
+      { railway: 'network', seeds: 5_000 },
+      { railway: 'little-railway', seeds: 1_000 },
+    ].map(({ railway, seeds }) => {
+      const folder = at(`docs/decisions/data/0026-last-round/${railway}/`);
+      const summaries = readdirSync(folder)
+        .filter((f) => f.endsWith('.json'))
+        .map((f) => JSON.parse(readFileSync(new URL(f, folder), 'utf8')) as Summary);
+      return { railway, seeds, summaries };
+    });
     const n = (x: number) => x.toLocaleString('en-US');
     const row = (cells: string) =>
       [...cells.matchAll(/<td>(.*?)<\/td>/g)].map((m) => text(m[1] ?? ''));
-    for (const file of files) {
-      const s = JSON.parse(readFileSync(new URL(file, folder), 'utf8')) as {
-        mode: string;
-        mix: string;
-        ran: number;
-        faults: number;
-        failed: number;
-        expected: number;
-        ms: number;
-        lies: Record<
-          string,
-          {
-            drawn: number;
-            hid: number;
-            noticed: number;
-            beyond: Record<string, number>;
-            unnoticed: number;
-          }
-        >;
-      };
-      for (const key of Object.keys(total) as (keyof typeof total)[]) total[key] += s[key];
-      for (const [kind, t] of Object.entries(s.lies)) {
-        const beyond = Object.values(t.beyond).reduce((a, b) => a + b, 0);
-        const was = lies[kind] ?? [0, 0, 0, 0, 0];
-        lies[kind] = [t.drawn, t.hid, t.noticed, beyond, t.unnoticed].map(
-          (x, i) => x + (was[i] ?? 0),
-        );
+
+    it('is every mix in both modes on both railways, at one commit, with nothing failed', () => {
+      const versions = new Set<string>();
+      for (const { railway, seeds, summaries } of rounds) {
+        const drawn = summaries.map((s) => `${s.mode} ${s.mix}`).sort();
+        const every = MIXES.flatMap((mix) => [`chaos ${mix}`, `contract ${mix}`]).sort();
+        expect(drawn, railway).toEqual(every);
+        for (const s of summaries) {
+          const which = `${railway} ${s.mode} ${s.mix}`;
+          versions.add(s.version);
+          expect(s.railway ?? 'network', which).toBe(railway);
+          expect(s.seeds, which).toEqual({ from: 1, to: seeds });
+          expect(s, which).toMatchObject({ ran: seeds, failed: 0, violated: {}, failingSeeds: [] });
+          expect(s.nondeterministic, which).toEqual([]);
+          expect(s.checkedTwice, which).toBeGreaterThan(0);
+        }
       }
-      const tr = new RegExp(`<tr data-summary-5="${s.mode}-${s.mix}">([\\s\\S]*?)</tr>`).exec(page);
-      expect(row(tr?.[1] ?? ''), file).toEqual([
-        s.mix,
-        s.mode,
-        n(s.ran),
-        n(s.faults),
-        n(s.failed),
-        n(s.expected),
-        (s.ms / 3_600_000).toFixed(1),
-      ]);
-    }
-    const table = /<table data-round="5">([\s\S]*?)<\/table>/.exec(page)?.[1] ?? '';
-    const foot = /<tfoot>([\s\S]*?)<\/tfoot>/.exec(table)?.[1] ?? '';
-    expect(row(foot).slice(2)).toEqual([
-      n(total.ran),
-      n(total.faults),
-      n(total.failed),
-      n(total.expected),
-      (total.ms / 3_600_000).toFixed(1),
-    ]);
-    // The one failing seed was Troupe's to mark, and Troupe 1.9.0 marks it: its run again.
-    expect(total.failed).toBe(1);
-    const again = JSON.parse(
-      readFileSync(
-        at('docs/decisions/data/0026-t8/troupe-1.9.0/contract-heavy-1-5000.json'),
-        'utf8',
-      ),
-    ) as { failed: number; runs: number };
-    expect(again).toMatchObject({ failed: 0, runs: 5_005 });
-    expect(Object.keys(lies).sort()).toEqual([
-      'axleCounterClear',
-      'detectionBypassed',
-      'detectionStuck',
-      'trackCircuitClear',
-    ]);
-    for (const [kind, counts] of Object.entries(lies)) {
-      const tr = new RegExp(`<tr data-lie="${kind}">([\\s\\S]*?)</tr>`).exec(page);
-      expect(row(tr?.[1] ?? ''), kind).toEqual([kind, ...counts.map(n)]);
-      expect(counts[4], kind).toBe(0);
-    }
+      // A name with `+changes` would be a tree nobody could check out.
+      expect([...versions]).toEqual([expect.stringMatching(/^[0-9a-f]{7}$/)]);
+    });
+
+    it("shows each mix's and mode's, and their totals", () => {
+      for (const { railway, summaries } of rounds) {
+        const time = (ms: number) =>
+          railway === 'network' ? (ms / 3_600_000).toFixed(1) : `${(ms / 60_000).toFixed(0)} min`;
+        const total = { ran: 0, faults: 0, failed: 0, expected: 0, ms: 0 };
+        for (const s of summaries) {
+          for (const key of Object.keys(total) as (keyof typeof total)[]) total[key] += s[key];
+          const id = `${railway}-${s.mode}-${s.mix}`;
+          const tr = new RegExp(`<tr data-summary="${id}">([\\s\\S]*?)</tr>`).exec(page);
+          expect(row(tr?.[1] ?? ''), id).toEqual([
+            s.mix,
+            s.mode,
+            n(s.ran),
+            n(s.faults),
+            n(s.failed),
+            n(s.expected),
+            time(s.ms),
+          ]);
+        }
+        const table = new RegExp(`<table data-round="${railway}">([\\s\\S]*?)</table>`).exec(page);
+        const foot = /<tfoot>([\s\S]*?)<\/tfoot>/.exec(table?.[1] ?? '')?.[1] ?? '';
+        expect(row(foot).slice(2), railway).toEqual([
+          n(total.ran),
+          n(total.faults),
+          n(total.failed),
+          n(total.expected),
+          time(total.ms),
+        ]);
+      }
+      const ran = rounds.flatMap((r) => r.summaries).reduce((sum, s) => sum + s.ran, 0);
+      expect(page).toContain(`The last round: ${n(ran)} seeds, no violations</h2>`);
+    });
+
+    it('shows what became of each kind of lie, none of them unnoticed', () => {
+      const shown = [...page.matchAll(/<tr data-lie="([^"]+)">([\s\S]*?)<\/tr>/g)];
+      const counted: string[] = [];
+      for (const { railway, summaries } of rounds) {
+        const lies: Record<string, number[]> = {};
+        for (const [kind, t] of summaries.flatMap((s) => Object.entries(s.lies))) {
+          const beyond = Object.values(t.beyond).reduce((a, b) => a + b, 0);
+          const was = lies[kind] ?? [0, 0, 0, 0, 0];
+          lies[kind] = [t.drawn, t.hid, t.noticed, beyond, t.unnoticed].map(
+            (x, i) => x + (was[i] ?? 0),
+          );
+        }
+        for (const [kind, counts] of Object.entries(lies)) {
+          const id = `${railway}-${kind}`;
+          counted.push(id);
+          const cells = row(shown.find((m) => m[1] === id)?.[2] ?? '');
+          expect([cells[0], ...cells.slice(2)], id).toEqual([kind, ...counts.map(n)]);
+          expect(counts[4], id).toBe(0);
+        }
+      }
+      expect(shown.map((m) => m[1]).sort()).toEqual(counted.sort());
+    });
   });
 });
 

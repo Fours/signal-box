@@ -1,0 +1,151 @@
+{
+  "version": "78cf50a",
+  "mode": "contract",
+  "mix": "lies",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 150,
+  "runs": 295,
+  "ms": 235790,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 4222,
+  "violated": {
+    "liesNoticed": 1
+  },
+  "failed": 1,
+  "expected": 82,
+  "checkedTwice": 0,
+  "expectedBy": {
+    "noCollision: alreadyOccupied": 6,
+    "noCollision: insideBraking": 10,
+    "noOverrun: lateBraking": 17,
+    "noPointsUnderTrain: onMovingPoints": 1,
+    "timetableRecovers: correspondenceOutlasting": 35,
+    "timetableRecovers: overran": 15,
+    "timetableRecovers: stopOutlasting": 17,
+    "timetableRecovers: stoppedForGood": 11,
+    "timetableRecovers: stranded": 8,
+    "timetableRecovers: suspectOutlasting": 20
+  },
+  "expectedSeeds": {
+    "noCollision: alreadyOccupied": [33, 48, 52, 95, 130, 137],
+    "noCollision: insideBraking": [8, 12, 22, 34, 43, 49, 57, 90, 99, 126],
+    "noOverrun: lateBraking": [4, 11, 25, 31, 33, 40, 60, 64, 67, 83],
+    "noPointsUnderTrain: onMovingPoints": [19],
+    "timetableRecovers: correspondenceOutlasting": [3, 9, 10, 23, 27, 28, 30, 37, 39, 46],
+    "timetableRecovers: overran": [4, 11, 25, 31, 33, 40, 60, 64, 67, 83],
+    "timetableRecovers: stopOutlasting": [1, 9, 15, 46, 54, 68, 71, 76, 85, 93],
+    "timetableRecovers: stoppedForGood": [8, 22, 43, 48, 49, 52, 57, 90, 99, 126],
+    "timetableRecovers: stranded": [45, 55, 97, 110, 111, 132, 136, 139],
+    "timetableRecovers: suspectOutlasting": [1, 3, 9, 15, 30, 37, 46, 54, 68, 76]
+  },
+  "lies": {
+    "axleCounterClear": {
+      "drawn": 263,
+      "hid": 53,
+      "noticed": 53,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 12
+    },
+    "detectionBypassed": {
+      "drawn": 300,
+      "hid": 0,
+      "noticed": 0,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 0
+    },
+    "detectionStuck": {
+      "drawn": 218,
+      "hid": 127,
+      "noticed": 127,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 36
+    },
+    "trackCircuitClear": {
+      "drawn": 276,
+      "hid": 51,
+      "noticed": 50,
+      "beyond": {},
+      "unnoticed": 1,
+      "underNodeFault": 4
+    }
+  },
+  "liesUnderNodeFaults": 47,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 137,
+      "invariant": "liesNoticed",
+      "message": "Area terminus didn't notice, 3.0 s on, that T_T6's track circuit read clear over an obstruction",
+      "faults": 33,
+      "shrunkTo": 4,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjoxMzcsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxNjg5Mywid29ybGQiOiJheGxlQ291bnRlckRpc3R1cmJlZCIsIm1zIjo5ODk3MiwiZGF0YSI6eyJzZWN0aW9uIjoiTF9UOSJ9fSx7ImF0IjoxMTkyNTIsInBhcnRpdGlvbiI6W1sibm9kZS0xIl0sWyJub2RlLTIiLCJub2RlLTMiLCJwbGFudCJdXSwibXMiOjM3Nzh9LHsiYXQiOjEyMzkzNiwid29ybGQiOiJvYnN0cnVjdGlvbiIsIm1zIjo2NTY3MSwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UNiIsIm9mZnNldCI6MzJ9fSx7ImF0IjoxMzYzMDksIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6ODQ1NDUsImRhdGEiOnsic2VjdGlvbiI6IlRfVDYifX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSB0ZXJtaW51cyBkaWRuJ3Qgbm90aWNlLCAzLjAgcyBvbiwgdGhhdCBUX1Q2J3MgdHJhY2sgY2lyY3VpdCByZWFkIGNsZWFyIG92ZXIgYW4gb2JzdHJ1Y3Rpb24ifSwic2NlbmFyaW9WZXJzaW9uIjoiNzhjZjUwYStwbGFudGVkPW5vLXNlcXVlbmNlLWNoZWNrIiwidmVyc2lvbiI6IjEuOS4wIn0",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 137,
+      "violations": [
+        {
+          "invariant": "liesNoticed",
+          "message": "Area terminus didn't notice, 3.0 s on, that T_T6's track circuit read clear over an obstruction",
+          "time": 139400,
+          "about": {
+            "areas": ["terminus"],
+            "sections": ["T_T6"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noCollision",
+          "message": "The plant recorded train u2 striking the obstruction on T_T6",
+          "time": 156200,
+          "about": {
+            "trains": ["u2"],
+            "sections": ["T_T6"]
+          },
+          "why": "the obstruction on T_T6 appeared as u2 was 4.8 m short of it, inside the 18.1 m the area allows its report to be out by, so the section read occupied by u2 itself",
+          "limit": "alreadyOccupied"
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T6"]
+          },
+          "why": "u2 stands where the plant stopped it for good, struck or derailed, which the safety invariants judge"
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "no-sequence-check",
+    "found": {
+      "seed": 137,
+      "invariant": "liesNoticed",
+      "message": "Area terminus didn't notice, 3.0 s on, that T_T6's track circuit read clear over an obstruction",
+      "faults": 33,
+      "shrunkTo": 4,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjoxMzcsIm1vZGUiOiJjb250cmFjdCIsInBsYW4iOlt7ImF0IjoxNjg5Mywid29ybGQiOiJheGxlQ291bnRlckRpc3R1cmJlZCIsIm1zIjo5ODk3MiwiZGF0YSI6eyJzZWN0aW9uIjoiTF9UOSJ9fSx7ImF0IjoxMTkyNTIsInBhcnRpdGlvbiI6W1sibm9kZS0xIl0sWyJub2RlLTIiLCJub2RlLTMiLCJwbGFudCJdXSwibXMiOjM3Nzh9LHsiYXQiOjEyMzkzNiwid29ybGQiOiJvYnN0cnVjdGlvbiIsIm1zIjo2NTY3MSwiZGF0YSI6eyJzZWN0aW9uIjoiVF9UNiIsIm9mZnNldCI6MzJ9fSx7ImF0IjoxMzYzMDksIndvcmxkIjoidHJhY2tDaXJjdWl0Q2xlYXIiLCJtcyI6ODQ1NDUsImRhdGEiOnsic2VjdGlvbiI6IlRfVDYifX1dLCJ2aW9sYXRpb24iOnsiaW52YXJpYW50IjoibGllc05vdGljZWQiLCJtZXNzYWdlIjoiQXJlYSB0ZXJtaW51cyBkaWRuJ3Qgbm90aWNlLCAzLjAgcyBvbiwgdGhhdCBUX1Q2J3MgdHJhY2sgY2lyY3VpdCByZWFkIGNsZWFyIG92ZXIgYW4gb2JzdHJ1Y3Rpb24ifSwic2NlbmFyaW9WZXJzaW9uIjoiNzhjZjUwYStwbGFudGVkPW5vLXNlcXVlbmNlLWNoZWNrIiwidmVyc2lvbiI6IjEuOS4wIn0",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

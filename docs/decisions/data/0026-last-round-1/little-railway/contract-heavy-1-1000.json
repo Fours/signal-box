@@ -1,0 +1,67 @@
+{
+  "version": "5afc723",
+  "mode": "contract",
+  "mix": "heavy",
+  "railway": "little-railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1010,
+  "ms": 124045,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 80513,
+  "violated": {},
+  "failed": 0,
+  "expected": 906,
+  "checkedTwice": 10,
+  "expectedBy": {
+    "liesNoticed: unseenUnheard": 158,
+    "noCollision: alreadyOccupied": 63,
+    "noCollision: areaAway": 1,
+    "noCollision: insideBraking": 422,
+    "noCollision: lateBraking": 1,
+    "noCollision: stopUnheard": 6,
+    "noCollision: unseenUnheard": 21,
+    "noOverrun: lateBraking": 339,
+    "timetableRecovers: overran": 220,
+    "timetableRecovers: stopOutlasting": 16,
+    "timetableRecovers: stoppedForGood": 477,
+    "timetableRecovers: stranded": 15,
+    "timetableRecovers: suspectOutlasting": 147
+  },
+  "expectedSeeds": {
+    "liesNoticed: unseenUnheard": [8, 13, 17, 20, 33, 36, 39, 41, 42, 60],
+    "noCollision: alreadyOccupied": [4, 71, 80, 97, 124, 131, 135, 136, 139, 145],
+    "noCollision: areaAway": [401],
+    "noCollision: insideBraking": [2, 3, 4, 5, 6, 9, 10, 11, 12, 14],
+    "noCollision: lateBraking": [914],
+    "noCollision: stopUnheard": [248, 348, 487, 497, 675, 756],
+    "noCollision: unseenUnheard": [8, 13, 18, 67, 89, 119, 173, 204, 246, 323],
+    "noOverrun: lateBraking": [3, 4, 7, 11, 16, 17, 21, 23, 24, 26],
+    "timetableRecovers: overran": [7, 16, 17, 21, 23, 33, 34, 36, 42, 45],
+    "timetableRecovers: stopOutlasting": [123, 211, 245, 269, 330, 446, 493, 590, 791, 793],
+    "timetableRecovers: stoppedForGood": [2, 3, 4, 5, 6, 8, 9, 10, 11, 12],
+    "timetableRecovers: stranded": [31, 192, 196, 231, 311, 409, 552, 610, 631, 637],
+    "timetableRecovers: suspectOutlasting": [1, 20, 44, 55, 61, 65, 75, 78, 79, 86]
+  },
+  "lies": {
+    "trackCircuitClear": {
+      "drawn": 3826,
+      "hid": 1683,
+      "noticed": 1503,
+      "beyond": {
+        "unseenUnheard": 180
+      },
+      "unnoticed": 0,
+      "underNodeFault": 1040
+    }
+  },
+  "liesUnderNodeFaults": 658,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": []
+}

@@ -1,0 +1,86 @@
+{
+  "version": "5afc723",
+  "mode": "chaos",
+  "mix": "network",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 1664542,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 176423,
+  "violated": {
+    "timetableRecovers": 3
+  },
+  "failed": 3,
+  "expected": 1111,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "noOverrun: lateBraking": 946,
+    "noRoutesLeftLocked: suspectOutlasting": 4,
+    "timetableRecovers: overran": 882,
+    "timetableRecovers: stopOutlasting": 42,
+    "timetableRecovers: stranded": 51,
+    "timetableRecovers: suspectOutlasting": 105
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [2, 5, 11, 21, 25, 26, 29, 31, 35, 38],
+    "noRoutesLeftLocked: suspectOutlasting": [542, 754, 1066, 4581],
+    "timetableRecovers: overran": [2, 5, 11, 21, 25, 26, 29, 35, 38, 70],
+    "timetableRecovers: stopOutlasting": [48, 115, 349, 575, 651, 843, 895, 1022, 1184, 1188],
+    "timetableRecovers: stranded": [54, 89, 130, 148, 425, 499, 525, 567, 865, 896],
+    "timetableRecovers: suspectOutlasting": [46, 48, 53, 190, 219, 470, 575, 601, 642, 690]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 1303,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 727.3 s to 1147.3 s, 420.0 s after a train last moved the timetable on: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1147300,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T11", "L_T5", "T_T5"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 1550,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 768.0 s to 1188.0 s, 420.0 s after a train last moved the timetable on: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1188000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T11", "L_T5", "T_T5"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3734,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 770.9 s to 1190.9 s, 420.0 s after a train last moved the timetable on: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1190900,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T11", "L_T5", "T_T5"]
+          }
+        }
+      ]
+    }
+  ]
+}

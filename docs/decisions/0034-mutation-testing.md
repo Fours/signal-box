@@ -39,7 +39,7 @@ There are two things that could notice. The unit tests know the rules. The invar
 
 ## Evidence
 
-Proposed until the milestone's last round (T8) has passed on the same code.
+The milestone's last round (T8) has passed, on the code as T8's fixes left it, and both targets were run again on it, at the end of this section.
 
 **Setup:** Apple M5 Pro (18 cores, 24 GiB), macOS (Darwin 25.4.0), Node 26.12.1, Stryker 10.2.0, Vitest 4.1.12, on commit `e1992fa` with T7's own changes. The first runs of the two targets were recorded before any test was added. Every run is from 2026-12-24, and the last of each is a full one, since Stryker's incremental mode keeps an old verdict on code that runs as a module loads.
 
@@ -114,6 +114,21 @@ Some of the tests had holes too. Some in `lies.test.ts` passed on a history that
 **The sound code still passes.** 3,150 runs over every mix, 400 of them on Little Railway, had no violation after the first two fixes, and the one run the third could touch still passes. So does every run the hunt has found a bug in (`test/rehearsal/found.ts`).
 
 **The stricter judge then found bugs the old one had excused** (T8, 2026-12-25). The last round, run on T7's code, failed 13 of the network's 60,000 seeds. Ten were three real bugs, in the interlocking and the dispatcher, and three were causes `causes.ts` didn't know ([0026](0026-the-hunt-for-wrong-side-failures.md)). One bug needed a single failed track circuit to stop the railway for good. At milestone 5's last round, seeds 630 and 1303, which show it, and 1723, which shows another, had stood still in the same way, and each was marked `expected`, as a train that couldn't register until a signaller moved it.
+
+### Again, on the code the last round passed
+
+T8 fixed six bugs and changed what the judge excuses, so all three ran again (2026-12-25 and 26). The rules are as at 97b4144, and the judge as at 78cf50a, where the round passed.
+
+| Target | T7 | T8 | Survivors | Lowest |
+| --- | --- | --- | --- | --- |
+| `rules` | 95.15 | 95.16 | 141 of 2,916 | `release`, 91.18 |
+| `invariants` | 88.33 | 88.46 | 354 of 3,068 | `beyond`, 85.57 |
+
+**`railway` caught 69 of 300, not 89,** on a new draw (`data/0034-railway-t8-last-2026-12-26.json`): 43 by `timetableRecovers`, 23 by `noRoutesLeftLocked` and 3 by `liesNoticed`. 3 stopped and 228 were missed, 110 of them with every journal and plant record the same. None blinded its judge.
+
+- **The draw is harder, not the judge blinder.** T7 drew from the 2,289 mutants the tests noticed before it added any. This draws from 2,775, which adds those only T7's and T8's tests notice. Of the 97 mutants T7 caught or stopped, run again at 74b88b9, 88 were caught, 8 stopped and 1 was missed (`data/0034-railway-t8-t7s-draw-2026-12-25.json`). The one, `trains.ts:351`, had done its harm through `behind-the-next-train`, which was fixed by then.
+- **T8's changes to the judge cost nothing here.** The same draw came out the same, mutant by mutant, before 78cf50a's wider limit and after it. The draw before those, at 74b88b9, is in `data/0034-railway-t8-2026-12-25.json`.
+- **The 228 weren't read one by one,** as T7's 203 were.
 
 ## Consequences
 

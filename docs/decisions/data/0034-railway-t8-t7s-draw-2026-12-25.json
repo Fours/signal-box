@@ -1,0 +1,2064 @@
+{
+  "seed": 1,
+  "pool": 2289,
+  "runs": [
+    "all contract 1",
+    "all chaos 1",
+    "lies contract 1",
+    "lies chaos 1",
+    "all contract 2",
+    "all chaos 2",
+    "lies contract 2",
+    "lies chaos 2",
+    "all contract 3",
+    "all chaos 3",
+    "lies contract 3",
+    "lies chaos 3",
+    "all contract 4",
+    "all chaos 4",
+    "lies contract 4",
+    "lies chaos 4",
+    "all contract 5",
+    "all chaos 5",
+    "lies contract 5",
+    "lies chaos 5"
+  ],
+  "seconds": 259,
+  "mutants": [
+    {
+      "n": 2,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 9,
+        "line": 101
+      },
+      "end": {
+        "column": 38,
+        "line": 101
+      },
+      "original": "train.emergency !== undefined",
+      "replacement": "train.emergency === undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 3,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 9,
+        "line": 112
+      },
+      "end": {
+        "column": 28,
+        "line": 112
+      },
+      "original": "routes.length === 0",
+      "replacement": "routes.length !== 0",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 4,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 149
+      },
+      "end": {
+        "column": 45,
+        "line": 151
+      },
+      "original": "route.entrance === end.signal &&\n        !granted.has(settingKey(route.id, lock.setting)) &&\n        grantable(model, state, route, lock)",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "Its process ended with SIGABRT",
+        "runs": 1
+      }
+    },
+    {
+      "n": 5,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 184
+      },
+      "end": {
+        "column": 12,
+        "line": 184
+      },
+      "original": "taken",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 6,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 43,
+        "line": 186
+      },
+      "end": {
+        "column": 77,
+        "line": 186
+      },
+      "original": "berth.direction === head.direction",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 24,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "CallExpression",
+      "start": {
+        "column": 7,
+        "line": 329
+      },
+      "end": {
+        "column": 26,
+        "line": 329
+      },
+      "original": "events.push(event);",
+      "replacement": ";",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 26,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 11,
+        "line": 343
+      },
+      "end": {
+        "column": 68,
+        "line": 343
+      },
+      "original": "[taken, ...grantEvents(model, model.onEvent(now, taken))]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 31,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 28,
+        "line": 407
+      },
+      "end": {
+        "column": 44,
+        "line": 407
+      },
+      "original": "berth === signal",
+      "replacement": "berth !== signal",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "Its process ended with SIGABRT",
+        "runs": 3
+      }
+    },
+    {
+      "n": 38,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 9,
+        "line": 563
+      },
+      "end": {
+        "column": 38,
+        "line": 563
+      },
+      "original": "standing === 'route' || alone",
+      "replacement": "standing === 'route' && alone",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 39,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 40,
+        "line": 563
+      },
+      "end": {
+        "column": 6,
+        "line": 568
+      },
+      "original": "{\n      return [\n        { type: 'trainStopped', ...at },\n        { type: 'routeReleased', route: route.id, setting: lock.setting },\n      ];\n    }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 40,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 7,
+        "line": 606
+      },
+      "end": {
+        "column": 14,
+        "line": 606
+      },
+      "original": "!inLast",
+      "replacement": "inLast",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 2
+      }
+    },
+    {
+      "n": 41,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 48,
+        "line": 608
+      },
+      "end": {
+        "column": 99,
+        "line": 608
+      },
+      "original": "s === head.section || occupancy(state, s) === false",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 42,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 10,
+        "line": 611
+      },
+      "end": {
+        "column": 92,
+        "line": 611
+      },
+      "original": "lock.phase === 'releasing' && done && stopsAt(model, route) && !lock.overlapLocked",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 44,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 73,
+        "line": 611
+      },
+      "end": {
+        "column": 92,
+        "line": 611
+      },
+      "original": "!lock.overlapLocked",
+      "replacement": "lock.overlapLocked",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 45,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 7,
+        "line": 625
+      },
+      "end": {
+        "column": 25,
+        "line": 625
+      },
+      "original": "t !== report.train",
+      "replacement": "t === report.train",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 46,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 3,
+        "line": 635
+      },
+      "end": {
+        "column": 99,
+        "line": 635
+      },
+      "original": "route.exit !== null || model.layout.joints.some((j) => j.id === route.end && j.buffers === true)",
+      "replacement": "route.exit !== null && model.layout.joints.some(j => j.id === route.end && j.buffers === true)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 47,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 26,
+        "line": 635
+      },
+      "end": {
+        "column": 99,
+        "line": 635
+      },
+      "original": "model.layout.joints.some((j) => j.id === route.end && j.buffers === true)",
+      "replacement": "model.layout.joints.every(j => j.id === route.end && j.buffers === true)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 57,
+      "file": "src/interlocking/authority.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 10,
+        "line": 891
+      },
+      "end": {
+        "column": 5,
+        "line": 899
+      },
+      "original": "train.routes.some((r) => {\n    const lock = state.routes[r.route];\n    return (\n      lock?.setting === r.setting &&\n      lock.overlapLocked &&\n      overlapHeld(model, state, r.route, r.setting) &&\n      model.routes.get(r.route)?.exit === signal\n    );\n  })",
+      "replacement": "train.routes.every(r => {\n  const lock = state.routes[r.route];\n  return lock?.setting === r.setting && lock.overlapLocked && overlapHeld(model, state, r.route, r.setting) && model.routes.get(r.route)?.exit === signal;\n})",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRunThrough",
+        "why": "Train u1 ran through trailing points T_P2",
+        "runs": 1
+      }
+    },
+    {
+      "n": 60,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 59,
+        "line": 32
+      },
+      "end": {
+        "column": 80,
+        "line": 32
+      },
+      "original": "p.detected === 'none'",
+      "replacement": "p.detected !== 'none'",
+      "outcome": {
+        "outcome": "caught",
+        "by": "liesNoticed",
+        "why": "Area terminus didn't notice, 3.0 s on, that points T_P2 read detected normal where they didn't lie",
+        "runs": 11
+      }
+    },
+    {
+      "n": 62,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 96
+      },
+      "end": {
+        "column": 22,
+        "line": 96
+      },
+      "original": "p.thrown === to",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 63,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 11,
+        "line": 102
+      },
+      "end": {
+        "column": 28,
+        "line": 102
+      },
+      "original": "p.detected === to",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 66,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 50,
+        "line": 127
+      },
+      "end": {
+        "column": 4,
+        "line": 131
+      },
+      "original": "{\n    const p = points[id];\n    if (p === undefined || p.thrown === to) continue;\n    points = { ...points, [id]: thrownTo(p, to) };\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 67,
+      "file": "src/interlocking/correspondence.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 28,
+        "line": 129
+      },
+      "end": {
+        "column": 43,
+        "line": 129
+      },
+      "original": "p.thrown === to",
+      "replacement": "p.thrown !== to",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 68,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 40,
+        "line": 58
+      },
+      "end": {
+        "column": 96,
+        "line": 58
+      },
+      "original": "state.sections[section]?.readings?.axleCounter === false",
+      "replacement": "state.sections[section]?.readings?.axleCounter !== false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 69,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 5,
+        "line": 85
+      },
+      "end": {
+        "column": 35,
+        "line": 85
+      },
+      "original": "head.section !== first.section",
+      "replacement": "head.section === first.section",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 2
+      }
+    },
+    {
+      "n": 70,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 87
+      },
+      "end": {
+        "column": 76,
+        "line": 87
+      },
+      "original": "coming || (first !== undefined && behindItsSteps(model, train, head))",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+        "runs": 18
+      }
+    },
+    {
+      "n": 76,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 24,
+        "line": 113
+      },
+      "end": {
+        "column": 57,
+        "line": 113
+      },
+      "original": "(s) => s.section === head.section",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 83,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 11,
+        "line": 172
+      },
+      "end": {
+        "column": 27,
+        "line": 172
+      },
+      "original": "!ids.has(points)",
+      "replacement": "ids.has(points)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 775.5 s to 1195.5 s, 420.0 s after a train last moved the timetable on: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 13
+      }
+    },
+    {
+      "n": 85,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 10,
+        "line": 306
+      },
+      "end": {
+        "column": 96,
+        "line": 306
+      },
+      "original": "train?.emergency !== undefined && report.speed === 0 && report.holds === train.version",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 2
+      }
+    },
+    {
+      "n": 88,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 8,
+        "line": 343
+      },
+      "end": {
+        "column": 49,
+        "line": 344
+      },
+      "original": "a.own ||\n        !model.sections.includes(a.step.section)",
+      "replacement": "a.own && !model.sections.includes(a.step.section)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 2
+      }
+    },
+    {
+      "n": 92,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 41,
+        "line": 389
+      },
+      "end": {
+        "column": 74,
+        "line": 389
+      },
+      "original": "!standingUnderStop(state, report)",
+      "replacement": "standingUnderStop(state, report)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 15
+      }
+    },
+    {
+      "n": 93,
+      "file": "src/interlocking/emergency.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 7,
+        "line": 393
+      },
+      "end": {
+        "column": 52,
+        "line": 393
+      },
+      "original": "!clearAhead(model, state, train, report.head)",
+      "replacement": "clearAhead(model, state, train, report.head)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 2
+      }
+    },
+    {
+      "n": 94,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 133
+      },
+      "end": {
+        "column": 47,
+        "line": 133
+      },
+      "original": "!layout.areas.some((a) => a.id === area)",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "Layout network has no area junction",
+        "runs": 1
+      }
+    },
+    {
+      "n": 96,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 50,
+        "line": 140
+      },
+      "end": {
+        "column": 65,
+        "line": 140
+      },
+      "original": "s.area === area",
+      "replacement": "s.area !== area",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 97,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 50,
+        "line": 140
+      },
+      "end": {
+        "column": 65,
+        "line": 140
+      },
+      "original": "s.area === area",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 99,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 14,
+        "line": 164
+      },
+      "end": {
+        "column": 47,
+        "line": 164
+      },
+      "original": "(s) => sectionArea.get(s.section)",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noOverrun",
+        "why": "Train u1 passed the end of its authority, signal L_S7",
+        "runs": 1
+      }
+    },
+    {
+      "n": 100,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 52,
+        "line": 169
+      },
+      "end": {
+        "column": 76,
+        "line": 169
+      },
+      "original": "([id]) => routes.has(id)",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noOverrun",
+        "why": "Train u1 passed the end of its authority, signal L_S7",
+        "runs": 1
+      }
+    },
+    {
+      "n": 101,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 14,
+        "line": 173
+      },
+      "end": {
+        "column": 27,
+        "line": 173
+      },
+      "original": "into === area",
+      "replacement": "into !== area",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 102,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 32,
+        "line": 183
+      },
+      "end": {
+        "column": 50,
+        "line": 183
+      },
+      "original": "[...points.keys()]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 105,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 26,
+        "line": 235
+      },
+      "end": {
+        "column": 48,
+        "line": 235
+      },
+      "original": "route.overlap !== null",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 113,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 7,
+        "line": 394
+      },
+      "end": {
+        "column": 11,
+        "line": 401
+      },
+      "original": "case 'fringeLocked':\n        return {\n          ...state,\n          fringeLocks: {\n            ...state.fringeLocks,\n            [event.route]: { setting: event.setting, by: event.by },\n          },\n        };",
+      "replacement": "case 'fringeLocked':",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 114,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 26,
+        "line": 412
+      },
+      "end": {
+        "column": 60,
+        "line": 412
+      },
+      "original": "boundary.get(r.route) === event.by",
+      "replacement": "boundary.get(r.route) !== event.by",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 115,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 53,
+        "line": 469
+      },
+      "end": {
+        "column": 72,
+        "line": 469
+      },
+      "original": "v.kind === 'points'",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 119,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 11,
+        "line": 473
+      },
+      "end": {
+        "column": 22,
+        "line": 473
+      },
+      "original": "is !== true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 7
+      }
+    },
+    {
+      "n": 122,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 11,
+        "line": 508
+      },
+      "end": {
+        "column": 96,
+        "line": 508
+      },
+      "original": "over.length > 0 && over.every((t) => blocked(t) || runsAway(before.trains[t], n, id))",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 127,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 10,
+        "line": 514
+      },
+      "end": {
+        "column": 79,
+        "line": 514
+      },
+      "original": "before.entered[n]?.nothing === true && !edges.has(n) && !unwatched(n)",
+      "replacement": "before.entered[n]?.nothing === true && !edges.has(n) || !unwatched(n)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 128,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 10,
+        "line": 517
+      },
+      "end": {
+        "column": 55,
+        "line": 517
+      },
+      "original": "before.entered[n]?.from.includes(id) === true",
+      "replacement": "before.entered[n]?.from.includes(id) !== true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 129,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 10,
+        "line": 517
+      },
+      "end": {
+        "column": 55,
+        "line": 517
+      },
+      "original": "before.entered[n]?.from.includes(id) === true",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 130,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 9,
+        "line": 522
+      },
+      "end": {
+        "column": 81,
+        "line": 522
+      },
+      "original": "(n) => reads(before, n) === true && reads(after, n) === true && !away(n)",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 131,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 37,
+        "line": 522
+      },
+      "end": {
+        "column": 41,
+        "line": 522
+      },
+      "original": "true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 132,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 65,
+        "line": 522
+      },
+      "end": {
+        "column": 69,
+        "line": 522
+      },
+      "original": "true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 135,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ObjectLiteral",
+      "start": {
+        "column": 17,
+        "line": 530
+      },
+      "end": {
+        "column": 63,
+        "line": 530
+      },
+      "original": "{ ...entered, [id]: { train, from, nothing } }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 138,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 22,
+        "line": 617
+      },
+      "end": {
+        "column": 37,
+        "line": 617
+      },
+      "original": "s.section === n",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 139,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 11,
+        "line": 654
+      },
+      "end": {
+        "column": 29,
+        "line": 654
+      },
+      "original": "id !== event.route",
+      "replacement": "id === event.route",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "Its process ended with SIGABRT",
+        "runs": 1
+      }
+    },
+    {
+      "n": 140,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 11,
+        "line": 665
+      },
+      "end": {
+        "column": 35,
+        "line": 665
+      },
+      "original": "lock.phase === 'cleared'",
+      "replacement": "lock.phase !== 'cleared'",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 141,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ObjectLiteral",
+      "start": {
+        "column": 21,
+        "line": 666
+      },
+      "end": {
+        "column": 76,
+        "line": 666
+      },
+      "original": "{ ...routesNow, [id]: { ...lock, phase: 'releasing' } }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 2
+      }
+    },
+    {
+      "n": 142,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 12,
+        "line": 669
+      },
+      "end": {
+        "column": 38,
+        "line": 669
+      },
+      "original": "routesNow === state.routes",
+      "replacement": "routesNow !== state.routes",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 143,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 10,
+        "line": 699
+      },
+      "end": {
+        "column": 96,
+        "line": 699
+      },
+      "original": "link.points === undefined || detection(state, link.points.id) === link.points.position",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 144,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "CallExpression",
+      "start": {
+        "column": 5,
+        "line": 764
+      },
+      "end": {
+        "column": 28,
+        "line": 764
+      },
+      "original": "links.set(s.id, found);",
+      "replacement": ";",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S7-J_S8 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 150,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "StringLiteral",
+      "start": {
+        "column": 3,
+        "line": 828
+      },
+      "end": {
+        "column": 17,
+        "line": 828
+      },
+      "original": "'fringeLocked'",
+      "replacement": "\"\"",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 151,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 68,
+        "line": 840
+      },
+      "end": {
+        "column": 77,
+        "line": 840
+      },
+      "original": "k !== key",
+      "replacement": "k === key",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area single held the overlap of J_S2-L_S7 locked, for no working still running",
+        "runs": 1
+      }
+    },
+    {
+      "n": 152,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 10,
+        "line": 849
+      },
+      "end": {
+        "column": 69,
+        "line": 849
+      },
+      "original": "!model.boundary.has(id) || state.fringeHeld[id] === setting",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 155,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 7,
+        "line": 971
+      },
+      "end": {
+        "column": 37,
+        "line": 971
+      },
+      "original": "state.routes[id] === undefined",
+      "replacement": "state.routes[id] !== undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+        "runs": 14
+      }
+    },
+    {
+      "n": 156,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 25,
+        "line": 987
+      },
+      "end": {
+        "column": 58,
+        "line": 987
+      },
+      "original": "detection(state, id) === position",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 157,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 32,
+        "line": 990
+      },
+      "end": {
+        "column": 68,
+        "line": 990
+      },
+      "original": "(s) => occupancy(state, s) === false",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 158,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 39,
+        "line": 990
+      },
+      "end": {
+        "column": 68,
+        "line": 990
+      },
+      "original": "occupancy(state, s) === false",
+      "replacement": "occupancy(state, s) !== false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 159,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 39,
+        "line": 990
+      },
+      "end": {
+        "column": 68,
+        "line": 990
+      },
+      "original": "occupancy(state, s) === false",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 160,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 9,
+        "line": 1005
+      },
+      "end": {
+        "column": 50,
+        "line": 1006
+      },
+      "original": "lock.phase === 'set' &&\n        routeIsClear(state, route, model.planted)",
+      "replacement": "lock.phase === 'set' || routeIsClear(state, route, model.planted)",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "A run hadn't ended after 90 s",
+        "runs": 1
+      }
+    },
+    {
+      "n": 161,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "LogicalOperator",
+      "start": {
+        "column": 11,
+        "line": 1052
+      },
+      "end": {
+        "column": 54,
+        "line": 1052
+      },
+      "original": "lies || occupancy(state, section) === false",
+      "replacement": "lies && occupancy(state, section) === false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 162,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 49,
+        "line": 1052
+      },
+      "end": {
+        "column": 54,
+        "line": 1052
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 168,
+      "file": "src/interlocking/fold.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 46,
+        "line": 1110
+      },
+      "end": {
+        "column": 50,
+        "line": 1110
+      },
+      "original": "true",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 175,
+      "file": "src/interlocking/fringe.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 39,
+        "line": 60
+      },
+      "end": {
+        "column": 75,
+        "line": 60
+      },
+      "original": "model.incoming.get(r.route) === from",
+      "replacement": "false",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 176,
+      "file": "src/interlocking/fringe.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 47,
+        "line": 63
+      },
+      "end": {
+        "column": 4,
+        "line": 66
+      },
+      "original": "{\n    events.push(event);\n    now = model.onEvent(now, event);\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 177,
+      "file": "src/interlocking/fringe.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 14,
+        "line": 78
+      },
+      "end": {
+        "column": 77,
+        "line": 78
+      },
+      "original": "now.routes[r] !== undefined || now.fringeLocks[r] !== undefined",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 178,
+      "file": "src/interlocking/fringe.ts",
+      "mutator": "ArrowFunction",
+      "start": {
+        "column": 13,
+        "line": 84
+      },
+      "end": {
+        "column": 43,
+        "line": 84
+      },
+      "original": "([, lock]) => lock.by === from",
+      "replacement": "() => undefined",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 182,
+      "file": "src/interlocking/release.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 65,
+        "line": 15
+      },
+      "end": {
+        "column": 89,
+        "line": 15
+      },
+      "original": "lock.phase !== 'cleared'",
+      "replacement": "lock.phase === 'cleared'",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S10-J_S8 approachLocked, for no working still running",
+        "runs": 1
+      }
+    },
+    {
+      "n": 183,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 9,
+        "line": 68
+      },
+      "end": {
+        "column": 33,
+        "line": 68
+      },
+      "original": "lock.locked.length === 0",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noUnsafeAuthority",
+        "why": "Train u1's cab shows authority to joint T_J6 across points T_P1, which are moving",
+        "runs": 1
+      }
+    },
+    {
+      "n": 186,
+      "file": "src/interlocking/release.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 11,
+        "line": 102
+      },
+      "end": {
+        "column": 91,
+        "line": 102
+      },
+      "original": "occupancy(state, section) === false && !ahead.some((s) => s.section === section)",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+        "runs": 14
+      }
+    },
+    {
+      "n": 191,
+      "file": "src/interlocking/release.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 56,
+        "line": 151
+      },
+      "end": {
+        "column": 61,
+        "line": 151
+      },
+      "original": "false",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 197,
+      "file": "src/interlocking/release.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 26,
+        "line": 220
+      },
+      "end": {
+        "column": 67,
+        "line": 220
+      },
+      "original": "authority.steps.slice(0, Math.max(at, 0))",
+      "replacement": "authority.steps",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 2
+      }
+    },
+    {
+      "n": 205,
+      "file": "src/interlocking/release.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 14,
+        "line": 360
+      },
+      "end": {
+        "column": 41,
+        "line": 360
+      },
+      "original": "!lock.locked.includes(last)",
+      "replacement": "lock.locked.includes(last)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S2-L_S7 releasing, for no working still running",
+        "runs": 2
+      }
+    },
+    {
+      "n": 221,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 5,
+        "line": 204
+      },
+      "end": {
+        "column": 7,
+        "line": 208
+      },
+      "original": "trains.length > 0 &&\n    trains.every((t) => {\n      const own = seen.lengths.get(t);\n      return own !== undefined && ran < length + own;\n    })",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
+        "runs": 11
+      }
+    },
+    {
+      "n": 222,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ArithmeticOperator",
+      "start": {
+        "column": 29,
+        "line": 229
+      },
+      "end": {
+        "column": 62,
+        "line": 229
+      },
+      "original": "past + (report.reach ?? Infinity)",
+      "replacement": "past - (report.reach ?? Infinity)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
+        "runs": 11
+      }
+    },
+    {
+      "n": 223,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 29,
+        "line": 229
+      },
+      "end": {
+        "column": 78,
+        "line": 229
+      },
+      "original": "past + (report.reach ?? Infinity) < report.length",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
+        "runs": 11
+      }
+    },
+    {
+      "n": 224,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 37,
+        "line": 230
+      },
+      "end": {
+        "column": 59,
+        "line": 230
+      },
+      "original": "report.ageMs > slackMs",
+      "replacement": "report.ageMs <= slackMs",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
+        "runs": 11
+      }
+    },
+    {
+      "n": 230,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 47,
+        "line": 434
+      },
+      "end": {
+        "column": 4,
+        "line": 445
+      },
+      "original": "{\n    const joint = rear;\n    const back = (model.links.get(section) ?? []).filter(\n      (l) => l.joint === joint && passable(state, l),\n    );\n    track = back.length === 1 ? trackOf(model, back[0]?.to ?? '') : undefined;\n    if (track === undefined) break;\n    section = back[0]?.to ?? section;\n    on.add(section);\n    rear = otherEnd(track.ends, joint);\n    tail -= track.length;\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "A run hadn't ended after 90 s",
+        "runs": 1
+      }
+    },
+    {
+      "n": 235,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BooleanLiteral",
+      "start": {
+        "column": 7,
+        "line": 513
+      },
+      "end": {
+        "column": 68,
+        "line": 513
+      },
+      "original": "!tooSoonToMoveOn(model, state, section, entry, slackMs, seen)",
+      "replacement": "tooSoonToMoveOn(model, state, section, entry, slackMs, seen)",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S6-J_S7 releasing, for no working still running",
+        "runs": 3
+      }
+    },
+    {
+      "n": 244,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 20,
+        "line": 619
+      },
+      "end": {
+        "column": 77,
+        "line": 619
+      },
+      "original": "model.sections.filter((s) => wentClear(before, after, s))",
+      "replacement": "model.sections",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, b2, u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 1
+      }
+    },
+    {
+      "n": 271,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 8,
+        "line": 999
+      },
+      "end": {
+        "column": 31,
+        "line": 999
+      },
+      "original": "r.trackCircuit === true",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 15
+      }
+    },
+    {
+      "n": 273,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 36,
+        "line": 1000
+      },
+      "end": {
+        "column": 58,
+        "line": 1000
+      },
+      "original": "r.axleCounter === true",
+      "replacement": "r.axleCounter !== true",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 15
+      }
+    },
+    {
+      "n": 274,
+      "file": "src/interlocking/suspicion.ts",
+      "mutator": "BlockStatement",
+      "start": {
+        "column": 39,
+        "line": 1011
+      },
+      "end": {
+        "column": 4,
+        "line": 1016
+      },
+      "original": "{\n    const r = state.sections[s]?.readings;\n    // Planted: resets-without-agreement resets a disturbed counter whatever else the area knows.\n    if (model.planted === 'resets-without-agreement') return r?.disturbed === true;\n    return r?.disturbed === true && r.trackCircuit === false && state.suspect[s] === undefined;\n  }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+        "runs": 7
+      }
+    },
+    {
+      "n": 275,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 5,
+        "line": 34
+      },
+      "end": {
+        "column": 43,
+        "line": 35
+      },
+      "original": "case 'trainResumed':\n      return resumed(model, state, event);",
+      "replacement": "case 'trainResumed':",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+        "runs": 14
+      }
+    },
+    {
+      "n": 281,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ConditionalExpression",
+      "start": {
+        "column": 35,
+        "line": 158
+      },
+      "end": {
+        "column": 48,
+        "line": 158
+      },
+      "original": "s !== section",
+      "replacement": "true",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "Its process ended with SIGABRT",
+        "runs": 14
+      }
+    },
+    {
+      "n": 284,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ArrayDeclaration",
+      "start": {
+        "column": 12,
+        "line": 186
+      },
+      "end": {
+        "column": 38,
+        "line": 186
+      },
+      "original": "[...train.steps, ...steps]",
+      "replacement": "[]",
+      "outcome": {
+        "outcome": "stopped",
+        "why": "Its process ended with SIGABRT",
+        "runs": 1
+      }
+    },
+    {
+      "n": 295,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "MethodExpression",
+      "start": {
+        "column": 19,
+        "line": 351
+      },
+      "end": {
+        "column": 40,
+        "line": 351
+      },
+      "original": "a.steps.slice(at + 1)",
+      "replacement": "a.steps",
+      "outcome": {
+        "outcome": "missed",
+        "runs": 20,
+        "journalsDiffer": 20,
+        "plantsDiffer": 20,
+        "blinded": [],
+        "excused": {
+          "noOverrun: lateBraking": 1,
+          "timetableRecovers: its own": 4,
+          "noRoutesLeftLocked: its own": 3
+        }
+      }
+    },
+    {
+      "n": 298,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "ObjectLiteral",
+      "start": {
+        "column": 11,
+        "line": 380
+      },
+      "end": {
+        "column": 43,
+        "line": 380
+      },
+      "original": "{ ...state.trains, [id]: train }",
+      "replacement": "{}",
+      "outcome": {
+        "outcome": "caught",
+        "by": "timetableRecovers",
+        "why": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b2, u1, u2, u4 on it reached no call and didn't leave, and b1 due didn't enter",
+        "runs": 1
+      }
+    },
+    {
+      "n": 300,
+      "file": "src/interlocking/trains.ts",
+      "mutator": "EqualityOperator",
+      "start": {
+        "column": 75,
+        "line": 386
+      },
+      "end": {
+        "column": 83,
+        "line": 386
+      },
+      "original": "t !== id",
+      "replacement": "t === id",
+      "outcome": {
+        "outcome": "caught",
+        "by": "noRoutesLeftLocked",
+        "why": "When the run ended, area junction held J_S3-J_S6 releasing, for no working still running",
+        "runs": 1
+      }
+    }
+  ]
+}

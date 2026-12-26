@@ -1,0 +1,70 @@
+{
+  "version": "5afc723",
+  "mode": "chaos",
+  "mix": "railway",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 1597809,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 117035,
+  "violated": {
+    "timetableRecovers": 2
+  },
+  "failed": 2,
+  "expected": 1327,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "noOverrun: lateBraking": 1080,
+    "timetableRecovers: overran": 999,
+    "timetableRecovers: stopOutlasting": 36,
+    "timetableRecovers: stranded": 43,
+    "timetableRecovers: suspectOutlasting": 201
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [1, 3, 4, 5, 8, 10, 11, 13, 24, 27],
+    "timetableRecovers: overran": [1, 3, 4, 5, 8, 10, 11, 13, 24, 27],
+    "timetableRecovers: stopOutlasting": [214, 287, 501, 619, 625, 658, 958, 1441, 1846, 2131],
+    "timetableRecovers: stranded": [115, 230, 371, 379, 933, 942, 1008, 1077, 1105, 1221],
+    "timetableRecovers: suspectOutlasting": [14, 46, 106, 191, 210, 214, 250, 287, 315, 336]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 630,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 743.7 s to 1163.7 s, 420.0 s after a train last moved the timetable on: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1163700,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T11", "L_T5", "T_T5"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3623,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T11", "L_T5", "T_T5"]
+          }
+        }
+      ]
+    }
+  ]
+}

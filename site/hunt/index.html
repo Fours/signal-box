@@ -33,7 +33,8 @@
         collision. Each is fixed, and you can watch each one fail on the signalling panel, from a
         run recorded before its fix. Then the railway was made to lie, and the hunt ran about
         200,000 times more and found 23 more: the <a href="#wrong-side">wrong-side failures</a>,
-        below.
+        below. On the finished code the hunt ran once more, on two railways, and
+        <a href="#numbers">nothing failed</a>.
       </p>
       <p>
         How the hunt works is on the <a href="/how-it-works/#rehearsal">how-it-works page</a>, and
@@ -48,16 +49,17 @@
         the panel and the invariant's words in the log. Drag the timeline to see the rest.
       </p>
 
-      <h2 id="numbers">The last round: 100,000 runs, no violations</h2>
+      <h2 id="numbers">The last round: 72,000 seeds, no violations</h2>
       <p>
-        Each run is twenty minutes of the morning rush: eight trains on three areas, the control
-        system on three nodes, with faults for the first twelve minutes and none after, so the
-        railway has time to get moving again. A seed draws its faults from one of five
-        <strong>mixes</strong>, and runs in one of two network modes. The last round ran seeds 1 to
-        10,000 of every mix in both modes on the fixed code, and no run broke an invariant.
+        The last round ran on the finished code, on both railways, and no run broke an invariant. On
+        the network, each run is twenty minutes of the morning rush: eight trains on three areas,
+        the control system on three nodes, with faults for the first twelve minutes and none after,
+        so the railway has time to get moving again. A seed draws its faults from one of six
+        <strong>mixes</strong>, and runs in one of two network modes. The round ran seeds 1 to 5,000
+        of every mix in both modes.
       </p>
       <div class="numbers">
-        <table>
+        <table data-round="network">
           <thead>
             <tr>
               <th>Mix</th>
@@ -70,106 +72,264 @@
             </tr>
           </thead>
           <tbody>
-            <tr data-summary="contract-all">
+            <tr data-summary="network-contract-all">
               <td>all</td>
               <td>contract</td>
-              <td>10,000</td>
-              <td>461,711</td>
+              <td>5,000</td>
+              <td>230,523</td>
               <td>0</td>
-              <td>1,676</td>
-              <td>1.0</td>
+              <td>973</td>
+              <td>0.5</td>
             </tr>
-            <tr data-summary="chaos-all">
+            <tr data-summary="network-contract-nodes">
+              <td>nodes</td>
+              <td>contract</td>
+              <td>5,000</td>
+              <td>193,089</td>
+              <td>0</td>
+              <td>1,116</td>
+              <td>0.5</td>
+            </tr>
+            <tr data-summary="network-contract-network">
+              <td>network</td>
+              <td>contract</td>
+              <td>5,000</td>
+              <td>158,443</td>
+              <td>0</td>
+              <td>1,179</td>
+              <td>0.5</td>
+            </tr>
+            <tr data-summary="network-contract-railway">
+              <td>railway</td>
+              <td>contract</td>
+              <td>5,000</td>
+              <td>117,035</td>
+              <td>0</td>
+              <td>1,327</td>
+              <td>0.4</td>
+            </tr>
+            <tr data-summary="network-contract-heavy">
+              <td>heavy</td>
+              <td>contract</td>
+              <td>5,000</td>
+              <td>313,366</td>
+              <td>0</td>
+              <td>3,171</td>
+              <td>0.5</td>
+            </tr>
+            <tr data-summary="network-contract-lies">
+              <td>lies</td>
+              <td>contract</td>
+              <td>5,000</td>
+              <td>139,569</td>
+              <td>0</td>
+              <td>2,842</td>
+              <td>0.5</td>
+            </tr>
+            <tr data-summary="network-chaos-all">
               <td>all</td>
               <td>chaos</td>
-              <td>10,000</td>
-              <td>480,681</td>
+              <td>5,000</td>
+              <td>240,037</td>
               <td>0</td>
-              <td>1,519</td>
-              <td>1.0</td>
+              <td>861</td>
+              <td>0.5</td>
             </tr>
-            <tr data-summary="contract-nodes">
-              <td>nodes</td>
-              <td>contract</td>
-              <td>10,000</td>
-              <td>386,984</td>
-              <td>0</td>
-              <td>1,855</td>
-              <td>1.0</td>
-            </tr>
-            <tr data-summary="chaos-nodes">
+            <tr data-summary="network-chaos-nodes">
               <td>nodes</td>
               <td>chaos</td>
-              <td>10,000</td>
-              <td>386,984</td>
+              <td>5,000</td>
+              <td>193,089</td>
               <td>0</td>
-              <td>1,855</td>
-              <td>1.0</td>
+              <td>1,116</td>
+              <td>0.5</td>
             </tr>
-            <tr data-summary="contract-network">
-              <td>network</td>
-              <td>contract</td>
-              <td>10,000</td>
-              <td>317,053</td>
-              <td>0</td>
-              <td>2,144</td>
-              <td>1.0</td>
-            </tr>
-            <tr data-summary="chaos-network">
+            <tr data-summary="network-chaos-network">
               <td>network</td>
               <td>chaos</td>
-              <td>10,000</td>
-              <td>353,819</td>
+              <td>5,000</td>
+              <td>176,423</td>
               <td>0</td>
-              <td>1,958</td>
-              <td>1.0</td>
+              <td>1,116</td>
+              <td>0.5</td>
             </tr>
-            <tr data-summary="contract-railway">
-              <td>railway</td>
-              <td>contract</td>
-              <td>10,000</td>
-              <td>234,054</td>
-              <td>0</td>
-              <td>2,232</td>
-              <td>1.0</td>
-            </tr>
-            <tr data-summary="chaos-railway">
+            <tr data-summary="network-chaos-railway">
               <td>railway</td>
               <td>chaos</td>
-              <td>10,000</td>
-              <td>234,054</td>
+              <td>5,000</td>
+              <td>117,035</td>
               <td>0</td>
-              <td>2,232</td>
-              <td>0.9</td>
+              <td>1,327</td>
+              <td>0.4</td>
             </tr>
-            <tr data-summary="contract-heavy">
-              <td>heavy</td>
-              <td>contract</td>
-              <td>10,000</td>
-              <td>804,812</td>
-              <td>0</td>
-              <td>2,652</td>
-              <td>1.0</td>
-            </tr>
-            <tr data-summary="chaos-heavy">
+            <tr data-summary="network-chaos-heavy">
               <td>heavy</td>
               <td>chaos</td>
-              <td>10,000</td>
-              <td>849,877</td>
+              <td>5,000</td>
+              <td>330,336</td>
               <td>0</td>
-              <td>2,508</td>
-              <td>1.0</td>
+              <td>3,169</td>
+              <td>0.5</td>
+            </tr>
+            <tr data-summary="network-chaos-lies">
+              <td>lies</td>
+              <td>chaos</td>
+              <td>5,000</td>
+              <td>139,569</td>
+              <td>0</td>
+              <td>2,861</td>
+              <td>0.5</td>
             </tr>
           </tbody>
           <tfoot>
             <tr>
               <td>Every mix</td>
               <td>both</td>
-              <td>100,000</td>
-              <td>4,510,029</td>
+              <td>60,000</td>
+              <td>2,348,514</td>
               <td>0</td>
-              <td>20,631</td>
-              <td>9.8</td>
+              <td>21,058</td>
+              <td>5.6</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p>
+        And seeds 1 to 1,000 of each on <strong>Little Railway</strong>, two loops that cross on the
+        level, run by one area:
+      </p>
+      <div class="numbers">
+        <table data-round="little-railway">
+          <thead>
+            <tr>
+              <th>Mix</th>
+              <th>Mode</th>
+              <th>Seeds</th>
+              <th>Faults</th>
+              <th>Violations</th>
+              <th>Expected</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-summary="little-railway-contract-all">
+              <td>all</td>
+              <td>contract</td>
+              <td>1,000</td>
+              <td>50,894</td>
+              <td>0</td>
+              <td>574</td>
+              <td>2 min</td>
+            </tr>
+            <tr data-summary="little-railway-contract-nodes">
+              <td>nodes</td>
+              <td>contract</td>
+              <td>1,000</td>
+              <td>42,938</td>
+              <td>0</td>
+              <td>665</td>
+              <td>2 min</td>
+            </tr>
+            <tr data-summary="little-railway-contract-network">
+              <td>network</td>
+              <td>contract</td>
+              <td>1,000</td>
+              <td>34,752</td>
+              <td>0</td>
+              <td>648</td>
+              <td>2 min</td>
+            </tr>
+            <tr data-summary="little-railway-contract-railway">
+              <td>railway</td>
+              <td>contract</td>
+              <td>1,000</td>
+              <td>23,403</td>
+              <td>0</td>
+              <td>744</td>
+              <td>2 min</td>
+            </tr>
+            <tr data-summary="little-railway-contract-heavy">
+              <td>heavy</td>
+              <td>contract</td>
+              <td>1,000</td>
+              <td>80,513</td>
+              <td>0</td>
+              <td>897</td>
+              <td>2 min</td>
+            </tr>
+            <tr data-summary="little-railway-contract-lies">
+              <td>lies</td>
+              <td>contract</td>
+              <td>1,000</td>
+              <td>31,757</td>
+              <td>0</td>
+              <td>838</td>
+              <td>2 min</td>
+            </tr>
+            <tr data-summary="little-railway-chaos-all">
+              <td>all</td>
+              <td>chaos</td>
+              <td>1,000</td>
+              <td>52,702</td>
+              <td>0</td>
+              <td>558</td>
+              <td>2 min</td>
+            </tr>
+            <tr data-summary="little-railway-chaos-nodes">
+              <td>nodes</td>
+              <td>chaos</td>
+              <td>1,000</td>
+              <td>42,938</td>
+              <td>0</td>
+              <td>665</td>
+              <td>2 min</td>
+            </tr>
+            <tr data-summary="little-railway-chaos-network">
+              <td>network</td>
+              <td>chaos</td>
+              <td>1,000</td>
+              <td>39,402</td>
+              <td>0</td>
+              <td>638</td>
+              <td>2 min</td>
+            </tr>
+            <tr data-summary="little-railway-chaos-railway">
+              <td>railway</td>
+              <td>chaos</td>
+              <td>1,000</td>
+              <td>23,403</td>
+              <td>0</td>
+              <td>744</td>
+              <td>2 min</td>
+            </tr>
+            <tr data-summary="little-railway-chaos-heavy">
+              <td>heavy</td>
+              <td>chaos</td>
+              <td>1,000</td>
+              <td>84,841</td>
+              <td>0</td>
+              <td>868</td>
+              <td>2 min</td>
+            </tr>
+            <tr data-summary="little-railway-chaos-lies">
+              <td>lies</td>
+              <td>chaos</td>
+              <td>1,000</td>
+              <td>31,757</td>
+              <td>0</td>
+              <td>845</td>
+              <td>2 min</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Every mix</td>
+              <td>both</td>
+              <td>12,000</td>
+              <td>539,300</td>
+              <td>0</td>
+              <td>8,684</td>
+              <td>24 min</td>
             </tr>
           </tfoot>
         </table>
@@ -180,31 +340,51 @@
           and the railway's own. <code>nodes</code> kills, pauses and stops nodes, with disk faults.
           <code>network</code> cuts, slows and drops the network. <code>railway</code> draws only
           the railway's own: radios that drop and delay messages, points that stick or lose
-          detection, track circuits that fail, trains that brake late. <code>heavy</code> draws
-          everything at twice the rate, three at once. Every mix but <code>railway</code> draws the
-          railway's own faults too.
+          detection, track circuits that fail, trains that brake late. <code>lies</code> draws
+          <a href="#wrong-side">wrong-side failures</a> and obstructions on the line, with the
+          railway's other faults, and kills, pauses and partitions of the nodes.
+          <code>heavy</code> draws everything at twice the rate, three at once, the lies too. Every
+          mix but <code>railway</code> draws the railway's own faults too.
         </li>
         <li>
           <strong>The modes.</strong> In contract mode the network keeps each connection's messages
           in order. In chaos mode it may reorder them too. Safety has to hold in both.
         </li>
         <li>
-          <strong>Expected</strong> violations are the limits no interlocking can defend against,
-          and the invariants say why: a train braking late overruns its signal by no more than the
-          shortest overlap, a train that overran then waits for a signaller, and a train stranded
-          where no signal can register it waits too.
+          <strong>Expected</strong> counts the seeds with a violation no interlocking could have
+          prevented, each marked with why. About half are a train that braked late and overran its
+          signal by no more than the shortest overlap, then waited for a signaller. Under lies, more
+          are a train stopped for good, points that never read right again, or a train that
+          <a href="#limits">struck an obstruction</a> too close to stop for. Nearly nine in ten of
+          <code>heavy</code>'s seeds on Little Railway have one. In none of them did two trains
+          meet.
         </li>
         <li>
-          <strong>Hours</strong> are wall time on ten worker processes on one laptop. Every
-          thousandth seed ran twice, and gave the same run both times.
+          <strong>Hours</strong> are wall time on twelve worker processes on one laptop, six in all.
+          One seed in a thousand ran twice, one in a hundred on Little Railway, and each gave the
+          same run both times.
         </li>
       </ul>
       <p>
-        It took five rounds to get there. The first sweep, 10,000 seeds of each mix, failed between
-        a fifth and a half of them. Round 1, a thousand seeds of each mix in each mode with the
-        radio storm fixed, failed 3,397 of 10,000 runs. Run again with round 1's fixes, it failed
-        one. Round 2, ten times the size, failed five of 100,000, and run again with those fixed,
-        none. One more round ran on tight timings, to look for orderings the site's timings hide.
+        It took four tries. If a seed fails, it's fixed and the round starts again, and the first
+        three failed 18 runs, then two, then one. They held six bugs, each fixed, and four mistakes
+        in how the hunt judges a run. None of the failures was two trains meeting.
+        <a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0026-the-hunt-for-wrong-side-failures.md"
+          >Decision 0026</a
+        >
+        has each one.
+      </p>
+      <p>
+        Two older rounds came before it. Milestone 4's ran 100,000 seeds of its five mixes, before
+        the railway could lie, and none failed (<a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0021-the-hunt.md"
+          >decision 0021</a
+        >). Milestone 5's ran 60,000 with the lies among them, and one failed, a train's computer on
+        two nodes at once for 6&nbsp;ms, which Troupe has since learned to mark as expected (<a
+          href="https://github.com/Fours/signal-box/blob/main/docs/decisions/0026-the-hunt-for-wrong-side-failures.md"
+          >decision 0026</a
+        >).
       </p>
 
       <h2 id="unsafe">Bugs that let a train go further than it should</h2>
@@ -990,162 +1170,18 @@
         >.
       </p>
       <p>
-        The last round ran seeds 1 to 5,000 of every mix in both modes on the fixed code, the
-        <code>lies</code> mix among them, which draws the lies and obstructions with the railway's
-        other faults, and kills, pauses and partitions of the nodes, since a lie under a restart is
-        what the cross-checks find hardest. <code>heavy</code> draws them too, with everything else.
-        Every violation in it was marked expected, a limit, but one.
+        The <a href="#numbers">last round</a> drew lies in two of its mixes, <code>lies</code> and
+        <code>heavy</code>, with kills, pauses and partitions of the nodes beside them, since a lie
+        under a restart is what the cross-checks find hardest. This is each kind of lie in it: how
+        many hid something, and what became of those. Little Railway has no points and no axle
+        counters, so only its track circuits can lie.
       </p>
       <div class="numbers">
-        <table data-round="5">
-          <thead>
-            <tr>
-              <th>Mix</th>
-              <th>Mode</th>
-              <th>Seeds</th>
-              <th>Faults</th>
-              <th>Violations</th>
-              <th>Expected</th>
-              <th>Hours</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr data-summary-5="contract-all">
-              <td>all</td>
-              <td>contract</td>
-              <td>5,000</td>
-              <td>230,523</td>
-              <td>0</td>
-              <td>1,013</td>
-              <td>0.6</td>
-            </tr>
-            <tr data-summary-5="contract-nodes">
-              <td>nodes</td>
-              <td>contract</td>
-              <td>5,000</td>
-              <td>193,089</td>
-              <td>0</td>
-              <td>1,126</td>
-              <td>0.7</td>
-            </tr>
-            <tr data-summary-5="contract-network">
-              <td>network</td>
-              <td>contract</td>
-              <td>5,000</td>
-              <td>158,443</td>
-              <td>0</td>
-              <td>1,184</td>
-              <td>0.6</td>
-            </tr>
-            <tr data-summary-5="contract-railway">
-              <td>railway</td>
-              <td>contract</td>
-              <td>5,000</td>
-              <td>117,035</td>
-              <td>0</td>
-              <td>1,311</td>
-              <td>0.6</td>
-            </tr>
-            <tr data-summary-5="contract-heavy">
-              <td>heavy</td>
-              <td>contract</td>
-              <td>5,000</td>
-              <td>313,366</td>
-              <td>1</td>
-              <td>3,168</td>
-              <td>0.7</td>
-            </tr>
-            <tr data-summary-5="contract-lies">
-              <td>lies</td>
-              <td>contract</td>
-              <td>5,000</td>
-              <td>139,569</td>
-              <td>0</td>
-              <td>2,806</td>
-              <td>0.7</td>
-            </tr>
-            <tr data-summary-5="chaos-all">
-              <td>all</td>
-              <td>chaos</td>
-              <td>5,000</td>
-              <td>240,037</td>
-              <td>0</td>
-              <td>886</td>
-              <td>0.7</td>
-            </tr>
-            <tr data-summary-5="chaos-nodes">
-              <td>nodes</td>
-              <td>chaos</td>
-              <td>5,000</td>
-              <td>193,089</td>
-              <td>0</td>
-              <td>1,126</td>
-              <td>0.7</td>
-            </tr>
-            <tr data-summary-5="chaos-network">
-              <td>network</td>
-              <td>chaos</td>
-              <td>5,000</td>
-              <td>176,423</td>
-              <td>0</td>
-              <td>1,113</td>
-              <td>0.6</td>
-            </tr>
-            <tr data-summary-5="chaos-railway">
-              <td>railway</td>
-              <td>chaos</td>
-              <td>5,000</td>
-              <td>117,035</td>
-              <td>0</td>
-              <td>1,311</td>
-              <td>0.6</td>
-            </tr>
-            <tr data-summary-5="chaos-heavy">
-              <td>heavy</td>
-              <td>chaos</td>
-              <td>5,000</td>
-              <td>330,336</td>
-              <td>0</td>
-              <td>3,147</td>
-              <td>0.7</td>
-            </tr>
-            <tr data-summary-5="chaos-lies">
-              <td>lies</td>
-              <td>chaos</td>
-              <td>5,000</td>
-              <td>139,569</td>
-              <td>0</td>
-              <td>2,824</td>
-              <td>0.6</td>
-            </tr>
-          </tbody>
-          <tfoot>
-            <tr>
-              <td></td>
-              <td></td>
-              <td>60,000</td>
-              <td>2,348,514</td>
-              <td>1</td>
-              <td>21,015</td>
-              <td>7.8</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <p>
-        The one violation was seed 2886 of <code>heavy</code> in contract mode: a train's computer
-        ran on two nodes at once for 6&nbsp;ms, as a node woke from a pause after its clock had
-        jumped past the lease's margin. That is Troupe's to mark, and Troupe 1.9.0 does, so the same
-        5,005 runs on it broke nothing.
-      </p>
-      <p>
-        And each kind of lie in the last round: how many hid something, and what became of those.
-      </p>
-      <div class="numbers">
-        <table data-lies="5">
+        <table data-lies>
           <thead>
             <tr>
               <th>Lie</th>
+              <th>Railway</th>
               <th>Drawn</th>
               <th>Hid something</th>
               <th>Noticed</th>
@@ -1154,36 +1190,49 @@
             </tr>
           </thead>
           <tbody>
-            <tr data-lie="trackCircuitClear">
+            <tr data-lie="network-trackCircuitClear">
               <td><code>trackCircuitClear</code></td>
+              <td>the network</td>
               <td>41,035</td>
-              <td>7,439</td>
-              <td>7,231</td>
-              <td>208</td>
+              <td>7,421</td>
+              <td>7,214</td>
+              <td>207</td>
               <td>0</td>
             </tr>
-            <tr data-lie="axleCounterClear">
+            <tr data-lie="network-axleCounterClear">
               <td><code>axleCounterClear</code></td>
+              <td>the network</td>
               <td>40,316</td>
-              <td>9,406</td>
-              <td>9,406</td>
+              <td>9,444</td>
+              <td>9,444</td>
               <td>0</td>
               <td>0</td>
             </tr>
-            <tr data-lie="detectionStuck">
+            <tr data-lie="network-detectionStuck">
               <td><code>detectionStuck</code></td>
+              <td>the network</td>
               <td>40,571</td>
-              <td>21,749</td>
-              <td>21,747</td>
-              <td>2</td>
+              <td>21,729</td>
+              <td>21,728</td>
+              <td>1</td>
               <td>0</td>
             </tr>
-            <tr data-lie="detectionBypassed">
+            <tr data-lie="network-detectionBypassed">
               <td><code>detectionBypassed</code></td>
+              <td>the network</td>
               <td>40,716</td>
               <td>44</td>
               <td>43</td>
               <td>1</td>
+              <td>0</td>
+            </tr>
+            <tr data-lie="little-railway-trackCircuitClear">
+              <td><code>trackCircuitClear</code></td>
+              <td>Little Railway</td>
+              <td>14,099</td>
+              <td>6,153</td>
+              <td>5,679</td>
+              <td>474</td>
               <td>0</td>
             </tr>
           </tbody>

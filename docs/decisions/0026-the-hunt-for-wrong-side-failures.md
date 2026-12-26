@@ -174,6 +174,87 @@ Shrinking 34 found one more, fixed with it: a train standing beside the diamond 
 - **The network,** seeds 1 to 100 of each mix in each mode on the same commit, failed none (`network/`).
 - **The planted bugs,** all sixteen hunted again on the network on the same commit (`planted/`): eleven found and five tolerated, the same ones as before, and no limit T1 widened excuses anything. `no-single-line-claim`, found at seed 2, still has one `timetableRecovers` mark the check flags, at seed 7, for a train that overran its authority in the jam the bug makes. It had the same mark before T1, at 0b566f0.
 
+**The last round on the finished code** (milestone 7, T8, 2026-12-26). Milestones 6 and 7 changed the interlocking, the train's computer, the dispatcher, the plant and the judge, so the hunt ran a last round again, on both railways: 5,000 seeds of each mix in each mode on the network, and 1,000 on Little Railway, 72,180 runs with those run twice. If a seed failed, it was fixed and the round started again from seed 1. The fourth passed, at 78cf50a:
+
+| Round | At | Failed | What they held | Data |
+| --- | --- | --- | --- | --- |
+| 1 | 5afc723 | 18 runs, on 13 seeds of the network | Three bugs, and two causes the judge didn't know | `data/0026-last-round-1/` |
+| 2 | 74b88b9 | 2: seed 2517 of `all`, and 725 of chaos `lies` on Little Railway | Three bugs, and a limit stated too narrowly | `data/0026-last-round-2/` |
+| 3 | b157a46 | 1: seed 444 of chaos `heavy` on Little Railway | A limit stated too narrowly | `data/0026-last-round-3/` |
+| **4** | **78cf50a** | **0** | | `data/0026-last-round/` |
+
+None of the 21 failures was two trains meeting, and one was a train striking an obstruction, seed 444's, by a limit. Every seed run twice in all four rounds ran the same.
+
+**The six bugs.** Each has its line in `test/rehearsal/found.ts`, and its run from before the fix in `data/0026-last-round-runs/`:
+
+| Bug | Found by | Seed | Faults, shrunk | What went wrong | Fix | Commit |
+| --- | --- | --- | --- | --- | --- | --- |
+| `behind-the-next-train` | `timetableRecovers` | 630, `railway`, contract (1303, 1550, 1836 and 3734 of `network`, 3623 of `railway` and 3758 of `lies` the same) | 22 to 1 | One track circuit failed under u1, so nothing released behind it, and b1 came onto the section u1 had started from. The junction let a train go past its boundary only with every section of its authority clear, so each train kept the other from moving, for good. | A train that reports itself past its boundary is let go though something stands where it started, if the whole of it fits in the routes it has run through since ([0011](0011-movement-authority-is-a-lease.md)). | 57cddcb |
+| `turned-round-outside` | `timetableRecovers` | 1723, `nodes`, contract | 41 to 12 | u1 was stopped with its head in the platform and its tail still outside. The dispatcher took it for standing at its call and turned it round, which put its head past the signal it was to start from, where nothing can register it. | A train is turned round only once the whole of it is in the platform ([0014](0014-the-dispatcher-is-one-entity-with-a-fixed-id.md)). | 7e3aac8 |
+| `timed-from-the-lie` | `noRoutesLeftLocked` | 2009, `heavy`, chaos (2048 in contract the same) | 69 to 4 | b1 ran into the last section before the edge under a lie. When the lie ended, 13 s on, the junction timed b1's stay from then, so b1 seemed to run off the edge sooner than it could have, and the section stayed suspect for good. | A section suspected as it goes occupied has been occupied for longer than the area knows ([0023](0023-a-section-is-believed-clear-only-when-its-clearing-is-explained.md)). | 74b88b9 |
+| `drive-through-turn` | `noOverrun` | 2517, `all`, contract | 50 to 9 | A cab was told to drive on, and to change ends, within one tick of the plant. It kept the drive, and u1 set off the other way for 0.9 s with no authority on its display. | A cab goes to a stand as its train changes ends ([0010](0010-field-objects-are-refreshed-each-cycle-and-fall-to-safe.md)). | 0886479 |
+| `old-reading-reported` | `liesNoticed` | 725, `lies`, chaos, Little Railway | 30 to 8 | b1's computer started again and first reported a reading 4.7 s old, too old for the area to go by, then nothing for 5 s, while a lie read the section under b1 clear. | A computer that has reported an old reading reports again at its first fresh one ([0023](0023-a-section-is-believed-clear-only-when-its-clearing-is-explained.md)). | b38620b |
+| `standing-unknown` | `liesNoticed` | 725 again, by hand from the full run | 30 to 8 | b1 stood with no authority, unknown to the area, as an obstruction fell just ahead of it and a lie read its section clear. The area took that for b1 moving on, though b1's last report had it standing. | A train the area doesn't know, last reported standing with no authority, is still there, however old the report ([0023](0023-a-section-is-believed-clear-only-when-its-clearing-is-explained.md)). | 97b4144 |
+
+**The judge's four mistakes** have no line there, since the railway did nothing wrong:
+
+- A track circuit mended while its area was away begins a doubt when the area next hears of it, however long that takes: seeds 619 of `nodes` and 2068 of chaos `all` (26b5860, [0019](0019-safety-is-judged-on-the-plants-record.md)).
+- An area that loses touch with the field may stop a train for what it no longer knows: seed 3629 of `heavy` (26b5860, 0019).
+- An obstruction beside a train can look like the train moving on, as a failed track circuit there can: found in the full run of seed 725 (af1c772, [0022](0022-any-one-lie-and-what-is-beyond.md)).
+- A train can run onto an obstruction under a lie, or just after it ends, and strike it once the section reads occupied by the train itself: seed 444 (78cf50a, 0022).
+
+**Why milestone 5's round missed them.** The network drew the same faults for the same seeds then. Seeds 630, 1303 and 1723 had stood still in the same way, and the judge excused each until milestone 7's T7 made it stricter ([0034](0034-mutation-testing.md)).
+
+**The round's numbers,** at 78cf50a on twelve workers of 768 MB. Seeds marked `expected` are those with a violation a limit names:
+
+| Railway | Mix | Mode | Seeds | Runs | Faults | Failing | Marked `expected` | Checked twice, the same | Time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Network | `all` | contract | 5,000 | 5,005 | 230,523 | 0 | 973 | 5 of 5 | 28 min |
+| Network | `nodes` | contract | 5,000 | 5,005 | 193,089 | 0 | 1,116 | 5 of 5 | 28 min |
+| Network | `network` | contract | 5,000 | 5,005 | 158,443 | 0 | 1,179 | 5 of 5 | 27 min |
+| Network | `railway` | contract | 5,000 | 5,005 | 117,035 | 0 | 1,327 | 5 of 5 | 27 min |
+| Network | `heavy` | contract | 5,000 | 5,005 | 313,366 | 0 | 3,171 | 5 of 5 | 28 min |
+| Network | `lies` | contract | 5,000 | 5,005 | 139,569 | 0 | 2,842 | 5 of 5 | 28 min |
+| Network | `all` | chaos | 5,000 | 5,005 | 240,037 | 0 | 861 | 5 of 5 | 28 min |
+| Network | `nodes` | chaos | 5,000 | 5,005 | 193,089 | 0 | 1,116 | 5 of 5 | 28 min |
+| Network | `network` | chaos | 5,000 | 5,005 | 176,423 | 0 | 1,116 | 5 of 5 | 27 min |
+| Network | `railway` | chaos | 5,000 | 5,005 | 117,035 | 0 | 1,327 | 5 of 5 | 27 min |
+| Network | `heavy` | chaos | 5,000 | 5,005 | 330,336 | 0 | 3,169 | 5 of 5 | 29 min |
+| Network | `lies` | chaos | 5,000 | 5,005 | 139,569 | 0 | 2,861 | 5 of 5 | 28 min |
+| **Network** | | | **60,000** | **60,060** | **2,348,514** | **0** | **21,058** | **60 of 60** | **5.6 h** |
+| Little Railway | `all` | contract | 1,000 | 1,010 | 50,894 | 0 | 574 | 10 of 10 | 2 min |
+| Little Railway | `nodes` | contract | 1,000 | 1,010 | 42,938 | 0 | 665 | 10 of 10 | 2 min |
+| Little Railway | `network` | contract | 1,000 | 1,010 | 34,752 | 0 | 648 | 10 of 10 | 2 min |
+| Little Railway | `railway` | contract | 1,000 | 1,010 | 23,403 | 0 | 744 | 10 of 10 | 2 min |
+| Little Railway | `heavy` | contract | 1,000 | 1,010 | 80,513 | 0 | 897 | 10 of 10 | 2 min |
+| Little Railway | `lies` | contract | 1,000 | 1,010 | 31,757 | 0 | 838 | 10 of 10 | 2 min |
+| Little Railway | `all` | chaos | 1,000 | 1,010 | 52,702 | 0 | 558 | 10 of 10 | 2 min |
+| Little Railway | `nodes` | chaos | 1,000 | 1,010 | 42,938 | 0 | 665 | 10 of 10 | 2 min |
+| Little Railway | `network` | chaos | 1,000 | 1,010 | 39,402 | 0 | 638 | 10 of 10 | 2 min |
+| Little Railway | `railway` | chaos | 1,000 | 1,010 | 23,403 | 0 | 744 | 10 of 10 | 2 min |
+| Little Railway | `heavy` | chaos | 1,000 | 1,010 | 84,841 | 0 | 868 | 10 of 10 | 2 min |
+| Little Railway | `lies` | chaos | 1,000 | 1,010 | 31,757 | 0 | 845 | 10 of 10 | 2 min |
+| **Little Railway** | | | **12,000** | **12,120** | **539,300** | **0** | **8,684** | **120 of 120** | **0.4 h** |
+| **Both** | | | **72,000** | **72,180** | **2,887,814** | **0** | **29,742** | **180 of 180** | **6.0 h** |
+
+**No two trains met in it,** the runs marked `expected` among them. `insideBraking`, `alreadyOccupied` and `lateBraking` mark a collision only of one train with an obstruction. Every seed on which another limit marked a collision was run again, and each was a train striking an obstruction.
+
+**The lies in it.** None went unnoticed:
+
+| Railway | Lie | Drawn | Hid something | Noticed | Beyond, by limit | Unnoticed | Hid under a node fault |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Network | `trackCircuitClear` | 41,035 | 7,421 | 7,214 | `unseenUnheard` 206, `resetOverTrain` 1 | 0 | 2,457 |
+| Network | `axleCounterClear` | 40,316 | 9,444 | 9,444 | none | 0 | 3,631 |
+| Network | `detectionStuck` | 40,571 | 21,729 | 21,728 | `bypassedAndStuck` 1 | 0 | 10,735 |
+| Network | `detectionBypassed` | 40,716 | 44 | 43 | `bypassedAndStuck` 1 | 0 | 14 |
+| Little Railway | `trackCircuitClear` | 14,099 | 6,153 | 5,679 | `unseenUnheard` 474 | 0 | 2,799 |
+
+Little Railway has no points and no axle counters, so its track circuits are all that can lie. One in thirteen of its lies that hid something was beyond the area, against one in 36 of the network's track circuits. There, the train or the obstruction was one nothing had told the area of, or one it had been given reason to think gone.
+
+**More of Little Railway's seeds end in something `expected`:** 897 and 868 of 1,000 of `heavy`, and 838 and 845 of `lies`. A train stopped for good under its emergency stop, `stoppedForGood`, is in 437 to 468 of each 1,000, against 265 to 397 of each 5,000 on the network.
+
+**The checks at 78cf50a:** 1,000 seeds of each mix in each mode on both railways, 24,180 runs, failed none. The planted bugs, hunted again on the network (`data/0026-last-round-planted/`), were found and tolerated as before, eleven and five. Nothing they broke was newly excused, and `no-single-line-claim` still has the one mark it had at T1. Mutation testing's results are in 0034.
+
 ## Consequences
 
 - Every bug the hunt found is kept in `found.test.ts`: its line and its recorded run, from the commit that had it, break the invariant there, and the line runs clean on the fixed code. A find on tight timings is judged on them.

@@ -1,0 +1,148 @@
+{
+  "version": "5afc723",
+  "mode": "contract",
+  "mix": "heavy",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 1731773,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 313366,
+  "violated": {
+    "noRoutesLeftLocked": 1,
+    "timetableRecovers": 1
+  },
+  "failed": 2,
+  "expected": 3182,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "liesNoticed: bypassedAndStuck": 2,
+    "liesNoticed: resetOverTrain": 1,
+    "liesNoticed: unseenUnheard": 67,
+    "noCollision: alreadyOccupied": 81,
+    "noCollision: areaAway": 1,
+    "noCollision: insideBraking": 410,
+    "noCollision: stopUnheard": 4,
+    "noCollision: unseenUnheard": 5,
+    "noOverrun: lateBraking": 625,
+    "noPointsUnderTrain: bypassedAndStuck": 2,
+    "noPointsUnderTrain: onMovingPoints": 22,
+    "noRoutesLeftLocked: suspectOutlasting": 38,
+    "noRunThrough: bypassedAndStuck": 3,
+    "noUnsafeAuthority: areaAway": 1,
+    "noUnsafeAuthority: bypassedAndStuck": 14,
+    "noUnsafeAuthority: stuckMidThrow": 18,
+    "oneLiveInstance: pastTheMargin": 1,
+    "timetableRecovers: correspondenceOutlasting": 1302,
+    "timetableRecovers: overran": 559,
+    "timetableRecovers: stopOutlasting": 659,
+    "timetableRecovers: stoppedForGood": 387,
+    "timetableRecovers: stranded": 432,
+    "timetableRecovers: suspectOutlasting": 1051
+  },
+  "expectedSeeds": {
+    "liesNoticed: bypassedAndStuck": [433, 807],
+    "liesNoticed: resetOverTrain": [638],
+    "liesNoticed: unseenUnheard": [101, 138, 160, 226, 227, 241, 297, 300, 349, 451],
+    "noCollision: alreadyOccupied": [35, 57, 130, 201, 253, 256, 431, 473, 497, 506],
+    "noCollision: areaAway": [4834],
+    "noCollision: insideBraking": [6, 11, 22, 25, 37, 38, 54, 60, 67, 68],
+    "noCollision: stopUnheard": [1162, 1442, 2999, 3007],
+    "noCollision: unseenUnheard": [227, 1184, 1416, 3044, 4798],
+    "noOverrun: lateBraking": [7, 45, 53, 55, 61, 62, 64, 65, 81, 90],
+    "noPointsUnderTrain: bypassedAndStuck": [543, 4425],
+    "noPointsUnderTrain: onMovingPoints": [71, 313, 486, 782, 1548, 1877, 2014, 2049, 2330, 2346],
+    "noRoutesLeftLocked: suspectOutlasting": [
+      112, 492, 569, 586, 641, 1006, 1111, 1271, 1310, 1392
+    ],
+    "noRunThrough: bypassedAndStuck": [163, 433, 3461],
+    "noUnsafeAuthority: areaAway": [3019],
+    "noUnsafeAuthority: bypassedAndStuck": [163, 433, 543, 703, 807, 1142, 1545, 3461, 3513, 3671],
+    "noUnsafeAuthority: stuckMidThrow": [350, 670, 1051, 1456, 1484, 1531, 1822, 2066, 2514, 2861],
+    "oneLiveInstance: pastTheMargin": [2886],
+    "timetableRecovers: correspondenceOutlasting": [2, 5, 9, 15, 18, 20, 21, 23, 24, 28],
+    "timetableRecovers: overran": [7, 45, 53, 55, 61, 62, 64, 65, 81, 90],
+    "timetableRecovers: stopOutlasting": [5, 13, 17, 28, 34, 46, 59, 63, 74, 84],
+    "timetableRecovers: stoppedForGood": [6, 11, 22, 25, 35, 37, 38, 54, 60, 67],
+    "timetableRecovers: stranded": [41, 48, 50, 114, 120, 121, 129, 145, 155, 162],
+    "timetableRecovers: suspectOutlasting": [5, 13, 15, 17, 23, 24, 28, 34, 36, 42]
+  },
+  "lies": {
+    "detectionBypassed": {
+      "drawn": 11666,
+      "hid": 17,
+      "noticed": 17,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 5
+    },
+    "detectionStuck": {
+      "drawn": 11699,
+      "hid": 6232,
+      "noticed": 6230,
+      "beyond": {
+        "bypassedAndStuck": 2
+      },
+      "unnoticed": 0,
+      "underNodeFault": 4100
+    },
+    "axleCounterClear": {
+      "drawn": 11641,
+      "hid": 2628,
+      "noticed": 2628,
+      "beyond": {},
+      "unnoticed": 0,
+      "underNodeFault": 1402
+    },
+    "trackCircuitClear": {
+      "drawn": 11946,
+      "hid": 2170,
+      "noticed": 2101,
+      "beyond": {
+        "unseenUnheard": 68,
+        "resetOverTrain": 1
+      },
+      "unnoticed": 0,
+      "underNodeFault": 978
+    }
+  },
+  "liesUnderNodeFaults": 3679,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 2048,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area junction held J_S4-J_J15 releasing, for no working still running",
+          "time": 1200000,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T10"],
+            "signals": ["J_S4"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3629,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T6", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    }
+  ]
+}

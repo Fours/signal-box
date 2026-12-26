@@ -1,0 +1,44 @@
+{
+  "version": "78cf50a",
+  "mode": "contract",
+  "mix": "railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 1000,
+  "runs": 1266,
+  "ms": 410943,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 23205,
+  "violated": {},
+  "failed": 0,
+  "expected": 266,
+  "checkedTwice": 0,
+  "expectedBy": {
+    "noOverrun: lateBraking": 228,
+    "timetableRecovers: overran": 212,
+    "timetableRecovers: stopOutlasting": 3,
+    "timetableRecovers: stranded": 1,
+    "timetableRecovers: suspectOutlasting": 36
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [1, 3, 4, 5, 8, 10, 11, 13, 24, 27],
+    "timetableRecovers: overran": [1, 3, 4, 5, 8, 10, 11, 13, 24, 27],
+    "timetableRecovers: stopOutlasting": [214, 501, 625],
+    "timetableRecovers: stranded": [22],
+    "timetableRecovers: suspectOutlasting": [14, 46, 106, 191, 210, 214, 250, 315, 336, 337]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [],
+  "planted": {
+    "bug": "releases-at-head",
+    "found": null,
+    "excused": []
+  }
+}

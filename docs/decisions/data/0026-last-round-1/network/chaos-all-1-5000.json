@@ -1,0 +1,60 @@
+{
+  "version": "5afc723",
+  "mode": "chaos",
+  "mix": "all",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 1702431,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 240037,
+  "violated": {
+    "timetableRecovers": 1
+  },
+  "failed": 1,
+  "expected": 848,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "noOverrun: lateBraking": 693,
+    "noRoutesLeftLocked: suspectOutlasting": 25,
+    "timetableRecovers: overran": 651,
+    "timetableRecovers: stopOutlasting": 31,
+    "timetableRecovers: stranded": 38,
+    "timetableRecovers: suspectOutlasting": 92
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [27, 34, 48, 60, 63, 73, 78, 91, 95, 96],
+    "noRoutesLeftLocked: suspectOutlasting": [
+      118, 428, 682, 972, 1031, 1034, 1319, 1430, 1879, 1902
+    ],
+    "timetableRecovers: overran": [27, 34, 48, 60, 63, 73, 78, 91, 95, 96],
+    "timetableRecovers: stopOutlasting": [216, 328, 550, 564, 577, 887, 915, 1180, 1231, 1298],
+    "timetableRecovers: stranded": [67, 284, 433, 745, 830, 894, 903, 1054, 1117, 1189],
+    "timetableRecovers: suspectOutlasting": [19, 39, 70, 146, 159, 195, 258, 286, 328, 523]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 2068,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -228,8 +228,8 @@ Do these in order. Each one ends with passing tests.
 | T4. Docker Compose, and killing a node | Done | 33a3eae |
 | T5. The panel on the real cluster | Done | 390543c |
 | T6. What a failover costs | Done | e1992fa |
-| T7. Mutation testing | Done | |
-| T8. The hunt's last round | | |
+| T7. Mutation testing | Done | 5afc723 |
+| T8. The hunt's last round | Done | |
 | T9. The write-up and the site | | |
 
 ### T1. What the hunt finds on Little Railway
@@ -418,8 +418,15 @@ If a seed fails, it's fixed and the round starts again. The network's 60,000 run
 
 **Done when:**
 
-- [ ] Both rounds finish at one commit with no violation that isn't `expected`.
+- [x] Both rounds finish at one commit with no violation that isn't `expected`.
 - [ ] Nothing in `src/` that a run executes has changed since that commit when the milestone is done.
+
+**As built:**
+
+- **The round passed on its fourth try,** at 78cf50a: 72,180 runs, none failed. The first three failed 18 runs, 2 and 1. They held six bugs and four mistakes in the judge, all in [0026](decisions/0026-the-hunt-for-wrong-side-failures.md). None was two trains meeting.
+- **Milestone 5's last round had met at least two of the six,** and marked them `expected`. T7's stricter judge is what showed them.
+- **The second box is for the end of T9.** It's checked with `git diff` from 78cf50a, over the files in `src/` a run executes, the layouts, the timetables and the lockfile. If one of them has changed, the round runs again.
+- **The six bugs' runs aren't on the site yet.** They're in `docs/decisions/data/0026-last-round-runs/`, for T9 to serve with T1's. `/hunt/` has the round's numbers, in place of milestones 4's and 5's.
 
 ### T9. The write-up and the site
 

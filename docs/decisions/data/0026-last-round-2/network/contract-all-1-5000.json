@@ -1,0 +1,57 @@
+{
+  "version": "74b88b9",
+  "mode": "contract",
+  "mix": "all",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 1681058,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 230523,
+  "violated": {
+    "noOverrun": 1
+  },
+  "failed": 1,
+  "expected": 973,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "noOverrun: lateBraking": 799,
+    "noRoutesLeftLocked: suspectOutlasting": 21,
+    "timetableRecovers: overran": 753,
+    "timetableRecovers: stopOutlasting": 42,
+    "timetableRecovers: stranded": 42,
+    "timetableRecovers: suspectOutlasting": 102
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [6, 12, 15, 16, 21, 37, 38, 43, 45, 48],
+    "noRoutesLeftLocked: suspectOutlasting": [20, 65, 469, 890, 992, 1325, 1593, 1712, 2250, 2430],
+    "timetableRecovers: overran": [6, 12, 15, 16, 21, 37, 38, 43, 45, 48],
+    "timetableRecovers: stopOutlasting": [80, 237, 397, 438, 545, 584, 630, 651, 782, 881],
+    "timetableRecovers: stranded": [329, 425, 793, 848, 987, 1068, 1092, 1117, 1150, 1165],
+    "timetableRecovers: suspectOutlasting": [19, 80, 131, 195, 306, 378, 397, 545, 584, 592]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 2517,
+      "violations": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u1 moved with no authority on its cab",
+          "time": 627600,
+          "about": {
+            "trains": ["u1"]
+          }
+        }
+      ]
+    }
+  ]
+}

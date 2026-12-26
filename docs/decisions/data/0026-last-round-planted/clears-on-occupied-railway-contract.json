@@ -1,0 +1,701 @@
+{
+  "version": "78cf50a",
+  "mode": "contract",
+  "mix": "railway",
+  "seeds": {
+    "from": 1,
+    "to": 1000
+  },
+  "ran": 56,
+  "runs": 263,
+  "ms": 187138,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 1274,
+  "violated": {
+    "timetableRecovers": 40,
+    "noUnsafeAuthority": 3
+  },
+  "failed": 3,
+  "expected": 15,
+  "checkedTwice": 0,
+  "expectedBy": {
+    "noOverrun: lateBraking": 14,
+    "timetableRecovers: overran": 12,
+    "timetableRecovers: suspectOutlasting": 1
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [3, 5, 9, 11, 13, 22, 27, 28, 36, 38],
+    "timetableRecovers: overran": [3, 5, 9, 11, 13, 22, 27, 28, 36, 38],
+    "timetableRecovers: suspectOutlasting": [14]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [
+    {
+      "seed": 34,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train b1's cab shows authority to signal L_S3 over L_T5, where train u1 is",
+      "faults": 25,
+      "shrunkTo": 2,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjozNCwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjgwOTEsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6MzY0NTYsImRhdGEiOnsidHJhaW4iOjl9fSx7ImF0Ijo1NDUyMzUsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NzIzMzIsImRhdGEiOnsidHJhaW4iOjF9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiBiMSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzMgb3ZlciBMX1Q1LCB3aGVyZSB0cmFpbiB1MSBpcyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI3OGNmNTBhK3BsYW50ZWQ9Y2xlYXJzLW9uLW9jY3VwaWVkIiwidmVyc2lvbiI6IjEuOS4wIn0",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 50,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train b1's cab shows authority to signal L_S3 over L_T5, where train u1 is",
+      "faults": 24,
+      "shrunkTo": 4,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjo1MCwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjUzNzgwLCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjoyNDkwNCwiZGF0YSI6eyJ0cmFpbiI6NCwibG9zcyI6MC40M319LHsiYXQiOjcxODU3LCJ3b3JsZCI6InJhZGlvTG9zcyIsIm1zIjo5NTUyNCwiZGF0YSI6eyJ0cmFpbiI6MCwibG9zcyI6MC42OX19LHsiYXQiOjE2NzM4MSwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo1NTg1NywiZGF0YSI6eyJ0cmFpbiI6OX19LHsiYXQiOjE4MTQyNSwid29ybGQiOiJyYWRpb0xvc3MiLCJtcyI6NTE0NTQsImRhdGEiOnsidHJhaW4iOjQsImxvc3MiOjAuMjd9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiBiMSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzMgb3ZlciBMX1Q1LCB3aGVyZSB0cmFpbiB1MSBpcyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI3OGNmNTBhK3BsYW50ZWQ9Y2xlYXJzLW9uLW9jY3VwaWVkIiwidmVyc2lvbiI6IjEuOS4wIn0",
+      "without": [],
+      "excused": []
+    },
+    {
+      "seed": 51,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train b1's cab shows authority to signal L_S1 over L_T2, where train u1 is",
+      "faults": 23,
+      "shrunkTo": 2,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjo1MSwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjc4MDcsIndvcmxkIjoicG9pbnRzVW5kZXRlY3RlZCIsIm1zIjoyOTEyNCwiZGF0YSI6eyJwb2ludHMiOiJKX1AxIn19LHsiYXQiOjQ5NDM1MSwid29ybGQiOiJyYWRpb0N1dCIsIm1zIjo2ODgzMiwiZGF0YSI6eyJ0cmFpbiI6NX19XSwidmlvbGF0aW9uIjp7ImludmFyaWFudCI6Im5vVW5zYWZlQXV0aG9yaXR5IiwibWVzc2FnZSI6IlRyYWluIGIxJ3MgY2FiIHNob3dzIGF1dGhvcml0eSB0byBzaWduYWwgTF9TMSBvdmVyIExfVDIsIHdoZXJlIHRyYWluIHUxIGlzIn0sInNjZW5hcmlvVmVyc2lvbiI6Ijc4Y2Y1MGErcGxhbnRlZD1jbGVhcnMtb24tb2NjdXBpZWQiLCJ2ZXJzaW9uIjoiMS45LjAifQ",
+      "without": [],
+      "excused": []
+    }
+  ],
+  "failingSeeds": [
+    {
+      "seed": 1,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 4,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T11", "L_T2", "L_T5", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 8,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 10,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 12,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 15,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 16,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T5", "L_T5", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 17,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T5", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 18,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 19,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 20,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 21,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T5", "L_T5", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 24,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T4", "L_T2", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 25,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 26,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 29,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 30,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 31,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T5", "L_T2", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 32,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 33,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T1", "L_T2", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 34,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train b1's cab shows authority to signal L_S1 over L_T2, where train u1 is",
+          "time": 605400,
+          "about": {
+            "trains": ["b1", "u1"],
+            "sections": ["L_T2"],
+            "signals": ["L_S1"]
+          }
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T5", "L_T2", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 35,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 37,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 39,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u2", "u4"],
+            "sections": ["L_T11", "L_T5", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 41,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T5", "L_T5", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 43,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T11", "L_T2", "L_T5", "T_T13"]
+          }
+        }
+      ],
+      "expected": [
+        {
+          "invariant": "noOverrun",
+          "message": "Train u2 passed the end of its authority, signal L_S8",
+          "time": 110700,
+          "about": {
+            "trains": ["u2"],
+            "signals": ["L_S8"]
+          },
+          "why": "the train was braking late, needing up to 145 m more to stop, inside the shortest overlap of 200 m: a fault of the train's own",
+          "limit": "lateBraking"
+        }
+      ]
+    },
+    {
+      "seed": 44,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 46,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T5", "L_T5", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 47,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 48,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T11", "L_T2", "L_T5", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 49,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 50,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train b1's cab shows authority to signal L_S3 over L_T5, where train u1 is",
+          "time": 226700,
+          "about": {
+            "trains": ["b1", "u1"],
+            "sections": ["L_T5"],
+            "signals": ["L_S3"],
+            "points": ["L_P1"]
+          }
+        },
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T3", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 51,
+      "violations": [
+        {
+          "invariant": "noUnsafeAuthority",
+          "message": "Train b1's cab shows authority to signal L_S1 over L_T2, where train u1 is",
+          "time": 551400,
+          "about": {
+            "trains": ["b1", "u1"],
+            "sections": ["L_T2"],
+            "signals": ["L_S1"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 52,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "L_T8", "T_T13"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 54,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 55,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["L_T2", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 56,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: b1, u1, u2, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["b1", "u1", "u2", "u4"],
+            "sections": ["J_T5", "L_T5", "T_T13", "T_T15"]
+          }
+        }
+      ]
+    }
+  ],
+  "planted": {
+    "bug": "clears-on-occupied",
+    "found": {
+      "seed": 34,
+      "invariant": "noUnsafeAuthority",
+      "message": "Train b1's cab shows authority to signal L_S3 over L_T5, where train u1 is",
+      "faults": 25,
+      "shrunkTo": 2,
+      "untilMs": 1200000,
+      "runs": 63,
+      "line": "eyJzZWVkIjozNCwibW9kZSI6ImNvbnRyYWN0IiwicGxhbiI6W3siYXQiOjgwOTEsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6MzY0NTYsImRhdGEiOnsidHJhaW4iOjl9fSx7ImF0Ijo1NDUyMzUsIndvcmxkIjoicmFkaW9DdXQiLCJtcyI6NzIzMzIsImRhdGEiOnsidHJhaW4iOjF9fV0sInZpb2xhdGlvbiI6eyJpbnZhcmlhbnQiOiJub1Vuc2FmZUF1dGhvcml0eSIsIm1lc3NhZ2UiOiJUcmFpbiBiMSdzIGNhYiBzaG93cyBhdXRob3JpdHkgdG8gc2lnbmFsIExfUzMgb3ZlciBMX1Q1LCB3aGVyZSB0cmFpbiB1MSBpcyJ9LCJzY2VuYXJpb1ZlcnNpb24iOiI3OGNmNTBhK3BsYW50ZWQ9Y2xlYXJzLW9uLW9jY3VwaWVkIiwidmVyc2lvbiI6IjEuOS4wIn0",
+      "without": [],
+      "excused": []
+    },
+    "excused": []
+  }
+}

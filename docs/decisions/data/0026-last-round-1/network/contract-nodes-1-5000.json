@@ -1,0 +1,76 @@
+{
+  "version": "5afc723",
+  "mode": "contract",
+  "mix": "nodes",
+  "seeds": {
+    "from": 1,
+    "to": 5000
+  },
+  "ran": 5000,
+  "runs": 5005,
+  "ms": 1735663,
+  "workers": 12,
+  "workerHeapMb": 768,
+  "node": "v26.12.1",
+  "faults": 193089,
+  "violated": {
+    "noRoutesLeftLocked": 1,
+    "timetableRecovers": 1
+  },
+  "failed": 2,
+  "expected": 1099,
+  "checkedTwice": 5,
+  "expectedBy": {
+    "noOverrun: lateBraking": 910,
+    "noRoutesLeftLocked: suspectOutlasting": 23,
+    "timetableRecovers: overran": 850,
+    "timetableRecovers: stopOutlasting": 32,
+    "timetableRecovers: stranded": 49,
+    "timetableRecovers: suspectOutlasting": 119
+  },
+  "expectedSeeds": {
+    "noOverrun: lateBraking": [11, 17, 19, 24, 25, 30, 38, 45, 46, 50],
+    "noRoutesLeftLocked: suspectOutlasting": [
+      356, 846, 1133, 1368, 1466, 1707, 1857, 1937, 2233, 2271
+    ],
+    "timetableRecovers: overran": [11, 17, 19, 25, 30, 45, 46, 50, 71, 77],
+    "timetableRecovers: stopOutlasting": [191, 198, 471, 604, 687, 848, 1023, 1287, 1444, 1744],
+    "timetableRecovers: stranded": [243, 245, 246, 292, 477, 551, 794, 896, 976, 1009],
+    "timetableRecovers: suspectOutlasting": [1, 33, 78, 138, 190, 191, 198, 205, 296, 313]
+  },
+  "lies": {},
+  "liesUnderNodeFaults": 0,
+  "nondeterministic": [],
+  "shrunk": [],
+  "failingSeeds": [
+    {
+      "seed": 619,
+      "violations": [
+        {
+          "invariant": "noRoutesLeftLocked",
+          "message": "When the run ended, area junction held J_S3-J_S6 releasing, for no working still running",
+          "time": 1200000,
+          "about": {
+            "areas": ["junction"],
+            "sections": ["J_T7", "J_T8"],
+            "signals": ["J_S3"]
+          }
+        }
+      ]
+    },
+    {
+      "seed": 1723,
+      "violations": [
+        {
+          "invariant": "timetableRecovers",
+          "message": "The railway stood still from 720.0 s to 1140.0 s, 420.0 s after the faults ended: u1, u4 on it reached no call and didn't leave",
+          "time": 1140000,
+          "about": {
+            "trains": ["u1", "u4"],
+            "sections": ["T_T13", "T_T3"]
+          }
+        }
+      ]
+    }
+  ]
+}
