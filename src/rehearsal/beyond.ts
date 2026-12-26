@@ -514,11 +514,8 @@ function overObstruction(
     (o) => sections.includes(o.section) && overlap(stretch, { from: o.began, to: o.ended }),
   );
   if (hidden === undefined) return undefined;
-  const nothing = takenForNothing(facts, hidden, lie);
-  const seen = !nothing && seenBeforeTheLie(facts, hidden, lie);
-  const away = seen ? explainedAway(facts, hidden, lie, v) : undefined;
-  if (seen && away === undefined) return undefined;
-  const over = overText(hidden.section, nothing, away);
+  const over = whyUntold(facts, hidden, lie, v);
+  if (over === undefined) return undefined;
   if ((v.about.trains ?? []).length === 0 && (!trainsThere || v.invariant === 'liesNoticed')) {
     return { limit: 'unseenUnheard', why: over };
   }
@@ -526,6 +523,83 @@ function overObstruction(
   return struck === undefined
     ? undefined
     : { limit: 'unseenUnheard', why: `${over}, and ${struck} ran onto it under the lie` };
+}
+
+/**
+ * `unseenUnheard` for a train that struck an obstruction once the lie over it had ended, having run
+ * onto its section under the lie, or within `noticeMs` of its end, before the area could know, or of
+ * the area's being back, if it was away as the lie ended. The section then first read occupied with the train in it, so by the train itself, as in
+ * `alreadyOccupied`, and nothing showed what else was there. Only where the area couldn't tell the
+ * lie from the obstruction going, didn't believe the section occupied up to the lie's end or the
+ * train's coming, whichever was first, and didn't suspect it as the train ran on (milestone 7, T8:
+ * seed 444 of chaos `heavy` on Little Railway, a lie over an obstruction on AT5 ending 0.7 s before
+ * a1 ran onto it, with the area's node cut off).
+ */
+function struckOnceShown(facts: Facts, v: RailwayViolation): Beyond | undefined {
+  const hit = struck(v);
+  if (hit === undefined) return undefined;
+  const { train, section } = hit;
+  const area = facts.areas().get(facts.areaOf.get(section) ?? '');
+  const on = facts.on.findLast(
+    (s) => s.train === train && s.section === section && s.from <= v.time,
+  );
+  if (area === undefined || on === undefined || (on.to !== null && on.to < v.time)) {
+    return undefined;
+  }
+  if (valueAt(area.suspect.get(section) ?? NEVER, on.from)) return undefined;
+  const lies = facts.lies.filter(
+    (l) => l.fault.kind === 'trackCircuitClear' && lieSections(facts, l).includes(section),
+  );
+  for (const lie of lies) {
+    const ended = lie.hid
+      .flatMap((h) => (h.to === null || h.to > v.time ? [] : [{ from: h.from, to: h.to }]))
+      .find((h) => h.from <= on.from && shownTooLate(facts, area, on, h.to));
+    if (ended === undefined) continue;
+    const hidden = facts.obstructions.find(
+      (o) =>
+        o.section === section && o.began <= ended.to && (o.ended === null || o.ended >= v.time),
+    );
+    const over = hidden === undefined ? undefined : whyUntold(facts, hidden, lie, v);
+    if (over === undefined) continue;
+    const when =
+      on.from <= ended.to
+        ? 'under the lie'
+        : `${((on.from - ended.to) / 1_000).toFixed(1)} s after the lie ended, before the area could know`;
+    return {
+      limit: 'unseenUnheard',
+      why: `${over}, and ${train} ran onto it ${when}, so once the lie had ended it read occupied by ${train} itself`,
+    };
+  }
+  return undefined;
+}
+
+/**
+ * Whether a lie's end showed what it hid too late for the area to know before a train ran onto the
+ * section: the train came by `noticeMs` after it, or after the area's being back, if it was away
+ * then, and the area hadn't believed the section occupied before either.
+ */
+function shownTooLate(facts: Facts, area: AreaBeliefs, on: OnSection, ended: number): boolean {
+  const away = area.away.find((a) => a.from <= ended && (a.to === null || a.to > ended));
+  const shown = away === undefined ? ended : (away.to ?? Infinity);
+  if (on.from - shown > facts.options.noticeMs) return false;
+  const occupied = area.occupied.get(on.section);
+  return occupied === undefined || valueAt(occupied, Math.min(on.from, ended) - 1) !== true;
+}
+
+/**
+ * What a lie over an obstruction hid, and why the area couldn't tell the lie from the obstruction
+ * going, or undefined if it could: it had seen the obstruction come, and nothing explained it away.
+ */
+function whyUntold(
+  facts: Facts,
+  hidden: ObstructionOnRecord,
+  lie: LieOnRecord,
+  v: RailwayViolation,
+): string | undefined {
+  const nothing = takenForNothing(facts, hidden, lie);
+  const seen = !nothing && seenBeforeTheLie(facts, hidden, lie);
+  const away = seen ? explainedAway(facts, hidden, lie, v) : undefined;
+  return seen && away === undefined ? undefined : overText(hidden.section, nothing, away);
 }
 
 /** What a lie over an obstruction hid, and why the area couldn't tell. */
@@ -686,7 +760,8 @@ function trainsDuring(facts: Facts, sections: readonly SectionId[], s: Stretch):
  * away as it came, the area held no authority for it.
  * Also a track circuit lying over an obstruction, on any section: nothing on it reports, and an
  * axle counter doesn't count one. For a `liesNoticed` naming no train, and for a train that ran onto
- * the section while the lie hid the obstruction, and struck it then (T8).
+ * the section while the lie hid the obstruction, and struck it then (T8). Once the lie had ended,
+ * `struckOnceShown` judges it.
  */
 function unseenUnheard(facts: Facts, v: RailwayViolation): Beyond | undefined {
   const named = new Set(v.about.trains ?? []);
@@ -1801,7 +1876,8 @@ export function limitsOf(
       const beyond = JUDGES[limit](facts, violation);
       if (beyond !== undefined) return beyond;
     }
-    return undefined;
+    // Last, so a strike another limit explains keeps that limit's name.
+    return struckOnceShown(facts, violation);
   };
 }
 

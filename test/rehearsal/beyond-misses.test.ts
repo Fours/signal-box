@@ -608,6 +608,138 @@ describe('unseenUnheard over an obstruction, near misses', () => {
     expect(limit(on(came, left(18_000, 'u1', 'J_T1')), strikes(15_000), up)).toBe('unseenUnheard');
   });
 
+  describe('struck once the lie had ended (milestone 7, T8)', () => {
+    // Seed 444 of chaos heavy on Little Railway: the lie ended 0.7 s before a1 ran on. Here it
+    // hides from 20 s to 40 s an obstruction that fell at 10 s, and u1 runs on, to strike at 50 s.
+    const lies = (id = 'J_T1', until = 40_000): PlantRecord[] => [
+      begin(20_000, 2, { kind: 'trackCircuitClear', section: id }),
+      hiding(20_000, 2),
+      hiding(until, 2, false),
+    ];
+    const struck = (
+      at: number,
+      more: {
+        fell?: number;
+        on?: string;
+        gone?: number;
+        lie?: PlantRecord[];
+        spans?: PlantRecord[];
+        seen?: Append[];
+        v?: RailwayViolation;
+        entries?: HistoryEntry[];
+      } = {},
+    ) =>
+      limit(
+        [
+          placed(500, 'u1', ['J_T14'], 'down'),
+          begin(more.fell ?? 10_000, 1, obstruction(more.on), { approaching: [] }),
+          ...(more.gone === undefined ? [] : [end(more.gone, 1, obstruction())]),
+          ...(more.lie ?? lies()),
+          entered(at, 'u1', 'J_T1', 'down'),
+          ...(more.spans ?? []),
+        ],
+        more.v ?? strikes(50_000),
+        more.seen ?? up,
+        more.entries,
+      );
+
+    it('is one u1 ran onto under the lie, or within noticeMs of its end', () => {
+      expect(struck(40_700)).toBe('unseenUnheard');
+      expect(struck(40_000 + noticeMs)).toBe('unseenUnheard');
+      expect(struck(30_000)).toBe('unseenUnheard');
+      expect(struck(20_000)).toBe('unseenUnheard');
+      // Any later, and the area had the time to see it, and to stop u1.
+      expect(struck(40_100 + noticeMs)).toBeUndefined();
+      // There before the lie, u1 was seen to come.
+      expect(struck(19_900)).toBeUndefined();
+      // However long u1 then took to reach it.
+      expect(struck(40_700, { v: strikes(200_000) })).toBe('unseenUnheard');
+    });
+
+    it('counts from the area’s being back, if it was away as the lie ended', () => {
+      // The disk under the junction's node hangs from 39 s to 43 s, then from 30 s to 34 s.
+      const hangs = (from: number) => [
+        clusterFault(from, { disk: 'hang', node: 'node-1', ms: 4_000 }),
+      ];
+      const seen = [...up, inJunction(1_000, { type: 'started', correspondence: true })];
+      const at = 42_900 + noticeMs;
+      const on = { seen, v: strikes(60_000) };
+      const node = actor('spawned', 'area/5/junction', 900);
+      expect(struck(at, { ...on, entries: [node, ...hangs(39_000)] })).toBe('unseenUnheard');
+      expect(struck(at + 200, { ...on, entries: [node, ...hangs(39_000)] })).toBeUndefined();
+      expect(struck(at, { ...on, entries: [node, ...hangs(30_000)] })).toBeUndefined();
+      expect(struck(at, { ...on, entries: [node] })).toBeUndefined();
+      // Away only before the lie ended, or only after, it knew as soon as it would have.
+      expect(struck(40_700, { ...on, entries: [node, ...hangs(30_000)] })).toBe('unseenUnheard');
+      expect(struck(43_500, { ...on, entries: [node, ...hangs(41_000)] })).toBeUndefined();
+      // Fallen while it was away, but once the lie had ended: the lie hid nothing.
+      const fell = { ...on, fell: 41_000, entries: [node, ...hangs(39_000)] };
+      expect(struck(at, fell)).toBeUndefined();
+    });
+
+    it('gives way to a limit that says more of it', () => {
+      const shown = [...up, indicated(40_010, section('J_T1', true))];
+      const hides = [lies()[0] as PlantRecord, hiding(25_000, 2), hiding(40_000, 2, false)];
+      const fell = { fell: 25_000, lie: hides, seen: shown };
+      expect(struck(40_700, fell)).toBe('unseenUnheard');
+      expect(struck(40_700, { ...fell, spans: [radioCut(35_000, 'u1')] })).toBe('stopUnheard');
+    });
+
+    it('is by the train the violation names, on the section still', () => {
+      const v = strikes(50_000, 'u2');
+      expect(struck(40_700, { v })).toBeUndefined();
+      expect(struck(40_700, { v: collision(50_000) })).toBeUndefined();
+      expect(struck(40_700, { spans: [left(45_000, 'u1', 'J_T1')] })).toBeUndefined();
+      expect(struck(40_700, { spans: [left(60_000, 'u1', 'J_T1')] })).toBe('unseenUnheard');
+      // Its head on into the next section since, for its coming onto this one is what counts.
+      expect(struck(40_700, { spans: [entered(48_000, 'u1', 'J_T2', 'down')] })).toBe(
+        'unseenUnheard',
+      );
+    });
+
+    it('is of an obstruction the lie hid, there still, by a lie on its section’s track circuit', () => {
+      // It fell once the lie had ended, with u1 past where the area could take it for u1.
+      expect(struck(30_000, { fell: 45_000 })).not.toBe('unseenUnheard');
+      expect(struck(40_700, { gone: 45_000 })).toBeUndefined();
+      expect(struck(40_700, { gone: 55_000 })).toBe('unseenUnheard');
+      expect(struck(40_700, { on: 'J_T13' })).toBeUndefined();
+      expect(struck(40_700, { lie: lies('J_T13') })).toBeUndefined();
+      const counter: PlantRecord[] = [
+        begin(20_000, 2, { kind: 'axleCounterClear', section: 'J_T1' }),
+        hiding(20_000, 2),
+        hiding(40_000, 2, false),
+      ];
+      expect(struck(40_700, { lie: counter })).toBeUndefined();
+    });
+
+    it('is not one the area could tell from the obstruction going, or suspected as u1 ran on', () => {
+      // Seen to come with nothing near, it cleared as a failed track circuit does.
+      const nothing = [
+        ...up,
+        indicated(10_010, section('J_T1', true)),
+        indicated(20_010, section('J_T1', false)),
+      ];
+      expect(struck(40_700, { seen: nothing })).toBe('unseenUnheard');
+      // Found occupied, it may have been a train the area didn't know.
+      expect(struck(40_700, { seen: nothing.slice(1) })).toBeUndefined();
+      const clears = inJunction(39_000, {
+        type: 'suspicionCleared',
+        section: 'J_T1',
+        why: 'sequence',
+      });
+      const suspected = [...nothing, suspectAt(30_000)];
+      expect(struck(40_700, { seen: suspected })).toBeUndefined();
+      expect(struck(40_700, { seen: [...suspected, clears] })).toBe('unseenUnheard');
+      // Believed occupied again before the lie ended, or before u1 ran on under it.
+      const again = [...nothing, indicated(35_000, section('J_T1', true))];
+      expect(struck(40_700, { seen: again })).toBeUndefined();
+      expect(struck(38_000, { seen: again })).toBeUndefined();
+      expect(struck(30_000, { seen: again })).toBe('unseenUnheard');
+      // Suspected only once u1 was on it, of u1 itself, as its own tail left the section behind.
+      expect(struck(40_700, { seen: [...nothing, suspectAt(45_000)] })).toBe('unseenUnheard');
+    });
+  });
+
   it('is struck on the half of a crossing it lay on, not the other the lie read clear too', () => {
     const records = [
       placed(500, 'u1', ['J_T12'], 'down'),
@@ -931,11 +1063,11 @@ describe('areaAway and stopUnheard, near misses', () => {
       [left(45_000, 'u1', 'J_T1'), entered(46_000, 'u1', 'J_T1', 'down')],
     ];
     for (const more of since) {
-      expect(limit(hid(42_500, more), strikes(44_000), shownAt(42_500))).toBeUndefined();
+      expect(limit(hid(42_500, more), strikes(44_000), shownAt(42_500))).toBe('unseenUnheard');
     }
     // Begun to hide it only once it had lain there 10 s for the area to see.
     expect(limit(hid(40_000, [], { from: 20_000 }), strikes(44_000), shownAt(40_000))).toBe(
-      undefined,
+      'unseenUnheard',
     );
     // The area knew before it ended, though u1 heard nothing all along.
     const silent = [radioCut(5_000, 'u1')];

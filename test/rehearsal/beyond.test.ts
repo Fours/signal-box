@@ -441,6 +441,32 @@ describe('unseenUnheard', () => {
     ).toBeUndefined();
   });
 
+  it('says how a train struck an obstruction once the lie over it had ended (milestone 7, T8)', () => {
+    // Seed 444 of chaos heavy on Little Railway: a1 ran onto AT5 0.7 s after.
+    const onto = (at: number): PlantRecord[] => [
+      placed(500, 'u1', ['J_T2'], 'down'),
+      begin(1_000, 1, { kind: 'obstruction', section: 'J_T1', offset: 100 }, { approaching: [] }),
+      begin(2_000, 2, lie),
+      hiding(2_000, 2),
+      hiding(20_000, 2, false),
+      { at, type: 'trainEntered', train: 'u1', section: 'J_T1', direction: 'down' },
+    ];
+    const struck: RailwayViolation = {
+      invariant: 'noCollision',
+      message: 'The plant recorded train u1 striking the obstruction on J_T1',
+      time: 30_000,
+      about: { trains: ['u1'], sections: ['J_T1'] },
+    };
+    const why = (when: string) => ({
+      limit: 'unseenUnheard',
+      why: `J_T1's track circuit read clear over an obstruction, which no train reports and no axle counter counts, and u1 ran onto it ${when}, so once the lie had ended it read occupied by u1 itself`,
+    });
+    expect(judge(onto(20_700), appends(false), struck)).toEqual(
+      why('0.7 s after the lie ended, before the area could know'),
+    );
+    expect(judge(onto(15_000), appends(false), struck)).toEqual(why('under the lie'));
+  });
+
   it('marks one struck that the area saw come, and suspected of a train until its report', () => {
     // Milestone 7's T1, seed 18 of heavy on Little Railway: an obstruction ahead of a train with
     // authority over it, which the area saw, and stopped the train for. A lie read it clear, and
