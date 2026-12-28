@@ -1,6 +1,6 @@
 # Design decisions
 
-Each file here records one design choice: the choice itself, the alternatives, and the evidence for it. Write them for a reader, not just as notes to yourself. Milestone 7's write-up tells them as one story.
+Each file here records one design choice: the choice itself, the alternatives, and the evidence for it. Write them for a reader, not just as notes to yourself. Milestone 7's write-up, [Permission that runs out](https://signalbox.kylewillett.com/design/), tells them as one story.
 
 ## How to add one
 
