@@ -164,8 +164,10 @@ test('plays its own railway’s lines, and says where another’s plays', async 
       version: '1.9.0',
     }),
   ).toString('base64url');
-  await page.goto('/little-railway/?seed=1&speed=0');
-  await expect(panel(page)).toBeVisible();
+  // Low quality here too: at full, SwiftShader starves the page, and beside the other tests the
+  // railway hadn't started within 5 s.
+  await page.goto('/little-railway/?seed=1&speed=0&scene-quality=low');
+  await expect(panel(page)).toBeVisible({ timeout: 30_000 });
   await press(page, 'Replay a line');
   await page.getByRole('textbox').fill(line);
   await press(page, 'Play');

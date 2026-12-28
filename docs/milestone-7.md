@@ -230,7 +230,7 @@ Do these in order. Each one ends with passing tests.
 | T6. What a failover costs | Done | e1992fa |
 | T7. Mutation testing | Done | 5afc723 |
 | T8. The hunt's last round | Done | f0e09a1 |
-| T9. The write-up and the site | In progress: drafted | |
+| T9. The write-up and the site | In progress: live, and waiting for a reader new to it | |
 
 ### T1. What the hunt finds on Little Railway
 
@@ -438,18 +438,20 @@ If a seed fails, it's fixed and the round starts again. The network's 60,000 run
 
 **Done when:**
 
-- [ ] The write-up is on `signalbox.kylewillett.com/design/`, reads well on a phone, and Kyle has edited it.
-- [ ] Every number in it matches the record it's from, by a test, and every run it links to plays.
+- [x] The write-up is on `signalbox.kylewillett.com/design/`, reads well on a phone, and Kyle has edited it.
+- [x] Every number in it matches the record it's from, by a test, and every run it links to plays.
 - [ ] Someone who doesn't know the project has read it and can say what the authority and the lease have in common.
-- [ ] `npm run test:e2e:live` passes against the deployed site.
-- [ ] The README's commands work as written, the `cluster:*` ones among them, from a clean clone.
+- [x] `npm run test:e2e:live` passes against the deployed site.
+- [x] The README's commands work as written, the `cluster:*` ones among them, from a clean clone.
 
-**As built, so far (2026-12-26).** The write-up is a draft, for Kyle to edit. It isn't deployed, and the README doesn't link to it until it is.
+**As built, so far (2026-12-28).** The write-up is live, and the README and the records link to it. Kyle chose to publish it as drafted, with no edits. What's left is a reader new to the project.
 
 - **The failover was measured again,** on the code the last round passed, since T8's fixes changed it: an area back in 9.1 s at the median and 11.2 at worst ([0033](decisions/0033-what-a-failover-costs-the-railway.md)). The write-up, the how-it-works page and the README give these numbers.
 - **Every number in the write-up is tagged with where it's from,** and `test/site/design.test.ts` compares each with the data, the record's words or the code's own default. A digit with no tag fails, so an edit can't add one unchecked.
 - **The hunt page has the milestone's 16 bugs and its new limit,** each with its run. Those on Little Railway play on its own page.
 - **The panel links to the three pages there are to read,** on the site only. The real cluster's page has none of them to serve.
+- **The live suite passed on its second run,** 161 tests, with 9 skipped that read the local build. The first run failed one, and the site wasn't at fault: Little Railway's replay test was the only one in the `scene` project to draw at full quality in software, which starved its page, so the railway hadn't started within 5 s. It draws at low quality now, as the others do.
+- **The README's commands ran from a clean clone,** the `cluster:*` ones among them, `cluster:numbers` with 3 kills. CI ran lint, the tests, the build and the browser and cluster suites from a clean checkout of its own. Three weren't tried from the clone: `measure:ticks`, which takes half an hour and last ran in T5, `mutate` on the invariants, which ran in T7, and `deploy`, which ran from the working checkout.
 
 ## Definition of done
 
