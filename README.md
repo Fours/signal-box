@@ -8,7 +8,7 @@ Troupe's own demos show a counter, a cart and a bank account. Signal Box puts th
 
 [![The signalling panel: the demo network's three areas, lit by what each interlocking knows, with trains labelled by headcode and the log beside it](docs/images/panel.png)](https://signalbox.kylewillett.com/)
 
-> **Status:** all seven milestones are built, and the last stays open until someone new to the project has read the write-up. The railway runs in one process, in a browser's Web Worker, and as real processes on Postgres. The hunt has found 67 bugs in it, none of them two trains meeting, each fixed and playable on the panel from a run recorded before its fix, and its last round, 72,000 seeds on the finished code, broke no rule. See the [roadmap](docs/roadmap.md), the specs for milestones [1](docs/milestone-1.md), [2](docs/milestone-2.md), [3](docs/milestone-3.md), [4](docs/milestone-4.md), [5](docs/milestone-5.md), [6](docs/milestone-6.md) and [7](docs/milestone-7.md), and the [decision records](docs/decisions/).
+> **Status:** all seven milestones are done. The railway runs in one process, in a browser's Web Worker, and as real processes on Postgres. The hunt has found 67 bugs in it, none of them two trains meeting, each fixed and playable on the panel from a run recorded before its fix, and its last round, 72,000 seeds on the finished code, broke no rule. See the [roadmap](docs/roadmap.md), the specs for milestones [1](docs/milestone-1.md), [2](docs/milestone-2.md), [3](docs/milestone-3.md), [4](docs/milestone-4.md), [5](docs/milestone-5.md), [6](docs/milestone-6.md) and [7](docs/milestone-7.md), and the [decision records](docs/decisions/).
 
 ## Try it
 

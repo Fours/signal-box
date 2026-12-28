@@ -230,7 +230,7 @@ Do these in order. Each one ends with passing tests.
 | T6. What a failover costs | Done | e1992fa |
 | T7. Mutation testing | Done | 5afc723 |
 | T8. The hunt's last round | Done | f0e09a1 |
-| T9. The write-up and the site | In progress: live, and waiting for a reader new to it | |
+| T9. The write-up and the site | Done | |
 
 ### T1. What the hunt finds on Little Railway
 
@@ -419,13 +419,13 @@ If a seed fails, it's fixed and the round starts again. The network's 60,000 run
 **Done when:**
 
 - [x] Both rounds finish at one commit with no violation that isn't `expected`.
-- [ ] Nothing in `src/` that a run executes has changed since that commit when the milestone is done.
+- [x] Nothing in `src/` that a run executes has changed since that commit when the milestone is done.
 
 **As built:**
 
 - **The round passed on its fourth try,** at 78cf50a: 72,180 runs, none failed. The first three failed 18 runs, 2 and 1. They held six bugs and four mistakes in the judge, all in [0026](decisions/0026-the-hunt-for-wrong-side-failures.md). None was two trains meeting.
 - **Milestone 5's last round had met at least two of the six,** and marked them `expected`. T7's stricter judge is what showed them.
-- **The second box is for the end of T9.** It's checked with `git diff` from 78cf50a, over the files in `src/` a run executes, the layouts, the timetables and the lockfile. If one of them has changed, the round runs again.
+- **The second box was for the end of T9.** It was checked with `git diff` from 78cf50a, over `src/`, the layouts, the timetables and the lockfile, on 2026-12-28. Nothing had changed.
 - **The six bugs' runs** are in `docs/decisions/data/0026-last-round-runs/`, and T9 put them on `/hunt/` with T1's. The page has the round's numbers, in place of milestones 4's and 5's.
 
 ### T9. The write-up and the site
@@ -440,11 +440,11 @@ If a seed fails, it's fixed and the round starts again. The network's 60,000 run
 
 - [x] The write-up is on `signalbox.kylewillett.com/design/`, reads well on a phone, and Kyle has edited it.
 - [x] Every number in it matches the record it's from, by a test, and every run it links to plays.
-- [ ] Someone who doesn't know the project has read it and can say what the authority and the lease have in common.
+- [x] Someone who doesn't know the project has read it and can say what the authority and the lease have in common.
 - [x] `npm run test:e2e:live` passes against the deployed site.
 - [x] The README's commands work as written, the `cluster:*` ones among them, from a clean clone.
 
-**As built, so far (2026-12-28).** The write-up is live, and the README and the records link to it. Kyle chose to publish it as drafted, with no edits. What's left is a reader new to the project.
+**As built (2026-12-28).** The write-up is live, and the README and the records link to it. Kyle chose to publish it as drafted, with no edits, and confirmed that someone new to the project has read it.
 
 - **The failover was measured again,** on the code the last round passed, since T8's fixes changed it: an area back in 9.1 s at the median and 11.2 at worst ([0033](decisions/0033-what-a-failover-costs-the-railway.md)). The write-up, the how-it-works page and the README give these numbers.
 - **Every number in the write-up is tagged with where it's from,** and `test/site/design.test.ts` compares each with the data, the record's words or the code's own default. A digit with no tag fails, so an edit can't add one unchecked.
@@ -455,14 +455,14 @@ If a seed fails, it's fixed and the round starts again. The network's 60,000 run
 
 ## Definition of done
 
-- [ ] T1 to T9 are complete.
-- [ ] `npm run lint`, `typecheck`, `test`, `coverage`, `build`, `test:e2e`, `test:cluster` and `cluster:smoke` all pass, locally and in CI, with the short hunt on both railways.
-- [ ] Line coverage is at least 90% for `src/`.
-- [ ] `src/` builds with no Node or DOM types, imports no Node built-ins and no `pg`, and reads no time or chance except through what it's handed.
-- [ ] The hunt's last round passed on the code as it stands.
-- [ ] Both mutation targets are at or above their floors.
-- [ ] Records 0031 to 0034 are written and Accepted.
-- [ ] AGENTS.md's milestone table and the roadmap say the project is done, and what was left out.
+- [x] T1 to T9 are complete.
+- [x] `npm run lint`, `typecheck`, `test`, `coverage`, `build`, `test:e2e`, `test:cluster` and `cluster:smoke` all pass, locally and in CI, with the short hunt on both railways.
+- [x] Line coverage is at least 90% for `src/`.
+- [x] `src/` builds with no Node or DOM types, imports no Node built-ins and no `pg`, and reads no time or chance except through what it's handed.
+- [x] The hunt's last round passed on the code as it stands.
+- [x] Both mutation targets are at or above their floors.
+- [x] Records 0031 to 0034 are written and Accepted.
+- [x] AGENTS.md's milestone table and the roadmap say the project is done, and what was left out.
 
 ## Decision records
 

@@ -6,6 +6,8 @@ It's a portfolio piece for product engineer roles, and Troupe's second real user
 
 Each milestone gets a full spec in `docs/milestone-N.md` when it starts. This page is the plan those specs are written from, so it describes outcomes and scope, not detailed design.
 
+**All seven milestones are done (2026-12-28).** [What was left out](#what-was-left-out) is below.
+
 ## Why it exists
 
 Troupe's demos show a counter, a cart and a bank account. Their invariants are about data: one writer, no lost writes. Signal Box puts the same guarantees under something people understand at a glance, where a broken invariant is a collision on screen, not a wrong number.
@@ -166,6 +168,16 @@ Scope:
 - The design write-up, built from the decision records, published on the demo site.
 
 Changed by the spec ([milestone 7](milestone-7.md), "Changes from the roadmap"): Little Railway's failing seeds come first, since fixing them may change the rules everything else measures; the panel and the close-up are drawn from the real cluster, so a killed node is something to watch, not log lines; a real run is judged by the hunt's safety invariants; mutation testing asks whether the unit tests notice a broken rule and, on a sample, whether the invariants would have without them; and the hunt runs a last round on the finished code.
+
+## What was left out
+
+Nothing here is planned. Each is a limit of what's built, or a milestone of its own.
+
+- **A signaller.** Some lies leave the railway stopped, safely, until a person looks at the track and says it's clear, and the hunt has no such person. One would need moves on sight, which nothing here has ([milestone 7](milestone-7.md), open question 3).
+- **More than one machine.** The real cluster runs on one Docker host. What a second machine adds is clocks that disagree, which was tested by moving them apart ([0025](decisions/0025-the-emergency-stop.md)).
+- **Faults other than a kill, on real processes.** Pauses, partitions and slow disks are drawn only in Rehearsal.
+- **A laptop that sleeps with the cluster running.** It should end the run safely, but it hasn't been tried ([0031](decisions/0031-the-railway-runs-as-processes.md)).
+- **Mutating the rest.** Mutation testing covers the interlocking's rules and the invariants, not the actor that decides when those rules run, nor the plant, the train's computer or the dispatcher ([0034](decisions/0034-mutation-testing.md)).
 
 ## Asks of Troupe
 
