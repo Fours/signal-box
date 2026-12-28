@@ -230,7 +230,7 @@ Do these in order. Each one ends with passing tests.
 | T6. What a failover costs | Done | e1992fa |
 | T7. Mutation testing | Done | 5afc723 |
 | T8. The hunt's last round | Done | f0e09a1 |
-| T9. The write-up and the site | Done | |
+| T9. The write-up and the site | Done | 77cd75d |
 
 ### T1. What the hunt finds on Little Railway
 
